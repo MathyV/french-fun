@@ -1,0 +1,97 @@
+<script lang="ts">
+  import AccentBar from './AccentBar.svelte'
+  import { canSubmit, insertAt } from './text-input.ts'
+
+  /**
+   * A French text input with the accent bar and a submit button; Enter submits. Used to answer and to retype the
+   * correct answer. A blank text is not submitted. The input takes focus when it is enabled.
+   */
+  let {
+    value = $bindable(''),
+    disabled = false,
+    placeholder = '',
+    label = 'Jouw antwoord',
+    submitLabel = 'Controleer',
+    onsubmit,
+  }: {
+    value?: string
+    disabled?: boolean
+    placeholder?: string
+    /** Accessible name of the input. */
+    label?: string
+    submitLabel?: string
+    onsubmit: (text: string) => void
+  } = $props()
+
+  let input: HTMLInputElement | undefined = $state()
+
+  $effect(() => {
+    if (!disabled) input?.focus()
+  })
+
+  function submit(event: SubmitEvent): void {
+    event.preventDefault()
+    if (disabled || !canSubmit(value)) return
+    onsubmit(value)
+  }
+
+  function insert(char: string): void {
+    if (input === undefined || disabled) return
+    const { text, caret } = insertAt(value, input.selectionStart ?? value.length, input.selectionEnd ?? value.length, char)
+    // Write the input directly so the caret can be placed now, before the binding updates it.
+    input.value = text
+    value = text
+    input.focus()
+    input.setSelectionRange(caret, caret)
+  }
+</script>
+
+<form class="type" onsubmit={submit}>
+  <input
+    bind:this={input}
+    bind:value
+    type="text"
+    lang="fr"
+    autocapitalize="off"
+    autocomplete="off"
+    autocorrect="off"
+    spellcheck="false"
+    enterkeyhint="done"
+    aria-label={label}
+    {placeholder}
+    {disabled}
+  />
+  <AccentBar {disabled} oninsert={insert} />
+  <button type="submit" class="button submit" disabled={disabled || !canSubmit(value)}>{submitLabel}</button>
+</form>
+
+<style>
+  input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.5rem 0.875rem;
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 1.25rem;
+  }
+
+  input:focus-visible {
+    border-color: var(--color-primary);
+  }
+
+  input:disabled {
+    opacity: 0.7;
+  }
+
+  .submit {
+    width: 100%;
+    margin-top: 1rem;
+  }
+
+  .submit:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+</style>

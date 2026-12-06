@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest'
+import { gapParts, promptText, subjectLabel } from '../src/ui/interactions/prompt-text.ts'
+
+describe('subjectLabel', () => {
+  it('adds the gender cue for je, tu and nous', () => {
+    expect(subjectLabel({ pronoun: 'je', gender: 'f' })).toBe('je (meisje)')
+    expect(subjectLabel({ pronoun: 'tu', gender: 'm' })).toBe('tu (jongen)')
+    expect(subjectLabel({ pronoun: 'nous', gender: 'f' })).toBe('nous (meisjes)')
+    expect(subjectLabel({ pronoun: 'nous', gender: 'm' })).toBe('nous (jongens)')
+  })
+
+  it('tells one polite person from several for vous', () => {
+    expect(subjectLabel({ pronoun: 'vous', number: 'sg' })).toBe('vous (een persoon, beleefd)')
+    expect(subjectLabel({ pronoun: 'vous', number: 'pl' })).toBe('vous (meerdere personen)')
+    expect(subjectLabel({ pronoun: 'vous', gender: 'f', number: 'sg' })).toBe('vous (een vrouw, beleefd)')
+    expect(subjectLabel({ pronoun: 'vous', gender: 'm', number: 'pl' })).toBe('vous (meerdere jongens)')
+  })
+
+  it('shows the bare pronoun when it says it all', () => {
+    for (const pronoun of ['je', 'il', 'elle', 'on', 'ils', 'elles', 'vous'] as const) {
+      expect(subjectLabel({ pronoun })).toBe(pronoun)
+    }
+  })
+})
+
+describe('gapParts', () => {
+  const prompt = { kind: 'gap', before: 'Je viens ', after: 'Italie.' } as const
+
+  it('keeps a space after an open gap', () => {
+    expect(gapParts(prompt)).toEqual({ before: 'Je viens ', answer: null, after: ' Italie.' })
+  })
+
+  it('joins the text to an answer that ends in an apostrophe', () => {
+    expect(gapParts(prompt, "d'")).toEqual({ before: 'Je viens ', answer: "d'", after: 'Italie.' })
+    expect(gapParts(prompt, 'de')).toEqual({ before: 'Je viens ', answer: 'de', after: ' Italie.' })
+  })
+
+  it('adds no space before an empty rest', () => {
+    expect(gapParts({ kind: 'gap', before: 'Il habite ', after: '' }, 'au').after).toBe('')
+  })
+})
+
+describe('promptText', () => {
+  it('builds a translation instruction in either direction with the form cue', () => {
+    expect(promptText({ kind: 'translate', from: 'nl', text: 'de actrice', form: 'f' })).toEqual({
+      kind: 'translate',
+      instruction: 'Vertaal naar het Frans',
+      text: 'de actrice',
+      lang: 'nl',
+      cue: 'vrouwelijk',
+    })
+    expect(promptText({ kind: 'translate', from: 'fr', text: "l'écharpe" })).toMatchObject({
+      instruction: 'Vertaal naar het Nederlands',
+      lang: 'fr',
+      cue: null,
+    })
+  })
+
+  it('builds a conjugation instruction with tense, subject and negation', () => {
+    expect(
+      promptText({
+        kind: 'conjugate',
+        subject: { pronoun: 'je', gender: 'f' },
+        verbLabel: 'se lever',
+        verbNl: 'opstaan',
+        tense: 'passe-compose',
+        negation: 'pas',
+      }),
+    ).toEqual({
+      kind: 'conjugate',
+      instruction: 'Vervoeg',
+      verb: 'se lever',
+      verbNl: 'opstaan',
+      tense: 'passé composé',
+      subject: 'je (meisje)',
+      negation: 'ontkennend met ne ... pas',
+    })
+    expect(
+      promptText({ kind: 'conjugate', subject: { pronoun: 'il' }, verbLabel: 'aller', verbNl: 'gaan', tense: 'futur-proche', negation: null }),
+    ).toMatchObject({ tense: 'futur proche', subject: 'il', negation: null })
+  })
+
+  it('fills the gap once answered and keeps the Dutch sentence', () => {
+    const gap = { kind: 'gap', before: 'Je vais ', after: 'Belgique.', nl: 'Ik ga naar België.' } as const
+    expect(promptText(gap)).toEqual({
+      kind: 'gap',
+      instruction: 'Vul de zin aan',
+      parts: { before: 'Je vais ', answer: null, after: ' Belgique.' },
+      nl: 'Ik ga naar België.',
+    })
+    expect(promptText(gap, 'en')).toMatchObject({ parts: { answer: 'en' } })
+  })
+
+  it('shows a question as it is', () => {
+    expect(promptText({ kind: 'question', text: 'Welk hulpwerkwoord hoort bij aller?' })).toEqual({
+      kind: 'question',
+      text: 'Welk hulpwerkwoord hoort bij aller?',
+    })
+  })
+})
