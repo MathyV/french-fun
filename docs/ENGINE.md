@@ -138,14 +138,16 @@ preposition engine adds its own, see [Preposition derivation](#preposition-deriv
 
 Steps come in this order: subject person; the tense (présent stem and ending, or helper form, auxiliary choice,
 participle and agreement); reflexive pronoun; negation; elisions from left to right. Every elidable word gets a
-step, also when it is not elided, so "je me leve" vs "j'me lève" can both be explained.
+step, also when it is not elided, so "je me leve" vs "j'me lève" can both be explained. The stem change steps
+and the auxiliary step carry `verb`, the verb as a student names it (*se lever*, *s'amuser*, *aller*), so the
+feedback can name it.
 
 Example, *elle ne s'est pas levée*:
 
 | rule | part | input → output | because | facts |
 |---|---|---|---|---|
 | `subject-person` | subject | elle → il | subject | |
-| `pc-auxiliary-pronominal` | auxiliary | lever → être | pronominal | auxiliary: etre |
+| `pc-auxiliary-pronominal` | auxiliary | lever → être | pronominal | auxiliary: etre, verb: se lever |
 | `passe-compose` | auxiliary | être → est | tense | person: il |
 | `pc-participle` | participle | lever → levé | verb-data | |
 | `pc-agreement-etre` | participle | levé → levée | subject | gender: f, number: sg, ending: e, genderSource: pronoun |
@@ -347,7 +349,7 @@ Example, *en Belgique* (the derivation of [FEEDBACK-AND-EXPLANATIONS.md](FEEDBAC
 
 | rule | part | input → output | because | facts |
 |---|---|---|---|---|
-| `prep-country-vs-city` | place | Belgique → country | vocab-data | pos: country |
+| `prep-country-vs-city` | place | Belgique → country | vocab-data | pos: country, city: à (the preposition a city would take) |
 | `country-gender-e` | place | Belgique → f | ending-e | ending: e |
 | `country-gender-exceptions` | place | f → f (not applied) | vocab-data | gender: f |
 | `prep-en-feminine` | preposition | Belgique → en | feminine | gender: f |

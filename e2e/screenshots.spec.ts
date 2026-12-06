@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url'
 import type { Page, TestInfo } from '@playwright/test'
 import { expect, GLOBAL_KEY, open, seedStorage, stored, test } from './fixtures.ts'
-import { controls, homeHash, roundHash, shownPromptId } from './round.ts'
+import { controls, homeHash, roundHash, roundState, shownPromptId } from './round.ts'
 import {
   accentedTypedItems,
   accentStep,
@@ -163,3 +163,31 @@ for (const shot of readings) {
     await shoot(page, testInfo, shot.name)
   })
 }
+
+test('screenshots: a wrong preposition with the rule applied, steps closed and open', async ({ page }, testInfo) => {
+  await seedOnlyTyping(page, ['prep:royaume-uni:to'])
+  await open(page, roundHash('voorzetsels'))
+  // The answer key does not know gap prompts: the other gaps get a filler answer until Royaume-Uni is asked.
+  const c = controls(page)
+  for (;;) {
+    const state = await roundState(page)
+    if (state === 'feedback') {
+      await c.feedback.click()
+      continue
+    }
+    if (state !== 'type') throw new Error(`the round reached ${state} before Royaume-Uni was asked`)
+    const found = (await page.locator('.question .prompt').innerText()).includes('Royaume-Uni')
+    await c.type.fill(found ? 'en' : 'à')
+    await c.type.press('Enter')
+    if (found) break
+  }
+  const feedback = page.locator('.feedback')
+  await expect(feedback.getByText('Royaume-Uni eindigt niet op -e, dus het is mannelijk: au Royaume-Uni.')).toBeVisible()
+  const steps = feedback.locator('details.steps')
+  await expect(steps).not.toHaveAttribute('open')
+  await shoot(page, testInfo, '20-applied-explanation')
+  await steps.locator('summary').focus()
+  await page.keyboard.press('Enter')
+  await expect(steps).toHaveAttribute('open')
+  await shoot(page, testInfo, '21-applied-explanation-steps')
+})

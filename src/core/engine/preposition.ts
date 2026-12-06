@@ -104,7 +104,10 @@ function build(request: PlacePrepositionRequest): PlacePreposition {
   if (place.pos === 'country') {
     // Flipped, the country is treated as a city: à Portugal.
     const flipped = flip.has(R.countryVsCity)
-    steps.push(step(R.countryVsCity, 'place', name, flipped ? 'city' : 'country', !flipped, 'vocab-data', flipped, { pos: 'country' }))
+    steps.push(step(R.countryVsCity, 'place', name, flipped ? 'city' : 'country', !flipped, 'vocab-data', flipped, {
+      pos: 'country',
+      city: to ? 'à' : 'de',
+    }))
     if (!flipped) preposition = countryPreposition(place, sound, to, flip, steps)
   }
   if (preposition === undefined) {

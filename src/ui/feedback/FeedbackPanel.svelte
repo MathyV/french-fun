@@ -79,7 +79,7 @@
 
     {#if feedback.steps.length > 0}
       <details class="steps">
-        <summary>Zo kom je eraan</summary>
+        <summary><span class="marker" aria-hidden="true">▸</span>Zo kom je eraan</summary>
         <ol>
           {#each feedback.steps as step, i (i)}
             <li>
@@ -191,12 +191,40 @@
     margin: 0 0 1rem;
   }
 
+  /* A disclosure that reads as one: the arrow points right while closed and down while open. */
   .steps summary {
     min-height: 2.75rem;
     display: flex;
     align-items: center;
+    gap: 0.5rem;
     font-weight: 600;
+    color: var(--color-primary);
     cursor: pointer;
+    list-style: none;
+  }
+
+  .steps summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .steps summary:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+  }
+
+  .marker {
+    display: inline-block;
+    transition: transform 0.15s ease;
+  }
+
+  .steps[open] .marker {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marker {
+      transition: none;
+    }
   }
 
   .steps ol {

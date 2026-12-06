@@ -28,23 +28,32 @@ That shows which step went wrong, so the feedback points at the actual misconcep
 How answers are compared and classified is in [CHECKER.md](CHECKER.md).
 
 The table shows what the checker and the feedback model (`src/core/feedback/feedback.ts`) do with typical mistakes.
-The feedback text is the **summary of the rule card** of each broken rule, in the card's own wording, plus facts
-about the mistake; the texts below paraphrase the cards of proefwerk 1. ❌ is the verdict *fout* (0 XP), ⚠️ is
-*bijna* (half XP, retype).
+❌ is the verdict *fout* (0 XP), ⚠️ is *bijna* (half XP, retype).
+
+The feedback text states, per broken rule, **the rule applied to this item**: one short Dutch sentence built from the
+step of that rule in the derivation of the correct answer (its input, output and facts), so the student reads why
+the answer is what it is here, not only the general rule (`appliedExplanation` in `src/core/feedback/applied.ts`).
+It replaces the card's summary, which stays one tap away behind *Meer uitleg*. Every engine rule a checker can
+diagnose (`DIAGNOSABLE_RULE_IDS`: the flippable rules of every engine and `person-form`) has a sentence; a test fails
+when a new one has none. A rule without a step in the derivation (a content rule such as *tijdsaanduidingen-pc*, a
+theory question that keeps only part of the derivation) gets the card's summary instead. A French word keeps its own
+case at the start of a sentence (*habite begint met een stomme h, dus j'habite.*). For `person-form` the
+person whose form the student wrote comes first (*Jij schreef de vorm van tu.*).
 
 | Student wrote | Diagnosis (rule id) | Feedback (NL) |
 |---|---|---|
-| `J'habite au Belgique` | treated the country as masculine (`country-gender-e`) | ❌ **au** → ✅ **en**. *Belgique* eindigt op **-e**, dus het is een **vrouwelijk** land. |
-| `Je vais en Mexique` | applied the -e rule but missed the exception (`country-gender-exceptions`) | ❌ **en** → ✅ **au**. *Mexique* eindigt op -e, maar is een **uitzondering**: *le* Mexique is mannelijk. |
-| `Je vais à Portugal` | treated the country as a city (`prep-country-vs-city`) | ❌ **à** → ✅ **au**. *À* gebruik je voor steden en dorpen; landen krijgen een lidwoord. |
-| `Il vient de Brésil` | forgot the contraction *de + le* (`prep-du-masculine`) | ❌ **de** → ✅ **du**. *Le* Brésil is mannelijk: *de + le* = **du**. |
-| `Elle s'est levé` | missing agreement (`pc-agreement-etre`) | ❌ Bij de passé composé met **être** pas je het voltooid deelwoord aan bij het onderwerp. *Elle* is vrouwelijk → levé**e**. |
-| `Je me ai levé` | wrong auxiliary and elision (`pc-auxiliary-pronominal` + `elision-reflexive`) | ❌ Wederkerende werkwoorden krijgen altijd **être** in de passé composé → *je me suis levé(e)*. |
-| `Je me amuse` | missing elision (`elision-reflexive`) | ❌ Voor een klinker of stomme h wordt *me* → **m'**: *je **m'**amuse*. |
-| `Je m'amuses` | the verb form of another person (`person-form`) | ❌ Het werkwoord past zich aan bij het onderwerp. *Dit is de vorm van tu.* |
-| `Je me leve` | stem change forgotten, accent only (`accent` with `stem-acheter`) | ⚠️ *Se lever* is van het type *acheter*: e → **è** in je/tu/il/ils → *je me l**è**ve*. |
-| `Elle ne se pas est maquillée` | *pas* before the auxiliary (`negation-before-auxiliary`) | ❌ *Pas* staat **na** het hulpwerkwoord: *elle **ne** s'est **pas** maquillée*. |
-| `Je vais lever` (futur proche of *se lever*) | reflexive pronoun missing (`reflexive-pronoun`) | ❌ Het wederkerend voornaamwoord blijft bij het werkwoord: *je vais **me** lever*. |
+| `J'habite au Belgique` | treated the country as masculine (`country-gender-e`) | ❌ *Belgique eindigt op -e, dus het is vrouwelijk: en Belgique.* |
+| `Je vais en Royaume-Uni` | treated the country as feminine (`country-gender-e`) | ❌ *Royaume-Uni eindigt niet op -e, dus het is mannelijk: au Royaume-Uni.* |
+| `Je vais en Mexique` | applied the -e rule but missed the exception (`country-gender-exceptions`) | ❌ *Mexique eindigt op -e, maar is een uitzondering: le Mexique, dus au Mexique.* |
+| `Je vais à Portugal` | treated the country as a city (`prep-country-vs-city`) | ❌ *Portugal is een land en geen stad, dus niet à maar au Portugal.* |
+| `Il vient de Brésil` | forgot the contraction *de + le* (`prep-du-masculine`) | ❌ *Brésil is mannelijk: de + le wordt du, dus du Brésil.* |
+| `Elle s'est levé` | missing agreement (`pc-agreement-etre`) | ❌ *Met être past het deelwoord zich aan bij het onderwerp: elle is vrouwelijk enkelvoud, dus levée.* |
+| `Je me ai levé` | wrong auxiliary and elision (`pc-auxiliary-pronominal` + `elision-reflexive`) | ❌ *se lever is wederkerend en gebruikt dus être in de passé composé.* |
+| `Je me amuse` | missing elision (`elision-reflexive`) | ❌ *amuse begint met een klinker, dus m'amuse.* |
+| `Je m'amuses` | the verb form of another person (`person-form`) | ❌ *Jij schreef de vorm van tu. Bij je hoort amuse.* |
+| `Je me leve` | stem change forgotten, accent only (`accent` with `stem-acheter`) | ⚠️ *se lever is van het type acheter: bij je wordt de e een è, dus lève.* |
+| `Elle ne se pas est maquillée` | *pas* before the auxiliary (`negation-before-auxiliary`) | ❌ *pas komt na est, niet ervoor: est pas.* |
+| `Je vais lever` (futur proche of *se lever*) | reflexive pronoun missing (`reflexive-pronoun`) | ❌ *Een wederkerend werkwoord krijgt een voornaamwoord dat bij het onderwerp past: bij je hoort me.* |
 | `écharpe` for *une écharpe* (typed) | article missing, the word itself right (`Item.withoutArticle`) | ⚠️ *Op het proefwerk telt dit als fout. Vergeet het lidwoord niet!* (`article` outcome, also when the answer is close enough to count as a typo). |
 | `Au Portgual` for *au Portugal* | typo (per word) | ⚠️ *Op het proefwerk telt dit als fout. Let goed op de spelling!* |
 | `écharpe` → picked *un bonnet* (MC) | vocab confusion (a distractor without a rule) | ❌ *un bonnet = een muts.* |
@@ -55,7 +64,8 @@ above, so a short word that carries grammar (*au*, *du*, *il*) is never a typo
 
 An explanation never stands alone: every answer also offers **"Zo kom je eraan"**, the derivation steps of the
 correct answer whose rule has a card, so a mistake without a specific diagnosis still shows how the answer is
-built.
+built. A step of a place or noun shows the engine's codes in Dutch (*land*, *stad*, *mannelijk*, *vrouwelijk*,
+*enkelvoud*, *meervoud*).
 
 ## 2b. Accent errors
 
@@ -95,8 +105,10 @@ de hoofdletter* (or both) when the bare word has such errors (`articleNote` in `
    - Gap prompts: the sentence shows the student's answer struck through next to the correct one, both with their
      marks (see [SESSION.md](SESSION.md), Answer), so there is no comparison.
 4. For *bijna*, the **note** that the test counts it as wrong.
-5. **The explanation** of the specific mistake (table above).
-6. **"Zo kom je eraan"**, collapsed: the derivation steps of the correct answer.
+5. **The explanation** of the specific mistake: the rule applied to this item (table above).
+6. **"Zo kom je eraan"**, collapsed: the derivation steps of the correct answer. It is a `<details>` disclosure with
+   an arrow (▸ closed, turned down when open, without animation under `prefers-reduced-motion`) in the link colour,
+   so it reads as something to open, not as an empty heading; Enter or Space opens it.
 7. A **"Meer uitleg"** button that opens the **rule cards** inline, below the button: a short theory summary in our
    own words with examples and exceptions, of the broken (diagnosed) rules only. Without a diagnosed rule (an
    accent or case error, a typo, an article outcome, a plain wrong answer) there are no cards and no button.
@@ -183,6 +195,8 @@ exercises, as a study aid.
 ## 6. Testing
 
 Every diagnosis in the table above is a unit test (`input → expected diagnosis id`, in
-`tests/checker-conjugation.test.ts`, `tests/checker-preposition.test.ts` and the generator tests), and what the
-feedback model makes of an outcome is tested in `tests/feedback.test.ts`, so explanations stay correct as rules are
-added.
+`tests/checker-conjugation.test.ts`, `tests/checker-preposition.test.ts` and the generator tests), what the
+feedback model makes of an outcome is tested in `tests/feedback.test.ts`, and the applied sentence of every
+diagnosable rule, one example per sentence template on the real content of proefwerk 1, in
+`tests/feedback-applied.test.ts`; a sweep there over every place, noun and conjugation of that content checks that
+every diagnosable rule in a derivation gets a sentence.

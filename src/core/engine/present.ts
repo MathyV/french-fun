@@ -5,6 +5,13 @@ import { step } from './derivation.ts'
 import type { DerivationStep } from './derivation.ts'
 import { CONJUGATION_RULES } from './rules.ts'
 import type { ConjugationRuleId } from './rules.ts'
+import { allowsElision, initialSound } from './sound.ts'
+
+/** The verb as a student names it: a pronominal verb with se, elided to s' before a vowel or mute h (se lever, s'amuser). */
+export function verbName(verb: Verb): string {
+  if (!verb.pronominal) return verb.infinitive
+  return allowsElision(initialSound(verb.infinitive, verb.aspiratedH === true)) ? `s'${verb.infinitive}` : `se ${verb.infinitive}`
+}
 
 const ENDINGS: Record<'er' | 'ir' | 're', Record<Person, string>> = {
   er: { je: 'e', tu: 'es', il: 'e', nous: 'ons', vous: 'ez', ils: 'ent' },
@@ -88,7 +95,7 @@ export function presentForm(
     const flipped = flip.has(rule)
     const applied = boot !== flipped
     const changed = applied ? change(stem) : stem
-    steps.push(step(rule, part, stem, changed, applied, boot ? 'boot-person' : 'nous-vous', flipped, { person }))
+    steps.push(step(rule, part, stem, changed, applied, boot ? 'boot-person' : 'nous-vous', flipped, { person, verb: verbName(verb) }))
     stem = changed
   }
 

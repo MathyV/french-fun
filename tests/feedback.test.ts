@@ -12,10 +12,11 @@ import {
   TYPO_NOTE,
   wordDiff,
 } from '../src/core/feedback/index.ts'
-import { mulberry32 } from '../src/core/generators/index.ts'
+import { mulberry32, prepareExercise } from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
 import { answer, buildRound } from '../src/core/session/index.ts'
 import type { AnswerOutcome, Response, Round } from '../src/core/session/index.ts'
+import { ALL_PROEFWERKEN } from './support/real-content.ts'
 import { EMPTY_PROGRESS, leverItem, prepared, seedsOf, vocabItem } from './support/session-items.ts'
 
 function card(id: string, title: string, summary: string): Rule {
@@ -77,14 +78,14 @@ describe('buildFeedback: typed answers', () => {
         { text: 've', mark: false },
       ],
     })
-    expect(feedback.explanation).toEqual(['Bij acheter wordt e een è in je, tu, il en ils.'])
+    expect(feedback.explanation).toEqual(['se lever is van het type acheter: bij je wordt de e een è, dus lève.'])
     expect(feedback.cards[0].id).toBe('stem-acheter')
   })
 
   it('fout for a person-form diagnosis names the person whose form it is', () => {
     const feedback = buildFeedback(lever, typed(lever, 'je me lèves'), CARDS)
     expect(feedback.verdict).toBe('fout')
-    expect(feedback.explanation).toEqual(['Elke persoon heeft een eigen vorm van het werkwoord.', 'Dit is de vorm van tu.'])
+    expect(feedback.explanation).toEqual(['Jij schreef de vorm van tu.', 'Bij je hoort lève.'])
     expect(feedback.highlight).toEqual({
       given: [
         { text: 'je me ', mark: false },
@@ -231,5 +232,41 @@ describe('buildFeedback: the note of an accent outcome names what differs', () =
 
   it('names both when accents and capitals are wrong', () => {
     expect(note('un bélge')).toBe(ACCENT_AND_CASE_NOTE)
+  })
+})
+
+describe('buildFeedback: the rule applied to the item', () => {
+  const content = ALL_PROEFWERKEN.find((p) => p.entry.id === 'proefwerk-1')
+  if (content === undefined) throw new Error('proefwerk-1 is missing')
+  const exercise = content.exercises.find((e) => e.id === 'voorzetsels')
+  if (exercise === undefined) throw new Error('exercise voorzetsels is missing')
+  const preparedExercise = prepareExercise(content, exercise)
+  const rules = new Map(content.rules.map((rule) => [rule.id, rule]))
+
+  function placeItem(place: string, direction: 'to' | 'from'): Item {
+    const seed = preparedExercise.seeds.find((s) => s.key.includes(`:${place}:`) && s.key.includes(`:${direction}`))
+    if (seed === undefined) throw new Error(`no seed for ${place} ${direction}`)
+    return preparedExercise.build(seed.key, mulberry32(1))
+  }
+
+  it('Royaume-Uni with en: the -e rule applied to Royaume-Uni instead of the card summary, the card behind Meer uitleg', () => {
+    const item = placeItem('royaume-uni', 'to')
+    const feedback = buildFeedback(item, typed(item, 'en'), rules)
+    expect(feedback.verdict).toBe('fout')
+    expect(feedback.explanation[0]).toBe('Royaume-Uni eindigt niet op -e, dus het is mannelijk: au Royaume-Uni.')
+    expect(feedback.explanation).not.toContain(rules.get('country-gender-e')?.summary)
+    expect(feedback.cards.map((card) => card.id)).toEqual(['country-gender-e'])
+  })
+
+  it('names the engine codes of place steps in Dutch', () => {
+    const item = placeItem('royaume-uni', 'to')
+    const steps = buildFeedback(item, typed(item, 'en'), rules).steps.map(({ from, to }) => `${from} → ${to}`)
+    expect(steps).toEqual(['Royaume-Uni → land', 'Royaume-Uni → mannelijk', 'mannelijk → mannelijk', 'Royaume-Uni → au'])
+  })
+
+  it('Mexique with en: the exception applied to Mexique', () => {
+    const item = placeItem('mexique', 'to')
+    const feedback = buildFeedback(item, typed(item, 'en'), rules)
+    expect(feedback.explanation[0]).toBe('Mexique eindigt op -e, maar is een uitzondering: le Mexique, dus au Mexique.')
   })
 })

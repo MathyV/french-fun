@@ -7,6 +7,7 @@ import type { Rule } from '../content/schema.ts'
 import { missingArticleMatch } from '../generators/index.ts'
 import type { Item } from '../generators/index.ts'
 import type { AnswerOutcome } from '../session/index.ts'
+import { appliedExplanation } from './applied.ts'
 
 export type Verdict = 'goed' | 'bijna' | 'fout'
 
@@ -35,7 +36,10 @@ export interface Feedback {
   /** The accepted answer the student's answer is compared with. */
   correct: string
   highlight: { given: Span[]; correct: Span[] }
-  /** Dutch sentences: the item's hint for the answer, what the broken rules say, facts about the mistake, the item's own explanation. */
+  /**
+   * Dutch sentences: per broken rule the rule applied to this item (or the card's summary when the rule has no step in
+   * the derivation), facts about the mistake, the gloss of the chosen option, the item's own explanation.
+   */
   explanation: string[]
   /** How the correct answer is derived, the steps whose rule has a card. */
   steps: FeedbackStep[]
@@ -65,6 +69,16 @@ export const ARTICLE_AND_ACCENT_AND_CASE_NOTE =
   'Op het proefwerk telt dit als fout. Vergeet het lidwoord niet en let goed op de accenten en de hoofdletters!'
 export const TYPO_NOTE = 'Op het proefwerk telt dit als fout. Let goed op de spelling!'
 
+/** The Dutch word for the engine's codes of a place or noun step: what it is, its gender, its number. */
+const STEP_WORDS: Readonly<Record<string, string>> = {
+  country: 'land',
+  city: 'stad',
+  m: 'mannelijk',
+  f: 'vrouwelijk',
+  sg: 'enkelvoud',
+  pl: 'meervoud',
+}
+
 /**
  * Builds the feedback for one answer to `item`. `rules` are the proefwerk's rule cards by id. Throws when a
  * broken rule has no card: content validation guarantees one for every rule an exercise can diagnose (D7).
@@ -84,8 +98,10 @@ export function buildFeedback(item: Item, outcome: AnswerOutcome, rules: Readonl
   const explanation: string[] = []
   const facts = outcome.check !== undefined && 'candidate' in outcome.check ? outcome.check.candidate?.facts : outcome.chosen?.facts
   for (const card of broken) {
-    explanation.push(card.summary)
-    if (card.id === 'person-form' && facts?.person !== undefined) explanation.push(`Dit is de vorm van ${facts.person}.`)
+    // The rule applied to this item says it all for the student; the card's general summary stays behind Meer uitleg.
+    const applied = appliedExplanation(card.id, item.derivation)
+    if (card.id === 'person-form' && facts?.person !== undefined) explanation.push(`Jij schreef de vorm van ${facts.person}.`)
+    explanation.push(applied ?? card.summary)
   }
   const gloss = outcome.chosen?.gloss
   // A gloss that is a sentence ends with its own punctuation (Je viens de France. = Ik kom uit Frankrijk.).
@@ -94,7 +110,9 @@ export function buildFeedback(item: Item, outcome: AnswerOutcome, rules: Readonl
 
   const steps = item.derivation.flatMap((step) => {
     const card = rules.get(step.rule)
-    return card === undefined ? [] : [{ ruleId: step.rule, title: card.title, from: step.input, to: step.output }]
+    if (card === undefined) return []
+    const word = (text: string): string => (step.part === 'place' || step.part === 'noun' ? (STEP_WORDS[text] ?? text) : text)
+    return [{ ruleId: step.rule, title: card.title, from: word(step.input), to: word(step.output) }]
   })
 
   const cards = broken

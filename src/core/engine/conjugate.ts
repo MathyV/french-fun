@@ -5,7 +5,7 @@ import { TENSES } from '../content/schema.ts'
 import type { Person, PresentForms, Tense, Verb } from '../content/schema.ts'
 import { joinParts, step } from './derivation.ts'
 import type { DerivationStep, Part, PartRole, StepReason } from './derivation.ts'
-import { presentForm } from './present.ts'
+import { presentForm, verbName } from './present.ts'
 import { CONJUGATION_RULES, FLIPPABLE_RULES } from './rules.ts'
 import type { ConjugationRuleId } from './rules.ts'
 import { allowsElision, initialSound } from './sound.ts'
@@ -289,6 +289,7 @@ function passeCompose(
   steps.push(
     step(auxRule, 'auxiliary', verb.infinitive, HELPER_VERBS[auxId], !auxFlipped, verb.pronominal ? 'pronominal' : 'verb-data', auxFlipped, {
       auxiliary: auxId,
+      verb: verbName(verb),
     }),
   )
   const helper = helperVerb(verbs, auxId)
