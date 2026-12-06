@@ -32,7 +32,7 @@
       },
       {
         "id": "regen-koud", "vocab": ["il-pleut", "il-fait-froid"],
-        "fits": ["parapluie", "veste", "pull"],
+        "fits": ["veste", "pull"],
         "clashes": ["t-shirt", "short", "lunettes-de-soleil"]
       }
     ],
