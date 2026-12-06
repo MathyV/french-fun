@@ -63,10 +63,12 @@ const fold = (text: string) => text.trim().toLocaleLowerCase('fr')
 
 /** Selects the option that is the correct answer and submits it with Controleer. */
 export async function chooseCorrect(page: Page, key: AnswerKey): Promise<void> {
-  const answer = fold(await expectedAnswer(page, key))
+  const answer = await expectedAnswer(page, key)
   const options = page.locator('.question .options button.option')
-  const texts = (await options.locator('.text').allInnerTexts()).map(fold)
-  const index = texts.indexOf(answer)
+  const texts = (await options.locator('.text').allInnerTexts()).map((text) => text.trim())
+  // The exact text first: options can differ in a capital only.
+  const exact = texts.indexOf(answer.trim())
+  const index = exact !== -1 ? exact : texts.map(fold).indexOf(fold(answer))
   if (index === -1) throw new Error(`no option "${answer}" among ${texts.join(', ')}`)
   await options.nth(index).click()
   await page.locator('.question').getByRole('button', { name: 'Controleer' }).click()

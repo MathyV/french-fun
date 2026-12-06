@@ -107,11 +107,11 @@ export function resolveAnswer(key: AnswerKey, id: string, shown: readonly string
   if (all === undefined) throw new Error(`the answer key has no item with the prompt "${id}"`)
   let candidates = all
   if (shown !== null) {
-    const shownSet = new Set(shown.map(fold))
+    // Options can differ in a capital only ("une Brésilienne", "une brésilienne"), so they are compared as lists.
+    const sorted = (texts: readonly string[]) => texts.map(fold).sort().join('\n')
+    const shownFolded = new Set(shown.map(fold))
     const fits = (candidate: Candidate) =>
-      candidate.options === null
-        ? shownSet.has(fold(candidate.expected))
-        : candidate.options.length === shownSet.size && candidate.options.every((option) => shownSet.has(fold(option)))
+      candidate.options === null ? shownFolded.has(fold(candidate.expected)) : sorted(candidate.options) === sorted(shown)
     candidates = all.filter(fits)
   }
   const expected = new Set(candidates.map((candidate) => candidate.expected))
