@@ -476,7 +476,8 @@ Asks for a verb form in a tense, as the whole form with its subject (*elle s'est
   exercise has none.
 - **Each time an item is built**, the subject is drawn from `pronouns`; in the passé composé je, tu, nous and vous
   also get a gender and vous a number (singular for the polite form), which the prompt shows. The negation is
-  added with probability `negation.share`.
+  added with probability `negation.share`. The passé récent is only negated with `pas`; a config whose `words`
+  lack `pas` leaves the passé récent without negation. Other tenses use all `words`.
 - **Answer**: the whole form with its subject (*je me lève*, not *me lève*); the prompt says so under the subject,
   tense and negation (*Met het onderwerp erbij.*).
 - **Choice** options: the forms with one rule reversed first (*elle s'a levé*, *elle s'est levé*), then the forms

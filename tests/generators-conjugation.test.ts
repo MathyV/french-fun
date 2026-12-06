@@ -157,6 +157,32 @@ describe('conjugation generator', () => {
       expect(texts).toEqual(new Set(['vous vous êtes habillé', 'vous vous êtes habillée', 'vous vous êtes habillés', 'vous vous êtes habillées']))
     })
 
+    it('negates the passé récent only with pas', () => {
+      const key = 'conj:se-lever:passe-recent'
+      const mixed = exercise({ tenses: ['passe-recent'], negation: { share: 1, words: ['jamais', 'pas', 'plus'] } })
+      const onlyOthers = exercise({ tenses: ['passe-recent'], negation: { share: 1, words: ['jamais', 'plus'] } })
+      for (let seed = 1; seed <= 30; seed++) {
+        expect(build(fixture, mixed, key, seed).prompt).toMatchObject({ negation: 'pas' })
+        expect(build(fixture, onlyOthers, key, seed).prompt).toMatchObject({ negation: null })
+      }
+      const present = exercise({ tenses: ['present'], negation: { share: 1, words: ['jamais', 'pas'] } })
+      const words = new Set(
+        Array.from({ length: 30 }, (_, i) => {
+          const prompt = build(fixture, present, 'conj:se-lever:present', i).prompt
+          return prompt.kind === 'conjugate' ? prompt.negation : undefined
+        }),
+      )
+      expect(words).toEqual(new Set(['jamais', 'pas']))
+    })
+
+    it('lists no negation rules for the passé récent when its words lack pas', () => {
+      const rules = (words: ('pas' | 'jamais' | 'plus')[]) =>
+        prepareExercise(fixture, exercise({ tenses: ['passe-recent'], verbs: { ids: ['se-lever'] }, negation: { share: 0.5, words } }))
+          .seeds[0].rules
+      expect(rules(['pas'])).toContain('negation-compound')
+      expect(rules(['jamais', 'plus'])).not.toContain('negation-compound')
+    })
+
     it('negates with the configured share and words', () => {
       const never = exercise({ tenses: ['present'] })
       const always = exercise({ tenses: ['present'], negation: { share: 1, words: ['jamais', 'plus'] } })

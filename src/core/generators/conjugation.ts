@@ -135,9 +135,17 @@ function subjectVariants(pronoun: SubjectPronoun, tense: Tense): Subject[] {
   }
 }
 
-/** The negations an item can be asked with: none, and each configured word when the share is above 0. */
-function negationVariants(config: ConjugationConfig): (NegationWord | undefined)[] {
-  return config.negation.share > 0 ? [undefined, ...config.negation.words] : [undefined]
+/**
+ * The negation words a tense is asked with. The passé récent only takes pas (nous ne venons pas de nous lever):
+ * jamais and plus read oddly with it, so a config that lists neither pas leaves the passé récent without negation.
+ */
+function negationWords(config: ConjugationConfig, tense: Tense): readonly NegationWord[] {
+  return tense === 'passe-recent' ? config.negation.words.filter((word) => word === 'pas') : config.negation.words
+}
+
+/** The negations an item can be asked with: none, and each word of the tense when the share is above 0. */
+function negationVariants(config: ConjugationConfig, tense: Tense): (NegationWord | undefined)[] {
+  return config.negation.share > 0 ? [undefined, ...negationWords(config, tense)] : [undefined]
 }
 
 /**
@@ -148,7 +156,7 @@ function practisedRules(verbs: readonly Verb[], verb: Verb, tense: Tense, config
   const rules = new Set<string>()
   for (const pronoun of config.pronouns) {
     for (const subject of subjectVariants(pronoun, tense)) {
-      for (const negation of negationVariants(config)) {
+      for (const negation of negationVariants(config, tense)) {
         const correct = conjugate(verbs, { verb, tense, subject, negation })
         for (const s of correct.steps) if (FLIPPABLE_RULES.has(s.rule)) rules.add(s.rule)
       }
@@ -171,7 +179,9 @@ function build(
   // The order of the draws is fixed, so a given rng always builds the same item.
   const pronoun = pick(config.pronouns, rng)
   const subject = pick(subjectVariants(pronoun, tense), rng)
-  const negation = rng() < config.negation.share ? pick(config.negation.words, rng) : undefined
+  const words = negationWords(config, tense)
+  const negated = rng() < config.negation.share && words.length > 0
+  const negation = negated ? pick(words, rng) : undefined
   const request: ConjugationRequest = { verb, tense, subject, negation }
 
   const correct = conjugate(content.verbs, request)
@@ -268,7 +278,7 @@ function check(content: ProefwerkContent, config: ConjugationConfig): ExerciseIs
   // matter for that, so il stands in for every pronoun.
   for (const verb of selectedVerbs(content, config)) {
     for (const tense of verbTenses(verb, config)) {
-      for (const negation of config.negation.words) {
+      for (const negation of negationWords(config, tense)) {
         try {
           conjugate(content.verbs, { verb, tense, subject: { pronoun: 'il' }, negation })
         } catch (error) {
