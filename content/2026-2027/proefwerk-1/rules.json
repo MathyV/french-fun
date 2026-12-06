@@ -1,0 +1,1613 @@
+[
+  {
+    "id": "prep-country-vs-city",
+    "title": "Land of stad?",
+    "summary": "Kijk eerst of de plaats een land is of een stad (of dorp). Een land heeft een lidwoord (la France, le Canada), een stad niet (Paris). Daarom krijgen ze een ander voorzetsel.",
+    "examples": [
+      {
+        "fr": "Je passe l'été au Canada.",
+        "nl": "land: au"
+      },
+      {
+        "fr": "Je passe l'été à Rome.",
+        "nl": "stad: à"
+      }
+    ],
+    "related": [
+      "prep-a-city",
+      "prep-en-feminine",
+      "prep-au-masculine"
+    ],
+    "questions": [
+      {
+        "id": "er1-land-stad-lidwoord",
+        "kind": "choice",
+        "q": "Welke plaatsnaam krijgt in het Frans geen lidwoord?",
+        "a": "Londres",
+        "options": [
+          "Londres",
+          "Russie",
+          "Brésil",
+          "Pays-Bas"
+        ]
+      },
+      {
+        "id": "er1-land-stad-a-portugal",
+        "kind": "truefalse",
+        "q": "\"Je vais à Portugal\" is juist.",
+        "a": false,
+        "why": "Portugal is een land, geen stad. Een mannelijk land krijgt au: au Portugal."
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "country-gender-e",
+    "title": "Is een land mannelijk of vrouwelijk?",
+    "summary": "Eindigt de naam van een land op -e, dan is het land vrouwelijk (la). Eindigt het op een andere letter, dan is het mannelijk (le).",
+    "examples": [
+      {
+        "fr": "la Norvège",
+        "nl": "eindigt op -e: vrouwelijk"
+      },
+      {
+        "fr": "le Danemark",
+        "nl": "eindigt niet op -e: mannelijk"
+      }
+    ],
+    "exceptions": [
+      "le Bengale",
+      "le Cambodge",
+      "le Mexique",
+      "le Mozambique",
+      "le Zimbabwe"
+    ],
+    "related": [
+      "country-gender-exceptions",
+      "prep-en-feminine",
+      "prep-au-masculine"
+    ],
+    "questions": [
+      {
+        "id": "er1-geslacht-op-e",
+        "kind": "choice",
+        "q": "Een land dat eindigt op -e is meestal ...",
+        "a": "vrouwelijk",
+        "options": [
+          "vrouwelijk",
+          "mannelijk",
+          "meervoud"
+        ]
+      },
+      {
+        "id": "er1-geslacht-maroc",
+        "kind": "type",
+        "q": "Is le Maroc mannelijk of vrouwelijk?",
+        "a": "mannelijk",
+        "why": "Maroc eindigt niet op -e, dus het is mannelijk."
+      },
+      {
+        "id": "er1-geslacht-turquie",
+        "kind": "truefalse",
+        "q": "Turquie is vrouwelijk.",
+        "a": true,
+        "why": "Turquie eindigt op -e: la Turquie."
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "country-gender-exceptions",
+    "title": "Uitzonderingen op de -e-regel",
+    "summary": "Een paar landen eindigen op -e en zijn toch mannelijk. Die moet je vanbuiten kennen: ze krijgen au en du, zoals andere mannelijke landen.",
+    "examples": [
+      {
+        "fr": "Mon oncle travaille au Mexique.",
+        "nl": "Mexique eindigt op -e, maar is mannelijk: au"
+      },
+      {
+        "fr": "Ce riz vient du Cambodge.",
+        "nl": "mannelijk, dus du"
+      }
+    ],
+    "exceptions": [
+      "le Bengale",
+      "le Cambodge",
+      "le Mexique",
+      "le Mozambique",
+      "le Zimbabwe"
+    ],
+    "related": [
+      "country-gender-e",
+      "prep-au-masculine",
+      "prep-du-masculine"
+    ],
+    "questions": [
+      {
+        "id": "er1-uitzondering-mexique",
+        "kind": "truefalse",
+        "q": "Le Mexique is vrouwelijk, want het eindigt op -e.",
+        "a": false,
+        "why": "Mexique is een uitzondering: het is mannelijk, dus au Mexique."
+      },
+      {
+        "id": "er1-uitzondering-welk",
+        "kind": "choice",
+        "q": "Welk land is een uitzondering op de -e-regel?",
+        "a": "le Zimbabwe",
+        "options": [
+          "le Zimbabwe",
+          "la Suisse",
+          "la Chine",
+          "la France"
+        ]
+      },
+      {
+        "id": "er1-uitzondering-mozambique",
+        "kind": "type",
+        "q": "Vul het voorzetsel in: Je vais ... Mozambique.",
+        "a": "au",
+        "why": "Le Mozambique is mannelijk (uitzondering), dus au."
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "country-plural",
+    "title": "Landen in het meervoud",
+    "summary": "Sommige landen staan in het meervoud: les Pays-Bas, les États-Unis. Dan kijk je niet naar mannelijk of vrouwelijk, je gebruikt altijd aux of des.",
+    "examples": [
+      {
+        "fr": "les Pays-Bas",
+        "nl": "meervoud: aux Pays-Bas, des Pays-Bas"
+      }
+    ],
+    "related": [
+      "prep-aux-plural",
+      "prep-des-plural"
+    ],
+    "questions": [
+      {
+        "id": "er1-meervoud-welk",
+        "kind": "choice",
+        "q": "Welk land staat in het meervoud?",
+        "a": "les États-Unis",
+        "options": [
+          "les États-Unis",
+          "le Royaume-Uni",
+          "le Luxembourg",
+          "la Belgique"
+        ]
+      },
+      {
+        "id": "er1-meervoud-au",
+        "kind": "truefalse",
+        "q": "\"Je vais au Pays-Bas\" is juist.",
+        "a": false,
+        "why": "Les Pays-Bas is meervoud, dus aux Pays-Bas."
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "prep-en-feminine",
+    "title": "en voor een vrouwelijk land",
+    "summary": "Ga je naar een vrouwelijk land of ben je er, dan gebruik je en. Het lidwoord valt weg.",
+    "examples": [
+      {
+        "fr": "Cet été, je fais du vélo en Autriche.",
+        "nl": "l'Autriche is vrouwelijk: en"
+      },
+      {
+        "fr": "Ma tante habite en Suisse.",
+        "nl": "la Suisse is vrouwelijk: en"
+      }
+    ],
+    "related": [
+      "country-gender-e",
+      "prep-masculine-vowel",
+      "prep-de-feminine"
+    ],
+    "questions": [
+      {
+        "id": "er1-en-chine",
+        "kind": "type",
+        "q": "Vul het voorzetsel in: Nous partons ... Chine.",
+        "a": "en"
+      },
+      {
+        "id": "er1-en-la",
+        "kind": "truefalse",
+        "q": "Na en zet je nog het lidwoord: en la France.",
+        "a": false,
+        "why": "Na en komt geen lidwoord: en France."
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "prep-masculine-vowel",
+    "title": "Mannelijk land met een klinker vooraan",
+    "summary": "Begint een mannelijk land met een klinker, dan gebruik je ook en, net als bij een vrouwelijk land. Kom je eruit, dan zeg je d'.",
+    "examples": [
+      {
+        "fr": "Mon voisin a travaillé en Afghanistan.",
+        "nl": "mannelijk, maar begint met een klinker: en"
+      },
+      {
+        "fr": "Cette famille vient d'Irak.",
+        "nl": "klinker vooraan: d'"
+      }
+    ],
+    "related": [
+      "prep-en-feminine",
+      "prep-au-masculine",
+      "elision-de"
+    ],
+    "questions": [
+      {
+        "id": "er1-klinker-irak",
+        "kind": "choice",
+        "q": "Kies het juiste voorzetsel: Il travaille ... Irak.",
+        "a": "en",
+        "options": [
+          "en",
+          "au",
+          "à",
+          "aux"
+        ],
+        "why": "Irak is mannelijk, maar begint met een klinker: en Irak."
+      },
+      {
+        "id": "er1-klinker-au",
+        "kind": "truefalse",
+        "q": "Voor een mannelijk land dat met een klinker begint, gebruik je au.",
+        "a": false,
+        "why": "Je gebruikt en, zoals bij een vrouwelijk land."
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "prep-au-masculine",
+    "title": "au voor een mannelijk land",
+    "summary": "Ga je naar een mannelijk land of ben je er, dan gebruik je au. Dat is à + le samen.",
+    "examples": [
+      {
+        "fr": "Nous fêtons Noël au Danemark.",
+        "nl": "le Danemark is mannelijk: au"
+      },
+      {
+        "fr": "Il fait chaud au Kenya.",
+        "nl": "le Kenya is mannelijk: au"
+      }
+    ],
+    "related": [
+      "country-gender-e",
+      "prep-masculine-vowel",
+      "prep-du-masculine"
+    ],
+    "questions": [
+      {
+        "id": "er1-au-samen",
+        "kind": "choice",
+        "q": "au is een samentrekking van ...",
+        "a": "à + le",
+        "options": [
+          "à + le",
+          "à + la",
+          "à + les",
+          "de + le"
+        ]
+      },
+      {
+        "id": "er1-au-canada",
+        "kind": "type",
+        "q": "Vul het voorzetsel in: Elle habite ... Canada.",
+        "a": "au"
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "prep-aux-plural",
+    "title": "aux voor een land in het meervoud",
+    "summary": "Ga je naar een land in het meervoud of ben je er, dan gebruik je aux. Dat is à + les samen.",
+    "examples": [
+      {
+        "fr": "Mon frère étudie aux États-Unis.",
+        "nl": "les États-Unis is meervoud: aux"
+      }
+    ],
+    "related": [
+      "country-plural",
+      "prep-des-plural"
+    ],
+    "questions": [
+      {
+        "id": "er1-aux-samen",
+        "kind": "choice",
+        "q": "aux is een samentrekking van ...",
+        "a": "à + les",
+        "options": [
+          "à + les",
+          "à + le",
+          "de + les",
+          "en + les"
+        ]
+      },
+      {
+        "id": "er1-aux-pays-bas",
+        "kind": "type",
+        "q": "Vul het voorzetsel in: On mange des frites ... Pays-Bas.",
+        "a": "aux"
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "prep-a-city",
+    "title": "à voor een stad of dorp",
+    "summary": "Ga je naar een stad of dorp of ben je er, dan gebruik je à. Steden hebben geen lidwoord.",
+    "examples": [
+      {
+        "fr": "Mes grands-parents habitent à Charleroi.",
+        "nl": "stad: à"
+      },
+      {
+        "fr": "Je fais du shopping à Amsterdam.",
+        "nl": "stad: à, ook voor een klinker"
+      }
+    ],
+    "related": [
+      "prep-country-vs-city",
+      "prep-de-city"
+    ],
+    "questions": [
+      {
+        "id": "er1-a-gand",
+        "kind": "type",
+        "q": "Vul het voorzetsel in: Mon cousin habite ... Gand.",
+        "a": "à"
+      },
+      {
+        "id": "er1-a-stad-land",
+        "kind": "choice",
+        "q": "Kies de juiste zin.",
+        "a": "Je vais à Berlin, en Allemagne.",
+        "options": [
+          "Je vais à Berlin, en Allemagne.",
+          "Je vais en Berlin, à Allemagne.",
+          "Je vais au Berlin, en Allemagne."
+        ]
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "prep-de-feminine",
+    "title": "de uit een vrouwelijk land",
+    "summary": "Kom je uit een vrouwelijk land, dan gebruik je de, zonder lidwoord. Voor een klinker wordt dat d'.",
+    "examples": [
+      {
+        "fr": "Ce chocolat vient de Suisse.",
+        "nl": "la Suisse is vrouwelijk: de"
+      },
+      {
+        "fr": "Mon amie vient d'Espagne.",
+        "nl": "vrouwelijk en klinker vooraan: d'"
+      }
+    ],
+    "related": [
+      "prep-en-feminine",
+      "elision-de",
+      "prep-du-masculine"
+    ],
+    "questions": [
+      {
+        "id": "er1-de-russie",
+        "kind": "type",
+        "q": "Vul het voorzetsel in: Ivan vient ... Russie.",
+        "a": "de"
+      },
+      {
+        "id": "er1-de-la",
+        "kind": "truefalse",
+        "q": "\"Elle vient de la Chine\" is de vorm die je hier leert.",
+        "a": false,
+        "why": "Bij een vrouwelijk land valt het lidwoord weg: elle vient de Chine."
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "prep-du-masculine",
+    "title": "du uit een mannelijk land",
+    "summary": "Kom je uit een mannelijk land, dan gebruik je du. Dat is de + le samen.",
+    "examples": [
+      {
+        "fr": "Ces oranges viennent du Maroc.",
+        "nl": "le Maroc is mannelijk: du"
+      }
+    ],
+    "related": [
+      "prep-au-masculine",
+      "prep-de-feminine",
+      "country-gender-exceptions"
+    ],
+    "questions": [
+      {
+        "id": "er1-du-samen",
+        "kind": "choice",
+        "q": "du is een samentrekking van ...",
+        "a": "de + le",
+        "options": [
+          "de + le",
+          "de + la",
+          "de + les",
+          "à + le"
+        ]
+      },
+      {
+        "id": "er1-du-bresil",
+        "kind": "type",
+        "q": "Vul het voorzetsel in: Pedro vient ... Brésil.",
+        "a": "du"
+      },
+      {
+        "id": "er1-du-de",
+        "kind": "truefalse",
+        "q": "\"Il vient de Portugal\" is juist.",
+        "a": false,
+        "why": "Le Portugal is mannelijk: de + le wordt du, dus du Portugal."
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "prep-des-plural",
+    "title": "des uit een land in het meervoud",
+    "summary": "Kom je uit een land in het meervoud, dan gebruik je des. Dat is de + les samen.",
+    "examples": [
+      {
+        "fr": "Nos voisins viennent des Pays-Bas.",
+        "nl": "les Pays-Bas is meervoud: des"
+      }
+    ],
+    "related": [
+      "country-plural",
+      "prep-aux-plural"
+    ],
+    "questions": [
+      {
+        "id": "er1-des-etats-unis",
+        "kind": "type",
+        "q": "Vul het voorzetsel in: Ce film vient ... États-Unis.",
+        "a": "des"
+      },
+      {
+        "id": "er1-des-samen",
+        "kind": "choice",
+        "q": "des is een samentrekking van ...",
+        "a": "de + les",
+        "options": [
+          "de + les",
+          "de + le",
+          "à + les",
+          "de + la"
+        ]
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "prep-de-city",
+    "title": "de uit een stad of dorp",
+    "summary": "Kom je uit een stad of dorp, dan gebruik je de. Voor een klinker wordt dat d'.",
+    "examples": [
+      {
+        "fr": "Ce train vient de Londres.",
+        "nl": "stad: de"
+      },
+      {
+        "fr": "Je reviens d'Ostende.",
+        "nl": "stad met een klinker vooraan: d'"
+      }
+    ],
+    "related": [
+      "prep-a-city",
+      "elision-de",
+      "prep-country-vs-city"
+    ],
+    "questions": [
+      {
+        "id": "er1-de-stad-rome",
+        "kind": "type",
+        "q": "Vul het voorzetsel in: Giulia vient ... Rome.",
+        "a": "de"
+      },
+      {
+        "id": "er1-de-stad-du",
+        "kind": "truefalse",
+        "q": "Bij een stad gebruik je du: il vient du Paris.",
+        "a": false,
+        "why": "Een stad heeft geen lidwoord, dus gewoon de: il vient de Paris."
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "elision-de",
+    "title": "de wordt d' voor een klinker",
+    "summary": "Begint het woord na de met een klinker of een stomme h, dan wordt de ingekort tot d' en schrijf je het zonder spatie vast. Dat geldt bij landen en steden (je viens d'Italie) en in de passé récent (je viens d'arriver).",
+    "examples": [
+      {
+        "fr": "Mon prof vient d'Allemagne.",
+        "nl": "de + Allemagne wordt d'Allemagne"
+      },
+      {
+        "fr": "Ce bateau arrive d'Amsterdam.",
+        "nl": "ook bij een stad: d'"
+      },
+      {
+        "fr": "Elle vient d'arriver à la gare.",
+        "nl": "passé récent: de + arriver wordt d'arriver"
+      },
+      {
+        "fr": "Je viens de me laver.",
+        "nl": "geen d': me begint met een medeklinker"
+      }
+    ],
+    "related": [
+      "prep-de-feminine",
+      "prep-de-city",
+      "prep-masculine-vowel",
+      "passe-recent",
+      "elision-reflexive"
+    ],
+    "questions": [
+      {
+        "id": "er1-elisie-australie",
+        "kind": "type",
+        "q": "Vul het voorzetsel in: Le kangourou vient ... Australie.",
+        "a": "d'"
+      },
+      {
+        "id": "er1-elisie-wanneer",
+        "kind": "choice",
+        "q": "Wanneer wordt de ingekort tot d'?",
+        "a": "voor een klinker",
+        "options": [
+          "voor een klinker",
+          "voor een medeklinker",
+          "voor een meervoud",
+          "voor een mannelijk land"
+        ]
+      },
+      {
+        "id": "er2-elisie-de-passe-recent",
+        "kind": "choice",
+        "q": "Kies de juiste zin.",
+        "a": "Ils viennent de se lever.",
+        "options": [
+          "Ils viennent de se lever.",
+          "Ils viennent d'se lever.",
+          "Ils viennent d'lever se."
+        ],
+        "why": "Na de komt se, dat met een medeklinker begint: de blijft de."
+      }
+    ],
+    "topic": "d1-er1-voorzetsels"
+  },
+  {
+    "id": "hoofdletters-landen-talen",
+    "title": "Hoofdletter of kleine letter?",
+    "summary": "Landen en inwoners schrijf je met een hoofdletter: la Chine, un Chinois. Een bijvoeglijk naamwoord en een taal schrijf je met een kleine letter: une ville chinoise, le chinois.",
+    "examples": [
+      {
+        "fr": "Tom est un Canadien.",
+        "nl": "inwoner: hoofdletter"
+      },
+      {
+        "fr": "Tom parle l'anglais.",
+        "nl": "taal: kleine letter"
+      },
+      {
+        "fr": "C'est un film canadien.",
+        "nl": "bijvoeglijk naamwoord: kleine letter"
+      }
+    ],
+    "questions": [
+      {
+        "id": "er1-hoofdletter-taal",
+        "kind": "truefalse",
+        "q": "Een taal schrijf je in het Frans met een hoofdletter: le Français.",
+        "a": false,
+        "why": "Talen krijgen een kleine letter: le français."
+      },
+      {
+        "id": "er1-hoofdletter-inwoner",
+        "kind": "choice",
+        "q": "Welke schrijfwijze is juist?",
+        "a": "Elle est une Brésilienne.",
+        "options": [
+          "Elle est une Brésilienne.",
+          "Elle est une brésilienne.",
+          "Elle parle le Portugais."
+        ]
+      },
+      {
+        "id": "er1-hoofdletter-bn",
+        "kind": "choice",
+        "q": "Kies de juiste zin.",
+        "a": "J'aime le chocolat belge.",
+        "options": [
+          "J'aime le chocolat belge.",
+          "J'aime le chocolat Belge.",
+          "J'aime le Chocolat Belge."
+        ]
+      }
+    ],
+    "topic": "d1-er1-landen"
+  },
+  {
+    "id": "reflexive-pronoun",
+    "title": "Het wederkerend voornaamwoord",
+    "summary": "Een wederkerend werkwoord heeft altijd een extra voornaamwoord dat bij het onderwerp past: je me, tu te, il/elle/on se, nous nous, vous vous, ils/elles se. Het staat vlak voor het werkwoord.",
+    "examples": [
+      {
+        "fr": "Nous nous couchons à dix heures.",
+        "nl": "nous hoort bij nous"
+      },
+      {
+        "fr": "Tu te rases le samedi.",
+        "nl": "tu hoort bij te"
+      },
+      {
+        "fr": "Les filles se maquillent.",
+        "nl": "ils/elles hoort bij se"
+      }
+    ],
+    "related": [
+      "elision-reflexive",
+      "negation-reflexive",
+      "pc-auxiliary-pronominal"
+    ],
+    "questions": [
+      {
+        "id": "er2-pronom-vous",
+        "kind": "choice",
+        "q": "Vous … reposez après le match.",
+        "a": "vous",
+        "options": [
+          "vous",
+          "se",
+          "nous",
+          "te"
+        ]
+      },
+      {
+        "id": "er2-pronom-ils",
+        "kind": "type",
+        "q": "Welk wederkerend voornaamwoord hoort bij ils?",
+        "a": "se"
+      },
+      {
+        "id": "er2-pronom-on",
+        "kind": "truefalse",
+        "q": "Bij on gebruik je het wederkerend voornaamwoord nous.",
+        "a": false,
+        "why": "On werkt zoals il en elle: on se lave."
+      },
+      {
+        "id": "er2-pronom-vertalen",
+        "kind": "truefalse",
+        "q": "Het wederkerend voornaamwoord vertaal je altijd met zich, me of je in het Nederlands.",
+        "a": false,
+        "why": "Niet altijd: je me couche betekent gewoon ik ga naar bed."
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "elision-reflexive",
+    "title": "me, te, se worden m', t', s'",
+    "summary": "Begint het werkwoord met een klinker of een stomme h, dan verliezen me, te en se hun e: m', t', s'. Nous en vous veranderen niet.",
+    "examples": [
+      {
+        "fr": "Je m'informe sur la météo.",
+        "nl": "informer begint met een klinker"
+      },
+      {
+        "fr": "Il s'habille vite.",
+        "nl": "habiller begint met een stomme h"
+      },
+      {
+        "fr": "Vous vous amusez ?",
+        "nl": "vous blijft vous"
+      }
+    ],
+    "related": [
+      "reflexive-pronoun",
+      "elision-de"
+    ],
+    "questions": [
+      {
+        "id": "er2-elisie-tu",
+        "kind": "choice",
+        "q": "Tu … ennuies ?",
+        "a": "t'",
+        "options": [
+          "t'",
+          "te",
+          "s'",
+          "vous"
+        ]
+      },
+      {
+        "id": "er2-elisie-nous",
+        "kind": "truefalse",
+        "q": "Nous wordt n' voor een klinker: n'amusons.",
+        "a": false,
+        "why": "Alleen me, te en se worden ingekort. Je zegt nous nous amusons."
+      },
+      {
+        "id": "er2-elisie-je",
+        "kind": "type",
+        "q": "Vul in: Je … habille.",
+        "a": "m'"
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "negation",
+    "title": "De ontkenning in de présent",
+    "summary": "Ne staat voor het vervoegde werkwoord, pas, jamais of plus staat erachter. Voor een klinker wordt ne ingekort tot n'.",
+    "examples": [
+      {
+        "fr": "Il ne porte jamais de cravate.",
+        "nl": "ne ... jamais: nooit"
+      },
+      {
+        "fr": "Je ne joue plus au foot.",
+        "nl": "ne ... plus: niet meer"
+      }
+    ],
+    "related": [
+      "negation-reflexive",
+      "negation-compound"
+    ],
+    "questions": [
+      {
+        "id": "er2-negatie-plus",
+        "kind": "choice",
+        "q": "Wat betekent ne ... plus?",
+        "a": "niet meer",
+        "options": [
+          "niet meer",
+          "nooit",
+          "niet"
+        ]
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "negation-reflexive",
+    "title": "De ontkenning bij een wederkerend werkwoord",
+    "summary": "Het wederkerend voornaamwoord blijft aan het werkwoord vastgeplakt. Ne komt daarom voor het voornaamwoord: ne + voornaamwoord + werkwoord + pas, jamais of plus.",
+    "examples": [
+      {
+        "fr": "Tu ne te coiffes jamais le dimanche.",
+        "nl": "ne staat voor te"
+      },
+      {
+        "fr": "Ils ne s'habillent pas en noir.",
+        "nl": "ne staat voor s'"
+      }
+    ],
+    "related": [
+      "negation",
+      "reflexive-pronoun",
+      "negation-compound"
+    ],
+    "questions": [
+      {
+        "id": "er2-negatie-volgorde",
+        "kind": "choice",
+        "q": "Welke zin is juist?",
+        "a": "Je ne me lave pas.",
+        "options": [
+          "Je ne me lave pas.",
+          "Je me ne lave pas.",
+          "Je ne lave me pas."
+        ]
+      },
+      {
+        "id": "er2-negatie-ne-plaats",
+        "kind": "truefalse",
+        "q": "In een ontkenning staat ne tussen het wederkerend voornaamwoord en het werkwoord.",
+        "a": false,
+        "why": "Ne staat voor het voornaamwoord: nous ne nous reposons pas."
+      },
+      {
+        "id": "er2-negatie-jamais",
+        "kind": "type",
+        "q": "Maak ontkennend met jamais: Elle se maquille.",
+        "a": "Elle ne se maquille jamais."
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "futur-proche",
+    "title": "De futur proche (nabije toekomst)",
+    "summary": "Je vertelt wat zo meteen gaat gebeuren met de présent van aller en een infinitief.",
+    "examples": [
+      {
+        "fr": "Nous allons nous coucher.",
+        "nl": "wij gaan zo meteen slapen"
+      },
+      {
+        "fr": "Tu vas te doucher ?",
+        "nl": "ga jij zo meteen douchen?"
+      }
+    ],
+    "related": [
+      "reflexive-infinitive",
+      "passe-recent",
+      "negation-compound",
+      "passe-compose"
+    ],
+    "questions": [
+      {
+        "id": "er2-fp-hulpwerkwoord",
+        "kind": "choice",
+        "q": "Welk werkwoord gebruik je voor de futur proche?",
+        "a": "aller",
+        "options": [
+          "aller",
+          "venir",
+          "avoir",
+          "être"
+        ]
+      },
+      {
+        "id": "er2-fp-ils",
+        "kind": "type",
+        "q": "Vervoeg in de futur proche: ils (se raser)",
+        "a": "ils vont se raser"
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "passe-recent",
+    "title": "De passé récent (recent verleden)",
+    "summary": "Je vertelt wat net gebeurd is met de présent van venir, dan de, dan een infinitief.",
+    "examples": [
+      {
+        "fr": "Je viens de me coucher.",
+        "nl": "ik ben net naar bed gegaan"
+      },
+      {
+        "fr": "Elles viennent de s'informer.",
+        "nl": "zij hebben zich net geïnformeerd"
+      }
+    ],
+    "related": [
+      "reflexive-infinitive",
+      "futur-proche",
+      "negation-compound",
+      "elision-de",
+      "passe-compose"
+    ],
+    "questions": [
+      {
+        "id": "er2-pr-de",
+        "kind": "truefalse",
+        "q": "In de passé récent komt de tussen venir en de infinitief.",
+        "a": true
+      },
+      {
+        "id": "er2-pr-nous",
+        "kind": "type",
+        "q": "Vervoeg in de passé récent: nous (se reposer)",
+        "a": "nous venons de nous reposer"
+      },
+      {
+        "id": "er2-pr-betekenis",
+        "kind": "choice",
+        "q": "Il vient de se lever betekent …",
+        "a": "hij is net opgestaan",
+        "options": [
+          "hij is net opgestaan",
+          "hij gaat zo meteen opstaan",
+          "hij komt opstaan"
+        ]
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "reflexive-infinitive",
+    "title": "Het voornaamwoord bij de infinitief",
+    "summary": "In de futur proche en de passé récent staat het wederkerend voornaamwoord voor de infinitief. Het past nog altijd bij het onderwerp: je vais me ..., nous venons de nous ...",
+    "examples": [
+      {
+        "fr": "Vous allez vous déshabiller.",
+        "nl": "vous bij vous, voor de infinitief"
+      },
+      {
+        "fr": "On vient de se réveiller.",
+        "nl": "se bij on, voor de infinitief"
+      }
+    ],
+    "related": [
+      "reflexive-pronoun",
+      "futur-proche",
+      "passe-recent"
+    ],
+    "questions": [
+      {
+        "id": "er2-infinitief-pronom",
+        "kind": "choice",
+        "q": "Nous allons … amuser.",
+        "a": "nous",
+        "options": [
+          "nous",
+          "se",
+          "s'",
+          "vous"
+        ]
+      },
+      {
+        "id": "er2-infinitief-se",
+        "kind": "truefalse",
+        "q": "Bij de infinitief na aller staat altijd se, wat het onderwerp ook is.",
+        "a": false,
+        "why": "Het voornaamwoord past bij het onderwerp: tu vas te laver."
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "negation-compound",
+    "title": "De ontkenning in de futur proche, de passé récent en de passé composé",
+    "summary": "Ne en pas (of plus, jamais) staan rond de vervoegde vorm van aller, venir, avoir of être; de infinitief of het voltooid deelwoord komt daarna. In de passé composé staat ne ook voor het wederkerend voornaamwoord (il ne s'est pas rasé), in de futur proche en de passé récent blijft dat voornaamwoord bij de infinitief (je ne vais pas me coucher).",
+    "examples": [
+      {
+        "fr": "Je ne vais pas me coucher.",
+        "nl": "ne ... pas rond vais"
+      },
+      {
+        "fr": "Tu ne viens pas de te raser ?",
+        "nl": "ne ... pas rond viens"
+      },
+      {
+        "fr": "Nous n'allons pas nous raser.",
+        "nl": "ne wordt n' voor allons"
+      },
+      {
+        "fr": "Je n'ai pas vu le lac.",
+        "nl": "n' + ai + pas + vu"
+      },
+      {
+        "fr": "Nous ne sommes jamais partis en camp.",
+        "nl": "ne + sommes + jamais + partis"
+      },
+      {
+        "fr": "Il ne s'est pas rasé.",
+        "nl": "ne + s' + est + pas + rasé"
+      }
+    ],
+    "related": [
+      "negation",
+      "negation-reflexive",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose",
+      "pc-auxiliary-pronominal"
+    ],
+    "questions": [
+      {
+        "id": "er2-negatie-fp",
+        "kind": "choice",
+        "q": "Welke zin is juist?",
+        "a": "Elle ne va pas se coiffer.",
+        "options": [
+          "Elle ne va pas se coiffer.",
+          "Elle va ne pas se coiffer.",
+          "Elle ne se va pas coiffer."
+        ]
+      },
+      {
+        "id": "er2-negatie-allons",
+        "kind": "type",
+        "q": "Maak ontkennend: Nous allons nous lever.",
+        "a": "Nous n'allons pas nous lever."
+      },
+      {
+        "id": "er3-ontkenning-volgorde",
+        "kind": "choice",
+        "q": "Welke zin is juist?",
+        "a": "Elle ne s'est pas maquillée.",
+        "options": [
+          "Elle ne s'est pas maquillée.",
+          "Elle s'est ne pas maquillée.",
+          "Elle ne s'est maquillée pas."
+        ]
+      },
+      {
+        "id": "er3-ontkenning-pas-plek",
+        "kind": "truefalse",
+        "q": "In de passé composé staat pas na het voltooid deelwoord.",
+        "a": false,
+        "why": "Pas staat na het hulpwerkwoord, voor het voltooid deelwoord: je n'ai pas fait."
+      },
+      {
+        "id": "er3-ontkenning-vul-in",
+        "kind": "type",
+        "q": "Maak ontkennend: J'ai logé à l'hôtel.",
+        "a": "Je n'ai pas logé à l'hôtel."
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "stem-acheter",
+    "title": "Type acheter: e wordt è",
+    "summary": "Bij werkwoorden zoals lever krijgt de e van de stam een accent grave (è) bij je, tu, il/elle/on en ils/elles. Bij nous en vous blijft de e.",
+    "examples": [
+      {
+        "fr": "Tu te lèves tôt.",
+        "nl": "tu: è"
+      },
+      {
+        "fr": "Nous nous levons tard.",
+        "nl": "nous: gewone e"
+      }
+    ],
+    "related": [
+      "stem-repeter"
+    ],
+    "questions": [
+      {
+        "id": "er2-lever-ils",
+        "kind": "type",
+        "q": "Vervoeg: ils (se lever)",
+        "a": "ils se lèvent"
+      },
+      {
+        "id": "er2-lever-vous",
+        "kind": "truefalse",
+        "q": "Vous vous lèvez is juist.",
+        "a": false,
+        "why": "Bij vous blijft de e: vous vous levez."
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "stem-repeter",
+    "title": "Type répéter: é wordt è",
+    "summary": "Bij werkwoorden zoals sécher wordt de é van de stam een è bij je, tu, il/elle/on en ils/elles. Bij nous en vous blijft é.",
+    "examples": [
+      {
+        "fr": "Je me sèche les cheveux.",
+        "nl": "je: è"
+      },
+      {
+        "fr": "Vous vous séchez les cheveux.",
+        "nl": "vous: é blijft"
+      }
+    ],
+    "related": [
+      "stem-acheter"
+    ],
+    "questions": [
+      {
+        "id": "er2-secher-tu",
+        "kind": "choice",
+        "q": "Tu te … les cheveux.",
+        "a": "sèches",
+        "options": [
+          "sèches",
+          "séches",
+          "seches"
+        ]
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "stem-payer",
+    "title": "Type payer: y wordt i",
+    "summary": "Bij werkwoorden zoals ennuyer wordt de y een i bij je, tu, il/elle/on en ils/elles. Bij nous en vous blijft de y.",
+    "examples": [
+      {
+        "fr": "Elles s'ennuient en classe.",
+        "nl": "ils/elles: i"
+      },
+      {
+        "fr": "Nous ne nous ennuyons pas.",
+        "nl": "nous: y blijft"
+      }
+    ],
+    "questions": [
+      {
+        "id": "er2-ennuyer-je",
+        "kind": "type",
+        "q": "Vervoeg: je (s'ennuyer)",
+        "a": "je m'ennuie"
+      },
+      {
+        "id": "er2-ennuyer-vous",
+        "kind": "truefalse",
+        "q": "Bij vous schrijf je vous vous ennuiez.",
+        "a": false,
+        "why": "Bij vous blijft de y: vous vous ennuyez."
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "stem-appeler",
+    "title": "Type appeler: l wordt ll",
+    "summary": "Bij appeler verdubbelt de l bij je, tu, il/elle/on en ils/elles. Bij nous en vous blijft er één l.",
+    "examples": [
+      {
+        "fr": "Mes sœurs s'appellent Lien et Fien.",
+        "nl": "ils/elles: ll"
+      },
+      {
+        "fr": "Vous vous appelez Martin ?",
+        "nl": "vous: één l"
+      }
+    ],
+    "questions": [
+      {
+        "id": "er2-appeler-tu",
+        "kind": "type",
+        "q": "Vervoeg: tu (s'appeler)",
+        "a": "tu t'appelles"
+      },
+      {
+        "id": "er2-appeler-nous",
+        "kind": "choice",
+        "q": "Nous nous … Dupont.",
+        "a": "appelons",
+        "options": [
+          "appelons",
+          "appellons",
+          "apelons"
+        ]
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "passe-compose",
+    "title": "De passé composé: zo bouw je hem",
+    "summary": "Met de passé composé vertel je wat er al gebeurd is. Je neemt de présent van een hulpwerkwoord (avoir of être) en zet er het voltooid deelwoord achter.",
+    "examples": [
+      {
+        "fr": "Nous avons fait du camping.",
+        "nl": "avons (avoir in de présent) + fait (voltooid deelwoord)"
+      },
+      {
+        "fr": "Elle est rentrée à la maison.",
+        "nl": "est (être in de présent) + rentrée (voltooid deelwoord)"
+      }
+    ],
+    "related": [
+      "pc-auxiliary-avoir",
+      "pc-auxiliary-etre",
+      "pc-participle",
+      "tijdsaanduidingen-pc",
+      "futur-proche",
+      "passe-recent",
+      "negation-compound"
+    ],
+    "questions": [
+      {
+        "id": "er3-pc-wanneer",
+        "kind": "choice",
+        "q": "Wanneer gebruik je de passé composé?",
+        "a": "om te vertellen wat al gebeurd is",
+        "options": [
+          "om te vertellen wat al gebeurd is",
+          "om te vertellen wat je nu doet",
+          "om te vertellen wat je straks gaat doen"
+        ]
+      },
+      {
+        "id": "er3-pc-hulpwerkwoord-tijd",
+        "kind": "truefalse",
+        "q": "In de passé composé staat het hulpwerkwoord in de présent.",
+        "a": true,
+        "why": "Je vervoegt avoir of être in de présent: j'ai, tu es, nous avons ..."
+      },
+      {
+        "id": "er3-pc-twee-delen",
+        "kind": "choice",
+        "q": "Welke twee delen heeft de passé composé (naast het onderwerp)?",
+        "a": "hulpwerkwoord + voltooid deelwoord",
+        "options": [
+          "hulpwerkwoord + voltooid deelwoord",
+          "hulpwerkwoord + infinitief",
+          "aller + infinitief"
+        ]
+      }
+    ],
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-auxiliary-avoir",
+    "title": "Meestal kies je avoir",
+    "summary": "De meeste werkwoorden maken hun passé composé met avoir.",
+    "examples": [
+      {
+        "fr": "J'ai visité un vieux château.",
+        "nl": "visiter neemt avoir"
+      },
+      {
+        "fr": "Ils ont pris le train.",
+        "nl": "prendre neemt avoir"
+      },
+      {
+        "fr": "Le camp a été super.",
+        "nl": "ook être zelf neemt avoir: a été"
+      }
+    ],
+    "related": [
+      "pc-auxiliary-etre",
+      "pc-no-agreement-avoir"
+    ],
+    "questions": [
+      {
+        "id": "er3-avoir-meeste",
+        "kind": "truefalse",
+        "q": "De meeste werkwoorden nemen être in de passé composé.",
+        "a": false,
+        "why": "De meeste werkwoorden nemen avoir. Maar een klein groepje neemt être."
+      },
+      {
+        "id": "er3-avoir-faire",
+        "kind": "type",
+        "q": "Vul het hulpwerkwoord in: Nous … fait une randonnée.",
+        "a": "avons"
+      },
+      {
+        "id": "er3-avoir-etre-zelf",
+        "kind": "choice",
+        "q": "Welk hulpwerkwoord neemt être zelf in de passé composé?",
+        "a": "avoir",
+        "options": [
+          "avoir",
+          "être"
+        ],
+        "why": "Je zegt: j'ai été, nous avons été."
+      }
+    ],
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-auxiliary-etre",
+    "title": "Een klein groepje kiest être",
+    "summary": "Een klein groepje werkwoorden maakt de passé composé met être. Het gaat vaak om gaan, komen, blijven of veranderen.",
+    "examples": [
+      {
+        "fr": "Je suis allé à la mer.",
+        "nl": "aller neemt être"
+      },
+      {
+        "fr": "Nous sommes restés au camping.",
+        "nl": "rester neemt être"
+      }
+    ],
+    "exceptions": [
+      "aller",
+      "partir",
+      "sortir",
+      "rentrer",
+      "retourner",
+      "rester",
+      "naître"
+    ],
+    "related": [
+      "pc-auxiliary-avoir",
+      "pc-auxiliary-pronominal",
+      "pc-agreement-etre"
+    ],
+    "questions": [
+      {
+        "id": "er3-etre-partir",
+        "kind": "choice",
+        "q": "Welk hulpwerkwoord neemt partir?",
+        "a": "être",
+        "options": [
+          "avoir",
+          "être"
+        ]
+      },
+      {
+        "id": "er3-etre-vul-in",
+        "kind": "type",
+        "q": "Vul het hulpwerkwoord in: Tu … rentré tard.",
+        "a": "es"
+      },
+      {
+        "id": "er3-etre-voir",
+        "kind": "truefalse",
+        "q": "Voir neemt être: je suis vu.",
+        "a": false,
+        "why": "Voir neemt avoir: j'ai vu."
+      }
+    ],
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-auxiliary-pronominal",
+    "title": "Wederkerende werkwoorden nemen altijd être",
+    "summary": "Elk wederkerend werkwoord (met me, te, se ...) maakt de passé composé met être. Het wederkerend voornaamwoord staat voor het hulpwerkwoord.",
+    "examples": [
+      {
+        "fr": "Je me suis levé tôt.",
+        "nl": "se lever: me + suis + levé"
+      },
+      {
+        "fr": "Vous vous êtes amusés ?",
+        "nl": "s'amuser: vous + êtes + amusés"
+      }
+    ],
+    "related": [
+      "pc-auxiliary-etre",
+      "pc-agreement-etre",
+      "negation-compound",
+      "reflexive-pronoun",
+      "negation-reflexive"
+    ],
+    "questions": [
+      {
+        "id": "er3-wederkerend-hulpww",
+        "kind": "choice",
+        "q": "Welk hulpwerkwoord neemt een wederkerend werkwoord in de passé composé?",
+        "a": "altijd être",
+        "options": [
+          "altijd être",
+          "altijd avoir",
+          "soms avoir, soms être"
+        ]
+      },
+      {
+        "id": "er3-wederkerend-volgorde",
+        "kind": "choice",
+        "q": "Welke volgorde is juist?",
+        "a": "Il s'est douché.",
+        "options": [
+          "Il s'est douché.",
+          "Il est se douché.",
+          "Il s'a douché."
+        ]
+      },
+      {
+        "id": "er3-wederkerend-vul-in",
+        "kind": "type",
+        "q": "Vul in: Je me … reposé après le sport.",
+        "a": "suis"
+      }
+    ],
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-participle",
+    "title": "Het voltooid deelwoord",
+    "summary": "Bij regelmatige werkwoorden: -er wordt -é, -ir wordt -i, -re wordt -u. Onregelmatige werkwoorden hebben een eigen voltooid deelwoord: dat leer je uit het hoofd.",
+    "examples": [
+      {
+        "fr": "visiter → visité",
+        "nl": "-er wordt -é"
+      },
+      {
+        "fr": "choisir → choisi",
+        "nl": "-ir wordt -i"
+      },
+      {
+        "fr": "entendre → entendu",
+        "nl": "-re wordt -u"
+      }
+    ],
+    "exceptions": [
+      "faire → fait",
+      "voir → vu",
+      "boire → bu",
+      "prendre → pris",
+      "vivre → vécu",
+      "construire → construit",
+      "être → été",
+      "avoir → eu"
+    ],
+    "related": [
+      "passe-compose"
+    ],
+    "questions": [
+      {
+        "id": "er3-deelwoord-er",
+        "kind": "type",
+        "q": "Wat is het voltooid deelwoord van passer?",
+        "a": "passé"
+      },
+      {
+        "id": "er3-deelwoord-faire",
+        "kind": "choice",
+        "q": "Wat is het voltooid deelwoord van faire?",
+        "a": "fait",
+        "options": [
+          "fait",
+          "fairé",
+          "faisu"
+        ]
+      },
+      {
+        "id": "er3-deelwoord-boire",
+        "kind": "type",
+        "q": "Wat is het voltooid deelwoord van boire?",
+        "a": "bu"
+      },
+      {
+        "id": "er3-deelwoord-prendre",
+        "kind": "truefalse",
+        "q": "Het voltooid deelwoord van prendre is prendu.",
+        "a": false,
+        "why": "Prendre is onregelmatig: pris."
+      }
+    ],
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-agreement-etre",
+    "title": "Met être past het deelwoord zich aan",
+    "summary": "Neemt het werkwoord être, dan past het voltooid deelwoord zich aan het onderwerp aan: +e voor vrouwelijk, +s voor meervoud, +es voor vrouwelijk meervoud.",
+    "examples": [
+      {
+        "fr": "Elle est partie.",
+        "nl": "vrouwelijk enkelvoud: +e"
+      },
+      {
+        "fr": "Mes cousins se sont lavés.",
+        "nl": "mannelijk meervoud: +s"
+      },
+      {
+        "fr": "Les filles sont rentrées.",
+        "nl": "vrouwelijk meervoud: +es"
+      }
+    ],
+    "related": [
+      "pc-auxiliary-etre",
+      "pc-auxiliary-pronominal",
+      "pc-no-agreement-avoir"
+    ],
+    "questions": [
+      {
+        "id": "er3-akkoord-elles",
+        "kind": "choice",
+        "q": "Kies de juiste vorm: Elles se sont …",
+        "a": "amusées",
+        "options": [
+          "amusé",
+          "amusés",
+          "amusées"
+        ]
+      },
+      {
+        "id": "er3-akkoord-elle-partir",
+        "kind": "type",
+        "q": "Vul de juiste vorm van partir in: Ma sœur est … en camp.",
+        "a": "partie"
+      },
+      {
+        "id": "er3-akkoord-met-wie",
+        "kind": "choice",
+        "q": "Met welk woord past het voltooid deelwoord zich aan bij être?",
+        "a": "het onderwerp",
+        "options": [
+          "het onderwerp",
+          "het hulpwerkwoord",
+          "het lijdend voorwerp"
+        ]
+      }
+    ],
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-no-agreement-avoir",
+    "title": "Met avoir verandert het deelwoord niet",
+    "summary": "Neemt het werkwoord avoir, dan blijft het voltooid deelwoord hetzelfde, ook bij een vrouwelijk of meervoudig onderwerp.",
+    "examples": [
+      {
+        "fr": "Elles ont visité le musée.",
+        "nl": "avoir: visité blijft gewoon visité"
+      },
+      {
+        "fr": "Ma mère a bu un thé.",
+        "nl": "avoir: geen -e achter bu"
+      }
+    ],
+    "related": [
+      "pc-agreement-etre",
+      "pc-auxiliary-avoir"
+    ],
+    "questions": [
+      {
+        "id": "er3-geen-akkoord-avoir",
+        "kind": "truefalse",
+        "q": "Juist of fout: Les filles ont regardées un film.",
+        "a": false,
+        "why": "Met avoir past het deelwoord zich niet aan het onderwerp aan: Les filles ont regardé un film."
+      },
+      {
+        "id": "er3-geen-akkoord-kies",
+        "kind": "choice",
+        "q": "Kies de juiste vorm: Nous avons … une randonnée.",
+        "a": "fait",
+        "options": [
+          "fait",
+          "faits",
+          "faites"
+        ]
+      }
+    ],
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "tijdsaanduidingen-pc",
+    "title": "Présent of passé composé? Kijk naar de tijdsaanduiding",
+    "summary": "Woorden als maintenant, aujourd'hui en en ce moment wijzen op nu: gebruik de présent. Woorden als hier, la semaine passée en le mois dernier wijzen op het verleden: gebruik de passé composé.",
+    "examples": [
+      {
+        "fr": "En ce moment, je loge chez mon oncle.",
+        "nl": "en ce moment: présent"
+      },
+      {
+        "fr": "Hier, j'ai fait un feu de camp.",
+        "nl": "hier: passé composé"
+      },
+      {
+        "fr": "Le mois dernier, nous sommes allés à la plage.",
+        "nl": "le mois dernier: passé composé"
+      }
+    ],
+    "related": [
+      "passe-compose"
+    ],
+    "questions": [
+      {
+        "id": "er3-tijd-hier",
+        "kind": "choice",
+        "q": "Welke tijd gebruik je na hier?",
+        "a": "passé composé",
+        "options": [
+          "passé composé",
+          "présent",
+          "futur proche"
+        ]
+      },
+      {
+        "id": "er3-tijd-maintenant",
+        "kind": "truefalse",
+        "q": "Maintenant wijst op het verleden.",
+        "a": false,
+        "why": "Maintenant betekent nu: je gebruikt de présent."
+      },
+      {
+        "id": "er3-tijd-vertaal",
+        "kind": "type",
+        "q": "Hoe zeg je 'vorige maand' in het Frans?",
+        "a": "le mois dernier"
+      }
+    ],
+    "topic": "d1-er3-passe-compose"
+  }
+]
