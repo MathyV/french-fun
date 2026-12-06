@@ -4,7 +4,7 @@ import { mergeKeys } from './answer-key.ts'
 import { VERDICT_PHRASES } from '../src/ui/feedback/messages.ts'
 import { tokenise } from '../src/core/generators/tiles.ts'
 import { PHRASES } from '../src/ui/mascot/mascot.ts'
-import { controls, expectedAnswer, homeHash, roundHash, roundState, shownPromptId, typeWithAccentBar } from './round.ts'
+import { chooseCorrect, controls, expectedAnswer, homeHash, roundHash, roundState, shownPromptId, typeWithAccentBar } from './round.ts'
 import {
   accentedTypedItems,
   accentStep,
@@ -46,6 +46,37 @@ test('a round answered with multiple choice ends in a summary', async ({ page })
   await expect(page.getByText(`${steps} van de ${steps}`)).toBeVisible()
   await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
   await expect(page).toHaveURL(new RegExp(`${homeHash}$`))
+})
+
+test('a reading round shows the text above every question', async ({ page }) => {
+  const key = await keyOf('lezen')
+  await open(page, roundHash('lezen'))
+  const text = page.getByRole('region', { name: 'Tekst' })
+  const states = new Set<string>()
+  await playCorrectly(page, key, async (state) => {
+    states.add(state)
+    await expect(text).toBeVisible()
+    await expect(text.getByRole('heading', { level: 2 })).toBeVisible()
+    // The question follows the text, so it is in view right under the panel.
+    const panel = await text.boundingBox()
+    const question = await page.locator('.question .prompt .main.question').boundingBox()
+    expect(panel !== null && question !== null && question.y >= panel.y + panel.height).toBe(true)
+  })
+  await expect(page.getByRole('heading', { level: 1, name: 'Super!' })).toBeVisible()
+  expect(states.has('choice')).toBe(true)
+})
+
+test('a reading text stays visible next to the feedback', async ({ page }) => {
+  const key = await keyOf('lezen')
+  await open(page, roundHash('lezen'))
+  await playUntil(page, key, async () => true)
+  const c = controls(page)
+  if ((await roundState(page)) === 'type') {
+    await c.type.fill(await expectedAnswer(page, key))
+    await c.type.press('Enter')
+  } else await chooseCorrect(page, key)
+  await expect(c.feedback).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Tekst' })).toBeVisible()
 })
 
 test('a tapped option is only selected until Controleer submits it', async ({ page }) => {

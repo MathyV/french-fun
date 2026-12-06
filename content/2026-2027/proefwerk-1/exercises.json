@@ -97,6 +97,10 @@
     "generator": "phrases", "interactions": ["choice", "match", "tiles", "type"], "config": {}, "baseXp": 8
   },
   {
+    "id": "lezen", "title": "Lezen: advertenties, affiches en meer", "icon": "🔎",
+    "generator": "reading", "interactions": ["choice", "truefalse", "type"], "config": {}, "baseXp": 10
+  },
+  {
     "id": "theorie", "title": "Theorie-quiz", "icon": "📘",
     "generator": "theory", "interactions": ["choice", "truefalse", "type"], "config": {}, "baseXp": 8
   },

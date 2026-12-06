@@ -128,15 +128,26 @@ derivation (for explanations), and a rule id. Each generator supports one or mor
 | `reading` | questions about an original short text/ad | *Welk kamp is het goedkoopst?* |
 | `phrases` | expression ↔ meaning / situation | *Ik verkies …* → *Je préfère …* |
 
-The generators that exist are `vocab`, `conjugation`, `preposition`, `theory`, `theory-auto`, `phrases` and `mapping`,
-registered in `GENERATOR_MODULES` (`src/core/generators/registry.ts`); their configs and items are in
-[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config). TODO: `template` and `reading` (milestone 4).
+The generators that exist are `vocab`, `conjugation`, `preposition`, `theory`, `theory-auto`, `phrases`, `mapping`
+and `reading`, registered in `GENERATOR_MODULES` (`src/core/generators/registry.ts`); their configs and items are in
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config). TODO: `template` (milestone 4).
 
 The `mapping` generator reads a table of `mappings.json` (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#mappingsjson)):
 situations described by expressions from the vocab, and for each the items that fit and those that clearly do not.
 Proefwerk 1 maps the weather to clothes (*Wat trek je aan bij dit weer?*): choose the piece that fits among pieces
 that clearly do not, sort pieces into *Il fait chaud. Il y a du soleil.* or *Il fait froid.*, or type the piece the
 Dutch names in the sentence.
+
+**Reading**: the `reading` generator asks the questions written with each original text of `texts.json` (see
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#textsjson)): a set of camp ads, a film poster, a postcard, an infographic, a
+filled-in questionnaire. The question is Dutch and asked as `choice`, `truefalse` or `type` (a number or a short
+French answer). The text is shown above the question in a panel that scrolls on its own (`ReadingText.svelte`, with
+the cue *Scrol voor meer tekst* while part of the text is out of view), laid out by its kind (ads as cards side by
+side, a poster with a large title), so on a phone the text stays in view while the student answers. The questions
+are written by hand, not generated from the fields of the ads: a written question can ask what a student must find
+in a real ad (*Je bent 16 en je houdt van water: welk kamp?*), and its `why` quotes the place in the text. The first
+tip is the question's `tip`, which says where to look (the reading strategy of the book: titles, key words, the
+parts of an ad).
 
 A generator module (`GeneratorModule` in `src/core/generators/types.ts`) lists an exercise's **seeds**, its finite
 item pool without randomness: each seed has the item key, its topic and every rule its items can practise. `build`

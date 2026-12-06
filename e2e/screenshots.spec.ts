@@ -135,3 +135,22 @@ test('screenshots: dressing Coco', async ({ page }, testInfo) => {
   await expect(page.getByRole('region', { name: 'Coco aankleden' })).toBeVisible()
   await shoot(page, testInfo, '14-coco-aankleden')
 })
+// A reading question of every kind of text, asked early as a due item.
+const readings = [
+  { item: 'reading:camps-ete:goedkoopst', question: 'Welk kamp is het goedkoopst?', name: '15-reading-ads' },
+  { item: 'reading:affiche-fantome:genre', question: 'Wat voor film is Le fantôme du lac?', name: '16-reading-poster' },
+  { item: 'reading:carte-portugal:vervoer', question: 'Hoe is Emma naar Portugal gereisd?', name: '17-reading-message' },
+  { item: 'reading:infographie-matin:douche', question: 'Hoe lang duurt je douche best volgens de infographic?', name: '18-reading-infographic' },
+  { item: 'reading:questionnaire-lucas:met-wie', question: 'Met wie gaat Lucas graag op vakantie?', name: '19-reading-questionnaire' },
+]
+
+for (const shot of readings) {
+  test(`screenshots: reading question ${shot.item}`, async ({ page }, testInfo) => {
+    const key = await keyOf('lezen')
+    await seedChoiceOnly(page, 'lezen', [shot.item])
+    await open(page, roundHash('lezen'))
+    await playUntil(page, key, async (state) => state === 'choice' && (await shownPromptId(page)) === shot.question)
+    await expect(page.getByRole('region', { name: 'Tekst' })).toBeVisible()
+    await shoot(page, testInfo, shot.name)
+  })
+}

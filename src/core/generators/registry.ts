@@ -9,6 +9,7 @@ import { theoryAutoGenerator } from './theory-auto.ts'
 import { mulberry32 } from './rng.ts'
 import { SORT_MIN_CARDS, sortCardKey, sortGroupsKey, sortIssues } from './sort.ts'
 import { prepositionGenerator } from './preposition.ts'
+import { readingGenerator } from './reading.ts'
 import { vocabGenerator } from './vocab.ts'
 import type { Exercise, ProefwerkContent } from '../content/schema.ts'
 import type {
@@ -32,6 +33,7 @@ export const GENERATOR_MODULES: GeneratorRegistry = {
   mapping: mappingGenerator,
   phrases: phrasesGenerator,
   preposition: prepositionGenerator,
+  reading: readingGenerator,
   theory: theoryGenerator,
   'theory-auto': theoryAutoGenerator,
   vocab: vocabGenerator,

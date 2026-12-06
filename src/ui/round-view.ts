@@ -307,7 +307,8 @@ export type StepView =
 
 /**
  * The language of an item's answer, which is also that of its options: French, unless the item is translated into
- * Dutch or is a theory question (whose options are Dutch or mixed). Undefined stands for the page's Dutch.
+ * Dutch or is a theory question (whose options are Dutch or mixed); a reading question says it itself. Undefined
+ * stands for the page's Dutch.
  */
 export function answerLang(prompt: Prompt): 'fr' | undefined {
   switch (prompt.kind) {
@@ -319,6 +320,8 @@ export function answerLang(prompt: Prompt): 'fr' | undefined {
       return 'fr'
     case 'question':
       return undefined
+    case 'reading':
+      return prompt.answerLang === 'fr' ? 'fr' : undefined
   }
 }
 

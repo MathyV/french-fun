@@ -163,7 +163,7 @@ describe('validateContentTree', () => {
   })
 
   describe('topic references', () => {
-    it.each(['vocab.json', 'verbs.json', 'phrases.json', 'rules.json', 'exercises.json'])(
+    it.each(['vocab.json', 'verbs.json', 'phrases.json', 'rules.json', 'texts.json', 'exercises.json'])(
       'reports an unknown topic in %s',
       (name) => {
         const files = withJson(`${PW}/${name}`, (json) => {
@@ -225,6 +225,69 @@ describe('validateContentTree', () => {
         ;(json[0] as Record<string, unknown>).id = id
       })
       expectIssue(files, `${PW}/vocab.json`, '$[0].id', /reserved/)
+    })
+  })
+
+  describe('texts.json', () => {
+    const TX = `${PW}/texts.json`
+
+    /** The fixture with the first text's questions changed by `change`. */
+    function withQuestions(change: (questions: Record<string, unknown>[]) => void): Map<string, string> {
+      return withJson(TX, (json) => change((json[0] as Record<string, unknown>).questions as Record<string, unknown>[]))
+    }
+
+    it('loads the texts with the default answer language', () => {
+      const [content] = validate(fixture).proefwerken
+      expect(content.texts.map((text) => text.id)).toEqual(['affiche-test'])
+      expect(content.texts[0].questions[0]).toMatchObject({ kind: 'choice', lang: 'nl' })
+    })
+
+    it('reports a duplicate text id', () => {
+      const files = withJson(TX, (json) => {
+        json.push({ ...(json[0] as Record<string, unknown>) })
+      })
+      expectIssue(files, TX, '$[1].id', /duplicate text id "affiche-test"/)
+    })
+
+    it('reports a duplicate question id within a text', () => {
+      const files = withQuestions((questions) => {
+        questions[1].id = 'genre'
+      })
+      expectIssue(files, TX, '$[0].questions[1].id', /duplicate question id "genre" in this text/)
+    })
+
+    it('reports a choice question whose answer is not an option, and repeated options', () => {
+      expectIssue(withQuestions((questions) => { questions[0].a = 'een western' }), TX, '$[0].questions[0].options', /must include the answer "een western"/)
+      expectIssue(
+        withQuestions((questions) => { questions[0].options = ['een komedie', 'een drama', 'een drama'] }),
+        TX,
+        '$[0].questions[0].options',
+        'options must be unique',
+      )
+    })
+
+    it('reports a choice question with fewer than 3 options', () => {
+      expectIssue(withQuestions((questions) => { questions[0].options = ['een komedie', 'een drama'] }), TX, '$[0].questions[0].options', /3 or 4 options/)
+    })
+
+    it('reports a type question whose alternatives repeat the answer', () => {
+      expectIssue(
+        withQuestions((questions) => { questions[3].alternatives = ['un chat'] }),
+        TX,
+        '$[0].questions[3].alternatives',
+        /must be unique and differ from the answer/,
+      )
+    })
+
+    it('requires why on every question', () => {
+      expectIssue(withQuestions((questions) => { delete questions[1].why }), TX, '$[0].questions[1].why', /.+/)
+    })
+
+    it('reports a section without fields or paragraphs', () => {
+      const files = withJson(TX, (json) => {
+        ;(json[0] as Record<string, unknown>).sections = [{ heading: 'Leeg' }]
+      })
+      expectIssue(files, TX, '$[0].sections[0]', 'needs fields or paragraphs')
     })
   })
 

@@ -13,6 +13,7 @@ import {
   MetaSchema,
   PhrasesSchema,
   RulesSchema,
+  TextsSchema,
   VerbsSchema,
   VocabSchema,
 } from './schema.ts'
@@ -30,6 +31,7 @@ export const PROEFWERK_FILES = [
   'phrases.json',
   'rules.json',
   'mappings.json',
+  'texts.json',
   'exercises.json',
 ] as const
 
@@ -200,6 +202,7 @@ function collectProefwerk(
   const phrases = optional('phrases.json', PhrasesSchema)
   const rules = optional('rules.json', RulesSchema)
   const mappings = optional('mappings.json', MappingsSchema)
+  const texts = optional('texts.json', TextsSchema)
   const exercises = optional('exercises.json', ExercisesSchema)
 
   if (
@@ -209,11 +212,12 @@ function collectProefwerk(
     phrases === undefined ||
     rules === undefined ||
     mappings === undefined ||
+    texts === undefined ||
     exercises === undefined
   ) {
     return undefined
   }
-  const content: ProefwerkContent = { entry, meta, vocab, verbs, phrases, rules, mappings, exercises }
+  const content: ProefwerkContent = { entry, meta, vocab, verbs, phrases, rules, mappings, texts, exercises }
   checkProefwerk(content, issues)
   // Generators rely on consistent content, so the exercises are checked against them only after it passed.
   if (issues.issues.length === before) {
@@ -391,6 +395,35 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
   })
 
   checkMappings(content, ruleIds, checkTopic, (segments, message) => issues.add(file('mappings.json'), segments, message))
+  // Question ids are unique within their text: progress is stored per text and question id.
+  const textIds = new Set<string>()
+  content.texts.forEach((text, i) => {
+    if (textIds.has(text.id)) issues.add(file('texts.json'), [i, 'id'], `duplicate text id "${text.id}"`)
+    textIds.add(text.id)
+    checkTopic('texts.json', i, text.topic)
+    const questionIds = new Set<string>()
+    text.questions.forEach((question, j) => {
+      const path = [i, 'questions', j]
+      if (questionIds.has(question.id)) {
+        issues.add(file('texts.json'), [...path, 'id'], `duplicate question id "${question.id}" in this text`)
+      }
+      questionIds.add(question.id)
+      if (question.kind === 'choice') {
+        if (!question.options.includes(question.a)) {
+          issues.add(file('texts.json'), [...path, 'options'], `options must include the answer "${question.a}"`)
+        }
+        if (new Set(question.options).size !== question.options.length) {
+          issues.add(file('texts.json'), [...path, 'options'], 'options must be unique')
+        }
+      }
+      if (question.kind === 'type' && question.alternatives !== undefined) {
+        const answers = [question.a, ...question.alternatives]
+        if (new Set(answers).size !== answers.length) {
+          issues.add(file('texts.json'), [...path, 'alternatives'], 'alternatives must be unique and differ from the answer')
+        }
+      }
+    })
+  })
 
   const exerciseIds = new Set<string>()
   content.exercises.forEach((exercise, i) => {

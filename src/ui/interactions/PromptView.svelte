@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Prompt } from '../../core/generators/index.ts'
   import { promptText } from './prompt-text.ts'
+  import ReadingText from './ReadingText.svelte'
 
   /**
    * `answer` fills the gap of a gap prompt after answering; leave it out while the question is open. `typed` tells
@@ -51,6 +52,10 @@
     <p class="instruction">{text.instruction}</p>
     <p class="main" lang="fr">{text.text}</p>
     <p class="muted nl">{text.nl}</p>
+  {:else if text.kind === 'reading'}
+    <p class="instruction">{text.instruction}</p>
+    <ReadingText passage={text.passage} />
+    <p class="main question">{text.question}</p>
   {:else}
     <p class="main question">{text.text}</p>
   {/if}

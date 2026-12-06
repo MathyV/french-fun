@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gapParts, promptText, subjectLabel } from '../src/ui/interactions/prompt-text.ts'
+import type { ReadingPassage } from '../src/core/generators/index.ts'
 
 describe('subjectLabel', () => {
   it('adds the gender cue for je, tu and nous', () => {
@@ -134,6 +135,16 @@ describe('promptText', () => {
       situation: 'Over de personages praten',
       text: 'Et toi ?',
       nl: 'En jij?',
+    })
+  })
+
+  it('shows a reading question under its text', () => {
+    const passage: ReadingPassage = { id: 'affiche', kind: 'poster', title: 'Le chat', sections: [{ paragraphs: ['Un chat.'] }] }
+    expect(promptText({ kind: 'reading', text: passage, question: 'Welk dier?', answerLang: 'nl' })).toEqual({
+      kind: 'reading',
+      instruction: 'Lees de tekst en beantwoord de vraag.',
+      passage,
+      question: 'Welk dier?',
     })
   })
 })

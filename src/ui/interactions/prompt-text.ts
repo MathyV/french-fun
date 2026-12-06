@@ -1,7 +1,7 @@
 // The Dutch text around a Prompt: instructions, tense names, gender and number cues for the subject, and the gap.
 import type { Tense } from '../../core/content/schema.ts'
 import type { NegationWord, Subject } from '../../core/engine/index.ts'
-import type { Prompt } from '../../core/generators/index.ts'
+import type { Prompt, ReadingPassage } from '../../core/generators/index.ts'
 
 /** Tense names as the class knows them from the French lessons. */
 export const TENSE_LABELS: Readonly<Record<Tense, string>> = {
@@ -79,6 +79,7 @@ export type PromptText =
   | { kind: 'gap'; instruction: string; parts: GapParts; nl: string | null }
   | { kind: 'question'; text: string }
   | { kind: 'reply'; instruction: string; situation: string; text: string; nl: string }
+  | { kind: 'reading'; instruction: string; passage: ReadingPassage; question: string }
 
 const FORM_CUES = { m: 'mannelijk', f: 'vrouwelijk' } as const
 
@@ -120,5 +121,7 @@ export function promptText(prompt: Prompt, answer: string | null = null, typed =
       return { kind: 'question', text: prompt.text }
     case 'reply':
       return { kind: 'reply', instruction: 'Wat antwoord je?', situation: prompt.situation, text: prompt.text, nl: prompt.nl }
+    case 'reading':
+      return { kind: 'reading', instruction: 'Lees de tekst en beantwoord de vraag.', passage: prompt.text, question: prompt.question }
   }
 }

@@ -13,11 +13,11 @@ Field values shown to students are Dutch (or French where they are French conten
     phrases.json
     rules.json
     mappings.json
+    texts.json
     exercises.json
 ```
 
-TODO: schema for `templates.json` (sentence templates) and `texts.json` (original reading texts), milestone 4.
-Until then the validator rejects these files.
+TODO: schema for `templates.json` (sentence templates), milestone 4. Until then the validator rejects this file.
 
 ## Source of truth
 
@@ -33,7 +33,7 @@ Cross-file checks live in `src/core/content/validate.ts`.
   reserved (they cannot be object keys in the stored progress).
 - **Item ids** of vocab, verbs and phrases share one namespace per proefwerk and must be unique across these
   three files. Topic ids, rule ids, mapping ids and exercise ids are each unique within their own list. Theory question ids
-  are unique across all rules of a proefwerk.
+  are unique across all rules of a proefwerk; reading question ids are unique within their text.
 - **Text** fields are non-empty and have no leading or trailing whitespace.
 - **Spelling**: French text uses the 1990 rectified spelling, like the book: no circumflex on i and u (*naitre*,
   *il nait*, *connaitre*, *il plait*, *le gout*, *un gite*) except where it tells words apart (*dû*, *mûr*, *sûr*,
@@ -411,6 +411,85 @@ Items are nouns from `vocab.json`, asked with *un* / *une* / *des* (the article 
 common sense and unambiguous: an item in `fits` must fit for every student, one in `clashes` must clearly not fit,
 and an item that could go either way (a hat in the cold) is in neither list of that situation.
 
+## texts.json
+
+Original short reading texts with questions about them, for the reading rows of the studiewijzer (*gericht
+informatie uit een advertentie halen*). The `reading` generator asks the questions (see [reading](#reading)). Every
+text is written for the app: never copied from the book (see [CONTENT-PIPELINE.md](CONTENT-PIPELINE.md#reading-texts)).
+
+```json
+{
+  "id": "camps-ete", "topic": "d1-er3-advertenties", "kind": "ads",
+  "title": "Camps d'été pour les jeunes",
+  "intro": "Tu cherches un camp pour les grandes vacances ? Voici quatre offres !",
+  "sections": [
+    {
+      "heading": "Aventure au lac",
+      "fields": [{ "label": "Âge", "value": "12-15 ans" }, { "label": "Prix", "value": "à partir de 395 €" }],
+      "paragraphs": ["Chaque soir, nous faisons un feu de camp au bord du lac."]
+    }
+  ],
+  "questions": [
+    {
+      "id": "goedkoopst", "kind": "choice", "q": "Welk kamp is het goedkoopst?", "lang": "fr",
+      "a": "Ciné-camp", "options": ["Aventure au lac", "Ciné-camp", "Soleil en Espagne"],
+      "tip": "Vergelijk de prijs (Prix) van de kampen.",
+      "why": "Ciné-camp kost 180 €. De andere kampen kosten 395 € en 1150 €."
+    },
+    { "id": "tent", "kind": "truefalse", "q": "In het kamp in Spanje slaap je in een tent.", "a": false, "why": "…" },
+    { "id": "dagen-spanje", "kind": "type", "q": "Hoeveel dagen duurt het kamp in Spanje? Typ alleen het getal.", "a": "12", "why": "…" }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | id | Unique in the file. |
+| `topic` | topic id | The reading row the text practises; every question of the text has this topic. |
+| `kind` | `ads`, `poster`, `message`, `infographic`, `questionnaire` | How the text is laid out, see below. |
+| `title` | text | French title. |
+| `intro` | text, optional | French line under the title: a slogan, the line that introduces a set of ads. |
+| `sections` | list, at least one | The blocks of the text, see below. |
+| `questions` | list, at least one | Questions about the text, see below. |
+
+A **section** is `{ heading?, fields?, paragraphs? }` with `fields` or `paragraphs` or both: `heading` is a French
+text (the name of a camp, *Synopsis*), `fields` a list of `{ "label", "value" }` (`Prix` and `à partir de 395 €`, a
+question of a questionnaire and its answer), `paragraphs` a list of French texts. All text is French and plain: no
+markup. The `kind` decides how the sections look:
+
+| `kind` | For | Layout |
+|---|---|---|
+| `ads` | a set of ads to compare (camps, offers) | each section a card, side by side where there is room, under each other on a phone; `label : value` lines |
+| `poster` | a film poster | a large centred title and slogan, then the facts and the synopsis |
+| `message` | a postcard, a letter, an e-mail | the paragraphs on a card; greeting and signature are paragraphs of their own |
+| `infographic` | facts and tips in words | each field a tile with the value in large print over its label |
+| `questionnaire` | a filled-in form | each field the question with the written answer under it |
+
+**Questions** are in Dutch, about the French text, short and with one right answer that the text states. Every
+question has an `id`, unique within its text, a Dutch question `q`, `why` and optionally `tip`:
+
+| `kind` | `a` | Other fields |
+|---|---|---|
+| `choice` | text, one of `options` | `options`: 3 or 4 unique texts; `lang`: `nl` (default) or `fr` |
+| `truefalse` | boolean | |
+| `type` | text, a short French answer or a number | `alternatives`: other accepted answers, unique and different from `a`, optional; `lang`: `nl` (default) or `fr` |
+
+- `why` (required) says where the answer is in the text, quoting it (*Bij Ciné-camp staat: pas de nuit*); it is
+  shown after the answer.
+- `tip` (optional) says where to look without giving the answer away (*Kijk bij Prix in elke advertentie.*); it is
+  the first tip the student can buy (see [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md)).
+- `lang` is the language of the answer and the options: `fr` when they are French words of the text (the name of a
+  camp, *le Japon*), so they are marked French for screen readers and a French answer is read aloud; Dutch
+  otherwise.
+- A `type` answer is checked like any typed answer (see [CHECKER.md](CHECKER.md)). Ask for one word, a short French
+  group from the text or a number, and say in the question what to type (*Typ alleen het getal.*, *Typ het land in
+  het Frans.*); list the other natural answers in `alternatives` (*Japon* next to *le Japon*). A number has no typo
+  tolerance: *359* for *395* is wrong.
+
+Content validation checks that text ids are unique, the topic exists, question ids are unique within the text, a
+choice answer is one of its options and the options are unique, and the alternatives of a type question are unique
+and differ from `a`.
+
 ## exercises.json
 
 The exercise types the student can pick, as in [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md) §3.
@@ -596,6 +675,34 @@ engine derives the answer from the place's gender and number (see [ENGINE.md](EN
   are plain mistakes (*aux* before a singular country).
 - **Checks**: a place the preposition engine rejects, such as a city whose name starts with an article
   (*Le Havre*), is reported at `config`, as is a selection without any place.
+
+#### reading
+
+Asks the questions on the texts of `texts.json`, one item per question, with the text above the question.
+
+```json
+{ "texts": ["camps-ete", "affiche-fantome"] }
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `texts` | `"all"` or a list of text ids (at least one), optional, default `"all"` | The texts whose questions are asked. Every listed id must be a text. |
+
+- **Items**: every question of the selected texts whose `kind` is one of the exercise's `interactions`; the question
+  kind is the interaction (`choice`, `truefalse`, `type`). An exercise with `topic` asks only the questions of
+  texts with that `topic`; an exercise without one asks all of them, each with the topic of its text, so one
+  exercise serves every reading row and each row's square counts its questions. Each topic needs at least 4
+  questions in the exercise.
+- **Item key**: `reading:<text id>:<question id>` (`reading:camps-ete:goedkoopst`). Keep both ids stable: progress
+  is stored per key.
+- **Prompt** (kind `reading`): the whole text (title, intro, sections, kind) and the Dutch question. The round
+  screen shows the text in a panel of its own that scrolls when the text is long, with the question under it, so on
+  a phone the text stays in view while answering.
+- **choice**: the `options` in random order; **truefalse**: *waar* and *niet waar*; **type**: `a` and its
+  `alternatives`. Choice and true/false answers are judged by the option tapped.
+- `why` is shown after the answer; `tip` is the first tip. A French answer (`lang: "fr"`) is spoken.
+- **Diagnoses**: nothing. A reading question practises no grammar rule, so it has no rules and needs no rule card;
+  a wrong answer is plainly wrong and `why` shows where the text says it.
 
 #### theory
 

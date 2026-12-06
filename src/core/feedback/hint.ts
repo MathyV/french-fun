@@ -156,11 +156,15 @@ export function hintExplanation(item: Item, rules: ReadonlyMap<string, Rule>): H
 }
 
 /**
- * How many words the answer (without its prefix) has and how many letters each word has, in Dutch; for a
- * true/false question TRUE_FALSE_HINT.
+ * The item's own `tip` when it has one (where to look in a reading text); otherwise, for a true/false question
+ * TRUE_FALSE_HINT, for a number that it is a number of so many digits, and else how many words the answer (without
+ * its prefix) has and how many letters each word has, in Dutch.
  */
 export function generalHint(item: Item): string[] {
+  if (item.tip !== undefined) return [item.tip]
   if (TRUE_FALSE.has(normalise(item.check.expected).toLowerCase())) return [TRUE_FALSE_HINT]
+  const rest = answerRest(item).trim()
+  if (/^\d+$/u.test(rest)) return [`Het antwoord is een getal van ${rest.length === 1 ? '1 cijfer' : `${rest.length} cijfers`}.`]
   const counts = answerRest(item)
     .split(/\s+/u)
     .filter((word) => word !== '')

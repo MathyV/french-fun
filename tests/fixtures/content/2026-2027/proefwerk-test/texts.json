@@ -1,0 +1,27 @@
+[
+  {
+    "id": "affiche-test", "topic": "film", "kind": "poster",
+    "title": "Le chat de Paris",
+    "intro": "Une comédie pour toute la famille.",
+    "sections": [
+      { "fields": [{ "label": "Genre", "value": "comédie" }, { "label": "Durée", "value": "90 minutes" }] },
+      { "heading": "Synopsis", "paragraphs": ["Un chat habite à Paris avec Marie."] }
+    ],
+    "questions": [
+      {
+        "id": "genre", "kind": "choice", "q": "Wat voor film is het?",
+        "a": "een komedie", "options": ["een komedie", "een drama", "een horrorfilm"],
+        "tip": "Kijk bij Genre.", "why": "Er staat: Genre : comédie."
+      },
+      { "id": "stad", "kind": "truefalse", "q": "De kat woont in Brussel.", "a": false, "why": "Er staat: à Paris." },
+      {
+        "id": "minuten", "kind": "type", "q": "Hoeveel minuten duurt de film? Typ alleen het getal.", "a": "90",
+        "why": "Er staat: Durée : 90 minutes."
+      },
+      {
+        "id": "dier", "kind": "type", "q": "Welk dier woont bij Marie? Typ het Franse woord.", "a": "un chat",
+        "alternatives": ["chat", "le chat"], "lang": "fr", "why": "Er staat: Un chat habite à Paris avec Marie."
+      }
+    ]
+  }
+]

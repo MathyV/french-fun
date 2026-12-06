@@ -21,6 +21,7 @@ export type {
   ItemSort,
   PreparedExercise,
   Prompt,
+  ReadingPassage,
   RegisteredGenerator,
   Rng,
   Seed,

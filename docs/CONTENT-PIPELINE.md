@@ -14,7 +14,8 @@ mechanic needs a generator module (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#3
 - `assets/` is **git-ignored** and never published.
 - Nothing visual or audio from the book goes into the app: no images, scans, layouts or recordings.
 - Facts are used as data: word ↔ translation, gender, conjugation rules.
-- Example sentences, texts and exercises are **always newly written**, never copied.
+- Example sentences, texts and exercises are **always newly written**, never copied. Reading texts follow the
+  format of the book's ads, posters and texts, never their content (see [Reading texts](#reading-texts)).
 - Pronunciation comes from the browser's own text-to-speech.
 
 ## Steps
@@ -48,9 +49,10 @@ mechanic needs a generator module (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#3
       becomes one item (one id, the first page, one topic), rule cards on the same rule are merged with all their
       examples and questions, `related` links are added across sections, and examples that come close to a
       sentence of the book are rewritten.
-   4. **Exercises.** `exercises.json` declares the exercise types over the existing generators, see
+   4. **Reading texts.** The reading rows get original texts in `texts.json`, see [Reading texts](#reading-texts).
+   5. **Exercises.** `exercises.json` declares the exercise types over the existing generators, see
       [Choosing exercises](#choosing-exercises).
-   5. **Review document.** Claude reports the merges, the additions one section found and another did not list,
+   6. **Review document.** Claude reports the merges, the additions one section found and another did not list,
       the rewrites and the open questions, for your review.
 6. **Validate**: `npm run validate-content` checks every file against the schemas and the cross-file checks
    (ids, topics, references between files, rule card ids against the engines' rule ids), then runs every
@@ -79,10 +81,9 @@ Each exercise in `exercises.json` is one tile on the proefwerk home. The generat
 | Grammar theory on the rule cards | one `theory` exercise without `topic` | `theorie` |
 | Grammar the engines can derive (auxiliary, agreement, country gender, prepositions, elision) | `theory-auto` without `topic`, a few `families` per exercise | `regels-passe-compose`: `{ "families": ["auxiliary", "agreement"] }`, `regels-landen`, `regels-inkorten` |
 | Matching things to a situation (*zeggen hoe ik me kleed* for the weather) | `mapping` with a table in `mappings.json` and its own rule card | `wat-trek-je-aan`: `{ "table": "weer-kleding" }` |
-| Reading (texts, ads, posters) | none yet: the row gets no exercise and so no square on the home | `d1-er1-vragenlijst`, `d2-er1-affiche` |
+| Reading (texts, ads, posters) | one `reading` exercise without `topic` over all texts of `texts.json` | `lezen`: `{}` |
 
-TODO: the `template` and `reading` generators (milestone 4), for rows such as *beschrijven wat ik op vakantie
-gedaan heb* and the reading rows.
+TODO: the `template` generator (milestone 4), for rows such as *beschrijven wat ik op vakantie gedaan heb*.
 
 - **Interactions.** List every interaction the generator supports that suits the row: `choice` and `type` almost
   always, `match` for word and phrase lists, `truefalse` for `theory`, `sort` where the items have
@@ -93,10 +94,37 @@ gedaan heb* and the reading rows.
 - **Topic.** An exercise with `topic` covers that one row. Without `topic` (the theory exercises) each item takes
   the topic of its rule card, and the exercise shows under every such topic with at least 4 items
   (`tiles` in `src/ui/home.ts`).
-- **`baseXp`.** Proefwerk 1 uses 8 for vocab, phrases, `theory` and `theory-auto`, 10 for prepositions and 12
-  for conjugation. Keep the new proefwerk on the same scale, so XP compares across proefwerken.
+- **`baseXp`.** Proefwerk 1 uses 8 for vocab, phrases, `theory` and `theory-auto`, 10 for prepositions and reading,
+  and 12 for conjugation. Keep the new proefwerk on the same scale, so XP compares across proefwerken.
 - **Title and icon.** A short Dutch title that says what is practised, and an emoji; proefwerk 1 reuses the topic's
   icon for its main exercise (🧣 for `kleding-weer`).
+
+## Reading texts
+
+The reading rows (*gericht informatie uit een advertentie / affiche / tekst halen*) are practised with short texts
+written for the app, in `texts.json` ([schema](CONTENT-SCHEMA.md#textsjson)), each with its questions.
+
+- **Format from the book, content of your own.** Read the book's pages of the row (the scope document lists them) to
+  see what kind of text it uses and which facts it shows: proefwerk 1 compares camp ads by theme, price, duration,
+  age, place and lodging (book p. 61 to 64), reads film posters for title, genre, actors, director, release date and
+  the public (p. 95 and 96), and an infographic of tips (p. 38). Then write a new text of that kind: other names,
+  places, numbers and sentences. Never copy or paraphrase a sentence of the book; a camp or film of your own is the
+  safest.
+- **Level.** A 2nd-year student (A1 to A2): short sentences, the words of `vocab.json`, `verbs.json` and
+  `phrases.json`, the tenses in scope (a postcard in the passé composé with *hier*, *samedi passé*). A few
+  transparent words that a Dutch-speaking student understands without help (*téléphone*, *stress*) are fine; a
+  word that blocks the answer is not.
+- **Kind.** `ads` for 3 or 4 offers to compare (give each the same fields in the same order, so the student can
+  compare them), `poster` for a film poster, `message` for a postcard or e-mail, `infographic` for facts and tips,
+  `questionnaire` for a filled-in form. One text per kind of text in the book's row, two or three texts per row.
+- **Questions.** At least 6 per text, so every row has at least 4 (`MIN_SEEDS`). In Dutch, as a 13-year-old asks
+  them, about what the text says (not about opinions), each with one right answer. Mix the kinds: comparing (*Welk
+  kamp is het goedkoopst?*), finding a fact (*Hoeveel dagen duurt …? Typ alleen het getal.*), true or false about a
+  detail (a negation, a time word), and a question that combines two facts (*Je bent 16 en je houdt van water*). Make
+  the wrong options plausible: facts of the other ads, a number that is also in the text. Give `why` with the
+  French words that answer it and `tip` with the place to look, without the answer.
+- **One exercise.** A single `reading` exercise without `topic` (*Lezen*) asks all texts, each question under its
+  text's row, so every reading row gets its square on the home.
 
 ## Rules that commonly bite
 
@@ -137,8 +165,10 @@ Progress is stored per device in two kinds of documents ([PROGRESS.md](PROGRESS.
 So once a proefwerk is published, keep these stable:
 
 - `schoolyear` and `id` in `index.json`: they name the progress document.
-- Item ids in `vocab.json`, `verbs.json` and `phrases.json`, theory question ids in `rules.json`, and table and situation ids in `mappings.json`: item keys are built from them (`vocab:echarpe:nl-fr`, `conj:se-lever:passe-compose`, `theory:<question id>`,
-  `theory-auto:elision-article:<noun id>`).
+- Item ids in `vocab.json`, `verbs.json` and `phrases.json`, theory question ids in `rules.json`, table and situation
+  ids in `mappings.json`, and text and question ids in `texts.json`: item keys are built from them
+  (`vocab:echarpe:nl-fr`, `conj:se-lever:passe-compose`, `theory:<question id>`,
+  `theory-auto:elision-article:<noun id>`, `reading:<text id>:<question id>`).
 - Exercise ids: plays, the typing history and the discovery bonus are kept per exercise id.
 - Rule ids are the engines' global ids and do not change with the content.
 

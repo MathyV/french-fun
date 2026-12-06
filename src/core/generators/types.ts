@@ -2,7 +2,7 @@
 // Node-runnable (see src/core/content/schema.ts). See docs/EXERCISE-SYSTEM.md.
 import type * as v from 'valibot'
 import type { Candidate, CheckRequest } from '../checker/index.ts'
-import type { Exercise, Generator, Interaction, ProefwerkContent, Tense } from '../content/schema.ts'
+import type { Exercise, Generator, Interaction, ProefwerkContent, ReadingText, Tense } from '../content/schema.ts'
 import type { DerivationStep, NegationWord, Subject } from '../engine/index.ts'
 import type { TileSet } from './tiles.ts'
 
@@ -43,6 +43,8 @@ export interface Seed {
  * A `translate` prompt shows `cues` (such as `taal` or `met lidwoord`) and then `form` in one bracket after `text`.
  * A `reply` prompt is a French question or remark (`text`) to answer, with its Dutch meaning `nl` and the situation
  * of the conversation.
+ * A `reading` prompt shows a French text and a Dutch `question` about it; `answerLang` is the language of the answer and
+ * its options.
  */
 export type Prompt =
   | { kind: 'translate'; from: 'nl' | 'fr'; text: string; cues?: readonly string[]; form?: 'm' | 'f' }
@@ -50,6 +52,10 @@ export type Prompt =
   | { kind: 'gap'; before: string; after: string; nl?: string; nlTyped?: string }
   | { kind: 'question'; text: string }
   | { kind: 'reply'; text: string; nl: string; situation: string }
+  | { kind: 'reading'; text: ReadingPassage; question: string; answerLang: 'nl' | 'fr' }
+
+/** The French text a reading question is about, as the prompt shows it. */
+export type ReadingPassage = Pick<ReadingText, 'id' | 'kind' | 'title' | 'intro' | 'sections'>
 
 /** A checker candidate with the derivation of the wrong answer, to explain the mistake step by step. */
 export interface DiagnosedCandidate extends Candidate {
@@ -121,6 +127,8 @@ export interface Item {
   sort?: ItemSort
   /** The word tiles of the expected answer for a tiles interaction; set exactly when `interactions` lists tiles. */
   tiles?: TileSet
+  /** Dutch tip on where to look, the first tip when no rule card explains the item (a reading question). */
+  tip?: string
   /** Dutch explanation shown after the answer. */
   why?: string
   /** The correct French text, for speech; empty when there is nothing to speak, as for theory questions. */

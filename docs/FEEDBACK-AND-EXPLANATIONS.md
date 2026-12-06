@@ -132,9 +132,11 @@ words, so in a Dutch title or summary they do not count), and an example when it
 left is left out. So for *Je vais … Allemagne.* the tip explains country versus city, the -e rule and its
 exceptions, but not which preposition a feminine country takes.
 
-Without any card the tip says how long the answer is: *Het antwoord is één woord van 9 letters.* or *Het antwoord
-bestaat uit 2 woorden, van 2 en 6 letters.* A true/false question, where counting would solve it, gets *Lees de zin
-nog eens rustig, woord voor woord: klopt alles?* instead.
+Without any card the tip is the item's own `tip` when it has one: a reading question says where to look in the text
+(*Kijk bij Prix in elke advertentie.*, see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#textsjson)). Otherwise it says how
+long the answer is: *Het antwoord is één woord van 9 letters.*, *Het antwoord bestaat uit 2 woorden, van 2 en 6
+letters.* or, for a number, *Het antwoord is een getal van 3 cijfers.* A true/false question, where counting would
+solve it, gets *Lees de zin nog eens rustig, woord voor woord: klopt alles?* instead.
 
 TODO: a theory question asks about the rule card itself, so the filtered card can still all but answer a true/false
 question about it (*Na en zet je nog het lidwoord: en la France.* gets the card *en voor een vrouwelijk land*, whose

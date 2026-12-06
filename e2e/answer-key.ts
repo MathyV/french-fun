@@ -38,11 +38,15 @@ export function promptId(text: string, cue: string | null): string {
   return cue === null ? text : `${text} (${cue})`
 }
 
-/** The prompt id of a translate or question prompt; null for the other kinds, which the key does not answer. */
+/**
+ * The prompt id of a translate, question or reading prompt (its question); null for the other kinds, which the key
+ * does not answer.
+ */
 function idOf(prompt: Prompt): string | null {
   const shown = promptText(prompt)
   if (shown.kind === 'translate') return promptId(shown.text, shown.cue)
   if (shown.kind === 'question') return promptId(shown.text, null)
+  if (shown.kind === 'reading') return promptId(shown.question, null)
   return null
 }
 

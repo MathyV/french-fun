@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Rule } from '../src/core/content/schema.ts'
 import { mulberry32 } from '../src/core/generators/index.ts'
-import type { Item } from '../src/core/generators/index.ts'
+import type { Item, ReadingPassage } from '../src/core/generators/index.ts'
 import { currentStep } from '../src/core/session/index.ts'
 import {
   answerLang,
@@ -297,6 +297,9 @@ describe('answerLang', () => {
     expect(answerLang({ kind: 'gap', before: 'Je vais ', after: '.' })).toBe('fr')
     expect(answerLang({ kind: 'question', text: 'Waar of niet waar?' })).toBeUndefined()
     expect(answerLang({ kind: 'reply', text: 'Et toi ?', nl: 'En jij?', situation: 'Over de personages praten' })).toBe('fr')
+    const text: ReadingPassage = { id: 'affiche', kind: 'poster', title: 'Le chat', sections: [{ paragraphs: ['Un chat.'] }] }
+    expect(answerLang({ kind: 'reading', text, question: 'Welk dier?', answerLang: 'fr' })).toBe('fr')
+    expect(answerLang({ kind: 'reading', text, question: 'Welk dier?', answerLang: 'nl' })).toBeUndefined()
   })
 })
 

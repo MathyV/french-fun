@@ -275,6 +275,86 @@ export const MappingSchema = v.strictObject({
 })
 
 export const MappingsSchema = v.array(MappingSchema)
+// texts.json
+
+/** The layout of a reading text; every kind has the same structure (see docs/CONTENT-SCHEMA.md, texts.json). */
+export const TEXT_KINDS = ['ads', 'poster', 'message', 'infographic', 'questionnaire'] as const
+
+/** A labelled fact of a text section, such as `Prix` with `395 €`, or a question of a form with its answer. */
+export const TextFieldSchema = v.strictObject({
+  label: TextSchema,
+  value: TextSchema,
+})
+
+/** A block of a text: one ad of a set, the info box of a poster, the paragraphs of a message. */
+export const TextSectionSchema = v.pipe(
+  v.strictObject({
+    heading: v.optional(TextSchema),
+    fields: v.optional(v.pipe(v.array(TextFieldSchema), v.minLength(1, 'must not be empty; leave it out instead'))),
+    paragraphs: v.optional(v.pipe(v.array(TextSchema), v.minLength(1, 'must not be empty; leave it out instead'))),
+  }),
+  v.check((section) => section.fields !== undefined || section.paragraphs !== undefined, 'needs fields or paragraphs'),
+)
+
+/** The language of a question's answer and options: Dutch, or French when they are words of the text. */
+const AnswerLangSchema = v.optional(v.picklist(['nl', 'fr']), 'nl')
+
+const readingQuestionBase = {
+  id: IdSchema,
+  /** The question in Dutch. */
+  q: TextSchema,
+  /** Where in the text the answer is, in Dutch; shown after answering. */
+  why: TextSchema,
+  /** Where to look, in Dutch, without giving the answer away; the first tip. */
+  tip: v.optional(TextSchema),
+}
+
+export const ReadingChoiceQuestionSchema = v.strictObject({
+  ...readingQuestionBase,
+  kind: v.literal('choice'),
+  a: TextSchema,
+  options: v.pipe(
+    v.array(TextSchema),
+    v.minLength(3, 'must have 3 or 4 options'),
+    v.maxLength(4, 'must have 3 or 4 options'),
+  ),
+  lang: AnswerLangSchema,
+})
+
+export const ReadingTrueFalseQuestionSchema = v.strictObject({
+  ...readingQuestionBase,
+  kind: v.literal('truefalse'),
+  a: v.boolean(),
+})
+
+export const ReadingTypeQuestionSchema = v.strictObject({
+  ...readingQuestionBase,
+  kind: v.literal('type'),
+  a: TextSchema,
+  /** Other answers accepted as well, such as the word without its article. */
+  alternatives: v.optional(v.pipe(v.array(TextSchema), v.minLength(1, 'must not be empty; leave it out instead'))),
+  lang: AnswerLangSchema,
+})
+
+export const ReadingQuestionSchema = v.variant('kind', [
+  ReadingChoiceQuestionSchema,
+  ReadingTrueFalseQuestionSchema,
+  ReadingTypeQuestionSchema,
+])
+
+export const ReadingTextSchema = v.strictObject({
+  id: IdSchema,
+  topic: IdSchema,
+  kind: v.picklist(TEXT_KINDS),
+  /** The French title. */
+  title: TextSchema,
+  /** A French line under the title, such as a slogan or a greeting. */
+  intro: v.optional(TextSchema),
+  sections: v.pipe(v.array(TextSectionSchema), v.minLength(1, 'must have at least one section')),
+  questions: v.pipe(v.array(ReadingQuestionSchema), v.minLength(1, 'must have at least one question')),
+})
+
+export const TextsSchema = v.array(ReadingTextSchema)
 
 // exercises.json
 
@@ -329,6 +409,11 @@ export type Rule = v.InferOutput<typeof RuleSchema>
 export type TheoryQuestion = v.InferOutput<typeof TheoryQuestionSchema>
 export type Mapping = v.InferOutput<typeof MappingSchema>
 export type MappingSituation = v.InferOutput<typeof MappingSituationSchema>
+export type TextKind = (typeof TEXT_KINDS)[number]
+export type TextField = v.InferOutput<typeof TextFieldSchema>
+export type TextSection = v.InferOutput<typeof TextSectionSchema>
+export type ReadingQuestion = v.InferOutput<typeof ReadingQuestionSchema>
+export type ReadingText = v.InferOutput<typeof ReadingTextSchema>
 export type Exercise = v.InferOutput<typeof ExerciseSchema>
 export type Generator = (typeof GENERATORS)[number]
 export type Interaction = (typeof INTERACTIONS)[number]
@@ -342,5 +427,6 @@ export interface ProefwerkContent {
   phrases: Phrase[]
   rules: Rule[]
   mappings: Mapping[]
+  texts: ReadingText[]
   exercises: Exercise[]
 }
