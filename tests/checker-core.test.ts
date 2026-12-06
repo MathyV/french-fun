@@ -326,6 +326,39 @@ describe('checkAnswer', () => {
     expect(result).toMatchObject({ kind: 'typo', matched: "j'habite en Belgique", distance: 1 })
   })
 
+  describe('typos per word', () => {
+    const au = { expected: 'au Portugal' }
+    const typoOf = (request: { expected: string }, answer: string) => checkAnswer(request, answer).kind === 'typo'
+
+    it('never lets a short grammar word be a typo', () => {
+      expect(checkAnswer(au, 'aux Portugal').kind).toBe('wrong')
+      expect(checkAnswer(au, 'du Portugal').kind).toBe('wrong')
+      expect(checkAnswer({ expected: 'ils mangent' }, 'il mangent').kind).toBe('wrong')
+      expect(checkAnswer({ expected: 'ils mangent' }, 'il mange').kind).toBe('wrong')
+    })
+
+    it('accepts a typo in a long word next to a correct short one', () => {
+      expect(checkAnswer(au, 'au Portgual')).toMatchObject({ kind: 'typo', distance: 1 })
+    })
+
+    it('sums the distances of several typo words', () => {
+      const request = { expected: 'la grande maison' }
+      expect(checkAnswer(request, 'la grnade miason')).toMatchObject({ kind: 'typo', distance: 2 })
+      expect(checkAnswer(request, 'la grnade xxxxxx').kind).toBe('wrong')
+    })
+
+    it('refuses a word count mismatch other than one space', () => {
+      expect(typoOf({ expected: 'je mange' }, 'je mange bien')).toBe(false)
+      expect(typoOf({ expected: 'je mange' }, 'mange')).toBe(false)
+    })
+
+    it('counts a missing or extra space as one typo', () => {
+      expect(checkAnswer({ expected: 'je mange' }, 'jemange')).toMatchObject({ kind: 'typo', distance: 1 })
+      expect(checkAnswer({ expected: 'jemange' }, 'je mange')).toMatchObject({ kind: 'typo', distance: 1 })
+      expect(typoOf({ expected: 'je mange' }, 'j emang')).toBe(false)
+    })
+  })
+
   it('falls back to wrong', () => {
     expect(checkAnswer(belgique, 'je ne sais pas')).toEqual({
       kind: 'wrong',

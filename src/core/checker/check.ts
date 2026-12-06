@@ -38,7 +38,7 @@ interface ResultBase {
  *   (stem-acheter: e to è) can be explained.
  * - `diagnosis`: the answer matches a candidate; `rules` are the rules the student got wrong. `accents` lists accent
  *   and case errors on top of the candidate (empty when the answer equals it exactly).
- * - `typo`: the answer is within the typo distance of the expected answer or an alternative (`matched`).
+ * - `typo`: the answer is within the typo distance, word by word, of the expected answer or an alternative (`matched`).
  * - `wrong`: nothing matched.
  */
 export type CheckResult<C extends Candidate = Candidate> =
@@ -57,7 +57,7 @@ export type CheckResult<C extends Candidate = Candidate> =
 
 /**
  * Classifies a typed answer. Order: normalise, exact, alternative, accent or case only, diagnosis (a candidate
- * exactly, then a candidate up to accents and case), typo (ignoring case), wrong. Throws on invalid input: an
+ * exactly, then a candidate up to accents and case), typo (per word, ignoring case), wrong. Throws on invalid input: an
  * empty expected answer or alternative, a candidate without text or rules, or a candidate that is itself an
  * accepted answer.
  */
@@ -108,13 +108,36 @@ export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answe
   // A wrong capital on top of a typo costs no extra edit: the answer is "bijna goed" either way.
   let typo: { matched: string; distance: number } | undefined
   for (const text of accepted) {
-    const distance = damerauLevenshtein(normalised.toLowerCase(), text.toLowerCase())
-    if (distance > maxTypoDistance(Array.from(text).length)) continue
+    const distance = typoDistance(normalised, text)
+    if (distance === null) continue
     if (typo === undefined || distance < typo.distance) typo = { matched: text, distance }
   }
   if (typo !== undefined) return { ...base, kind: 'typo', ...typo }
 
   return { ...base, kind: 'wrong' }
+}
+
+/**
+ * The edit distance of `answer` to the accepted `text` when it is a typo of it, otherwise null. Both are normalised
+ * and compared ignoring letter case. The tolerance is per word, so a short word that carries grammar (au, aux, il,
+ * ils) is never a typo of another word. With the same number of words, every differing word must be within
+ * `maxTypoDistance` of its own expected length, and the distance is the sum over the words. With a different number
+ * of words, only one space too many or too few counts (jemange for je mange): the letters are the same.
+ */
+function typoDistance(answer: string, text: string): number | null {
+  const given = answer.toLowerCase().split(' ')
+  const wanted = text.toLowerCase().split(' ')
+  if (given.length !== wanted.length) {
+    return Math.abs(given.length - wanted.length) === 1 && given.join('') === wanted.join('') ? 1 : null
+  }
+  let total = 0
+  for (const [i, word] of wanted.entries()) {
+    if (given[i] === word) continue
+    const distance = damerauLevenshtein(given[i], word)
+    if (distance > maxTypoDistance(Array.from(word).length)) return null
+    total += distance
+  }
+  return total
 }
 
 function normaliseRequired(text: string, what: string): string {

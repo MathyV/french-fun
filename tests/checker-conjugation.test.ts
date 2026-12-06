@@ -217,11 +217,11 @@ describe('person-form: the verb form of another person', () => {
   })
 
   // A plural agreement for je is an agreement mistake, which no engine flip produces (the agreement-etre flip
-  // drops the ending), so it is only within typo distance.
+  // drops the ending), and allé is too short for a typo (0 tolerance up to 4 characters).
   it('"je suis allés" is not a person form: the auxiliary is the je form', () => {
     const req = request('aller', 'passe-compose', { pronoun: 'je', gender: 'm' })
     const result = checkConjugation(verbs, req, 'je suis allés')
-    expect(result).toMatchObject({ kind: 'typo', matched: 'je suis allé', distance: 1 })
+    expect(result.kind).toBe('wrong')
   })
 
   it('a real typo stays a typo', () => {

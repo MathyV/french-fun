@@ -51,7 +51,7 @@ Every result has `kind`, `answer` (the student's answer, normalised) and `expect
 | `alternative` | `matched` | The answer equals an alternative. |
 | `accent` | `matched`, `accents`, `candidate`, `rules` | The answer equals the expected answer or an alternative (`matched`) except for accents and letter case. If a candidate equals the answer exactly, it is `candidate` and its rules are in `rules`; otherwise `candidate` is `null` and `rules` is empty. |
 | `diagnosis` | `candidate`, `rules`, `accents` | The answer equals a candidate, or equals one except for accents and letter case; `accents` lists those errors (empty for an exact match). |
-| `typo` | `matched`, `distance` | The answer is within the typo distance of the expected answer or an alternative. |
+| `typo` | `matched`, `distance` | The answer is within the per-word typo distance of the expected answer or an alternative. |
 | `wrong` | | Nothing matched. |
 
 `accents` is a list of `{ position, expected, actual, kind }`: the characters whose accents or letter case differ,
@@ -153,11 +153,19 @@ accents as "Bijna goed!" (half XP, retype) and names *se lever* as the example w
 well, and the "Je me leve" row in the table is a ⚠️ ("bijna"), not a ❌. The student scores as for any accent error
 and still sees the rule.
 
-**Typo** is the Damerau-Levenshtein distance (`damerauLevenshtein`, unrestricted: insertions, deletions,
-substitutions and transpositions of adjacent characters each cost 1) to the expected answer or an alternative,
-within `maxTypoDistance(length)` of that text: 0 up to 4 characters (one letter turns *au* into *aux*), 1 up to 12,
-2 above. An accented letter typed without its accent counts as one edit. Letter case is ignored: a typo with a wrong
-capital on top is still a typo of the same distance.
+**Typo** is measured per word (`typoDistance` in `check.ts`), against the expected answer and each alternative.
+The distance is Damerau-Levenshtein (`damerauLevenshtein`, unrestricted: insertions, deletions, substitutions and
+transpositions of adjacent characters each cost 1). Both texts are normalised and split on spaces; an apostrophe
+belongs to its word, so *m'amuse* is one word. Letter case is ignored.
+
+- Same number of words: every word that differs must be within `maxTypoDistance(length)` of the expected word's own
+  length: 0 up to 4 characters, 1 up to 12, 2 above. The reported `distance` is the sum over the words. A short word
+  that carries grammar is therefore never a typo: *aux Portugal* and *du Portugal* for *au Portugal* are `wrong`,
+  *au Portgual* is a `typo`, and *il mange* for *ils mangent* is not (*il* against *ils* is 0 tolerance).
+- Different number of words: a typo only when the answer differs by exactly one space (*jemange* for *je mange*, or
+  the reverse), so the letters are the same; the distance is 1. Any other difference in word count is `wrong`.
+
+An accented letter typed without its accent counts as one edit.
 
 ## Outcome policy
 

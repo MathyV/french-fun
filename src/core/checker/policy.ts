@@ -26,8 +26,8 @@ export const OUTCOME_POLICY: Readonly<Record<OutcomeKind, Readonly<OutcomePolicy
 }
 
 /**
- * Largest edit distance to an accepted answer that still counts as a typo, by the length of that answer in
- * characters. Short answers get no tolerance: one letter turns au into aux or de into du.
+ * Largest edit distance to an accepted answer that still counts as a typo, by the length of the expected word in
+ * characters. Short words get no tolerance: one letter turns au into aux or de into du.
  */
 export function maxTypoDistance(length: number): number {
   if (length <= 4) return 0
