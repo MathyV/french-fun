@@ -1,11 +1,12 @@
 // Hash routes of the app. Pure functions so they can be tested without a browser: the router feeds them
 // `location.hash` and links are built with `href`.
-import type { Exercise, ProefwerkContent, Topic } from '../core/content/schema.ts'
+import type { Exercise, ProefwerkContent, Rule, Topic } from '../core/content/schema.ts'
 
 export type Route =
   | { name: 'start' }
   | { name: 'proefwerk'; schoolyear: string; id: string }
   | { name: 'round'; schoolyear: string; id: string; exerciseId: string; topicId: string | null }
+  | { name: 'rule-round'; schoolyear: string; id: string; ruleId: string }
   | { name: 'not-found' }
 
 /** A route that can be linked to. */
@@ -35,13 +36,14 @@ export function parseRoute(hash: string): Route {
   }
   if (segments.some((segment) => segment === '')) return NOT_FOUND
 
-  const [section, schoolyear, id, action, exerciseId] = segments
+  const [section, schoolyear, id, action, target] = segments
   if (section !== 'p') return NOT_FOUND
   if (segments.length === 3) return { name: 'proefwerk', schoolyear, id }
   if (segments.length === 5 && action === 'oefen') {
     const topicId = query.get('onderwerp')
-    return { name: 'round', schoolyear, id, exerciseId, topicId: topicId === null || topicId === '' ? null : topicId }
+    return { name: 'round', schoolyear, id, exerciseId: target, topicId: topicId === null || topicId === '' ? null : topicId }
   }
+  if (segments.length === 5 && action === 'regel') return { name: 'rule-round', schoolyear, id, ruleId: target }
   return NOT_FOUND
 }
 
@@ -56,6 +58,8 @@ export function href(route: LinkRoute): string {
       const base = `${href({ name: 'proefwerk', schoolyear: route.schoolyear, id: route.id })}/oefen/${encodeURIComponent(route.exerciseId)}`
       return route.topicId === null ? base : `${base}?onderwerp=${encodeURIComponent(route.topicId)}`
     }
+    case 'rule-round':
+      return `${href({ name: 'proefwerk', schoolyear: route.schoolyear, id: route.id })}/regel/${encodeURIComponent(route.ruleId)}`
   }
 }
 
@@ -77,4 +81,9 @@ export function findRound(
   if (route.topicId === null) return { exercise, topic: null }
   const topic = content.meta.topics.find((candidate) => candidate.id === route.topicId)
   return topic === undefined ? undefined : { exercise, topic }
+}
+
+/** The rule card a rule round route points to, or undefined if the proefwerk has none with that id. */
+export function findRule(content: ProefwerkContent, route: { ruleId: string }): Rule | undefined {
+  return content.rules.find((rule) => rule.id === route.ruleId)
 }

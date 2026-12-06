@@ -243,6 +243,14 @@ describe('the store and badges', () => {
     expect(JSON.parse(storage.data.get(GLOBAL_KEY) ?? '').data).toEqual(store.global())
   })
 
+  it('awards badges at the end of a rule round, which counts no exercise as played', () => {
+    const store = createProgressStore(new FakeStorage(), () => NOW, identity)
+    store.recordAnswer(PW, ANSWER)
+    store.recordRoundEnd(PW, null, { perfect: true, exerciseIds: ['woordenschat'], seeds: [] })
+    expect(Object.keys(store.global().badges.earned).sort()).toEqual(['eerste-ronde', 'foutloze-ronde'])
+    expect(store.proefwerk(PW).exercises).toEqual({})
+  })
+
   it('migrates a version 3 document to empty badges', () => {
     const v3 = {
       totalXp: 300,

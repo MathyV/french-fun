@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProefwerkContent } from '../src/core/content/schema.ts'
-import { findEntry, findRound, href, parseRoute, type LinkRoute } from '../src/ui/route.ts'
+import { findEntry, findRound, findRule, href, parseRoute, type LinkRoute } from '../src/ui/route.ts'
 
 describe('parseRoute', () => {
   it('reads the start screen from an empty or root hash', () => {
@@ -26,6 +26,15 @@ describe('parseRoute', () => {
     })
   })
 
+  it('reads a rule round', () => {
+    expect(parseRoute('#/p/2026-2027/proefwerk-1/regel/elision-je')).toEqual({
+      name: 'rule-round',
+      schoolyear: '2026-2027',
+      id: 'proefwerk-1',
+      ruleId: 'elision-je',
+    })
+  })
+
   it('treats an empty topic as no topic and ignores other query parameters', () => {
     expect(parseRoute('#/p/a/b/oefen/c?onderwerp=')).toMatchObject({ topicId: null })
     expect(parseRoute('#/p/a/b/oefen/c?x=1&onderwerp=t')).toMatchObject({ topicId: 't' })
@@ -48,6 +57,8 @@ describe('parseRoute', () => {
       '#/p/a/b/oefen',
       '#/p/a/b/speel/c',
       '#/p/a/b/oefen/c/d',
+      '#/p/a/b/regel',
+      '#/p/a/b/regel/c/d',
       '#/q/a/b',
       '#/p/a/%E0%A4%A',
     ]) {
@@ -62,6 +73,9 @@ describe('href', () => {
     expect(href({ name: 'proefwerk', schoolyear: '2026-2027', id: 'proefwerk-1' })).toBe('#/p/2026-2027/proefwerk-1')
     expect(href({ name: 'round', schoolyear: '2026-2027', id: 'proefwerk-1', exerciseId: 'woorden', topicId: 'd1-er1-landen' })).toBe(
       '#/p/2026-2027/proefwerk-1/oefen/woorden?onderwerp=d1-er1-landen',
+    )
+    expect(href({ name: 'rule-round', schoolyear: '2026-2027', id: 'proefwerk-1', ruleId: 'elision-je' })).toBe(
+      '#/p/2026-2027/proefwerk-1/regel/elision-je',
     )
   })
 
@@ -78,6 +92,7 @@ describe('href', () => {
       { name: 'round', schoolyear: '2026-2027', id: 'proefwerk-1', exerciseId: 'woorden', topicId: null },
       { name: 'round', schoolyear: '2026-2027', id: 'proefwerk-1', exerciseId: 'woorden', topicId: 'd1-er1-landen' },
       { name: 'round', schoolyear: 'a/b', id: 'c?d %', exerciseId: 'é#f', topicId: 'g&h=i+j' },
+      { name: 'rule-round', schoolyear: 'a/b', id: 'c', ruleId: 'd?e#f' },
     ]
     for (const route of routes) expect(parseRoute(href(route))).toEqual(route)
   })
@@ -97,6 +112,7 @@ describe('route lookups', () => {
   const content = {
     meta: { title: 'Proefwerk', topics: [{ id: 'landen', label: 'Landen' }] },
     exercises: [{ id: 'woorden' }],
+    rules: [{ id: 'elision-je' }],
   } as unknown as ProefwerkContent
 
   it('finds the exercise and topic of a round', () => {
@@ -107,5 +123,10 @@ describe('route lookups', () => {
   it('rejects an unknown exercise or topic', () => {
     expect(findRound(content, { exerciseId: 'zinnen', topicId: null })).toBeUndefined()
     expect(findRound(content, { exerciseId: 'woorden', topicId: 'weer' })).toBeUndefined()
+  })
+
+  it('finds the rule card of a rule round', () => {
+    expect(findRule(content, { ruleId: 'elision-je' })).toEqual({ id: 'elision-je' })
+    expect(findRule(content, { ruleId: 'negation' })).toBeUndefined()
   })
 })

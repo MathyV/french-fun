@@ -73,6 +73,17 @@ export async function answerKey(proefwerkId: string, exerciseId: string): Promis
   return { answers, pairs: unambiguous(pairs), items }
 }
 
+/** One key over several exercises, for a round that mixes them (a rule round): prompts shared by both keep both items. */
+export function mergeKeys(keys: readonly AnswerKey[]): AnswerKey {
+  const answers = new Map<string, Candidate[]>()
+  const pairs = new Map<string, string>()
+  for (const key of keys) {
+    for (const [id, candidates] of key.answers) answers.set(id, [...(answers.get(id) ?? []), ...candidates])
+    for (const [left, right] of key.pairs) pairs.set(left, right)
+  }
+  return { answers, pairs, items: keys.flatMap((key) => key.items) }
+}
+
 const fold = (text: string) => text.trim().toLocaleLowerCase('fr')
 
 /**

@@ -7,7 +7,7 @@
   import ProefwerkHome from './ui/ProefwerkHome.svelte'
   import RoundScreen from './ui/RoundScreen.svelte'
   import StartScreen from './ui/StartScreen.svelte'
-  import { findEntry, findRound, href } from './ui/route.ts'
+  import { findEntry, findRound, findRule, href } from './ui/route.ts'
   import { navigate, router } from './ui/router.svelte.ts'
   import { loadPrepared } from './ui/state/content.ts'
 
@@ -47,6 +47,16 @@
         {:then loaded}
           {#if route.name === 'proefwerk'}
             <ProefwerkHome {entry} {loaded} />
+          {:else if route.name === 'rule-round'}
+            {@const rule = findRule(loaded.content, route)}
+            {@const toHome = () => navigate({ name: 'proefwerk', schoolyear: entry.schoolyear, id: entry.id })}
+            {#if rule === undefined}
+              <NotFound message="Deze regel bestaat niet in dit proefwerk." onBack={toHome} />
+            {:else}
+              {#key `${entry.schoolyear}/${entry.id}/regel/${rule.id}`}
+                <RoundScreen {loaded} source={{ kind: 'rule', rule }} onBack={toHome} />
+              {/key}
+            {/if}
           {:else}
             {@const round = findRound(loaded.content, route)}
             {@const toHome = () => navigate({ name: 'proefwerk', schoolyear: entry.schoolyear, id: entry.id })}
@@ -54,7 +64,7 @@
               <NotFound message="Deze oefening bestaat niet in dit proefwerk." onBack={toHome} />
             {:else}
               {#key `${entry.schoolyear}/${entry.id}/${round.exercise.id}/${round.topic?.id ?? ''}`}
-                <RoundScreen {loaded} exercise={round.exercise} topic={round.topic} onBack={toHome} />
+                <RoundScreen {loaded} source={{ kind: 'exercise', exercise: round.exercise, topic: round.topic }} onBack={toHome} />
               {/key}
             {/if}
           {/if}

@@ -27,6 +27,8 @@ export {
 } from './hints.ts'
 export type { HintOffer } from './hints.ts'
 export type { AnswerResult } from './round.ts'
+export { buildRuleRound, RULE_BUILD_ATTEMPTS, RULE_ROUND_SIZE, ruleItemCount, ruleSeeds } from './rule-round.ts'
+export type { RuleRoundRequest } from './rule-round.ts'
 export { selectSeeds } from './select.ts'
 export type { SelectRequest } from './select.ts'
 export type {

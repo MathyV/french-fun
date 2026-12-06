@@ -1,6 +1,6 @@
 # Practice round
 
-A round is one play of an exercise: about ten items, asked one step at a time, each answer judged and explained.
+A round is one play of an exercise, or of one rule over all exercises (a [rule round](#rule-round)): about ten items, asked one step at a time, each answer judged and explained.
 The logic is plain TypeScript in `src/core/session/` (the round) and `src/core/feedback/` (what the feedback
 screen shows), Node-runnable and tested without a DOM. The Svelte screens only render a `Round` and a `Feedback`
 and call the functions below.
@@ -100,6 +100,24 @@ current one keep their mode. The draw stays the same, so the re-planning is pure
 The global setting `onlyTyping` (default off, switch *Alleen typen* on the proefwerk home) types every item that
 fits `type`, without drawing or adapting; an item that cannot be typed (a French to Dutch word) stays a choice. A
 round with "Alleen typen" has no match step.
+
+### Rule round
+
+*Oefen dit* in "Mijn fouten" (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#5-menu--free-choice)) practises one rule
+over the whole proefwerk. `buildRuleRound({ exercises, ruleId, progress, today, rng, n, settings })` in
+`src/core/session/rule-round.ts` selects and builds it in one go:
+
+- **Seeds.** Every exercise whose seeds carry the rule (`seed.rules`) ranks those seeds with `selectSeeds` (its best
+  `n`, default `RULE_ROUND_SIZE` = 10). The exercises then take turns in a random order, one seed each, until `n`
+  seeds are chosen or all are used, so the round mixes the exercises instead of following the largest pool. A key
+  that two exercises share is asked once, from the exercise whose turn it was. A rule with fewer items gives a
+  shorter round; one without items gives a round without steps.
+- **Items.** Each item is built by its own exercise and planned with that exercise's interactions (`planStep`).
+  A seed lists every rule its items can practise (a conjugation seed those of all its subjects), so an item whose
+  rules lack the rule is built again with the next draws of `rng`, up to `RULE_BUILD_ATTEMPTS` (50) times.
+- **Mode.** There is no match step. The typing history starts empty, so the typing share follows each item's box
+  alone, and it adapts to the round's own first typed answers as usual. The records still carry each item's own
+  exercise id, so the stored history of every exercise is kept up to date.
 
 ## Answering
 
@@ -224,25 +242,28 @@ diagnose (decision D7), so a missing one is a bug.
 
 ## Round screen
 
-`src/ui/RoundScreen.svelte` plays one round of the route `#/p/<schoolyear>/<id>/oefen/<exerciseId>?onderwerp=<topicId>`.
-App keys it per exercise and topic, so a new route starts a new round. The glue between the reducer and the screen
+`src/ui/RoundScreen.svelte` plays one round of the route `#/p/<schoolyear>/<id>/oefen/<exerciseId>?onderwerp=<topicId>`
+or of a rule round, `#/p/<schoolyear>/<id>/regel/<ruleId>`. Its `source` (`RoundSource` in round-view.ts) is the
+exercise with its topic, or the rule. App keys it per source, so a new route starts a new round. The glue between the reducer and the screen
 is pure and lives in `src/ui/round-view.ts`; `tests/ui-round-smoke.test.ts` plays whole rounds of every exercise on
 the real content through it.
 
-1. **Start.** `startRound` selects the seeds (`selectSeeds` with `n` = the exercise's `itemsPerRound`, today's local
+1. **Start.** `startSourceRound` starts either kind: a rule round with `buildRuleRound`, an exercise round with
+   `startRound`, which selects the seeds (`selectSeeds` with `n` = the exercise's `itemsPerRound`, today's local
    day, an rng seeded from the clock, the route's topic as filter) from the progress that `loadPrepared` opened, and
    builds the round with the global *Alleen typen* setting. A round without steps (no seed fits the topic) shows a
-   Dutch message with *Terug*.
+   Dutch message with *Terug*. The header of a rule round shows *Oefen dit* and the rule card's title.
 2. **Ask.** The header shows the exercise, a progress bar (step x of n; n grows when a mistake comes back) and
    *Stoppen*, which asks for confirmation inline and goes back to the proefwerk home. `stepView` turns the current
    step into what PromptView and ChoiceInteraction, TypeInteraction or MatchInteraction show.
-3. **Answer.** `playAnswer` calls `answer` with the exercise's `baseXp` and builds the feedback with the
+3. **Answer.** `playAnswer` calls `answer` with the `baseXp` of the exercise the current step's item comes from
+   (`stepBaseXp`; in a rule round the items come from several exercises) and builds the feedback with the
    proefwerk's rule cards. The screen shows the earned XP briefly and FeedbackPanel; an accent error, missing article or typo asks to
    retype the answer first (`playRetype`). In a choice or true/false step a tap or key 1 to 4 only selects an option (marked by border and check mark); *Controleer*
    (or Enter, once an option is selected) submits it, and a later tap changes the selection until then. Below the
    answer field of a single step, HintPanel offers the next tip (*Tip kopen (−8 XP)*, then *Nog een tip kopen
    (−7 XP)*) with one line on what it does, or, when the total XP is too low, a disabled button with *Je hebt nog te
-   weinig XP voor deze tip.* `playHint` buys it and the screen pays it with `spendXp` at once. The bought tips show
+   weinig XP voor deze tip.* `playHint` buys it, priced with the same `baseXp` as the answer, and the screen pays it with `spendXp` at once. The bought tips show
    in the same place: *Zo begint het antwoord:* with the masked answer, then the first tip's cards; struck-out
    options stay in place, dashed and crossed out, and cannot be picked by tap, number key or arrow key. In a match step the student first builds every pair: a French card
    goes into a Dutch slot by dragging it (Pointer Events, so finger and mouse alike; only the cards have
@@ -254,7 +275,8 @@ the real content through it.
    French), and the screen shows the pairs right with *Verder*. The board logic is pure, in
    `src/ui/interactions/match.ts`.
 4. **Verder.** `playNext` goes to the next step. After the last one the round is `done`: the screen calls
-   `recordRoundEnd` with `roundEnd(round, exercises)` (whether the round was perfect, and the exercises and seeds of
+   `recordRoundEnd` with the exercise whose play the round counts (`playedExerciseId`: none for a rule round) and
+   `roundEnd(round, exercises)` (whether the round was perfect, and the exercises and seeds of
    the proefwerk, for the badges) and shows RoundSummary (with *Aan tips besteed* when tips were bought), with
    *Nog een ronde* (a new round) and *Terug naar het overzicht*. The summary lists the badges the round earned: `newBadges` compares the earned badges at the start
    of the round with those at its end. The screen keeps them in `earnedBadges`, the signal for the mascot's

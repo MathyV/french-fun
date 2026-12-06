@@ -60,6 +60,11 @@ export function buildRound(
     }
     steps.push(step)
   }
+  return startingRound(steps, typedHistory)
+}
+
+/** A round at its first step with `steps` and the typing history it starts with; `done` without steps. */
+export function startingRound(steps: readonly Step[], typedHistory: readonly boolean[]): Round {
   return {
     steps,
     index: 0,

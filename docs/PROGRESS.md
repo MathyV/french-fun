@@ -73,7 +73,7 @@ daily streak or the stored proefwerk progress are earned at the next finished ro
 
 Item keys are the generator keys (`vocab:echarpe:nl-fr`). Rule and exercise ids are content ids (kebab-case).
 
-An exercise's `plays` counts finished rounds and `last` is the last day it was practised (a finished round or a
+An exercise's `plays` counts its finished rounds (a rule round of "Mijn fouten" counts for no exercise) and `last` is the last day it was practised (a finished round or a
 first typed answer). `typed` holds the results of its last first typed answers, at most `TYPED_HISTORY_LENGTH`
 (10), oldest first, `true` for `exact` or `alternative`: the history that adapts how often the exercise asks to
 type (see [SESSION.md](SESSION.md#typing-or-choosing)). Migration from version 1: adds `typed: []` to every
@@ -137,7 +137,8 @@ the Leitner rules in `leitner.ts`. The store adds `record.xp` to the proefwerk's
 `typed` (an item's first typed answer in a round; the exercise's entry is created with 0 plays when it has none),
 updates the global daily XP and streak with `addDailyXp` and the badge counters with `badgeAnswer`, saves both
 documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId, end)` counts a play of the exercise and awards
-badges with `badgeRoundEnd` (see [Badges](#badges)). `spendXp(pwKey, amount)` pays for a tip (see
+badges with `badgeRoundEnd` (see [Badges](#badges)); `exerciseId` is null for a rule round
+([SESSION.md](SESSION.md#rule-round)), which counts no play but awards badges the same way. `spendXp(pwKey, amount)` pays for a tip (see
 [SESSION.md](SESSION.md#tips)): it subtracts the whole number `amount` from the global `totalXp` and from the
 proefwerk's `xp`, each at most down to 0, saves both documents and emits `changed`. It leaves today's XP for the
 daily goal as it is: the goal counts XP earned. Tips change no stored shape. `clock` gives the current time: `today`
@@ -196,7 +197,9 @@ proefwerk: its key is `<id>:<pwKey>`, the key of any other badge is its id.
   condition holds. `end` (`RoundEnd`) comes from the round screen: `perfect`, and the exercise ids and seeds of the
   whole proefwerk. A badge whose counter was reached in a round the student stopped is earned at the next finished
   round.
-- **Alles geprobeerd** counts the exercises the proefwerk has when the round ends. An exercise added later does not
+- **Alles geprobeerd** counts the exercises the proefwerk has when the round ends. A rule round plays items of
+  several exercises but counts as none of their plays, so it neither earns the badge nor stands in for an exercise;
+  it can still complete the badge when the plays were already there. An exercise added later does not
   take the badge away; until it is earned, a new exercise has to be played too.
 - **Proefwerk-pro** uses the progress share of the topic rings (`progressOf`), not the stricter mastery: proefwerk 1
   has about 2000 items, and 25% on every topic means about one correct answer per item, some 200 rounds of 10. Every
@@ -284,6 +287,21 @@ the proefwerk; an item that two exercises share counts once.
 The cap in step 3 keeps new items to at most half a round while there is material to review; it never leaves a
 round short. Ties within a tier are broken at random and the chosen seeds are shuffled, both with the injected
 `rng`, so a selection is reproducible from the rng seed and the day.
+
+## Mijn fouten
+
+The proefwerk home lists the rules the student struggles with (`src/core/progress/mistakes.ts`).
+`mistakeScore(rule, today)` rates one rule's progress:
+
+```
+score = wrong x (box 1: 1, box 2: 0.5) x 0.5 ^ (days since last / 7)
+```
+
+and is 0 for a rule with `wrong = 0`, in box 3 or higher (back on track), or whose `last` (the day its box last
+changed, the day of the last mistake for box 1) is more than 28 days ago. `rankMistakes(rules, ruleIds, today)`
+keeps the rules of `ruleIds` (the proefwerk's rule cards) with a score above 0, highest score first, then most
+mistakes, then in the order of the cards, at most 5 (`MISTAKES_SHOWN`). A rule therefore leaves the list once two
+correct days have moved it to box 3, or after four weeks without a change.
 
 ## Adding a migration
 

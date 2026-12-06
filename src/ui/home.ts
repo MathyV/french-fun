@@ -1,9 +1,9 @@
 // What the proefwerk home shows: progress per topic and the exercise tiles for the selected topic. Pure functions
 // over the prepared exercises and the stored item progress, so they can be tested without a browser.
-import type { Exercise, Topic } from '../core/content/schema.ts'
+import type { Exercise, Rule, Topic } from '../core/content/schema.ts'
 import { MIN_SEEDS } from '../core/generators/registry.ts'
 import type { PreparedExercise } from '../core/generators/types.ts'
-import { progressOf, type BadgeView, type DailyStatus, type Day, type LearningState, type Progress } from '../core/progress/index.ts'
+import { progressOf, rankMistakes, type BadgeView, type DailyStatus, type Day, type LearningState, type Progress } from '../core/progress/index.ts'
 
 /** The parts of a prepared exercise the home needs. */
 export type HomeExercise = Pick<PreparedExercise, 'exercise' | 'seeds'>
@@ -116,4 +116,40 @@ export function badgeLabel(badge: BadgeView): string {
 export function badgeText(badge: BadgeView): string {
   const state = badge.earnedOn === null ? 'Nog niet behaald.' : `Behaald op ${dayText(badge.earnedOn)}.`
   return `${badge.name}: ${badge.description} ${state}`
+}
+
+/** One row of "Mijn fouten". */
+export interface MistakeRow {
+  rule: Rule
+  /** Diagnosed mistakes against the rule, ever. */
+  wrong: number
+  /** Distinct items over all exercises that practise the rule: "Oefen dit" is offered when there is one. */
+  items: number
+}
+
+/**
+ * The rows of "Mijn fouten": the rules with a card that the student struggles with most (rankMistakes), each with
+ * the number of items that practise it. Empty when there is nothing to show, and the section is then hidden.
+ */
+export function mistakeRows(
+  rules: readonly Rule[],
+  exercises: readonly HomeExercise[],
+  progress: Pick<LearningState, 'rules'>,
+  today: Day,
+): MistakeRow[] {
+  const byId = new Map(rules.map((rule) => [rule.id, rule]))
+  return rankMistakes(progress.rules, [...byId.keys()], today).map((mistake) => {
+    const keys = new Set<string>()
+    for (const prepared of exercises) {
+      for (const seed of prepared.seeds) if (seed.rules.includes(mistake.ruleId)) keys.add(seed.key)
+    }
+    const rule = byId.get(mistake.ruleId)
+    if (rule === undefined) throw new Error(`rule "${mistake.ruleId}" has no card`)
+    return { rule, wrong: mistake.wrong, items: keys.size }
+  })
+}
+
+/** The indicator of a "Mijn fouten" row, as shown and as read by a screen reader. */
+export function mistakeText(wrong: number): { shown: string; label: string } {
+  return { shown: `${wrong}× fout`, label: `${wrong} keer fout` }
 }

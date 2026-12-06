@@ -50,8 +50,11 @@ export interface ProgressStore {
   /** Progress of one proefwerk; `pwKey` is `<schoolyear>/<proefwerk id>`. */
   proefwerk(pwKey: string): ProefwerkProgress
   recordAnswer(pwKey: string, record: AnswerRecord): void
-  /** Counts a play of the exercise, keeps the round's end time and awards the badges the round earned. */
-  recordRoundEnd(pwKey: string, exerciseId: string, end: RoundEnd): void
+  /**
+   * Counts a play of the exercise, keeps the round's end time and awards the badges the round earned. `exerciseId`
+   * is null for a round of one rule over several exercises ("Oefen dit"), which counts as no exercise's play.
+   */
+  recordRoundEnd(pwKey: string, exerciseId: string | null, end: RoundEnd): void
   /**
    * Pays for a tip: subtracts `amount` from the global total XP and from the proefwerk's XP, each at most down to 0.
    * Throws for an amount that is not a non-negative whole number.
@@ -203,12 +206,15 @@ export function createProgressStore(
       const entry = proefwerkEntry(pwKey)
       const now = clock()
       const today = localDay(now)
-      const stored = entry.value.exercises[exerciseId]
-      const exercises = {
-        ...entry.value.exercises,
-        [exerciseId]: { plays: (stored?.plays ?? 0) + 1, last: today, typed: stored?.typed ?? [] },
+      let nextProefwerk = entry.value
+      if (exerciseId !== null) {
+        const stored = entry.value.exercises[exerciseId]
+        const exercises = {
+          ...entry.value.exercises,
+          [exerciseId]: { plays: (stored?.plays ?? 0) + 1, last: today, typed: stored?.typed ?? [] },
+        }
+        nextProefwerk = { ...entry.value, exercises }
       }
-      const nextProefwerk = { ...entry.value, exercises }
       const badges = badgeRoundEnd(globalEntry.value, pwKey, nextProefwerk, end, now, today)
       commit(entry, nextProefwerk)
       commit(globalEntry, { ...globalEntry.value, badges })

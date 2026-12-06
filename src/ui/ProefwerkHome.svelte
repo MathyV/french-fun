@@ -6,7 +6,8 @@
   import BadgeGrid from './BadgeGrid.svelte'
   import DailyGoal from './DailyGoal.svelte'
   import ExerciseTile from './ExerciseTile.svelte'
-  import { overallProgress, tiles, topicBoxes } from './home.ts'
+  import { mistakeRows, overallProgress, tiles, topicBoxes } from './home.ts'
+  import MistakeList from './MistakeList.svelte'
   import ProgressBar from './ProgressBar.svelte'
   import Mascot from './mascot/Mascot.svelte'
   import { homeCue, react } from './mascot/mascot.ts'
@@ -28,6 +29,7 @@
   const shown = $derived(tiles(loaded.exercises, selected, stored))
   const daily = $derived(dailyStatus(progress.global, localDay(new Date())))
   const badges = $derived(badgeViews(progress.global.badges.earned, loaded.pwKey))
+  const mistakes = $derived(mistakeRows(loaded.content.rules, loaded.exercises, stored, localDay(new Date())))
   /** Coco greets once per proefwerk shown: later progress changes (another tab) do not make it change its words. */
   const greeting = $derived.by(() => {
     const pwKey = loaded.pwKey
@@ -44,6 +46,10 @@
 
   function roundHref(exerciseId: string): string {
     return href({ name: 'round', schoolyear: entry.schoolyear, id: entry.id, exerciseId, topicId: selected })
+  }
+
+  function ruleHref(ruleId: string): string {
+    return href({ name: 'rule-round', schoolyear: entry.schoolyear, id: entry.id, ruleId })
   }
 </script>
 
@@ -123,6 +129,14 @@
       </ul>
     {/if}
   </section>
+
+  {#if mistakes.length > 0}
+    <section aria-labelledby="mistakes-heading">
+      <h2 id="mistakes-heading">Mijn fouten</h2>
+      <p class="muted">Deze regels gingen de laatste tijd het vaakst mis. Met wat extra oefening zitten ze zo goed.</p>
+      <MistakeList rows={mistakes} practiseHref={ruleHref} />
+    </section>
+  {/if}
 {/if}
 
 <style>

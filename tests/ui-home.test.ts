@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { Exercise, Topic } from '../src/core/content/schema.ts'
+import type { Exercise, Rule, Topic } from '../src/core/content/schema.ts'
 import type { Seed } from '../src/core/generators/types.ts'
-import type { ItemProgress } from '../src/core/progress/index.ts'
+import type { ItemProgress, RuleProgress } from '../src/core/progress/index.ts'
 import {
   badgeLabel,
   badgeText,
   dailyGoalText,
   dayText,
+  mistakeRows,
+  mistakeText,
   DEFAULT_TOPIC_ICON,
   overallProgress,
   percentText,
@@ -168,5 +170,40 @@ describe('badge texts', () => {
   it('describes the tapped badge with the day it was earned', () => {
     expect(badgeText({ ...badge, earnedOn: null })).toBe('100 XP: In totaal 100 XP verdiend. Nog niet behaald.')
     expect(badgeText({ ...badge, earnedOn: '2026-10-05' })).toBe('100 XP: In totaal 100 XP verdiend. Behaald op 5 oktober 2026.')
+  })
+})
+
+describe('Mijn fouten', () => {
+  function card(id: string): Rule {
+    return { id, title: `Regel ${id}`, summary: 'Samenvatting.', examples: [{ fr: 'Je suis.', nl: 'Ik ben.' }] }
+  }
+  function missed(wrong: number): RuleProgress {
+    return { box: 1, due: '2026-12-06', last: '2026-12-06', wrong, right: 0 }
+  }
+  const withRules = (id: string, seeds: Array<[key: string, rules: string[]]>): HomeExercise => ({
+    ...exercise(id, []),
+    seeds: seeds.map(([key, rules]): Seed => ({ key, topic: 'landen', rules })),
+  })
+  const pool = [
+    withRules('a', [['k1', ['elision-je']], ['k2', ['elision-je', 'negation']]]),
+    withRules('b', [['k2', ['elision-je']], ['k3', ['elision-je']]]),
+  ]
+  const cards = [card('elision-je'), card('negation'), card('zonder-items')]
+
+  it('lists the struggling rules with a card, ranked, with the distinct items that practise each', () => {
+    const rules = { negation: missed(1), 'elision-je': missed(3), 'zonder-items': missed(2), 'geen-kaart': missed(9) }
+    expect(mistakeRows(cards, pool, { rules }, '2026-12-06')).toEqual([
+      { rule: cards[0], wrong: 3, items: 3 },
+      { rule: cards[2], wrong: 2, items: 0 },
+      { rule: cards[1], wrong: 1, items: 1 },
+    ])
+  })
+
+  it('is empty when nothing went wrong', () => {
+    expect(mistakeRows(cards, pool, { rules: {} }, '2026-12-06')).toEqual([])
+  })
+
+  it('shows the number of mistakes, read out in words', () => {
+    expect(mistakeText(3)).toEqual({ shown: '3× fout', label: '3 keer fout' })
   })
 })

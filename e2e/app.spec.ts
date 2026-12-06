@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, GLOBAL_KEY, open, stored, test, TODAY, YESTERDAY } from './fixtures.ts'
+import { expect, GLOBAL_KEY, open, PROGRESS_KEY, seedStorage, stored, test, TODAY, YESTERDAY } from './fixtures.ts'
+import { mergeKeys } from './answer-key.ts'
 import { VERDICT_PHRASES } from '../src/ui/feedback/messages.ts'
 import { controls, expectedAnswer, homeHash, roundHash, typeWithAccentBar } from './round.ts'
 import {
@@ -260,6 +261,42 @@ test('a match step takes pairs by drag and drop and by tapping', async ({ page }
   await expect(page.getByText('Alle paren goed!')).toBeVisible()
   await expect(slots.getByText('Goed')).toHaveCount(words.length)
   await page.getByRole('button', { name: 'Verder' }).click()
+})
+
+test('"Mijn fouten" lists a missed rule, opens its card and practises it over several exercises', async ({ page }) => {
+  const missed = { box: 1, due: TODAY, last: TODAY, wrong: 2, right: 0 }
+  await seedStorage(page, { [PROGRESS_KEY]: stored({ xp: 0, items: {}, rules: { 'noun-plural-only': missed }, exercises: {} }) })
+  await open(page, homeHash)
+
+  const section = page.getByRole('region', { name: 'Mijn fouten' })
+  await expect(section).toBeVisible()
+  await expect(section.getByRole('listitem')).toHaveCount(1)
+  await expect(section.getByText('2 keer fout')).toBeAttached()
+  const title = section.getByRole('button', { name: 'Woorden die altijd meervoud zijn' })
+  await expect(title).toHaveAttribute('aria-expanded', 'false')
+  await title.click()
+  await expect(title).toHaveAttribute('aria-expanded', 'true')
+  await expect(section.getByText(/Sommige woorden staan in het Frans altijd in het meervoud/)).toBeVisible()
+
+  await section.getByRole('link', { name: 'Oefen dit' }).click()
+  await expect(page).toHaveURL(new RegExp(`${escape(homeHash)}/regel/noun-plural-only$`))
+  await expect(page.getByRole('heading', { level: 1, name: /Oefen dit/ })).toContainText('Woorden die altijd meervoud zijn')
+  await playCorrectly(page, mergeKeys([await keyOf('kleding-weer'), await keyOf('theorie')]))
+  await expect(page.getByText('6 van de 6')).toBeVisible()
+
+  const progress = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), PROGRESS_KEY)
+  const asked = Object.keys(progress.data.items)
+  expect(asked.length).toBe(6)
+  expect(asked.some((key) => key.startsWith('theory:'))).toBe(true)
+  expect(asked.some((key) => !key.startsWith('theory:'))).toBe(true)
+  // A rule round is no exercise's play.
+  for (const exercise of Object.values(progress.data.exercises)) expect(exercise).toMatchObject({ plays: 0 })
+})
+
+test('"Mijn fouten" is hidden while no rule went wrong', async ({ page }) => {
+  await open(page, homeHash)
+  await expect(page.getByRole('heading', { name: 'Oefeningen' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mijn fouten' })).toHaveCount(0)
 })
 
 test('"Alleen typen" stays on after a reload', async ({ page }) => {

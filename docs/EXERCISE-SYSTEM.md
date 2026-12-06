@@ -216,7 +216,15 @@ and one per question with answers (`choice`), with the slots filled from vocab e
     for screen readers. Tapping a badge shows its name, description and the day it was earned under that grid; badges
     filter nothing;
   - the exercise types as tiles, under the switch *Alleen typen* ("Enkel typen, geen meerkeuze", the global
-    setting `onlyTyping`).
+    setting `onlyTyping`);
+  - the section "Mijn fouten" (`src/ui/MistakeList.svelte`), only while there is something in it: at most 5 rules the
+    student missed recently and has not got back on track, ranked by `rankMistakes` (see
+    [PROGRESS.md](PROGRESS.md#mijn-fouten)). A row shows the rule card's title as a button that opens the card under
+    it (RuleCard, as in the feedback), the number of mistakes (*3× fout*, not by colour alone) and the link
+    *Oefen dit*, offered when at least one item practises the rule. *Oefen dit* starts a rule round
+    (`#/p/<schoolyear>/<id>/regel/<ruleId>`): up to 10 items of that rule from every exercise whose seeds carry it,
+    mixed, also when fewer than 4 exist (see [SESSION.md](SESSION.md#rule-round)). It does not follow the topic
+    selection.
 - The student picks **any** type, optionally filtered by topic: selecting a topic shows only the tiles with at
   least 4 items of that topic and starts their rounds on that topic. There is no fixed path or locked levels.
 - Bars, rings and tiles show progress as a percentage, where every Leitner box counts (box 1 is 0%, box 5 is 100%,

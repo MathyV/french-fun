@@ -204,6 +204,16 @@ describe('recordRoundEnd and updateSettings', () => {
     expect(stored(storage, PW_KEY)).toEqual({ version: PROEFWERK_DOC_VERSION, data: store.proefwerk(PW) })
   })
 
+  it('counts no play for a rule round, but keeps its end time', () => {
+    const storage = new FakeStorage()
+    const store = createProgressStore(storage, clock, fakeUpdate())
+    store.recordRoundEnd(PW, 'woordenschat', END)
+    const before = store.proefwerk(PW)
+    store.recordRoundEnd(PW, null, END)
+    expect(store.proefwerk(PW)).toEqual(before)
+    expect(store.global().badges.roundEnds).toHaveLength(2)
+  })
+
   it('changes and saves settings', () => {
     const storage = new FakeStorage()
     const store = createProgressStore(storage, clock, fakeUpdate())

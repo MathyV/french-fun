@@ -2,7 +2,7 @@
 // screen keeps between answers, and the view model of the current step. Pure, so a whole round can be played in a
 // Node test exactly as the screen plays it. See docs/SESSION.md, section "Round screen".
 import * as v from 'valibot'
-import type { Exercise, Rule } from '../core/content/schema.ts'
+import type { Exercise, Rule, Topic } from '../core/content/schema.ts'
 import { buildFeedback, hintExplanation } from '../core/feedback/index.ts'
 import type { Feedback, HintExplanation } from '../core/feedback/index.ts'
 import { ItemsPerRoundSchema } from '../core/generators/index.ts'
@@ -11,6 +11,7 @@ import type { AnswerRecord, Day, ProefwerkProgress, RoundEnd } from '../core/pro
 import {
   answer,
   buildRound,
+  buildRuleRound,
   buyHint,
   currentStep,
   maskedAnswer,
@@ -59,6 +60,43 @@ export function startRound(request: RoundRequest): Round {
     ...(topic === null ? {} : { filter: { topic } }),
   })
   return buildRound(prepared, seeds, progress, rng, { onlyTyping })
+}
+
+/** What a round practises: one exercise (optionally one topic of it), or one rule over every exercise ("Oefen dit"). */
+export type RoundSource = { kind: 'exercise'; exercise: Exercise; topic: Topic | null } | { kind: 'rule'; rule: Rule }
+
+/** Starts a round of `source` over the proefwerk's prepared `exercises`. Throws for an exercise that is not prepared. */
+export function startSourceRound(
+  source: RoundSource,
+  exercises: readonly PreparedExercise[],
+  request: Pick<RoundRequest, 'progress' | 'today' | 'rng' | 'onlyTyping'>,
+): Round {
+  const { progress, today, rng, onlyTyping } = request
+  if (source.kind === 'rule') {
+    return buildRuleRound({ exercises, ruleId: source.rule.id, progress, today, rng, settings: { onlyTyping } })
+  }
+  return startRound({ ...request, prepared: preparedOf(exercises, source.exercise.id), topic: source.topic?.id ?? null })
+}
+
+/** The exercise whose play a finished round of `source` counts: none for a rule round. */
+export function playedExerciseId(source: RoundSource): string | null {
+  return source.kind === 'exercise' ? source.exercise.id : null
+}
+
+/**
+ * `baseXp` of the exercise the current step's item comes from: in a rule round the items of one round come from
+ * several exercises. Throws when the round is done or the exercise is not prepared.
+ */
+export function stepBaseXp(play: Play, exercises: readonly PreparedExercise[]): number {
+  const step = currentStep(play.round)
+  const item = step.kind === 'match' ? step.items[0] : step.item
+  return preparedOf(exercises, item.exerciseId).exercise.baseXp
+}
+
+function preparedOf(exercises: readonly PreparedExercise[], exerciseId: string): PreparedExercise {
+  const prepared = exercises.find((candidate) => candidate.exercise.id === exerciseId)
+  if (prepared === undefined) throw new Error(`exercise "${exerciseId}" is not prepared`)
+  return prepared
 }
 
 /** What the round screen keeps between answers. Never mutated: the play functions return a new one. */

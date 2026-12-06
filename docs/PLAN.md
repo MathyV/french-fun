@@ -126,6 +126,9 @@ so scripts and tests can use it directly. Everything that needs Svelte or the DO
 flowchart LR
   P["Start: kies een proefwerk<br/>#/<br/>current one on top,<br/>older ones under 'Vorige proefwerken'"] --> H["Proefwerk home<br/>#/p/&lt;schoolyear&gt;/&lt;id&gt;<br/>progress, topic boxes + exercise tiles"]
   H --> R["Round<br/>#/p/&lt;schoolyear&gt;/&lt;id&gt;/oefen/&lt;exerciseId&gt;?onderwerp=&lt;topicId&gt;"]
+  H -->|Mijn fouten: Oefen dit| RR["Rule round<br/>#/p/&lt;schoolyear&gt;/&lt;id&gt;/regel/&lt;ruleId&gt;"]
+  RR -->|Stoppen| H
+  RR --> S
   R -->|Stoppen| H
   R --> S[Summary inside the round screen]
   S -->|Nog een ronde| R
@@ -134,8 +137,8 @@ flowchart LR
 ```
 
 - Navigation uses **hash routes** (`src/ui/route.ts`), so the static site needs no server-side routing. The round
-  route takes the selected topic as `?onderwerp=`; without it the round covers all topics. An unknown route,
-  proefwerk, exercise or topic shows a Dutch "not found" message with a way back.
+  route takes the selected topic as `?onderwerp=`; without it the round covers all topics. The rule round route
+  (`/regel/<ruleId>`) plays one rule over all exercises. An unknown route, proefwerk, exercise, topic or rule shows a Dutch "not found" message with a way back.
 - A round ends in its **summary**, shown inside the round screen: score, XP, the rules broken in the round, and
   the buttons *Nog een ronde* and *Terug naar het overzicht*. *Stoppen* during a round asks for confirmation and
   goes back to the proefwerk home. See [SESSION.md](SESSION.md#round-screen).
@@ -231,7 +234,11 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   [PROGRESS.md](PROGRESS.md#daily-goal-and-streak).
 - **Progress per topic** (studiewijzer row) as progress rings, i.e. "wat moet ik nog studeren".
 - **Spaced repetition** per item and per rule: mistakes come back sooner.
-- **"Mijn fouten"**: the rules you get wrong most often, each with a "Oefen dit" button.
+- **"Mijn fouten"**: a section of the proefwerk home, under the exercises, with at most 5 rules the student
+  missed recently and has not got back on track (ranked from the rule progress, see
+  [PROGRESS.md](PROGRESS.md#mijn-fouten)). Each row shows the rule card's title, which opens the card, the number of
+  mistakes (*3× fout*) and *Oefen dit*: a round of that rule's items from every exercise that practises it, mixed
+  (see [SESSION.md](SESSION.md#rule-round)). The section is hidden while nothing went wrong.
 - **Badges**, global over all proefwerken, earned once and kept, each with the day it was earned. The proefwerk
   home shows them in the section "Achievements" as a second grid of small squares under the topic squares: earned
   badges in colour, locked ones dimmed with a lock; tapping one shows its name and description under the grid. The

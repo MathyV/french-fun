@@ -1,8 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import type { Exercise, Topic } from '../core/content/schema.ts'
   import { mulberry32 } from '../core/generators/index.ts'
-  import type { PreparedExercise } from '../core/generators/index.ts'
   import { localDay, newBadges, roundDaily } from '../core/progress/index.ts'
   import type { AnswerRecord, GlobalProgress } from '../core/progress/index.ts'
   import { hintOffer, summary } from '../core/session/index.ts'
@@ -22,16 +20,19 @@
     matchScore,
     playAnswer,
     playHint,
+    playedExerciseId,
     playNext,
     playRetype,
     roundProgress,
     roundEnd,
     rulesById,
     startPlay,
-    startRound,
+    startSourceRound,
+    stepBaseXp,
     stepView,
     stepXp,
     type Play,
+    type RoundSource,
   } from './round-view.ts'
   import type { MatchPair } from './interactions/match.ts'
   import Mascot from './mascot/Mascot.svelte'
@@ -42,16 +43,11 @@
   import XpTotal from './XpTotal.svelte'
 
   /**
-   * One round of an exercise, from the first question to the summary. Every answer's progress is saved as soon as
-   * it is judged; a finished round also counts as a play. The parent keys this screen per exercise and topic, so a
-   * new route starts a new round.
+   * One round of an exercise or of one rule, from the first question to the summary. Every answer's progress is
+   * saved as soon as it is judged; a finished round of an exercise also counts as its play. The parent keys this
+   * screen per source, so a new route starts a new round.
    */
-  let {
-    loaded,
-    exercise,
-    topic,
-    onBack,
-  }: { loaded: LoadedProefwerk; exercise: Exercise; topic: Topic | null; onBack: () => void } = $props()
+  let { loaded, source, onBack }: { loaded: LoadedProefwerk; source: RoundSource; onBack: () => void } = $props()
 
   /** A bug in the content or the code: the round cannot go on. */
   let failure = $state<{ error: unknown } | null>(null)
@@ -73,7 +69,11 @@
   const earnedBadges = $derived(
     round?.phase === 'done' ? newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey) : [],
   )
-  const offer = $derived(round === undefined ? null : hintOffer(round, exercise.baseXp, progress.global.totalXp))
+  const offer = $derived(
+    play === null || play.round.phase !== 'ask'
+      ? null
+      : hintOffer(play.round, stepBaseXp(play, loaded.exercises), progress.global.totalXp),
+  )
 
   function guarded(action: () => void): void {
     try {
@@ -83,23 +83,15 @@
     }
   }
 
-  function preparedExercise(): PreparedExercise {
-    const prepared = loaded.exercises.find((candidate) => candidate.exercise.id === exercise.id)
-    if (prepared === undefined) throw new Error(`exercise "${exercise.id}" is not prepared`)
-    return prepared
-  }
-
   function newRound(): void {
     guarded(() => {
       const now = new Date()
       startGlobal = progress.global
       play = startPlay(
-        startRound({
-          prepared: preparedExercise(),
+        startSourceRound(source, loaded.exercises, {
           progress: progress.proefwerk(loaded.pwKey),
           today: localDay(now),
           rng: mulberry32(now.getTime()),
-          topic: topic?.id ?? null,
           onlyTyping: progress.global.settings.onlyTyping,
         }),
       )
@@ -119,7 +111,7 @@
   function respond(response: Response): void {
     guarded(() => {
       if (play === null) return
-      const result = playAnswer(play, response, exercise.baseXp, rules)
+      const result = playAnswer(play, response, stepBaseXp(play, loaded.exercises), rules)
       play = result.play
       save(result.records)
       sounds.answered(play.round.outcomes.slice(play.stepStart))
@@ -132,7 +124,7 @@
   function onhint(): void {
     guarded(() => {
       if (play === null) return
-      const bought = playHint(play, exercise.baseXp, rules)
+      const bought = playHint(play, stepBaseXp(play, loaded.exercises), rules)
       play = bought.play
       progress.store.spendXp(loaded.pwKey, bought.cost)
     })
@@ -150,7 +142,7 @@
       speaker.cancel()
       play = playNext(play)
       if (play.round.phase === 'done') {
-        progress.store.recordRoundEnd(loaded.pwKey, exercise.id, roundEnd(play.round, loaded.exercises))
+        progress.store.recordRoundEnd(loaded.pwKey, playedExerciseId(source), roundEnd(play.round, loaded.exercises))
         sounds.ended(summary(play.round))
       }
       mascot =
@@ -183,9 +175,15 @@
 
 {#snippet heading()}
   <h1 class="title">
-    <span aria-hidden="true">{exercise.icon}</span>
-    {exercise.title}
-    {#if topic !== null}<span class="topic">{topic.label}</span>{/if}
+    {#if source.kind === 'exercise'}
+      <span aria-hidden="true">{source.exercise.icon}</span>
+      {source.exercise.title}
+      {#if source.topic !== null}<span class="topic">{source.topic.label}</span>{/if}
+    {:else}
+      <span aria-hidden="true">🎯</span>
+      Oefen dit
+      <span class="topic">{source.rule.title}</span>
+    {/if}
   </h1>
 {/snippet}
 
@@ -195,7 +193,11 @@
   {#if round.steps.length === 0}
     {@render heading()}
     <div class="card">
-      <p>Voor dit onderwerp staan er in deze oefening nog geen vragen klaar. Kies een ander onderwerp of een andere oefening.</p>
+      {#if source.kind === 'exercise'}
+        <p>Voor dit onderwerp staan er in deze oefening nog geen vragen klaar. Kies een ander onderwerp of een andere oefening.</p>
+      {:else}
+        <p>Voor deze regel staan er nog geen vragen klaar. Kies een oefening op het overzicht.</p>
+      {/if}
       <button type="button" class="button" onclick={onBack}>Terug</button>
     </div>
   {:else if round.phase === 'done'}

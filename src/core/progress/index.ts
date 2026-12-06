@@ -17,6 +17,8 @@ export { addDailyXp, DAILY_GOAL_XP, dailyStatus, roundDaily } from './daily.ts'
 export type { DailyState, DailyStatus, RoundDaily } from './daily.ts'
 export { addDays, daysBetween, isDay, localDay } from './day.ts'
 export type { Day } from './day.ts'
+export { MISTAKE_HALF_LIFE_DAYS, MISTAKE_MAX_AGE_DAYS, MISTAKE_MAX_BOX, MISTAKES_SHOWN, mistakeScore, rankMistakes } from './mistakes.ts'
+export type { Mistake } from './mistakes.ts'
 export {
   appendTyped,
   GLOBAL_DOC,
