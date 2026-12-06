@@ -164,8 +164,11 @@ All of these are reported by `npm run validate-content`; the fix is in the conte
 - **Article cues.** Articles are derived, not stored. A noun that French learns with the definite article (a
   language, region, uncountable noun, sport) needs `"article": "definite"`, or it is asked as *un français*; a
   language also needs `"kind": "language"` so it is told apart from the nationality with the same Dutch text
-  (*Chinees (taal)* and *Chinees (persoon)*). See `article` and `kind` under [noun](CONTENT-SCHEMA.md#noun) and the
-  Dutch cue under [vocab](CONTENT-SCHEMA.md#vocab).
+  (*Chinees (taal)* and *Chinees (persoon)*). A noun with `"article": "definite"` also needs its Dutch article,
+  `"nlArticle"`: `de` or `het` (a list with one per meaning when they differ), or `none` where Dutch uses no article
+  (a region such as *Vlaanderen*). Dutch de / het does not follow from the French gender, so look it up. See
+  `article`, `nlArticle` and `kind` under [noun](CONTENT-SCHEMA.md#noun) and the Dutch text under
+  [vocab](CONTENT-SCHEMA.md#vocab).
 - **Enough wrong options.** A choice item needs 3 wrong options (`MIN_DISTRACTORS` in the `vocab`, `conjugation` and
   `phrases` generators); an item that cannot get them fails to build.
 - **One id space.** Item ids of `vocab.json`, `verbs.json` and `phrases.json` are unique across the three files

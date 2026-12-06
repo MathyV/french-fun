@@ -40,7 +40,7 @@ export interface Seed {
  * the whole sentence in Dutch, or the Dutch question the gap answers where the Dutch would give a choice away
  * (Het sneeuwt. Wat draag je?); `nlTyped`, when set, replaces it while the answer is typed, as it names which of
  * several fitting answers to type (Het sneeuwt. Ik draag een muts.).
- * A `translate` prompt shows `cues` (such as `taal` or `met lidwoord`) and then `form` in one bracket after `text`.
+ * A `translate` prompt shows `cues` (such as `taal` or `wederkerend`) and then `form` in one bracket after `text`.
  * A `reply` prompt is a French question or remark (`text`) to answer, with its Dutch meaning `nl` and the situation
  * of the conversation.
  * A `reading` prompt shows a French text and a Dutch `question` about it; `answerLang` is the language of the answer and

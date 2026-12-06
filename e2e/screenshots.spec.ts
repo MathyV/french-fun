@@ -72,10 +72,10 @@ test('screenshots: sort step', async ({ page }, testInfo) => {
   await shoot(page, testInfo, '5-sort-step')
 })
 
-// Typed prompts whose Dutch announces what the French answer has: an article, a reflexive pronoun.
+// Typed prompts whose Dutch announces what the French answer has: an article (een, de or het), a reflexive pronoun.
 const announcing = [
   { exercise: 'filmwoorden', item: 'vocab:comedie:nl-fr', prompt: 'een komedie', name: '7-prompt-een' },
-  { exercise: 'kleding-weer', item: 'vocab:gant:nl-fr:pl', prompt: 'handschoenen (met lidwoord)', name: '8-prompt-met-lidwoord' },
+  { exercise: 'kleding-weer', item: 'vocab:soleil:nl-fr', prompt: 'de zon', name: '8-prompt-de-het' },
   { exercise: 'routine-werkwoorden', item: 'vocab:se-lever:nl-fr', prompt: 'opstaan (wederkerend)', name: '9-prompt-wederkerend' },
 ]
 

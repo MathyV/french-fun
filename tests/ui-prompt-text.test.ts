@@ -95,9 +95,9 @@ describe('promptText', () => {
   })
 
   it('shows the cues of a translation and then its form in one bracket', () => {
-    expect(promptText({ kind: 'translate', from: 'nl', text: 'Chinees', cues: ['taal', 'met lidwoord'] })).toMatchObject({
+    expect(promptText({ kind: 'translate', from: 'nl', text: 'Chinees', cues: ['taal', 'wederkerend'] })).toMatchObject({
       text: 'Chinees',
-      cue: 'taal, met lidwoord',
+      cue: 'taal, wederkerend',
     })
     expect(promptText({ kind: 'translate', from: 'nl', text: 'een Chinees', cues: ['persoon'], form: 'm' })).toMatchObject({
       cue: 'persoon, mannelijk',

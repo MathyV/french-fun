@@ -18,6 +18,8 @@ import {
   TextsSchema,
   VerbsSchema,
   VocabSchema,
+  dutchMeanings,
+  startsWithDutchArticle,
 } from './schema.ts'
 import { conjugate, ENGINE_RULE_IDS, ruleVariants, SUBJECT_PRONOUNS } from '../engine/index.ts'
 import type { Subject } from '../engine/index.ts'
@@ -309,6 +311,20 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
       }
       if (item.nlPlural !== undefined && item.nlPlural === item.nl) {
         issues.add(file('vocab.json'), [i, 'nlPlural'], 'the Dutch plural form must differ from nl')
+      }
+      const needsArticle = item.article === 'definite' && !startsWithDutchArticle(item.nl)
+      if (needsArticle && item.nlArticle === undefined) {
+        issues.add(file('vocab.json'), [i, 'nlArticle'], 'a noun with article "definite" needs its Dutch article (nlArticle: "de" or "het")')
+      }
+      if (!needsArticle && item.nlArticle !== undefined) {
+        issues.add(
+          file('vocab.json'),
+          [i, 'nlArticle'],
+          'only a noun with article "definite" whose nl has no article of its own takes a Dutch article (nlArticle)',
+        )
+      }
+      if (Array.isArray(item.nlArticle) && item.nlArticle.length !== dutchMeanings(item.nl).length) {
+        issues.add(file('vocab.json'), [i, 'nlArticle'], 'a list of Dutch articles names one per meaning of nl')
       }
     }
     if (item.pos === 'other') {

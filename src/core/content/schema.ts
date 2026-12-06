@@ -75,6 +75,18 @@ const vocabBase = {
   page: PageSchema,
 }
 
+const DutchArticleSchema = v.picklist(['de', 'het'])
+
+/** The meanings of a Dutch text with several (vest, jasje). */
+export function dutchMeanings(nl: string): string[] {
+  return nl.split(', ')
+}
+
+/** Whether a Dutch text starts with an article of its own (het Verenigd Koninkrijk). */
+export function startsWithDutchArticle(nl: string): boolean {
+  return /^(de|het|een|'t) /i.test(nl)
+}
+
 export const NounSchema = v.strictObject({
   ...vocabBase,
   pos: v.literal('noun'),
@@ -87,6 +99,17 @@ export const NounSchema = v.strictObject({
   nlFeminine: v.optional(TextSchema),
   /** Learnt and asked with le / la / l' / les instead of un / une / des (le français, la neige, le surf). */
   article: v.optional(v.literal('definite')),
+  /**
+   * The Dutch article of a noun with `article: "definite"`, shown before `nl` in a Dutch to French prompt (het Frans,
+   * de energie): one for every meaning, a list with one per meaning when they differ (de keuken, het koken), or
+   * `none` where Dutch uses none (Vlaanderen).
+   */
+  nlArticle: v.optional(
+    v.union([
+      v.picklist(['de', 'het', 'none']),
+      v.pipe(v.array(DutchArticleSchema), v.minLength(2, 'a list names the article of every meaning')),
+    ]),
+  ),
   /** What the noun names, where a Dutch cue tells it from a word with the same Dutch text: a language (Chinees). */
   kind: v.optional(v.literal('language')),
   aspiratedH: v.optional(v.literal(true)),

@@ -134,6 +134,7 @@ or mute h, `les` in the plural, `un`/`une`/`des`. The article engine derives the
 | `feminine` | text, optional | Feminine counterpart (*acteur* → *actrice*). The noun is then listed by its masculine form, `gender: "m"`. Equal to `fr` for words such as *élève*. |
 | `nlFeminine` | text, optional | Dutch feminine counterpart, when Dutch has a word of its own (*Duitser* → *Duitse*, *neef* → *nicht*). Only with `feminine`, and different from `nl`. |
 | `article` | `definite`, optional | The noun is learnt and asked with *le* / *la* / *l'* / *les* instead of *un* / *une* / *des*: a noun French normally learns with the definite article, such as a language (*le français*), a region (*la Flandre*), a cardinal direction (*le nord*), an uncountable or abstract noun (*la neige*, *l'humour*) or a sport or activity named as a noun (*le surf*, *la couture*). A countable noun keeps *un* / *une* (*une écharpe*). |
+| `nlArticle` | `de`, `het`, `none`, or a list of `de` / `het` | The Dutch article a Dutch to French prompt shows before `nl` (*het Frans*, *de energie*); a list names one per meaning, in the order of `nl`, when they differ (*keuken, koken*: `["de", "het"]`); `none` where Dutch uses no article (*Vlaanderen*), so the prompt shows the bare Dutch. Required with `article: "definite"`, also for a plural-only noun (*vakantie*: `de`), unless `nl` starts with an article of its own; not allowed otherwise. A separate field, as `nl` stays the bare text of the French to Dutch items and the text that tells words with the same Dutch apart. |
 | `kind` | `language`, optional | What the noun names, for the Dutch cue that tells it from a word with the same Dutch text (*Chinees (taal)*): `language` for a language (*le chinois*). Only on nouns. |
 | `aspiratedH` | `true`, optional | The word starts with an aspirated h: no elision (*le haricot*). Only for words starting with h. |
 
@@ -957,13 +958,16 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
 - **What the answer has that the Dutch does not show**: the Dutch to French prompt, the left of a match pair and the
   Dutch gloss of an option announce it, so a student who knows the word does not lose it on the article.
   With `articles`, a singular noun with *un* / *une* gets *een* before each meaning (*een komedie*, *een vest, een
-  jasje*, *een Duitse*); a plural with *des*, a plural-only noun, a noun with `article: "definite"` and a country get
-  the cue *met lidwoord* (*handschoenen (met lidwoord)*, *zonnebril (met lidwoord)*, *Frans (met lidwoord)*, *België
-  (met lidwoord)*), unless the Dutch starts with an article of its own (*het Verenigd Koninkrijk*). A pronominal verb
+  jasje*, *een Duitse*); a noun with `article: "definite"` gets its `nlArticle` before each meaning (*het Frans*, *de
+  energie*, *de keuken, het koken*, *de vakantie*), and its plural form *de* (*de zonnen*). A country, a plural with
+  *des*, a plural-only noun with *des* and a noun with `nlArticle: "none"` show the bare Dutch (*België*,
+  *handschoenen*, *zonnebril*, *Vlaanderen*): Dutch has no article there, and that French needs one is what the item
+  drills; a missing article gets the missing-article hint (see below). A Dutch text that starts with an article of
+  its own stays as it is (*het Verenigd Koninkrijk*). A pronominal verb
   whose Dutch does not start with *zich* gets the cue *wederkerend* (*opstaan (wederkerend)*; *zich wassen* needs
   none). Without `articles` only the verb cue is added. The Dutch of a French to Dutch item, its answer and its
-  options, stays the bare text (*komedie*): there the student reads the article and does not write it, and *een* on
-  some options and not on others would point at the answer.
+  options, stays the bare text (*komedie*): there the student reads the article and does not write it, and an article
+  on some options and not on others would point at the answer.
 - **Dutch cue**: when another selected word has the same Dutch text, in the same form, and is not an accepted
   alternative (see below), the Dutch text gets a cue in brackets, in the prompt, on the left of a match pair and in
   the Dutch gloss of an option: *Chinees (taal)* for *le chinois*, *Chinees (persoon)* for *un Chinois*. The cue is
@@ -971,9 +975,9 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
   among the clashing words. When that does not tell them apart, the kind of
   French article is the cue (*le/la* for `article: "definite"`, *un/une* otherwise), again only when it differs from
   that of every clashing word. A word without a clash gets no cue (the feminine form is not in clash with a word
-  that has one form, as the form cue already tells it apart). With *een* in the text, the cue *un/une* is left out,
-  and with the cue *le/la* the cue *met lidwoord*. All cues share one bracket, the form last:
-  *een Chinees (persoon, mannelijk)*, *Chinees (taal, met lidwoord)*. The prompt carries the cues other than the form
+  that has one form, as the form cue already tells it apart). With a Dutch article in the text, the cue *un/une* or
+  *le/la* is left out, as the article names it. All cues share one bracket, the form last:
+  *een Chinees (persoon, mannelijk)*, *het Chinees (taal)*. The prompt carries the cues other than the form
   in `cues` and the form in `form`; the screen shows them in one bracket after the text.
 - **French text**: the word with its article (see `articles`); a pronominal verb with *se*, elided to *s'* before a
   vowel or mute h (*se lever*, *s'habiller*); other verbs as the infinitive.
@@ -987,8 +991,8 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
   (*weerbericht*: *une météo* or *un bulletin météo*; *Chinees*: *un Chinois*, the inhabitant, and *le chinois*,
   the language, are not accepted for each other). Only the noun's own article kind is correct, the indefinite one
   unless `article: "definite"`: the gender behind *l'écharpe* cannot be seen, and the article is what the item
-  drills. *les gants* for *des gants* is one letter off and counts as a
-  typo.
+  drills. *les gants* for *des gants* is `wrong` without a diagnosis: a short article has no typo
+  tolerance.
 - **Missing article**: a noun or country typed without its article (*écharpe*, accents and capitals ignored) is wrong with the hint *Vergeet het
   lidwoord niet*, also when the checker alone would call it a typo (*Afghanistan* for *l'Afghanistan*). Items carry
   it in `hints`; `checkItemAnswer` in `src/core/generators/answer.ts` applies it.

@@ -3,6 +3,7 @@
 // Node-runnable (see src/core/content/schema.ts). See docs/CONTENT-SCHEMA.md "vocab".
 import * as v from 'valibot'
 import { normalise } from '../checker/index.ts'
+import { dutchMeanings, startsWithDutchArticle } from '../content/schema.ts'
 import type { Exercise, Noun, ProefwerkContent, Verb, VocabItem } from '../content/schema.ts'
 import {
   ARTICLE_FLIPPABLE_RULES,
@@ -99,8 +100,8 @@ interface Entry {
   sense: 'taal' | 'persoon' | null
   /**
    * What the Dutch text announces of the French answer that the Dutch word does not show: `een` before a singular
-   * noun with un / une, the cue `met lidwoord` for the other articles, `wederkerend` for a pronominal verb whose
-   * Dutch has no zich; `null` when the answer has neither, or the Dutch already shows it.
+   * noun with un / une, de or het before a noun with le / la / l' / les, the cue `wederkerend` for a pronominal verb
+   * whose Dutch has no zich; `null` otherwise (see `announceArticle`).
    */
   announce: Announce | null
   /** The answer: the word with its article or reflexive pronoun where it takes one. */
@@ -214,18 +215,26 @@ function hasTwoForms(item: VocabItem, articles: boolean): boolean {
   return false
 }
 
-type Announce = { kind: 'prefix'; text: 'een' } | { kind: 'cue'; text: 'met lidwoord' | 'wederkerend' }
-
-/** Whether a Dutch text starts with an article of its own (het Verenigd Koninkrijk). */
-const DUTCH_ARTICLE = /^(de|het|een|'t) /i
+/** A Dutch article before each meaning (one per meaning), or a cue in the bracket. */
+type Announce = { kind: 'prefix'; articles: readonly string[] } | { kind: 'cue'; text: 'wederkerend' }
 
 /**
- * What the Dutch text of a noun or country announces of its article: Dutch has no indefinite plural article and
- * mostly none before a country or a language, so only a singular with un / une gets `een`.
+ * What the Dutch text of a noun announces of its article. A singular with un / une gets `een`; a noun with le / la /
+ * l' / les gets its Dutch article (`nlArticle`, de for the plural form). A country, a region (`nlArticle: "none"`), a
+ * plural with des and a plural-only noun with des get nothing: Dutch has no article there, and that French needs one is what the item
+ * drills. Neither does a Dutch text with an article of its own (het Verenigd Koninkrijk).
  */
-function announceArticle(nl: string, kind: ArticleKind, number: GrammaticalNumber): Announce | null {
-  if (DUTCH_ARTICLE.test(nl)) return null
-  return kind === 'indefinite' && number === 'sg' ? { kind: 'prefix', text: 'een' } : { kind: 'cue', text: 'met lidwoord' }
+function announceArticle(
+  nl: string,
+  kind: ArticleKind,
+  number: GrammaticalNumber,
+  nlArticle: Noun['nlArticle'] | 'de',
+): Announce | null {
+  if (startsWithDutchArticle(nl)) return null
+  const meanings = dutchMeanings(nl).length
+  if (kind === 'indefinite') return number === 'sg' ? { kind: 'prefix', articles: Array<string>(meanings).fill('een') } : null
+  if (nlArticle === undefined || nlArticle === 'none') return null
+  return { kind: 'prefix', articles: typeof nlArticle === 'string' ? Array<string>(meanings).fill(nlArticle) : nlArticle }
 }
 
 type Answer = Pick<Entry, 'fr' | 'bare' | 'derivation' | 'variants' | 'rules'>
@@ -278,7 +287,8 @@ function vocabEntry(item: VocabItem, form: NounForm | null, articles: boolean): 
   const nl = form === 'f' ? (nlFeminine ?? item.nl) : item.nl
   const cue = form !== null && nlFeminine === undefined
   const number: GrammaticalNumber = (item.pos === 'noun' || item.pos === 'country') && item.number === 'pl' ? 'pl' : 'sg'
-  const announce = articles && articleKind !== null ? announceArticle(nl, articleKind, number) : null
+  const nlArticle = item.pos === 'noun' ? item.nlArticle : undefined
+  const announce = articles && item.pos === 'noun' && articleKind !== null ? announceArticle(nl, articleKind, number, nlArticle) : null
   const base = { id: item.id, source: 'vocab' as const, pos: item.pos, topic: item.topic, form, plural: false, number, nl, cue, articleKind, sense, announce }
   return entry(base, () => {
     const word = form === 'f' && (item.pos === 'noun' || item.pos === 'adjective') ? (item.feminine ?? item.fr) : item.fr
@@ -293,7 +303,8 @@ function vocabEntry(item: VocabItem, form: NounForm | null, articles: boolean): 
 function pluralEntry(item: Noun, plural: string, articles: boolean): Entry {
   const { articleKind, sense } = kindAndSense(item)
   const nl = item.nlPlural ?? item.nl
-  const announce = articles && articleKind !== null ? announceArticle(nl, articleKind, 'pl') : null
+  // Every Dutch plural takes de.
+  const announce = articles && articleKind !== null ? announceArticle(nl, articleKind, 'pl', 'de') : null
   const base = { id: item.id, source: 'vocab' as const, pos: item.pos, topic: item.topic, form: null, plural: true, number: 'pl' as const, nl, cue: false, articleKind, sense, announce }
   return entry(base, () => {
     if (!articles) return { fr: plural, bare: null, derivation: [], variants: [], rules: [] }
@@ -346,10 +357,10 @@ function fitsForm(other: Entry, entry: Entry): boolean {
 }
 
 /**
- * The Dutch text of an entry as the prompt shows it, without the form: `een` before each meaning of a singular noun
- * with un / une (een vest, een jasje), and the cues for the bracket: what the word is when another word has the same
- * Dutch text and is no accepted alternative (Chinees: taal or persoon), then what the answer has that the Dutch does
- * not show (met lidwoord, wederkerend). A sense cue that names the article kind makes the article cue redundant.
+ * The Dutch text of an entry as the prompt shows it, without the form: its Dutch article before each meaning (een
+ * vest, een jasje; de keuken, het koken), and the cues for the bracket: what the word is when another word has the
+ * same Dutch text and is no accepted alternative (Chinees: taal or persoon), then `wederkerend`. A Dutch article
+ * makes the sense cue that names the French article kind redundant.
  */
 function dutchPrompt(pool: Pool, entry: Entry): DutchPrompt {
   const known = pool.prompts.get(entry)
@@ -358,9 +369,13 @@ function dutchPrompt(pool: Pool, entry: Entry): DutchPrompt {
   const sense = senseCue(pool, entry)
   const announce = entry.announce
   const prefixed = announce?.kind === 'prefix'
-  if (sense !== null && !(prefixed && sense === 'un/une')) cues.push(sense)
-  if (announce?.kind === 'cue' && sense !== 'le/la') cues.push(announce.text)
-  const text = prefixed ? entry.nl.split(', ').map((meaning) => `${announce.text} ${meaning}`).join(', ') : entry.nl
+  if (sense !== null && !(prefixed && (sense === 'un/une' || sense === 'le/la'))) cues.push(sense)
+  if (announce?.kind === 'cue') cues.push(announce.text)
+  const text = prefixed
+    ? dutchMeanings(entry.nl)
+        .map((meaning, i) => `${announce.articles[i]} ${meaning}`)
+        .join(', ')
+    : entry.nl
   const prompt = { text, cues }
   pool.prompts.set(entry, prompt)
   return prompt

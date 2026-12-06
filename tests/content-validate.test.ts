@@ -832,11 +832,36 @@ describe('validateContentTree', () => {
     it('accepts a Dutch feminine form next to a French one, and the definite article on a noun', () => {
       const files = withJson(`${PW}/vocab.json`, (json) => {
         ;(json[1] as Record<string, unknown>).nlFeminine = 'actrice'
-        ;(json[0] as Record<string, unknown>).article = 'definite'
+        Object.assign(json[0] as Record<string, unknown>, { article: 'definite', nlArticle: 'de' })
       })
       const vocab = validate(files).proefwerken[0].vocab
       expect(vocab[1]).toMatchObject({ id: 'acteur', nlFeminine: 'actrice' })
-      expect(vocab[0]).toMatchObject({ id: 'echarpe', article: 'definite' })
+      expect(vocab[0]).toMatchObject({ id: 'echarpe', article: 'definite', nlArticle: 'de' })
+    })
+
+    it('accepts a Dutch article per meaning, and none where Dutch uses no article', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        Object.assign(json[0] as Record<string, unknown>, { nl: 'sjaal, halsdoek', article: 'definite', nlArticle: ['de', 'de'] })
+        Object.assign(json[1] as Record<string, unknown>, { article: 'definite', nlArticle: 'none' })
+      })
+      const vocab = validate(files).proefwerken[0].vocab
+      expect(vocab[0]).toMatchObject({ nlArticle: ['de', 'de'] })
+      expect(vocab[1]).toMatchObject({ nlArticle: 'none' })
+    })
+
+    it('reports a definite noun without a Dutch article, one where it does not belong, and a list of the wrong length', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).article = 'definite'
+        ;(json[1] as Record<string, unknown>).nlArticle = 'de'
+        Object.assign(json[2] as Record<string, unknown>, { nl: 'vakantie', article: 'definite', nlArticle: ['de', 'het'] })
+      })
+      expectIssue(files, `${PW}/vocab.json`, '$[0].nlArticle', /needs its Dutch article/)
+      expectIssue(files, `${PW}/vocab.json`, '$[1].nlArticle', /only a noun with article "definite"/)
+      expectIssue(files, `${PW}/vocab.json`, '$[2].nlArticle', /one per meaning/)
+      const own = withJson(`${PW}/vocab.json`, (json) => {
+        Object.assign(json[0] as Record<string, unknown>, { nl: 'de sjaal', article: 'definite', nlArticle: 'de' })
+      })
+      expectIssue(own, `${PW}/vocab.json`, '$[0].nlArticle', /only a noun with article "definite"/)
     })
 
     it('reports a Dutch feminine form without a French one, or equal to nl', () => {
@@ -870,7 +895,7 @@ describe('validateContentTree', () => {
 
     it('accepts kind language on a noun, with or without the definite article', () => {
       const files = withJson(`${PW}/vocab.json`, (json) => {
-        Object.assign(json[0] as Record<string, unknown>, { article: 'definite', kind: 'language' })
+        Object.assign(json[0] as Record<string, unknown>, { article: 'definite', nlArticle: 'het', kind: 'language' })
         ;(json[1] as Record<string, unknown>).kind = 'language'
       })
       const vocab = validate(files).proefwerken[0].vocab
