@@ -1,0 +1,166 @@
+import type { Locator, Page } from '@playwright/test'
+import { expect, GLOBAL_KEY, open, test } from './fixtures.ts'
+import { controls, homeHash, roundHash, typeWithAccentBar } from './round.ts'
+import {
+  accentedTypedItems,
+  accentStep,
+  answerWithoutAccents,
+  choiceItems,
+  keyOf,
+  playCorrectly,
+  playUntil,
+  seedChoiceOnly,
+  seedOnlyTyping,
+} from './scenarios.ts'
+
+test('the start screen leads to the proefwerk home', async ({ page }) => {
+  await open(page)
+  await expect(page.getByRole('heading', { level: 1, name: 'Kies een proefwerk' })).toBeVisible()
+  await page.getByRole('link', { name: /Proefwerk 1/ }).click()
+
+  await expect(page).toHaveURL(new RegExp(`${homeHash}$`))
+  await expect(page.getByRole('heading', { level: 1, name: /Proefwerk 1/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Oefeningen' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Theorie-quiz/ })).toBeVisible()
+  await expect(page.getByRole('switch', { name: /Alleen typen/ })).not.toBeChecked()
+})
+
+test('a round answered with multiple choice ends in a summary', async ({ page }) => {
+  const key = await keyOf('theorie')
+  await seedChoiceOnly(page, 'theorie', choiceItems(key))
+  await open(page, roundHash('theorie'))
+  let steps = 0
+  await playCorrectly(page, key, async (state) => {
+    expect(state).toBe('choice')
+    steps++
+  })
+
+  expect(steps).toBeGreaterThan(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Super!' })).toBeVisible()
+  await expect(page.getByText(`${steps} van de ${steps}`)).toBeVisible()
+  await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
+  await expect(page).toHaveURL(new RegExp(`${homeHash}$`))
+})
+
+test('XP and progress persist after a reload', async ({ page }) => {
+  await seedChoiceOnly(page, 'theorie')
+  const key = await keyOf('theorie')
+  await open(page, homeHash)
+  const xp = page.locator('.xp-total')
+  const overall = page.locator('.overall-button .progress')
+  await expect(xp).toHaveText(/\b0 XP/)
+  await expect(overall).toHaveText('0%')
+
+  await page.getByRole('link', { name: /Theorie-quiz/ }).click()
+  await playCorrectly(page, key)
+  await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
+
+  const earned = await xpOf(xp)
+  const percent = (await overall.innerText()).trim()
+  expect(earned).toBeGreaterThan(0)
+  expect(percent).not.toBe('0%')
+  expect(await fillWidth(page)).toBeGreaterThan(0)
+
+  await page.reload()
+  await expect(overall).toHaveText(percent)
+  expect(await xpOf(xp)).toBe(earned)
+  expect(await fillWidth(page)).toBeGreaterThan(0)
+})
+
+test('an answer without its accent is bijna goed and is retyped with the accent bar', async ({ page }) => {
+  const key = await keyOf('landen-talen')
+  await seedOnlyTyping(page, accentedTypedItems(key))
+  await open(page, roundHash('landen-talen'))
+  await playUntil(page, key, accentStep(page, key))
+  const answer = await answerWithoutAccents(page, key)
+
+  const c = controls(page)
+  await expect(c.feedback).toBeHidden()
+  // The rule cards open on request only.
+  const cards = page.locator('.feedback .cards')
+  await expect(cards).toBeHidden()
+  await page.getByRole('button', { name: 'Meer uitleg' }).click()
+  await expect(cards).toBeVisible()
+
+  await typeWithAccentBar(page, c.retype, answer)
+  await expect(c.retype).toHaveValue(answer)
+  await page.locator('.retype').getByRole('button', { name: 'Controleer' }).click()
+  await c.feedback.click()
+  await expect(page.locator('.feedback')).toBeHidden()
+})
+
+test('a match step takes pairs by drag and drop and by tapping', async ({ page }, testInfo) => {
+  await seedChoiceOnly(page, 'landen-talen')
+  const key = await keyOf('landen-talen')
+  await open(page, roundHash('landen-talen'))
+  await playUntil(page, key, async (state) => state === 'match')
+
+  const slots = page.locator('.question .slots > li')
+  const words = (await slots.locator('.word').allInnerTexts()).map((word) => word.trim())
+  expect(words.length).toBeGreaterThanOrEqual(4)
+  const card = (slot: number) => {
+    const right = key.pairs.get(words[slot])
+    if (right === undefined) throw new Error(`the answer key has no single pair for "${words[slot]}"`)
+    return page.locator('.question .pool button[data-card]').filter({ hasText: new RegExp(`^\\s*${escape(right)}\\s*$`) })
+  }
+
+  for (const slot of [0, 1]) await dragTo(page, card(slot), slots.nth(slot))
+  const tap = testInfo.project.use.hasTouch === true
+  for (const slot of words.keys()) {
+    if (slot < 2) continue
+    const target = page.locator(`.question [data-slot="${slot}"]`)
+    if (tap) {
+      await card(slot).tap()
+      await target.tap()
+    } else {
+      await card(slot).click()
+      await target.click()
+    }
+  }
+  await expect(page.locator('.question .pool button[data-card]')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Controleer' }).click()
+  await expect(page.getByText('Alle paren goed!')).toBeVisible()
+  await expect(slots.getByText('Goed')).toHaveCount(words.length)
+  await page.getByRole('button', { name: 'Verder' }).click()
+})
+
+test('"Alleen typen" stays on after a reload', async ({ page }) => {
+  await open(page, homeHash)
+  const toggle = page.getByRole('switch', { name: /Alleen typen/ })
+  await expect(toggle).not.toBeChecked()
+  await toggle.click()
+  await expect(toggle).toBeChecked()
+
+  await page.reload()
+  await expect(toggle).toBeChecked()
+  const settings = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), GLOBAL_KEY)
+  expect(settings).toMatchObject({ data: { settings: { onlyTyping: true } } })
+})
+
+/** Drags `source` onto `target` with the primary pointer, in small moves as a hand does. */
+async function dragTo(page: Page, source: Locator, target: Locator): Promise<void> {
+  const from = await source.boundingBox()
+  const to = await target.boundingBox()
+  if (from === null || to === null) throw new Error('drag source or target is not visible')
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+  await page.mouse.up()
+}
+
+async function xpOf(xp: Locator): Promise<number> {
+  const match = /(\d+)\s*XP/.exec(await xp.innerText())
+  if (match === null) throw new Error('no XP figure shown')
+  return Number(match[1])
+}
+
+/** Width of the filled part of the overall progress bar, in pixels. */
+async function fillWidth(page: Page): Promise<number> {
+  const box = await page.locator('.overall-button .progress .fill').boundingBox()
+  return box?.width ?? 0
+}
+
+function escape(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}

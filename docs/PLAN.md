@@ -64,7 +64,13 @@ flowchart LR
   or lose progress. No DOM environment is installed: Svelte components are checked by `svelte-check`, and the
   logic behind them lives in pure `.ts` files (`src/ui/route.ts`, `src/ui/home.ts`, `src/ui/round-view.ts`, …) that
   are unit tested, including whole rounds on the real content (`tests/ui-round-smoke.test.ts`).
-- **GitHub Actions** (`.github/workflows/deploy.yml`) runs content validation, check, test and build on every push to `main` and deploys `dist/` to GitHub Pages.
+- **Playwright** for end-to-end tests in Chromium at a phone and a desktop viewport (`e2e/`, `npm run test:e2e`):
+  start screen to proefwerk home, a multiple choice round, a typed answer with an accent error retyped with the
+  accent bar, a match step by drag and drop and by tapping, and XP, progress and "Alleen typen" surviving a
+  reload, without console or page errors. They run on `dist-e2e/`, a build that includes hidden proefwerken
+  (`vite build --mode e2e`; the content plugin refuses that mode for any other output directory), served through
+  request interception, with a fixed clock and progress seeded in `localStorage` instead of test hooks in the app.
+- **GitHub Actions** (`.github/workflows/deploy.yml`) runs content validation, check, test, the end-to-end tests and build on every push to `main` and deploys `dist/` to GitHub Pages.
 - A plain website: every visit loads the latest deployed version and needs a connection.
 - Drag and drop uses **Pointer Events** so it works on touch screens, with tap-to-place as a fallback.
 - **Web Speech API** (`speechSynthesis`, `fr-FR`) for pronunciation: a 🔊 button on French text,

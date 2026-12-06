@@ -1,0 +1,133 @@
+// Seeds and walks through the rounds the tests and the screenshots share.
+import type { Page } from '@playwright/test'
+import { answerKey } from './answer-key.ts'
+import type { AnswerKey } from './answer-key.ts'
+import { expect, GLOBAL_KEY, PROEFWERK, PROGRESS_KEY, seedStorage, stored, TODAY, YESTERDAY } from './fixtures.ts'
+import { chooseCorrect, controls, expectedAnswer, roundState, withoutAccents } from './round.ts'
+
+/** Most steps a round of these tests takes; a guard against a loop that never ends. */
+const MAX_STEPS = 60
+
+/** Recent first typed answers that all went wrong: the answer mode then asks no item below box 4 to be typed. */
+const POOR_TYPING = [false, false, false, false]
+
+/** Progress of items seen once and due today: a round asks due items first (docs/PROGRESS.md). */
+function dueItems(keys: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(keys.map((key) => [key, { box: 1, due: TODAY, last: YESTERDAY, seen: 1, wrong: 0 }]))
+}
+
+/**
+ * Progress in which the exercise's recent first typed answers all went wrong, so every step that can be a choice
+ * is one (docs/SESSION.md, "Typing or choosing"), with `due` items asked first.
+ */
+export async function seedChoiceOnly(page: Page, exerciseId: string, due: readonly string[] = []): Promise<void> {
+  await seedStorage(page, {
+    [PROGRESS_KEY]: stored({
+      xp: 0,
+      items: dueItems(due),
+      rules: {},
+      exercises: { [exerciseId]: { plays: 0, last: YESTERDAY, typed: POOR_TYPING } },
+    }),
+  })
+}
+
+/** "Alleen typen" switched on, with `due` items asked first. */
+export async function seedOnlyTyping(page: Page, due: readonly string[] = []): Promise<void> {
+  await seedStorage(page, {
+    [GLOBAL_KEY]: stored({ totalXp: 0, settings: { muted: false, autoSpeak: true, onlyTyping: true } }),
+    [PROGRESS_KEY]: stored({ xp: 0, items: dueItems(due), rules: {}, exercises: {} }),
+  })
+}
+
+/** Keys of the items that can be asked as a choice: enough of them fill a round with choices only. */
+export function choiceItems(key: AnswerKey): string[] {
+  return key.items.filter((item) => item.interactions.includes('choice') || item.interactions.includes('truefalse')).map((item) => item.key)
+}
+
+/** Keys of typeable items whose answer has an accent a student could leave off. */
+export function accentedTypedItems(key: AnswerKey): string[] {
+  return key.items
+    .filter((item) => item.interactions.includes('type') && withoutAccents(item.expected) !== item.expected)
+    .map((item) => item.key)
+}
+
+export function keyOf(exerciseId: string): Promise<AnswerKey> {
+  return answerKey(PROEFWERK.id, exerciseId)
+}
+
+/**
+ * Answers every step correctly until the summary; `onStep` runs before each answer. Typed steps get the exact
+ * answer; a match step is not expected.
+ */
+export async function playCorrectly(page: Page, key: AnswerKey, onStep?: (state: 'choice' | 'type') => Promise<void>): Promise<void> {
+  const c = controls(page)
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const state = await roundState(page)
+    switch (state) {
+      case 'summary':
+        return
+      case 'choice':
+      case 'type':
+        await onStep?.(state)
+        if (state === 'choice') await chooseCorrect(page, key)
+        else {
+          await c.type.fill(await expectedAnswer(page, key))
+          await c.type.press('Enter')
+        }
+        break
+      case 'feedback':
+        await c.feedback.click()
+        break
+      default:
+        throw new Error(`unexpected round state ${state}`)
+    }
+  }
+  throw new Error(`the round did not end within ${MAX_STEPS} steps`)
+}
+
+/**
+ * Answers steps correctly until `stop` returns true for a step, and returns then. Throws when the round ends
+ * first.
+ */
+export async function playUntil(
+  page: Page,
+  key: AnswerKey,
+  stop: (state: 'choice' | 'type' | 'match') => Promise<boolean>,
+): Promise<'choice' | 'type' | 'match'> {
+  const c = controls(page)
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const state = await roundState(page)
+    if (state === 'summary') throw new Error('the round ended before the step looked for')
+    if (state === 'retype') throw new Error('a correct answer led to a retype')
+    if (state === 'feedback') {
+      await c.feedback.click()
+      continue
+    }
+    if (await stop(state)) return state
+    if (state === 'choice') await chooseCorrect(page, key)
+    else if (state === 'type') {
+      await c.type.fill(await expectedAnswer(page, key))
+      await c.type.press('Enter')
+    } else throw new Error('a match step came before the step looked for')
+  }
+  throw new Error(`no such step within ${MAX_STEPS} steps`)
+}
+
+/** Stops at a typed step whose answer has an accent a student could leave off. */
+export function accentStep(page: Page, key: AnswerKey) {
+  return async (state: 'choice' | 'type' | 'match'): Promise<boolean> => {
+    if (state !== 'type') return false
+    const answer = await expectedAnswer(page, key)
+    return withoutAccents(answer) !== answer
+  }
+}
+
+/** The answer of the open question with its accents left off; checks that it is judged "bijna goed". */
+export async function answerWithoutAccents(page: Page, key: AnswerKey): Promise<string> {
+  const answer = await expectedAnswer(page, key)
+  const c = controls(page)
+  await c.type.fill(withoutAccents(answer))
+  await c.type.press('Enter')
+  await expect(page.locator('.feedback .verdict')).toContainText('Bijna goed')
+  return answer
+}

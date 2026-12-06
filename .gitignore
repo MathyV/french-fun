@@ -3,3 +3,7 @@ node_modules
 dist
 *.local
 *.log
+dist-e2e
+e2e-screenshots
+test-results
+playwright-report

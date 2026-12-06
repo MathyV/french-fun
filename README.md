@@ -31,6 +31,14 @@ Requires Node `^24.0.0 || >=26.0.0` (scripts run with Node's type stripping).
 | `npm test` | Vitest: the logic in `src/core` and the pure `.ts` files of `src/ui`. |
 | `npm run check` | `svelte-check` and `tsc`. |
 | `npm run validate-content` | Validates all files under `content/`. |
+| `npm run build:e2e` | End-to-end build into `dist-e2e/` (`vite build --mode e2e`). Includes hidden proefwerken, so it is only for the end-to-end tests and is never deployed. |
+| `npm run test:e2e` | Runs `build:e2e`, then the Playwright tests in `e2e/` in Chromium at a phone (390x844) and a desktop (1280x800) viewport. Screenshots of the main screens go to `e2e-screenshots/<viewport>/`. |
+
+The end-to-end tests serve `dist-e2e/` through Playwright's request interception, so they need no web server or
+open port. `@playwright/test` is pinned to an exact version because Playwright's browsers only work with the
+version they belong to. Locally the browsers come from `PLAYWRIGHT_BROWSERS_PATH` (on NixOS the Nix
+`playwright-test` package provides them; its `playwright` wrapper script names the path); CI installs Chromium
+with `npx playwright install --with-deps chromium`.
 
 Deployment: GitHub Actions deploys to GitHub Pages. In the repository, set Settings > Pages > Source to
 GitHub Actions.

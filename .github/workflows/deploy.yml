@@ -27,6 +27,9 @@ jobs:
       - run: npm run validate-content
       - run: npm run check
       - run: npm test
+      - run: npx playwright install --with-deps chromium
+      # Builds dist-e2e/ (with hidden proefwerken) for the end-to-end tests only; it is never uploaded.
+      - run: npm run test:e2e
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
