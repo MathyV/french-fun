@@ -88,11 +88,12 @@ describe('buildFeedback: typed answers', () => {
   })
 
   it('bijna for a typo, with the spelling note', () => {
-    const feedback = buildFeedback(lever, typed(lever, 'je me lèce'), CARDS)
+    const echarpe = vocabItem('echarpe', 'une écharpe', 'sjaal', ['type'])
+    const feedback = buildFeedback(echarpe, typed(echarpe, 'une écharpr'), CARDS)
     expect(feedback).toMatchObject({ verdict: 'bijna', note: TYPO_NOTE, explanation: [] })
     expect(feedback.highlight.given).toEqual([
-      { text: 'je me ', mark: false },
-      { text: 'lèce', mark: true },
+      { text: 'une ', mark: false },
+      { text: 'écharpr', mark: true },
     ])
   })
 
@@ -105,8 +106,8 @@ describe('buildFeedback: typed answers', () => {
   })
 
   it('shows the matched alternative as written in the content', () => {
-    const item: Item = { ...vocabItem('foulard', 'une écharpe', 'sjaal', ['type']), check: { expected: 'une écharpe', alternatives: ['un Foulard'] } }
-    expect(buildFeedback(item, typed(item, 'un foulard'), CARDS)).toMatchObject({ verdict: 'goed', correct: 'un Foulard' })
+    const item: Item = { ...vocabItem('foulard', 'une écharpe', 'sjaal', ['type']), check: { expected: 'une écharpe', alternatives: ['un foulard'] } }
+    expect(buildFeedback(item, typed(item, 'Un foulard'), CARDS)).toMatchObject({ verdict: 'goed', correct: 'un foulard' })
   })
 
   it('throws when a diagnosed rule has no rule card (D7)', () => {
