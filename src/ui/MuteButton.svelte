@@ -1,8 +1,14 @@
 <script lang="ts">
+  import { speaker } from './audio/speaker.svelte.ts'
   import { progress } from './state/progress.svelte.ts'
 
-  /** Switches the app's sounds off and on; the choice is stored in the global progress. */
+  /** Switches the app's sounds and speech off and on; the choice is stored in the global progress. */
   const muted = $derived(progress.global.settings.muted)
+
+  function toggle(): void {
+    if (!muted) speaker.cancel()
+    progress.store.updateSettings({ muted: !muted })
+  }
 </script>
 
 <button
@@ -11,7 +17,7 @@
   aria-pressed={muted}
   aria-label="Geluid uit"
   title={muted ? 'Geluid staat uit' : 'Geluid staat aan'}
-  onclick={() => progress.store.updateSettings({ muted: !muted })}
+  onclick={toggle}
 >
   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
     <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />

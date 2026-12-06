@@ -65,16 +65,17 @@ flowchart LR
   are unit tested, including whole rounds on the real content (`tests/ui-round-smoke.test.ts`).
 - **Playwright** for end-to-end tests in Chromium at a phone and a desktop viewport (`e2e/`, `npm run test:e2e`):
   start screen to proefwerk home, a multiple choice round, a typed answer with an accent error retyped with the
-  accent bar, a match step by drag and drop and by tapping, and XP, progress and "Alleen typen" surviving a
-  reload, without console or page errors. They run on `dist-e2e/`, a build that includes hidden proefwerken
+  accent bar, a match step by drag and drop and by tapping, XP, progress and "Alleen typen" surviving a
+  reload, and reading the answer aloud (with `speechSynthesis` replaced by a recorder, since a headless browser has
+  no voices), without console or page errors. They run on `dist-e2e/`, a build that includes hidden proefwerken
   (`vite build --mode e2e`; the content plugin refuses that mode for any other output directory), served through
   request interception, with a fixed clock and progress seeded in `localStorage` instead of test hooks in the app.
 - **GitHub Actions** (`.github/workflows/deploy.yml`) runs content validation, check, test, the end-to-end tests and build on every push to `main` and deploys `dist/` to GitHub Pages.
 - A plain website: every visit loads the latest deployed version and needs a connection.
 - Drag and drop uses **Pointer Events** so it works on touch screens, with tap-to-place as a fallback.
-- **Web Speech API** (`speechSynthesis`, `fr-FR`) for pronunciation: a 🔊 button on French text,
-  a "Luister en typ" exercise type, and auto-speak after a correct answer (default on, can be switched off in settings,
-  follows mute). It is hidden when no French voice is available.
+- **Web Speech API** (`speechSynthesis`) for pronunciation: a *Beluister* button in the feedback of every answer
+  and auto-speak right after the answer (default on, switch on the proefwerk home, silenced by mute). It is hidden
+  when no French voice is available. See section 7, "Speech". TODO: a "Luister en typ" exercise type (`listen`).
 
 ### 3.2 Repository layout
 
@@ -105,7 +106,7 @@ flowchart LR
     StartScreen, ProefwerkHome, TopicGrid, ExerciseTile, ProgressBar, XpTotal, RoundScreen, …
     /interactions         ← choice (also true/false), match, type with accent bar, prompt view
     /feedback             ← feedback panel, answer diff, rule card, round summary, Dutch messages
-    /audio                ← sound cues (pure), Web Audio synthesis, the round's sound hook
+    /audio                ← sound cues and voice choice (pure), Web Audio synthesis, speechSynthesis, the round's sound hook
     /mascot               ← Coco the mascot: SVG drawing, moods and speech-bubble phrases
     /state                ← loaded content and the progress store as Svelte state
   App.svelte, main.ts     ← app shell: header, routing to the screens
@@ -302,10 +303,53 @@ policies let it start; it is resumed whenever it is not running (iOS suspends it
 browser without Web Audio stays silent.
 
 A **mute button** (speaker icon, crossed out when muted; label *Geluid uit*, `aria-pressed`) sits in the header
-on every screen. It sets `settings.muted` in the global progress, so it is remembered. No browser lets a web page
-read the device's silent switch or ringer mode. Where the Audio Session API exists (Safari) the app sets the session
-type to `ambient`, so the iPhone's silent switch silences the sounds; on other devices only the media volume and the
-mute button do.
+on every screen. It silences the sounds and the speech (see "Speech" below) and sets `settings.muted` in the global
+progress, so it is remembered. No browser lets a web page read the device's silent switch or ringer mode. Where the
+Audio Session API exists (Safari) the app sets the session type to `ambient`, so the iPhone's silent switch silences
+the sounds; on other devices only the media volume and the mute button do.
+
+**Speech**
+
+After every answered single step the feedback has a **Beluister** button (speaker icon and the word, a `<button>`)
+that reads the item's `french` (`Item.french`: the correct French; empty for theory questions, which then have no
+button) with the browser's `speechSynthesis`. Match steps are not read.
+
+- **Auto-speak.** With *Antwoord automatisch voorlezen* on (`settings.autoSpeak`, default on; a switch under
+  *Alleen typen* on the proefwerk home) the answer is read once by itself as soon as it is judged, **right or wrong
+  alike**: after a mistake the student hears the correct form, which is when it matters most. It is started from
+  the same click or key press that submits the answer, because Safari on iOS and Chrome only start speech from a
+  user gesture. A retype or *Beluister* does not repeat it by itself.
+- **Mute.** The mute button silences speech too: while muted the answer is not read, *Beluister* is hidden, and
+  muting cuts off what is being read. *Geluid uit* means everything is quiet.
+- **Stopping.** *Beluister* and every new answer cut off what was still being read. *Verder*, *Nog een ronde* and
+  leaving the round screen (*Stoppen*, the back button) cancel the speech.
+- **Voice.** `pickFrenchVoice` takes the best French voice of `speechSynthesis.getVoices()`: French of France or
+  Belgium before other regions (`fr-CA`, `fr-CH`, a bare `fr`), then a voice other than Apple's robotic Eloquence
+  voices (Eddy, Flo, Grandma, …, recognised by `.eloquence.` in the `voiceURI`), then a local voice before a network
+  one (it works offline and starts at once), and among equals the browser's order. Language tags are normalised
+  first, as Chrome on Android reports `fr_FR`. The utterance gets the voice and the voice's own tag as `lang`
+  (`fr-FR` for a voice without a region), so engine and voice agree. The voice is chosen again on every
+  `voiceschanged` event, without polling. Speech uses the browser's default rate and pitch.
+- **No French voice, no speech.** Without `speechSynthesis` or without any French voice, *Beluister* and the
+  auto-speak switch are hidden and nothing is read, instead of French read with a Dutch or English voice. How the
+  browsers behave:
+  - *Chrome (desktop)*: `getVoices()` is empty at page load and fills in later with a `voiceschanged` event; the
+    list has the system's voices and Google's network voices (*Google français*, `fr-FR`). On Linux it depends on
+    speech-dispatcher, and often there is no French voice.
+  - *Chrome (Android)*: the voices of the Android text-to-speech engine, also after a `voiceschanged` event, with
+    tags such as `fr_FR`. A French voice may have to be downloaded in the Android settings first.
+  - *Firefox*: the system's voices (Windows, macOS; speech-dispatcher on Linux), mostly at once, with
+    `voiceschanged` when the list changes. Firefox for Android uses the Android engine.
+  - *Safari (iOS, and every browser on iOS, as they all use WebKit)*: only the built-in voices are listed, not the
+    ones downloaded in the settings, on some iOS versions only the Eloquence voices; the list can be empty at first.
+    The first utterance must come from a user gesture.
+  When the list fills in later, the button and the switch appear then.
+
+The choice of the voice and the rules for when to read are pure logic in `src/ui/audio/speech.ts` (unit tested in
+`tests/ui-speech.test.ts`); `src/ui/audio/speaker.svelte.ts` makes the `speechSynthesis` calls and
+`src/ui/SpeakButton.svelte` is the button. `french` holds plain French (words with their article, verb forms with
+their pronouns, whole sentences with their punctuation), so it is read as it is: only the no-break spaces of French
+typography (before `?`, `!`, `:`) become plain spaces, and the text is trimmed.
 
 ### Storage
 

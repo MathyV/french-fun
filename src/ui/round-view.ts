@@ -159,6 +159,8 @@ export type StepView =
       options: OptionView[]
       /** Fixed text in front of the input of a typed step and of the retype input (Item.answerPrefix). */
       answerPrefix: string | undefined
+      /** The correct French to read aloud once the step is answered (Item.french); empty for nothing to read. */
+      french: string
       /** Set once the step is answered, to colour the options. */
       selected: number | undefined
       correctIndex: number | undefined
@@ -225,6 +227,7 @@ export function stepView(play: Play): StepView {
     interaction: step.interaction,
     options: options.map((option) => (lang === undefined ? { text: option.text } : { text: option.text, lang })),
     answerPrefix: step.item.answerPrefix,
+    french: step.item.french,
     selected: answered ? play.selected : undefined,
     correctIndex: answered && options.length > 0 ? options.findIndex((option) => option.correct) : undefined,
     filled: answered && play.feedback !== null ? play.feedback.correct : null,

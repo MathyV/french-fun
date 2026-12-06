@@ -3,6 +3,7 @@
   import type { Prompt } from '../../core/generators/index.ts'
   import type { SingleInteraction } from '../../core/session/index.ts'
   import TypeInteraction from '../interactions/TypeInteraction.svelte'
+  import SpeakButton from '../SpeakButton.svelte'
   import AnswerDiff from './AnswerDiff.svelte'
   import { VERDICT_ICONS, verdictPhrase } from './messages.ts'
   import RuleCard from './RuleCard.svelte'
@@ -16,6 +17,7 @@
     retype,
     retypeRejected = false,
     answerPrefix,
+    french,
     onretype,
     oncontinue,
   }: {
@@ -31,6 +33,8 @@
     retypeRejected?: boolean
     /** Fixed text in front of the retype input, as in front of the answer input. */
     answerPrefix?: string | undefined
+    /** The correct French of the item (Item.french), read by the "Beluister" button; empty for nothing to read. */
+    french: string
     onretype: (text: string) => void
     oncontinue: () => void
   } = $props()
@@ -57,6 +61,8 @@
   {#if sections.diff !== 'none'}
     <AnswerDiff given={feedback.highlight.given} correct={feedback.highlight.correct} showCorrect={sections.diff === 'both'} />
   {/if}
+
+  <SpeakButton text={french} />
 
   {#if sections.explanation}
     {#if feedback.note !== undefined}

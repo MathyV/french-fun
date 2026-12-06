@@ -147,6 +147,12 @@ describe('stepView and the play functions', () => {
     expect(p).toMatchObject({ retypeRejected: false, round: { phase: 'feedback' } })
   })
 
+  it("carries the item's French for speech", () => {
+    const lever = leverItem()
+    const p = play([{ ...lever, french: 'je me lève' }], ['type'])
+    expect(stepView(p)).toMatchObject({ kind: 'single', french: 'je me lève' })
+  })
+
   it('has no answer prefix for an item without one', () => {
     expect(stepView(play(words.slice(0, 1), ['choice']))).toMatchObject({ answerPrefix: undefined })
   })

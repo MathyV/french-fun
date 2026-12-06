@@ -43,7 +43,8 @@ A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round
 }
 ```
 
-`onlyTyping` is the switch *Alleen typen* (see [SESSION.md](SESSION.md#alleen-typen)). `daily` is the XP earned
+`onlyTyping` is the switch *Alleen typen* (see [SESSION.md](SESSION.md#alleen-typen)), `muted` the mute button and
+`autoSpeak` the switch *Antwoord automatisch voorlezen* (see [PLAN.md](PLAN.md#motivation-first-avatar--audio)). `daily` is the XP earned
 over all proefwerken on `day`, the day of the last recorded answer. `streak.current` counts the consecutive days on
 which the daily goal was reached, the last of them `streak.last`; `best` is the longest streak so far. The schema
 requires `best >= current`, and `last` to be null exactly when `current` is 0 (see

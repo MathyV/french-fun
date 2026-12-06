@@ -263,6 +263,11 @@ the real content through it.
 **Sounds.** The screen calls `sounds.answered` with the answers of each judged step and `sounds.ended` with the
 summary when the round is done (`src/ui/audio/round-sounds.ts`, see [PLAN.md](PLAN.md#motivation-first-avatar--audio)).
 
+**Speech.** Right after a single step is judged the screen calls `speaker.afterAnswer` with the step's `french`
+(from `stepView`), which reads it when auto-speak is on and the sound is not muted; FeedbackPanel shows the
+*Beluister* button. *Verder*, a new round and leaving the screen cancel the speech (`src/ui/audio/speaker.svelte.ts`,
+see [PLAN.md](PLAN.md#motivation-first-avatar--audio)).
+
 **Coco.** The mascot sits under the question card and reacts with `src/ui/mascot/mascot.ts`: `onAnswer` after each
 judged step (happy, celebrating on a combo, encouraging after a mistake), `onNext` back to idle, `onRoundEnd` above
 the summary. See [PLAN.md](PLAN.md#motivation-first-avatar--audio).

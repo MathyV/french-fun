@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import type { LoadedEntry } from '../core/content/loader.ts'
   import { badgeViews, dailyStatus, localDay } from '../core/progress/index.ts'
+  import { speaker } from './audio/speaker.svelte.ts'
   import BadgeGrid from './BadgeGrid.svelte'
   import DailyGoal from './DailyGoal.svelte'
   import ExerciseTile from './ExerciseTile.svelte'
@@ -35,6 +36,10 @@
 
   function setOnlyTyping(event: Event & { currentTarget: HTMLInputElement }): void {
     progress.store.updateSettings({ onlyTyping: event.currentTarget.checked })
+  }
+
+  function setAutoSpeak(event: Event & { currentTarget: HTMLInputElement }): void {
+    progress.store.updateSettings({ autoSpeak: event.currentTarget.checked })
   }
 
   function roundHref(exerciseId: string): string {
@@ -93,6 +98,21 @@
         <span id="only-typing-hint" class="muted">Enkel typen, geen meerkeuze</span>
       </span>
     </label>
+    {#if speaker.available}
+      <label class="switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={progress.global.settings.autoSpeak}
+          onchange={setAutoSpeak}
+          aria-describedby="auto-speak-hint"
+        />
+        <span class="switch-text">
+          <span class="switch-label">Antwoord automatisch voorlezen</span>
+          <span id="auto-speak-hint" class="muted">Hoor het juiste Frans meteen na je antwoord</span>
+        </span>
+      </label>
+    {/if}
     {#if shown.length === 0}
       <p class="muted">Voor dit onderwerp zijn er nog geen oefeningen. Kies een ander onderwerp.</p>
     {:else}

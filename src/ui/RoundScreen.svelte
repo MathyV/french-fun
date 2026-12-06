@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import type { Exercise, Topic } from '../core/content/schema.ts'
   import { mulberry32 } from '../core/generators/index.ts'
   import type { PreparedExercise } from '../core/generators/index.ts'
@@ -7,6 +8,7 @@
   import { hintOffer, summary } from '../core/session/index.ts'
   import type { Response } from '../core/session/index.ts'
   import { createRoundSounds } from './audio/round-sounds.ts'
+  import { speaker } from './audio/speaker.svelte.ts'
   import ErrorScreen from './ErrorScreen.svelte'
   import FeedbackPanel from './feedback/FeedbackPanel.svelte'
   import HintPanel from './feedback/HintPanel.svelte'
@@ -102,6 +104,7 @@
         }),
       )
       sounds = createRoundSounds()
+      speaker.cancel()
       confirmingStop = false
       mascot = ROUND_START
     })
@@ -120,6 +123,8 @@
       play = result.play
       save(result.records)
       sounds.answered(play.round.outcomes.slice(play.stepStart))
+      const answered = stepView(play)
+      if (answered.kind === 'single') speaker.afterAnswer(answered.french)
       mascot = onAnswer(mascot, play, pickPhrase)
     })
   }
@@ -142,6 +147,7 @@
   function oncontinue(): void {
     guarded(() => {
       if (play === null) return
+      speaker.cancel()
       play = playNext(play)
       if (play.round.phase === 'done') {
         progress.store.recordRoundEnd(loaded.pwKey, exercise.id, roundEnd(play.round, loaded.exercises))
@@ -167,6 +173,8 @@
       if (play !== null) respond(matchResponse(play, pairs))
     })
   }
+
+  onDestroy(() => speaker.cancel())
 
   $effect(() => {
     if (confirmingStop) stayButton?.focus()
@@ -289,6 +297,7 @@
             retype={round.phase === 'retype'}
             retypeRejected={play.retypeRejected}
             answerPrefix={view.answerPrefix}
+            french={view.french}
             {onretype}
             {oncontinue}
           />
