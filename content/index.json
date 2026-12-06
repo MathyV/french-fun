@@ -4,7 +4,7 @@
       "id": "proefwerk-1",
       "title": "Proefwerk 1",
       "schoolyear": "2026-2027",
-      "visible": false,
+      "visible": true,
       "current": true
     }
   ]

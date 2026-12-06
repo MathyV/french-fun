@@ -5,7 +5,7 @@ A playful, Duolingo-style practice app for French school tests (*proefwerken*). 
 browser and is hosted on GitHub Pages. There are no accounts, and progress is stored on the device.
 
 **Status:** in development. Milestones 1 to 3 (foundation, content of proefwerk 1, core loop) are built;
-proefwerk 1 is still hidden (`visible: false`) pending the owner's review of its content.
+proefwerk 1 is published.
 
 ## Documentation
 

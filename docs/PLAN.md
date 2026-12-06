@@ -7,8 +7,7 @@ hosted on GitHub Pages, with no accounts and no server. The repository is `frenc
 
 The display name is **French=FUN**, shown in the UI and the browser title.
 
-> Status: in development. Milestones 1 to 3 (section 9) are built; proefwerk 1 is still hidden (`visible: false`)
-> pending the owner's review of its content.
+> Status: in development. Milestones 1 to 3 (section 9) are built; proefwerk 1 is published.
 > Scope of the first test: [scope/frans-2026-2027-proefwerk-1.md](scope/frans-2026-2027-proefwerk-1.md).
 
 ## 1. Goals
