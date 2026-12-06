@@ -76,11 +76,9 @@ test('an answer without its accent is bijna goed and is retyped with the accent 
 
   const c = controls(page)
   await expect(c.feedback).toBeHidden()
-  // The rule cards open on request only.
-  const cards = page.locator('.feedback .cards')
-  await expect(cards).toBeHidden()
-  await page.getByRole('button', { name: 'Meer uitleg' }).click()
-  await expect(cards).toBeVisible()
+  // An accent error diagnoses no rule, so there are no rule cards to open.
+  await expect(page.getByRole('button', { name: 'Meer uitleg' })).toHaveCount(0)
+  await expect(page.locator('.feedback .cards')).toHaveCount(0)
 
   await typeWithAccentBar(page, c.retype, answer)
   await expect(c.retype).toHaveValue(answer)

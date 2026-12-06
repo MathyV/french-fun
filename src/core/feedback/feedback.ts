@@ -36,7 +36,7 @@ export interface Feedback {
   explanation: string[]
   /** How the correct answer is derived, the steps whose rule has a card. */
   steps: FeedbackStep[]
-  /** Rule cards for "Meer uitleg": the broken rules first, then the other rules the item practises. */
+  /** Rule cards for "Meer uitleg": only the broken rules; empty when the answer has no diagnosed rule. */
   cards: Rule[]
   note?: string
 }
@@ -93,11 +93,7 @@ export function buildFeedback(item: Item, outcome: AnswerOutcome, rules: Readonl
     return card === undefined ? [] : [{ ruleId: step.rule, title: card.title, from: step.input, to: step.output }]
   })
 
-  const cards = [...broken]
-  for (const id of item.rules) {
-    const card = rules.get(id)
-    if (card !== undefined && !cards.includes(card)) cards.push(card)
-  }
+  const cards = broken
 
   const feedback: Feedback = { verdict, given, correct, highlight: highlight(given, correct, outcome), explanation, steps, cards }
   if (outcome.kind === 'accent') feedback.note = accentNote(outcome)

@@ -27,7 +27,7 @@
   <dl class="figures">
     <div>
       <dt>In één keer goed</dt>
-      <dd>{summary.correct} van de {summary.total}</dd>
+      <dd><span class="score">{summary.correct} van de {summary.total}</span></dd>
     </div>
     <div>
       <dt>Verdiend</dt>
@@ -69,6 +69,9 @@
     color: var(--color-muted);
   }
 
+  .score {
+    white-space: nowrap;
+  }
   dd {
     margin: 0;
     font-size: 1.375rem;

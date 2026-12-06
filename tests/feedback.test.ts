@@ -44,7 +44,7 @@ function typed(item: Item, text: string): AnswerOutcome {
 describe('buildFeedback: typed answers', () => {
   const lever = leverItem()
 
-  it('goed: no marks, the derivation steps with a card and the item rule cards', () => {
+  it('goed: no marks, the derivation steps with a card and no rule cards', () => {
     const feedback = buildFeedback(lever, typed(lever, 'Je me lève'), CARDS)
     expect(feedback).toMatchObject({
       verdict: 'goed',
@@ -57,7 +57,7 @@ describe('buildFeedback: typed answers', () => {
         { ruleId: 'elision-reflexive', title: 'Me wordt m’', from: 'me', to: 'me' },
       ],
     })
-    expect(feedback.cards.map((c) => c.id)).toEqual(['stem-acheter', 'person-form'])
+    expect(feedback.cards).toEqual([])
     expect(feedback.note).toBeUndefined()
   })
 

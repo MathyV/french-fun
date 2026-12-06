@@ -97,7 +97,8 @@ de hoofdletter* (or both) when the bare word has such errors (`articleNote` in `
 5. **The explanation** of the specific mistake (table above).
 6. **"Zo kom je eraan"**, collapsed: the derivation steps of the correct answer.
 7. A **"Meer uitleg"** button that opens the **rule cards** inline, below the button: a short theory summary in our
-   own words with examples and exceptions, the broken rules first.
+   own words with examples and exceptions, of the broken (diagnosed) rules only. Without a diagnosed rule (an
+   accent or case error, a typo, an article outcome, a plain wrong answer) there are no cards and no button.
 8. For an accent error, a missing article or a typo, a field to **retype** the correct answer; otherwise the button *Verder*.
 
 The fields behind each part are in [SESSION.md](SESSION.md#feedback-model).
