@@ -365,6 +365,44 @@ Fields shared by several generators:
 
 Each generator documents its own fields in a subsection here.
 
+#### preposition
+
+Fill in the preposition before a country or city in a sentence: *J'habite … Belgique.* → *en*. The preposition
+engine derives the answer from the place's gender and number (see [ENGINE.md](ENGINE.md)).
+
+```json
+{
+  "itemsPerRound": 8,
+  "directions": ["to", "from"],
+  "frames": {
+    "to": [{ "fr": "J'habite {place}.", "nl": "Ik woon in {place}." }, { "fr": "Je vais {place}." }],
+    "from": [{ "fr": "Je viens {place}.", "nl": "Ik kom uit {place}." }]
+  }
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `places` | list of `country`, `city`, optional, default both | Kinds of places asked. |
+| `directions` | list of `to`, `from`, optional, default both | `to`: going to or being in (*en Belgique*, *à Paris*); `from`: coming from (*de Belgique*, *du Brésil*). |
+| `topics` | list of topic ids, optional, default all | Topics whose countries and cities in `vocab.json` are asked. Each must exist in `meta.json`. |
+| `frames` | `{ "to": [...], "from": [...] }` | Sentence frames per direction; every direction in `directions` needs at least one. |
+| `frames.*[].fr` | text | French sentence with `{place}` exactly once, after a word and a space. `{place}` stands for the preposition and the place name. Use in-scope words only. |
+| `frames.*[].nl` | text, optional | The Dutch sentence, with `{place}` exactly once; it is filled with the place's `nl` and shown with the gap. |
+
+- **Items**: one per selected place and direction, key `prep:<place id>:<direction>` (`prep:belgique:to`). The
+  item's topic is the exercise's `topic`, or the place's topic when the exercise has none. Each item uses one of
+  its direction's frames, picked at random.
+- **Interactions**: `choice`, `type`.
+- **Answers**: the preposition alone (*en*, *d'*); the whole phrase (*en Belgique*, *d'Italie*) is also correct.
+- **Diagnosis**: a typed answer or a choice option made by reversing one engine rule (*au Belgique*:
+  `country-gender-e`) is explained with that rule. The diagnosable rules are those of the engine's variants of
+  the selected places, so each needs a rule card. The other options of a choice are the remaining prepositions of
+  the direction (`to`: *en*, *au*, *aux*, *à*; `from`: *de*, *d'*, *du*, *des*); no rule produces them, so they
+  are plain mistakes (*aux* before a singular country).
+- **Checks**: a place the preposition engine rejects, such as a city whose name starts with an article
+  (*Le Havre*), is reported at `config`, as is a selection without any place.
+
 #### theory
 
 Asks the theory questions on the rule cards in `rules.json`, one item per question.

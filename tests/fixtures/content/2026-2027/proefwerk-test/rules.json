@@ -26,5 +26,11 @@
       { "id": "en-belgique", "kind": "type", "q": "Vul in: J'habite … Belgique.", "a": "en" }
     ],
     "topic": "landen"
-  }
+  },
+  {"id": "prep-country-vs-city", "title": "Land of stad?", "summary": "Een land krijgt een lidwoord, een stad niet: dat bepaalt het voorzetsel.", "examples": [{"fr": "en Belgique, à Paris", "nl": "land: en, stad: à"}], "topic": "landen"},
+  {"id": "country-gender-exceptions", "title": "Uitzonderingen op de -e-regel", "summary": "Sommige landen op -e zijn mannelijk.", "examples": [{"fr": "au Mexique", "nl": "le Mexique is mannelijk"}], "topic": "landen"},
+  {"id": "country-plural", "title": "Landen in het meervoud", "summary": "Sommige landen zijn meervoud: ze krijgen aux of des.", "examples": [{"fr": "aux Pays-Bas", "nl": "les Pays-Bas is meervoud"}], "topic": "landen"},
+  {"id": "prep-du-masculine", "title": "Du bij een mannelijk land", "summary": "Uit een mannelijk land: de + le = du.", "examples": [{"fr": "du Mexique", "nl": "de + le = du"}], "topic": "landen"},
+  {"id": "prep-des-plural", "title": "Des bij een land in het meervoud", "summary": "Uit een land in het meervoud: de + les = des.", "examples": [{"fr": "des Pays-Bas", "nl": "de + les = des"}], "topic": "landen"},
+  {"id": "elision-de", "title": "De wordt d'", "summary": "Voor een klinker of stomme h wordt de d'.", "examples": [{"fr": "d'Italie", "nl": "de + klinker = d'"}], "topic": "landen"}
 ]

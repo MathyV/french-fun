@@ -1,7 +1,14 @@
 [
   {
     "id": "landen-voorzetsels", "title": "Landen & voorzetsels", "icon": "🌍", "topic": "landen",
-    "generator": "preposition", "interactions": ["choice", "type"], "config": { "itemsPerRound": 8 }, "baseXp": 10
+    "generator": "preposition", "interactions": ["choice", "type"], "config": {
+      "itemsPerRound": 8,
+      "frames": {
+        "to": [{ "fr": "J'habite {place}.", "nl": "Ik woon in {place}." }, { "fr": "Je vais {place}." }],
+        "from": [{ "fr": "Je viens {place}.", "nl": "Ik kom uit {place}." }]
+      }
+    },
+    "baseXp": 10
   },
   {
     "id": "theorie", "title": "Theorie-quiz", "icon": "📘",

@@ -23,7 +23,11 @@ export interface Seed {
   rules: readonly string[]
 }
 
-/** What the student is asked. The UI renders it; the text is Dutch or French, never English. */
+/**
+ * What the student is asked. The UI renders it; the text is Dutch or French, never English.
+ * A `gap` reads `before`, the answer, `after`: `before` ends with its own space, and the answer is followed by a
+ * space unless it ends in an apostrophe (Je viens d'Italie.). `nl` is the whole sentence in Dutch.
+ */
 export type Prompt =
   | { kind: 'translate'; from: 'nl' | 'fr'; text: string; form?: 'm' | 'f' }
   | { kind: 'conjugate'; subject: Subject; verbLabel: string; verbNl: string; tense: Tense; negation: NegationWord | null }

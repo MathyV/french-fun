@@ -54,11 +54,15 @@ export function testGenerator(name: Generator): RegisteredGenerator {
   })
 }
 
-/** The shipped generators, with the test generator standing in for every generator not implemented yet. */
+/**
+ * The shipped generators, with the test generator standing in for every generator not implemented yet and for
+ * the generator of the fixture's first exercise (preposition), whose config knobs trigger each check of
+ * checkExercise.
+ */
 export const TEST_GENERATORS: GeneratorRegistry = {
   vocab: testGenerator('vocab'),
   conjugation: testGenerator('conjugation'),
-  preposition: testGenerator('preposition'),
   theory: testGenerator('theory'),
   ...GENERATOR_MODULES,
+  preposition: testGenerator('preposition'),
 }

@@ -481,10 +481,15 @@ describe('validateContentTree', () => {
       })
     }
 
-    it('reports an exercise whose generator is not implemented with the shipped generators', () => {
-      const issues = issuesOf(fixture, (files) => validateContentTree(files))
+    it('accepts the fixture with the shipped generators', () => {
+      expect(() => validateContentTree(fixture)).not.toThrow()
+    })
+
+    it('reports an exercise whose generator is not implemented', () => {
+      const issues = issuesOf(fixture, (files) => validateContentTree(files, { generators: {} }))
       expect(issues).toEqual([
         { file: EX, path: '$[0].generator', message: 'generator "preposition" is not implemented' },
+        { file: EX, path: '$[1].generator', message: 'generator "theory" is not implemented' },
       ])
     })
 
