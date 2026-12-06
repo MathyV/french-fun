@@ -1,27 +1,16 @@
 <script lang="ts">
-  import { loadIndex, loadProefwerk, type LoadedEntry } from './core/content/loader.ts'
-  import type { ProefwerkContent } from './core/content/schema.ts'
+  import { loadIndex } from './core/content/loader.ts'
   import ErrorScreen from './ui/ErrorScreen.svelte'
   import NotFound from './ui/NotFound.svelte'
+  import NoticeBanner from './ui/NoticeBanner.svelte'
   import ProefwerkHome from './ui/ProefwerkHome.svelte'
   import RoundScreen from './ui/RoundScreen.svelte'
   import StartScreen from './ui/StartScreen.svelte'
   import { findEntry, findRound, href } from './ui/route.ts'
   import { navigate, router } from './ui/router.svelte.ts'
+  import { loadPrepared } from './ui/state/content.ts'
 
   const indexLoad = loadIndex()
-
-  // Each proefwerk is loaded once per session, so going back and forth does not reload it.
-  const loaded = new Map<string, Promise<ProefwerkContent>>()
-  function proefwerk(entry: LoadedEntry): Promise<ProefwerkContent> {
-    const key = `${entry.schoolyear}/${entry.id}`
-    let content = loaded.get(key)
-    if (content === undefined) {
-      content = loadProefwerk(entry)
-      loaded.set(key, content)
-    }
-    return content
-  }
 
   const toStart = () => navigate({ name: 'start' })
 </script>
@@ -37,6 +26,7 @@
 </header>
 
 <main class="page">
+  <NoticeBanner />
   {#await indexLoad}
     {@render loading()}
   {:then index}
@@ -50,13 +40,13 @@
       {#if entry === undefined}
         <NotFound message="Dit proefwerk staat er niet (meer) tussen." onBack={toStart} />
       {:else}
-        {#await proefwerk(entry)}
+        {#await loadPrepared(entry)}
           {@render loading()}
-        {:then content}
+        {:then loaded}
           {#if route.name === 'proefwerk'}
-            <ProefwerkHome {entry} {content} />
+            <ProefwerkHome {entry} {loaded} />
           {:else}
-            {@const round = findRound(content, route)}
+            {@const round = findRound(loaded.content, route)}
             {@const toHome = () => navigate({ name: 'proefwerk', schoolyear: entry.schoolyear, id: entry.id })}
             {#if round === undefined}
               <NotFound message="Deze oefening bestaat niet in dit proefwerk." onBack={toHome} />
