@@ -1,14 +1,15 @@
 <script lang="ts">
   import type { Rule } from '../../core/content/schema.ts'
-  import type { BadgeView, RoundDaily } from '../../core/progress/index.ts'
+  import type { BadgeView, RoundDaily, WardrobeItem } from '../../core/progress/index.ts'
   import type { RoundSummary } from '../../core/session/index.ts'
-  import { dailyGoalMessage, questMessage, scoreMessage, weakRuleTitles } from './messages.ts'
+  import { dailyGoalMessage, questMessage, scoreMessage, unlockMessage, weakRuleTitles } from './messages.ts'
 
   let {
     summary,
     daily,
     questReward,
     badges,
+    unlocked,
     rules,
     onagain,
     onhome,
@@ -20,6 +21,8 @@
     questReward: number | null
     /** Badges this round earned. */
     badges: readonly BadgeView[]
+    /** What this round unlocked for Coco. */
+    unlocked: readonly WardrobeItem[]
     rules: ReadonlyMap<string, Rule>
     onagain: () => void
     onhome: () => void
@@ -49,6 +52,9 @@
         {/each}
       </ul>
     </div>
+  {/if}
+  {#if unlocked.length > 0}
+    <p class="unlocked"><span aria-hidden="true">✨</span> {unlockMessage(unlocked)}</p>
   {/if}
 
   <dl class="figures">
@@ -106,6 +112,14 @@
     border-radius: 0.5rem;
     background: var(--color-success-bg);
     color: var(--color-success-text);
+    font-weight: 700;
+  }
+
+  .unlocked {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--color-accent-bg);
+    color: var(--color-accent-text);
     font-weight: 700;
   }
 

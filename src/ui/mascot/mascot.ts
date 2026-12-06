@@ -23,6 +23,9 @@ export type Cue =
   | 'goal'
   | 'quest'
   | 'badge'
+  | 'unlock'
+  | 'wardrobe'
+  | 'dressed'
 
 export const CUE_MOOD: Readonly<Record<Cue, Mood>> = {
   welcome: 'idle',
@@ -36,6 +39,9 @@ export const CUE_MOOD: Readonly<Record<Cue, Mood>> = {
   goal: 'proud',
   quest: 'proud',
   badge: 'celebrating',
+  unlock: 'celebrating',
+  wardrobe: 'idle',
+  dressed: 'happy',
 }
 
 /** Short Dutch phrases per cue: playful, never mocking. French words are a wink to what the student learns. */
@@ -105,6 +111,23 @@ export const PHRASES: Readonly<Record<Cue, readonly string[]>> = {
     'Wauw, een nieuwe Achievement!',
     'Chapeau! Die heb je verdiend.',
     'Hop, in je verzameling ermee!',
+  ],
+  unlock: [
+    'Iets nieuws voor mij? Merci!',
+    'Oh là là, iets nieuws om aan te trekken!',
+    'Kijk eens wat ik erbij heb!',
+    'Nieuwe spullen! Kleed je me straks aan?',
+    'Wat een cadeau. Merci beaucoup!',
+    'Daar word ik helemaal blij van!',
+  ],
+  wardrobe: ['Wat zal ik aantrekken?', 'Kies maar wat ik draag!', 'Tijd voor een nieuwe look!'],
+  dressed: [
+    'Staat me goed, hè?',
+    'Très chic!',
+    'Zo ga ik mee naar de les!',
+    'Ik voel me een echte Parijzenaar.',
+    'Magnifique, merci!',
+    'Wat ben ik mooi vandaag!',
   ],
 }
 
@@ -179,6 +202,8 @@ export const GOOD_ROUND_SHARE = 0.8
 
 /** What else the finished round brought, besides its score. */
 export interface RoundExtras {
+  /** Something new for Coco (coco.ts) was unlocked by the round. */
+  newUnlock: boolean
   /** At least one Achievement badge was earned at the end of the round. */
   newBadge: boolean
   /** The round reached the daily goal. */
@@ -188,7 +213,7 @@ export interface RoundExtras {
 }
 
 /**
- * Coco at the end of the round: a party for a new badge, proud when the round completed today's quest or else
+ * Coco at the end of the round: a party for something new to wear or do, or else for a new badge, proud when the round completed today's quest or else
  * reached the daily goal, a party after a good round, a pat on the back after any other.
  */
 export function onRoundEnd(
@@ -197,7 +222,9 @@ export function onRoundEnd(
   extras: RoundExtras,
 ): MascotView {
   const good = result.total > 0 && result.correct / result.total >= GOOD_ROUND_SHARE
-  const cue: Cue = extras.newBadge
+  const cue: Cue = extras.newUnlock
+    ? 'unlock'
+    : extras.newBadge
     ? 'badge'
     : extras.questDone
       ? 'quest'

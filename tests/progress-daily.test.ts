@@ -163,11 +163,13 @@ describe('migration of the global document to version 3', () => {
     expect(result.notices).toEqual([])
     expect(result.value).toEqual({
       totalXp: 90,
+      bestXp: 90,
       settings: { muted: false, autoSpeak: true, onlyTyping: true },
       daily: null,
       streak: { current: 0, best: 0, last: null },
       badges: { earned: {}, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] },
       quest: null,
+      coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' },
     })
   })
 

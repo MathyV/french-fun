@@ -411,7 +411,7 @@ describe('migration of the global document to version 5', () => {
     }
     const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 4, data: v4 }) }), GLOBAL_DOC, new Date(2026, 9, 12))
     expect(result.notices).toEqual([])
-    expect(result.value).toEqual({ ...v4, quest: null })
+    expect(result.value).toEqual({ ...v4, bestXp: 90, quest: null, coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' } })
   })
 
   it('resets a version 4 document that does not match the version 4 shape', () => {
@@ -425,7 +425,7 @@ describe('migration of the global document to version 5', () => {
 
   it('rejects a stored quest with an unknown id', () => {
     const data = { ...GLOBAL_DOC.empty(), quest: { ...quest('rondes'), id: 'vliegen' } }
-    const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 5, data }) }), GLOBAL_DOC, new Date(2026, 9, 12))
+    const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: GLOBAL_DOC.version, data }) }), GLOBAL_DOC, new Date(2026, 9, 12))
     expect(result.notices).toMatchObject([{ kind: 'reset', reason: 'invalid' }])
   })
 })

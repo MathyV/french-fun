@@ -13,6 +13,41 @@ export {
   roundsWithinHour,
 } from './badges.ts'
 export type { BadgeDefinition, BadgeStats, BadgeView, RoundEnd } from './badges.ts'
+export {
+  ACCESSORIES,
+  ANCHORS,
+  bestXpFloor,
+  changeOutfit,
+  COLOUR_IDS,
+  COLOURS,
+  DANCE_IDS,
+  DANCES,
+  EYES_IDS,
+  HEAD_IDS,
+  isUnlocked,
+  NECK_IDS,
+  newUnlocks,
+  unlockText,
+  WARDROBE,
+  wardrobeSections,
+} from './coco.ts'
+export type {
+  Accessory,
+  AccessoryId,
+  Anchor,
+  ColourId,
+  DanceId,
+  EyesId,
+  HeadId,
+  NeckId,
+  OutfitChange,
+  Unlock,
+  UnlockState,
+  WardrobeItem,
+  WardrobeSection,
+  WardrobeThing,
+  WardrobeView,
+} from './coco.ts'
 export { addDailyXp, DAILY_GOAL_XP, dailyStatus, roundDaily } from './daily.ts'
 export type { DailyState, DailyStatus, RoundDaily } from './daily.ts'
 export { addDays, daysBetween, isDay, localDay } from './day.ts'
@@ -63,6 +98,7 @@ export {
 } from './schema.ts'
 export type {
   BadgeProgress,
+  CocoOutfit,
   DailyXp,
   ExerciseProgress,
   GlobalProgress,

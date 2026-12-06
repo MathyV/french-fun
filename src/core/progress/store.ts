@@ -5,6 +5,8 @@ import * as v from 'valibot'
 import type { OutcomeKind } from '../checker/policy.ts'
 import { badgeAnswer, badgeRoundEnd } from './badges.ts'
 import type { RoundEnd } from './badges.ts'
+import { changeOutfit } from './coco.ts'
+import type { OutfitChange } from './coco.ts'
 import { addDailyXp } from './daily.ts'
 import { localDay } from './day.ts'
 import type { Day } from './day.ts'
@@ -76,6 +78,8 @@ export interface ProgressStore {
    */
   spendXp(pwKey: string, amount: number): void
   updateSettings(patch: Partial<Settings>): void
+  /** Changes what Coco wears; throws for an item that is not unlocked (coco.ts, `changeOutfit`). */
+  changeOutfit(change: OutfitChange): void
   /** Every notice of this session so far, oldest first, including those raised before anyone subscribed. */
   notices(): readonly StorageNotice[]
   /**
@@ -97,6 +101,12 @@ function withTyped(
     ...exercises,
     [typed.exerciseId]: { plays: stored?.plays ?? 0, last: today, typed: appendTyped(stored?.typed ?? [], typed.correct) },
   }
+}
+
+/** The global total XP raised by `xp`, with the highest total ever kept along. */
+function addTotalXp(global: GlobalProgress, xp: number): Pick<GlobalProgress, 'totalXp' | 'bestXp'> {
+  const totalXp = global.totalXp + xp
+  return { totalXp, bestXp: Math.max(global.bestXp, totalXp) }
 }
 
 interface Entry<T> {
@@ -208,7 +218,7 @@ export function createProgressStore(
       const { items, rules } = applyAnswer({ items: entry.value.items, rules: entry.value.rules }, record, today)
       const nextGlobal = {
         ...globalEntry.value,
-        totalXp: globalEntry.value.totalXp + xp,
+        ...addTotalXp(globalEntry.value, xp),
         ...addDailyXp(globalEntry.value, xp, today),
         badges: badgeAnswer(globalEntry.value.badges, record.outcome, record.repeat === true),
         quest: quest ?? globalEntry.value.quest,
@@ -239,7 +249,7 @@ export function createProgressStore(
       }
       const rewarded = {
         ...globalEntry.value,
-        totalXp: globalEntry.value.totalXp + reward,
+        ...addTotalXp(globalEntry.value, reward),
         ...(reward > 0 ? addDailyXp(globalEntry.value, reward, today) : {}),
         quest: quest ?? globalEntry.value.quest,
       }
@@ -263,6 +273,12 @@ export function createProgressStore(
 
     updateSettings(patch) {
       commit(globalEntry, { ...globalEntry.value, settings: { ...globalEntry.value.settings, ...patch } })
+      save(globalEntry)
+      emit({ type: 'changed' })
+    },
+
+    changeOutfit(change) {
+      commit(globalEntry, { ...globalEntry.value, coco: changeOutfit(globalEntry.value.coco, change, globalEntry.value) })
       save(globalEntry)
       emit({ type: 'changed' })
     },

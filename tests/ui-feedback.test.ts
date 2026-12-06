@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Rule } from '../src/core/content/schema.ts'
 import { hintButtonLabel, hintEffect } from '../src/ui/feedback/hints.ts'
-import { dailyGoalMessage, questMessage, scoreMessage, VERDICT_PHRASES, verdictPhrase, weakRuleTitles } from '../src/ui/feedback/messages.ts'
+import { dailyGoalMessage, questMessage, scoreMessage, unlockMessage, VERDICT_PHRASES, verdictPhrase, weakRuleTitles } from '../src/ui/feedback/messages.ts'
+import { WARDROBE } from '../src/core/progress/index.ts'
 
 describe('verdictPhrase', () => {
   it('picks the phrase at the index and wraps around the list', () => {
@@ -81,5 +82,22 @@ describe('tip texts', () => {
 describe('questMessage', () => {
   it('announces the completed quest with its reward', () => {
     expect(questMessage(20)).toBe('Dagopdracht voltooid! +20 XP extra.')
+  })
+})
+
+describe('unlockMessage', () => {
+  const item = (id: string) => {
+    const found = WARDROBE.find((candidate) => candidate.id === id)
+    if (found === undefined) throw new Error(id)
+    return found
+  }
+
+  it('names what is new for Coco, an accessory, a colour and a dance each in their own way', () => {
+    expect(unlockMessage([item('baret')])).toBe('Nieuw voor Coco: de baret! Kleed Coco aan op het overzicht.')
+    expect(unlockMessage([item('sjaal'), item('zonnig'), item('pirouette')])).toBe(
+      'Nieuw voor Coco: de sjaal, de kleur Zonnig en het dansje Pirouette! Kleed Coco aan op het overzicht.',
+    )
+    expect(unlockMessage([item('strikje'), item('kroon')])).toBe('Nieuw voor Coco: het strikje en de kroon! Kleed Coco aan op het overzicht.')
+    expect(() => unlockMessage([])).toThrow()
   })
 })

@@ -1,16 +1,52 @@
 <script lang="ts">
+  import type { CocoOutfit } from '../../core/progress/index.ts'
+  import Accessory from './Accessory.svelte'
   import type { Mood } from './mascot.ts'
+  import { PALETTES } from './palette.ts'
+
+  const PLAIN: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' }
 
   /**
-   * Coco the rooster with an optional speech bubble. The drawing is decorative: the bubble carries what Coco says.
-   * Accessories are drawn later into the anchor groups `head` (beret), `eyes` (sunglasses) and `neck` (scarf): each
-   * anchor's origin sits on that spot of the drawing, in viewBox units (100 is Coco's full height).
+   * Coco the rooster in its outfit, with an optional speech bubble. The drawing is decorative: the bubble carries
+   * what Coco says. The accessories are drawn into the anchor groups `head`, `eyes` and `neck`: each anchor's origin
+   * sits on that spot of the drawing, in viewBox units (100 is Coco's full height). The outfit's dance is how Coco
+   * celebrates. With `action`, the drawing is a button with a visible label under it.
    */
-  let { mood, phrase = null, size = 'small' }: { mood: Mood; phrase?: string | null; size?: 'small' | 'large' } = $props()
+  let {
+    mood,
+    phrase = null,
+    size = 'small',
+    outfit = PLAIN,
+    action = null,
+  }: {
+    mood: Mood
+    phrase?: string | null
+    size?: 'small' | 'large' | 'huge'
+    outfit?: CocoOutfit
+    action?: { label: string; expanded: boolean; controls: string; onclick: () => void } | null
+  } = $props()
+
+  const palette = $derived(PALETTES[outfit.colour])
 </script>
 
 <div class="mascot {size}">
-  <svg class="coco mood-{mood}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+  {#if action === null}
+    {@render drawing()}
+  {:else}
+    <button type="button" class="dress" aria-expanded={action.expanded} aria-controls={action.controls} onclick={action.onclick}>
+      {@render drawing()}
+      <span class="dress-label">{action.label}</span>
+    </button>
+  {/if}
+  {#if phrase !== null}
+    {#key phrase}
+      <p class="bubble">{phrase}</p>
+    {/key}
+  {/if}
+</div>
+
+{#snippet drawing()}
+  <svg class="coco mood-{mood} dance-{outfit.dance}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
     <g class="confetti">
       <rect x="10" y="12" width="5" height="3" rx="1" fill="#3451c6" />
       <rect x="84" y="16" width="5" height="3" rx="1" fill="#e0393e" />
@@ -23,6 +59,10 @@
       <text x="76" y="30" font-size="10">z</text>
       <text x="84" y="20" font-size="13">z</text>
     </g>
+    <g class="notes" fill="#3451c6" font-family="system-ui, sans-serif" font-weight="700">
+      <text x="74" y="24" font-size="13">♪</text>
+      <text x="85" y="36" font-size="11">♫</text>
+    </g>
     <g class="whole">
       <g class="tail" stroke="#3b2f2f" stroke-width="2">
         <ellipse cx="17" cy="44" rx="6" ry="15" transform="rotate(-45 17 44)" fill="#3451c6" />
@@ -33,15 +73,17 @@
         <path d="M42 86 v8 M38 95 h8" />
         <path d="M58 86 v8 M54 95 h8" />
       </g>
-      <g class="comb" fill="#e0393e" stroke="#3b2f2f" stroke-width="2">
+      <g class="comb" fill={palette.comb} stroke="#3b2f2f" stroke-width="2">
         <circle cx="43" cy="31" r="5.5" />
         <circle cx="57" cy="31" r="5.5" />
         <circle cx="50" cy="27" r="6.5" />
       </g>
-      <circle class="body" cx="50" cy="60" r="30" fill="#fff6e6" stroke="#3b2f2f" stroke-width="2.5" />
-      <ellipse class="wing wing-left" cx="23" cy="64" rx="6.5" ry="11" fill="#f3dfbf" stroke="#3b2f2f" stroke-width="2" />
-      <ellipse class="wing wing-right" cx="77" cy="64" rx="6.5" ry="11" fill="#f3dfbf" stroke="#3b2f2f" stroke-width="2" />
-      <g class="anchor" data-anchor="neck" transform="translate(50 72)"></g>
+      <circle class="body" cx="50" cy="60" r="30" fill={palette.body} stroke="#3b2f2f" stroke-width="2.5" />
+      <ellipse class="wing wing-left" cx="23" cy="64" rx="6.5" ry="11" fill={palette.wing} stroke="#3b2f2f" stroke-width="2" />
+      <ellipse class="wing wing-right" cx="77" cy="64" rx="6.5" ry="11" fill={palette.wing} stroke="#3b2f2f" stroke-width="2" />
+      <g class="anchor" data-anchor="neck" transform="translate(50 72)">
+        {#if outfit.neck !== null}<Accessory id={outfit.neck} />{/if}
+      </g>
       <g class="face">
         <g class="cheeks" fill="#ffb3b3">
           <circle cx="33" cy="60" r="4.5" />
@@ -67,19 +109,18 @@
           <path d="M37 51 q4 4 8 0" />
           <path d="M55 51 q4 4 8 0" />
         </g>
-        <path class="wattle" d="M50 63 q-4.5 5 -2 9 q2 2.5 4 0 q2.5 -4 -2 -9 z" fill="#e0393e" stroke="#3b2f2f" stroke-width="1.5" />
+        <path class="wattle" d="M50 63 q-4.5 5 -2 9 q2 2.5 4 0 q2.5 -4 -2 -9 z" fill={palette.comb} stroke="#3b2f2f" stroke-width="1.5" />
         <path class="beak" d="M43.5 57 q6.5 -4 13 0 l-6.5 7.5 z" fill="#f5b82e" stroke="#3b2f2f" stroke-width="2" stroke-linejoin="round" />
       </g>
-      <g class="anchor" data-anchor="eyes" transform="translate(50 51)"></g>
-      <g class="anchor" data-anchor="head" transform="translate(50 31)"></g>
+      <g class="anchor" data-anchor="eyes" transform="translate(50 51)">
+        {#if outfit.eyes !== null}<Accessory id={outfit.eyes} />{/if}
+      </g>
+      <g class="anchor" data-anchor="head" transform="translate(50 31)">
+        {#if outfit.head !== null}<Accessory id={outfit.head} />{/if}
+      </g>
     </g>
   </svg>
-  {#if phrase !== null}
-    {#key phrase}
-      <p class="bubble">{phrase}</p>
-    {/key}
-  {/if}
-</div>
+{/snippet}
 
 <style>
   .mascot {
@@ -101,9 +142,42 @@
     height: 4.5rem;
   }
 
+  /* The live preview of the wardrobe. */
+  .huge .coco {
+    width: 7rem;
+    height: 7rem;
+  }
+
   /* Transforms pivot on points of the 100x100 drawing. */
   .coco * {
     transform-box: view-box;
+  }
+
+  .dress {
+    flex: none;
+    display: grid;
+    justify-items: center;
+    gap: 0.125rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .dress:hover,
+  .dress[aria-expanded='true'] {
+    border-color: var(--color-primary);
+  }
+
+  .dress-label {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
   }
 
   .bubble {
@@ -137,8 +211,13 @@
   .eyes-sleepy,
   .brows,
   .confetti,
-  .zzz {
+  .zzz,
+  .notes {
     display: none;
+  }
+
+  .mood-celebrating.dance-kraaien .notes {
+    display: inline;
   }
 
   .mood-happy .eyes-open,
@@ -219,8 +298,30 @@
     animation: jump 0.45s ease-out 2;
   }
 
-  .mood-celebrating .whole {
+  /* The celebration dances of the wardrobe; each lasts about two seconds. */
+  .mood-celebrating.dance-dansje .whole {
     animation: dance 0.5s ease-in-out 4;
+  }
+
+  .mood-celebrating.dance-pirouette .whole {
+    animation: pirouette 1s ease-in-out 2;
+  }
+
+  .mood-celebrating.dance-salto .whole {
+    transform-origin: 50px 60px;
+    animation: salto 1s ease-in-out 2;
+  }
+
+  .mood-celebrating.dance-kraaien .whole {
+    animation: crow 1.1s ease-in-out 2;
+  }
+
+  .mood-celebrating.dance-kraaien .notes text {
+    animation: drift 1.1s ease-out 2;
+  }
+
+  .mood-celebrating.dance-kraaien .notes text:nth-child(2) {
+    animation-delay: 0.3s;
   }
 
   .mood-celebrating .wing {
@@ -361,6 +462,56 @@
     to {
       translate: 4px -6px;
       opacity: 0;
+    }
+  }
+
+  /* A turn on the spot: the drawing narrows to its side and comes back mirrored, then turns back. */
+  @keyframes pirouette {
+    0%,
+    100% {
+      scale: 1 1;
+      translate: 0 0;
+    }
+    25% {
+      scale: 0.1 1;
+      translate: 0 -6px;
+    }
+    50% {
+      scale: -1 1;
+      translate: 0 -10px;
+    }
+    75% {
+      scale: -0.1 1;
+      translate: 0 -6px;
+    }
+  }
+
+  @keyframes salto {
+    0% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+    50% {
+      translate: 0 -16px;
+      rotate: -180deg;
+    }
+    100% {
+      translate: 0 0;
+      rotate: -360deg;
+    }
+  }
+
+  /* Head back and chest out, as a rooster crows. */
+  @keyframes crow {
+    0%,
+    100% {
+      rotate: 0deg;
+      scale: 1;
+    }
+    30%,
+    70% {
+      rotate: -10deg;
+      scale: 1.06;
     }
   }
 

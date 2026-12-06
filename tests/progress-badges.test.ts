@@ -263,7 +263,7 @@ describe('the store and badges', () => {
     }
     const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 3, data: v3 }) }), GLOBAL_DOC, NOW)
     expect(result.notices).toEqual([])
-    expect(result.value).toEqual({ ...v3, badges: badges(), quest: null })
+    expect(result.value).toEqual({ ...v3, bestXp: 300, badges: badges(), quest: null, coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' } })
   })
 
   it('rejects stored badge counters that cannot be', () => {

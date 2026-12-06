@@ -1,0 +1,206 @@
+// Coco's wardrobe: the catalogue, the unlock evaluation, the outfit changes, the views of the wardrobe, and the
+// store keeping the highest total XP and the outfit, with the migration of the global document to version 6.
+import { describe, expect, it } from 'vitest'
+import {
+  ACCESSORIES,
+  BADGES,
+  bestXpFloor,
+  changeOutfit,
+  COLOURS,
+  createProgressStore,
+  DANCES,
+  GLOBAL_DOC,
+  GLOBAL_KEY,
+  isUnlocked,
+  loadDoc,
+  newUnlocks,
+  unlockText,
+  WARDROBE,
+  wardrobeSections,
+} from '../src/core/progress/index.ts'
+import type { AnswerRecord, CocoOutfit, QuestContext, UnlockState } from '../src/core/progress/index.ts'
+import { FakeStorage } from './progress-fake-storage.ts'
+
+const PW = '2026-2027/proefwerk-1'
+const NOW = new Date(2026, 9, 12, 14, 0)
+const QUEST: QuestContext = { exerciseId: 'woordenschat', exercises: [{ id: 'woordenschat', family: null, typed: false }], ruleIds: [] }
+const OUTFIT: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' }
+
+function state(bestXp: number, earned: string[] = []): UnlockState {
+  return { bestXp, badges: { earned: Object.fromEntries(earned.map((id) => [id, '2026-10-12'])) } }
+}
+
+function answer(xp: number): AnswerRecord {
+  return { itemKey: 'vocab:echarpe:nl-fr', outcome: 'exact', xp, rules: [], brokenRules: [] }
+}
+
+describe('the catalogue', () => {
+  it('has unique ids and names, and only conditions on existing badges', () => {
+    expect(new Set(WARDROBE.map((item) => item.id)).size).toBe(WARDROBE.length)
+    expect(new Set(WARDROBE.map((item) => item.name)).size).toBe(WARDROBE.length)
+    const badgeIds = new Set(BADGES.map((badge) => badge.id))
+    for (const item of WARDROBE) {
+      if (item.unlock.kind === 'badge') expect(badgeIds, item.id).toContain(item.unlock.badge)
+    }
+  })
+
+  it('has at least 8 accessories, 4 colours and 2 dances to earn, besides the free colour and dance', () => {
+    expect(ACCESSORIES.length).toBeGreaterThanOrEqual(8)
+    expect(COLOURS.filter((item) => item.unlock.kind !== 'free')).toHaveLength(4)
+    expect(DANCES.filter((item) => item.unlock.kind !== 'free').length).toBeGreaterThanOrEqual(2)
+    expect(COLOURS[0].unlock.kind).toBe('free')
+    expect(DANCES[0].unlock.kind).toBe('free')
+  })
+
+  it('unlocks something in a first session: one finished round of about 100 XP', () => {
+    expect(newUnlocks(state(0), state(100, ['eerste-ronde'])).map((item) => item.id)).toEqual(['baret', 'sjaal'])
+  })
+
+  it('keeps items for later: about half of them lie beyond 500 XP or need a badge of days or many rounds', () => {
+    const early = state(500, ['eerste-ronde', 'foutloze-ronde', 'tien-op-rij'])
+    const locked = WARDROBE.filter((item) => !isUnlocked(item.unlock, early))
+    expect(locked.length).toBeGreaterThanOrEqual(WARDROBE.length / 2)
+  })
+})
+
+describe('unlocks', () => {
+  it('opens an XP item at its total, by the highest total ever', () => {
+    expect(isUnlocked({ kind: 'xp', xp: 200 }, state(199))).toBe(false)
+    expect(isUnlocked({ kind: 'xp', xp: 200 }, state(200))).toBe(true)
+  })
+
+  it('opens a badge item once the badge is earned, a proefwerk badge in any proefwerk', () => {
+    expect(isUnlocked({ kind: 'badge', badge: 'zeven-dagen' }, state(0))).toBe(false)
+    expect(isUnlocked({ kind: 'badge', badge: 'zeven-dagen' }, state(0, ['zeven-dagen']))).toBe(true)
+    expect(isUnlocked({ kind: 'badge', badge: 'proefwerk-pro' }, state(0, [`proefwerk-pro:${PW}`]))).toBe(true)
+    expect(isUnlocked({ kind: 'badge', badge: 'proefwerk' }, state(0, [`proefwerk-pro:${PW}`]))).toBe(false)
+  })
+
+  it('says the condition in short Dutch', () => {
+    expect(unlockText({ kind: 'xp', xp: 500 })).toBe('Bij 500 XP')
+    expect(unlockText({ kind: 'badge', badge: 'zeven-dagen' })).toBe('Achievement: 7 dagen op rij')
+    expect(() => unlockText({ kind: 'badge', badge: 'vliegen' })).toThrow(/unknown badge/)
+  })
+
+  it('lists what opened between two states, in the order of the wardrobe', () => {
+    const opened = newUnlocks(state(150, ['eerste-ronde']), state(450, ['eerste-ronde', 'zeven-dagen']))
+    expect(opened.map((item) => item.id)).toEqual(['kroon', 'zonnebril', 'zonnig', 'pirouette'])
+    expect(newUnlocks(state(450), state(450))).toEqual([])
+  })
+
+  it('takes the XP badges as the floor of the highest total for documents that did not keep it', () => {
+    expect(bestXpFloor({})).toBe(0)
+    expect(bestXpFloor({ 'xp-100': '2026-10-01' })).toBe(100)
+    expect(bestXpFloor({ 'xp-100': '2026-10-01', 'xp-500': '2026-10-02' })).toBe(500)
+    expect(bestXpFloor({ 'xp-1000': '2026-10-03' })).toBe(1000)
+  })
+})
+
+describe('changeOutfit', () => {
+  const all = state(10_000, BADGES.map((badge) => badge.id))
+
+  it('puts one accessory per anchor, replaces it, and takes it off', () => {
+    let outfit = changeOutfit(OUTFIT, { kind: 'accessory', anchor: 'head', id: 'baret' }, all)
+    outfit = changeOutfit(outfit, { kind: 'accessory', anchor: 'neck', id: 'sjaal' }, all)
+    outfit = changeOutfit(outfit, { kind: 'accessory', anchor: 'head', id: 'kroon' }, all)
+    expect(outfit).toEqual({ ...OUTFIT, head: 'kroon', neck: 'sjaal' })
+    expect(changeOutfit(outfit, { kind: 'accessory', anchor: 'head', id: null }, all)).toEqual({ ...OUTFIT, neck: 'sjaal' })
+  })
+
+  it('chooses a colour and a dance', () => {
+    const outfit = changeOutfit(changeOutfit(OUTFIT, { kind: 'colour', id: 'munt' }, all), { kind: 'dance', id: 'salto' }, all)
+    expect(outfit).toEqual({ ...OUTFIT, colour: 'munt', dance: 'salto' })
+  })
+
+  it('refuses a locked item and an accessory on another anchor', () => {
+    expect(() => changeOutfit(OUTFIT, { kind: 'accessory', anchor: 'head', id: 'kroon' }, state(0))).toThrow(/not unlocked/)
+    expect(() => changeOutfit(OUTFIT, { kind: 'colour', id: 'goud' }, state(0))).toThrow(/not unlocked/)
+    expect(() => changeOutfit(OUTFIT, { kind: 'accessory', anchor: 'eyes', id: 'baret' }, all)).toThrow(/no eyes item/)
+  })
+})
+
+describe('wardrobeSections', () => {
+  it('shows every item by section, unlocked or with its condition, and what is chosen', () => {
+    const sections = wardrobeSections({ ...state(60, ['eerste-ronde']), coco: { ...OUTFIT, head: 'baret' } })
+    expect(sections.map((section) => section.title)).toEqual(['Op het hoofd', 'Voor de ogen', 'Rond de nek', 'Kleur', 'Feestdansje'])
+    expect(sections.flatMap((section) => section.items)).toHaveLength(WARDROBE.length)
+    const head = sections[0].items
+    expect(head[0]).toEqual({
+      thing: { kind: 'accessory', anchor: 'head', id: 'baret' },
+      name: 'Baret',
+      unlocked: true,
+      chosen: true,
+      condition: 'Achievement: Eerste ronde',
+      change: { kind: 'accessory', anchor: 'head', id: null },
+    })
+    expect(head.find((item) => item.thing.id === 'koksmuts')).toMatchObject({ unlocked: false, chosen: false, condition: 'Bij 800 XP' })
+    expect(sections[2].items.find((item) => item.thing.id === 'sjaal')).toMatchObject({
+      unlocked: true,
+      chosen: false,
+      change: { kind: 'accessory', anchor: 'neck', id: 'sjaal' },
+    })
+    expect(sections[3].items[0]).toMatchObject({ thing: { kind: 'colour', id: 'klassiek' }, unlocked: true, chosen: true })
+    expect(sections[4].items[1]).toMatchObject({ thing: { kind: 'dance', id: 'pirouette' }, unlocked: false, condition: 'Bij 400 XP' })
+  })
+})
+
+describe('the store', () => {
+  it('keeps the highest total XP when tips lower the total', () => {
+    const store = createProgressStore(new FakeStorage(), () => NOW, (learning) => learning)
+    store.recordAnswer(PW, answer(30), QUEST)
+    store.spendXp(PW, 20)
+    expect(store.global()).toMatchObject({ totalXp: 10, bestXp: 30 })
+    store.recordAnswer(PW, answer(15), QUEST)
+    expect(store.global()).toMatchObject({ totalXp: 25, bestXp: 30 })
+    store.recordAnswer(PW, answer(15), QUEST)
+    expect(store.global()).toMatchObject({ totalXp: 40, bestXp: 40 })
+  })
+
+  it('saves the outfit, and refuses a locked item without changing anything', () => {
+    const storage = new FakeStorage()
+    const store = createProgressStore(storage, () => NOW, (learning) => learning)
+    store.recordAnswer(PW, answer(60), QUEST)
+    store.changeOutfit({ kind: 'accessory', anchor: 'neck', id: 'sjaal' })
+    expect(store.global().coco).toEqual({ ...OUTFIT, neck: 'sjaal' })
+    expect(JSON.parse(storage.getItem(GLOBAL_KEY) ?? 'null').data.coco).toEqual({ ...OUTFIT, neck: 'sjaal' })
+    expect(() => store.changeOutfit({ kind: 'accessory', anchor: 'head', id: 'kroon' })).toThrow(/not unlocked/)
+    expect(store.global().coco).toEqual({ ...OUTFIT, neck: 'sjaal' })
+  })
+})
+
+describe('migration of the global document to version 6', () => {
+  const v5 = {
+    totalXp: 420,
+    settings: { muted: false, autoSpeak: true, onlyTyping: false },
+    daily: null,
+    streak: { current: 0, best: 0, last: null },
+    badges: { earned: { 'xp-500': '2026-10-01' }, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] },
+    quest: null,
+  }
+
+  it('starts the highest total at the total or the XP badge earned, and Coco in its plain outfit', () => {
+    const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 5, data: v5 }) }), GLOBAL_DOC, NOW)
+    expect(result.notices).toEqual([])
+    expect(result.value).toEqual({ ...v5, bestXp: 500, coco: OUTFIT })
+    const plain = { ...v5, badges: { ...v5.badges, earned: {} } }
+    const fresh = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 5, data: plain }) }), GLOBAL_DOC, NOW)
+    expect(fresh.value.bestXp).toBe(420)
+  })
+
+  it('resets a version 5 document that does not match the version 5 shape', () => {
+    const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 5, data: { ...v5, coco: OUTFIT } }) }), GLOBAL_DOC, NOW)
+    expect(result.notices).toMatchObject([{ kind: 'reset', reason: 'migration-failed' }])
+  })
+
+  it('rejects a highest total below the total and an unknown item', () => {
+    const doc = (data: unknown) => new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: GLOBAL_DOC.version, data }) })
+    const empty = GLOBAL_DOC.empty()
+    for (const data of [
+      { ...empty, totalXp: 10, bestXp: 5 },
+      { ...empty, coco: { ...OUTFIT, head: 'zonnebril' } },
+      { ...empty, coco: { ...OUTFIT, colour: 'paars' } },
+    ]) {
+      expect(loadDoc(doc(data), GLOBAL_DOC, NOW).notices).toMatchObject([{ kind: 'reset', reason: 'invalid' }])
+    }
+  })
+})

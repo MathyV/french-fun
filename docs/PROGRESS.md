@@ -12,6 +12,7 @@ tests.
 | `day.ts` | Local calendar days (`localDay`, `addDays`, `daysBetween`) |
 | `daily.ts` | Daily XP goal and streak: `DAILY_GOAL_XP`, `addDailyXp`, `dailyStatus`, `roundDaily` |
 | `badges.ts` | Badges: `BADGES`, `badgeAnswer`, `badgeRoundEnd`, `badgeViews`, `newBadges` |
+| `coco.ts` | Coco's wardrobe: `ACCESSORIES`, `COLOURS`, `DANCES`, `isUnlocked`, `newUnlocks`, `changeOutfit`, `wardrobeSections` |
 | `quest.ts` | Daily quest: `QUESTS`, `chooseQuest`, `todayQuest`, `questAnswer`, `questRoundEnd`, `questView`, `roundQuest` |
 | `leitner.ts` | Spaced repetition: `leitnerUpdate`, `LEITNER_INTERVALS`, `dueDay`, `isDue`, `progressOf`, `masteryOf` |
 
@@ -21,17 +22,18 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 
 | Key | Document | Current version |
 |---|---|---|
-| `french-fun/global` | Global progress, shared by all proefwerken | 5 |
+| `french-fun/global` | Global progress, shared by all proefwerken | 6 |
 | `french-fun/progress/<schoolyear>/<id>` | Progress of one proefwerk, e.g. `french-fun/progress/2026-2027/proefwerk-1` | 2 |
 | `french-fun/backup/<key>` | The one backup slot of `<key>`: `{ "savedAt": ISO time, "raw": the unreadable value as it was }` | none |
 
 A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round awards whole numbers (see [SESSION.md](SESSION.md#answering)).
 
-### Global, version 5
+### Global, version 6
 
 ```ts
 {
   totalXp: number
+  bestXp: number                                                          // empty: 0
   settings: { muted: boolean; autoSpeak: boolean; onlyTyping: boolean }   // empty: false, true, false
   daily: { day: Day; xp: number } | null                                  // empty: null
   streak: { current: number; best: number; last: Day | null }             // empty: 0, 0, null
@@ -50,8 +52,20 @@ A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round
     played: string[]
     done: boolean
   } | null
+  coco: {
+    head: HeadId | null                                                   // empty: null
+    eyes: EyesId | null                                                   // empty: null
+    neck: NeckId | null                                                   // empty: null
+    colour: ColourId                                                      // empty: "klassiek"
+    dance: DanceId                                                        // empty: "dansje"
+  }
 }
 ```
+
+`bestXp` is the highest `totalXp` ever reached: tips lower `totalXp` (see [Recording answers](#recording-answers)),
+never `bestXp`, so the XP unlocks of Coco's wardrobe stay unlocked. The schema requires `bestXp >= totalXp`.
+`coco` is what Coco wears (see [Coco's wardrobe](#cocos-wardrobe)); the ids are those of `coco.ts`, so an unknown
+id fails the schema.
 
 `onlyTyping` is the switch *Alleen typen* (see [SESSION.md](SESSION.md#alleen-typen)), `muted` the mute button and
 `autoSpeak` the switch *Antwoord automatisch voorlezen* (see [PLAN.md](PLAN.md#motivation-first-avatar--audio)). `daily` is the XP earned
@@ -74,7 +88,9 @@ Migration from version 1: adds `onlyTyping: false`. Migration from version 2: ad
 streak; earlier days are not counted, as version 2 kept no XP per day. Migration from version 3: adds empty
 `badges`. Runs, corrected mistakes and round times before it are not known; the badges that depend on XP, the
 daily streak or the stored proefwerk progress are earned at the next finished round. Migration from version 4: adds
-`quest: null`; the day's quest is chosen at the next answer.
+`quest: null`; the day's quest is chosen at the next answer. Migration from version 5: adds `bestXp`, the larger of
+`totalXp` and the highest XP badge earned (`xp-1000`, `xp-500`, `xp-100`: the total reached at least that before tips
+lowered it; `bestXpFloor`), and `coco` with no accessories, the colour *Klassiek* and the dance *Dansje*.
 
 ### Proefwerk, version 2
 
@@ -149,7 +165,7 @@ the key as on first use, with the same notices, and emits `changed`.
 `createProgressStore(storage, clock, applyAnswer)` takes the spaced-repetition update as a pure function
 `AnswerUpdate = (state: { items, rules }, record: AnswerRecord, today: Day) => { items, rules }`, implemented by
 the Leitner rules in `leitner.ts`. The store adds `record.xp` to the proefwerk's `xp` and to the global
-`totalXp`, appends `record.typed.correct` to the typing history of `record.typed.exerciseId` when the record has
+`totalXp` (raising `bestXp` along when the total passes it), appends `record.typed.correct` to the typing history of `record.typed.exerciseId` when the record has
 `typed` (an item's first typed answer in a round; the exercise's entry is created with 0 plays when it has none),
 updates the global daily XP and streak with `addDailyXp`, the badge counters with `badgeAnswer` and today's quest
 with `questAnswer`, saves both documents and emits `changed`. `recordAnswer` takes a third argument, the
@@ -165,7 +181,7 @@ proefwerk's XP and to today's XP for the daily goal (see [Daily quest](#daily-qu
 before the badges are awarded, so the reward counts for the XP badges. `spendXp(pwKey, amount)` pays for a tip (see
 [SESSION.md](SESSION.md#tips)): it subtracts the whole number `amount` from the global `totalXp` and from the
 proefwerk's `xp`, each at most down to 0, saves both documents and emits `changed`. It leaves today's XP for the
-daily goal as it is: the goal counts XP earned. Tips change no stored shape. `clock` gives the current time: `today`
+daily goal and `bestXp` as they are: the goal and the unlocks count XP earned. Tips change no stored shape. `clock` gives the current time: `today`
 is its local day.
 
 ## Daily goal and streak
@@ -280,6 +296,51 @@ goal and a Dutch task; `QUESTS` lists the eleven of them in the order the days g
   reward. The target of `herhalen` is named by its title in its own proefwerk; on the home of another proefwerk the
   task says to play a round in the other proefwerk. `roundQuest(before, after, today)` compares the start of a round
   with its end: the summary line and the mascot's proud cue.
+
+## Coco's wardrobe
+
+`coco.ts` holds the catalogue of what Coco can wear and do, global over all proefwerken. Each item has an id, a Dutch
+name and an unlock condition: the highest total XP (`bestXp`) reaching a number, a badge earned (a proefwerk badge in
+any proefwerk), or free for the colour and dance Coco starts with. What is unlocked is derived from the global
+progress whenever it is needed and never stored; as `bestXp` never falls and badges are kept, nothing is ever locked
+again.
+
+| Item | Kind | Unlocked by |
+|---|---|---|
+| Baret | head | Achievement *Eerste ronde* |
+| Koptelefoon | head | Achievement *10 juist op rij* |
+| Bloem | head | Achievement *Alles geprobeerd* |
+| Koksmuts | head | 800 XP |
+| Feesthoedje | head | Achievement *5 rondes per uur* |
+| Kroon | head | Achievement *7 dagen op rij* |
+| Zonnebril | eyes | 200 XP |
+| Bril | eyes | Achievement *Foutenjager* |
+| Sjaal (blue-white-red) | neck | 50 XP |
+| Strikje | neck | Achievement *Foutloze ronde* |
+| Medaille | neck | 2500 XP |
+| Klassiek | colour | free |
+| Zonnig | colour | 300 XP |
+| Munt | colour | 600 XP |
+| Lavendel | colour | 1200 XP |
+| Goud | colour | Achievement *Proefwerk-pro* |
+| Dansje | dance | free |
+| Pirouette | dance | 400 XP |
+| Salto | dance | Achievement *25 juist op rij* |
+| Kraaien | dance | 1500 XP |
+
+A round earns some 60 to 160 XP, so the first round unlocks the beret and the scarf, the first session usually the
+sunglasses, the bow tie or the headphones too, and the XP items follow over the weeks up to 2500 XP; the crown
+needs a streak of 7 days and *Goud* a proefwerk with every topic at 25%.
+
+- **Conditions.** `isUnlocked(unlock, state)` evaluates one condition; `unlockText(unlock)` is its short Dutch form
+  for the wardrobe (*Bij 800 XP*, *Achievement: 7 dagen op rij*).
+- **Announcing.** `newUnlocks(before, after)` lists what opened between two states, in the order of the catalogue:
+  the round summary compares the start of the round with its end, as for the badges.
+- **Wearing.** `changeOutfit(outfit, change, state)` puts an accessory on its anchor (replacing the one there) or
+  takes it off, or chooses the colour or the dance; it throws for a locked item or an accessory of another anchor.
+  The store's `changeOutfit(change)` applies it to the global document, saves it and emits `changed`.
+- **Showing.** `wardrobeSections(global)` is what the panel *Coco aankleden* shows: the sections with every item,
+  whether it is unlocked and chosen, its condition, and the change a tap makes.
 
 ## Spaced repetition
 

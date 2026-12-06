@@ -123,14 +123,15 @@ test('a perfect round completes the daily quest of the day, with its reward', as
   // On 12 October 2026 the days come to the quest "foutloos": a round without mistakes.
   await page.clock.setFixedTime(new Date('2026-10-12T10:00:00+02:00'))
   const key = await keyOf('theorie')
-  // The badges this round would earn are earned already, so Coco speaks about the quest.
+  // The badges this round would earn are earned already, and the XP badge puts the highest total past what the round
+  // could unlock for Coco (migration to version 6), so Coco speaks about the quest.
   const global = {
     totalXp: 0,
     settings: { muted: false, autoSpeak: true, onlyTyping: false },
     daily: null,
     streak: { current: 0, best: 0, last: null },
     badges: {
-      earned: { 'eerste-ronde': YESTERDAY, 'foutloze-ronde': YESTERDAY, 'tien-op-rij': YESTERDAY, 'xp-100': YESTERDAY },
+      earned: { 'eerste-ronde': YESTERDAY, 'foutloze-ronde': YESTERDAY, 'tien-op-rij': YESTERDAY, 'xp-100': YESTERDAY, 'xp-1000': YESTERDAY },
       run: { current: 0, best: 10 },
       corrected: 0,
       roundEnds: [],
@@ -177,6 +178,40 @@ test('the first finished round earns a badge, announced in the summary and shown
   await expect(page.getByText(`Eerste ronde: Je hebt je eerste ronde helemaal uitgespeeld. Behaald op 5 oktober 2026.`)).toBeVisible()
   // The badges are no topic filters: every exercise stays listed.
   await expect(page.locator('.overall-button')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('the first round unlocks the beret, which Coco then wears everywhere', async ({ page }) => {
+  const key = await keyOf('theorie')
+  await seedChoiceOnly(page, 'theorie', choiceItems(key))
+  await open(page, roundHash('theorie'))
+  await playCorrectly(page, key)
+  await expect(page.locator('.summary .unlocked')).toContainText('Nieuw voor Coco: de baret')
+  await expect(page.locator('.bubble')).toHaveText(new RegExp(`^(${PHRASES.unlock.map(escape).join('|')})$`))
+  await expect(page.locator('.coco')).toHaveClass(/mood-celebrating/)
+
+  await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
+  const dress = page.getByRole('button', { name: 'Aankleden' })
+  await expect(dress).toHaveAttribute('aria-expanded', 'false')
+  await dress.click()
+  const wardrobe = page.getByRole('region', { name: 'Coco aankleden' })
+  await expect(wardrobe).toBeVisible()
+  // A locked item is no button and says what unlocks it.
+  await expect(wardrobe.getByRole('button', { name: 'Kroon' })).toHaveCount(0)
+  await expect(wardrobe.getByText('Achievement: 7 dagen op rij')).toBeVisible()
+
+  const beret = wardrobe.getByRole('button', { name: 'Baret' })
+  await expect(beret).toHaveAttribute('aria-pressed', 'false')
+  await beret.click()
+  await expect(beret).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.greeting [data-anchor="head"] *')).not.toHaveCount(0)
+  const global = await page.evaluate((storageKey) => JSON.parse(localStorage.getItem(storageKey) ?? 'null'), GLOBAL_KEY)
+  expect(global.data.coco.head).toBe('baret')
+
+  await wardrobe.getByRole('button', { name: 'Klaar' }).click()
+  await expect(wardrobe).toBeHidden()
+  await expect(dress).toBeFocused()
+  await page.getByRole('link', { name: /Theorie-quiz/ }).click()
+  await expect(page.locator('[data-anchor="head"] *')).not.toHaveCount(0)
 })
 
 test('a never played exercise shows the x2 Ontdekbonus on its tile and in the round, until it is played', async ({ page }) => {

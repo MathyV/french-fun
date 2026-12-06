@@ -1,7 +1,7 @@
 // Screenshots of the main screens for review, at every viewport project, in e2e-screenshots/<project>/.
 import { fileURLToPath } from 'node:url'
 import type { Page, TestInfo } from '@playwright/test'
-import { expect, open, test } from './fixtures.ts'
+import { expect, GLOBAL_KEY, open, seedStorage, stored, test } from './fixtures.ts'
 import { controls, homeHash, roundHash, shownPromptId } from './round.ts'
 import {
   accentedTypedItems,
@@ -115,4 +115,23 @@ test('screenshots: tiles step and its feedback', async ({ page }, testInfo) => {
   await page.locator('.question').getByRole('button', { name: 'Controleer' }).click()
   await expect(page.locator('.feedback')).toBeVisible()
   await shoot(page, testInfo, '13-tiles-feedback')
+})
+
+test('screenshots: dressing Coco', async ({ page }, testInfo) => {
+  const earned = { 'eerste-ronde': '2026-10-01', 'foutloze-ronde': '2026-10-01', 'tien-op-rij': '2026-10-02', 'xp-500': '2026-10-04' }
+  const global = {
+    totalXp: 640,
+    bestXp: 700,
+    settings: { muted: false, autoSpeak: true, onlyTyping: false },
+    daily: null,
+    streak: { current: 0, best: 3, last: null },
+    badges: { earned, run: { current: 0, best: 12 }, corrected: 4, roundEnds: [] },
+    quest: null,
+    coco: { head: 'baret', eyes: 'zonnebril', neck: 'sjaal', colour: 'munt', dance: 'dansje' },
+  }
+  await seedStorage(page, { [GLOBAL_KEY]: stored(global, 6) })
+  await open(page, homeHash)
+  await page.getByRole('button', { name: 'Aankleden' }).click()
+  await expect(page.getByRole('region', { name: 'Coco aankleden' })).toBeVisible()
+  await shoot(page, testInfo, '14-coco-aankleden')
 })

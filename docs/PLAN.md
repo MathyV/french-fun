@@ -282,8 +282,9 @@ The app is meant **first of all as a motivational tool**. Feedback should always
   - *idle*: waiting, blinks and looks around. Shown during a question, without a bubble.
   - *happy*: a correct answer, with a small jump and closed, smiling eyes.
   - *celebrating*: every 5 correct steps in a row (`COMBO_STEP`, on the round's streak, as the XP combo counts) and the end of a good round (at least 80% of the
-    first answers right, the bar of the summary's "Heel goed!"), and the end of a round that earned a badge (this
-    goes before the proud mood): a dance with light confetti.
+    first answers right, the bar of the summary's "Heel goed!"), the end of a round that earned a badge, and the end
+    of a round that unlocked something for Coco (these two go before the proud mood, the unlock first): the
+    celebration dance chosen in the wardrobe, with light confetti.
   - *encouraging*: a mistake or "bijna goed", and the end of any other round. Raised eyebrows and a waving wing: it
     is **never** sad, angry or mocking.
   - *proud*: puffed chest and a little bob, with its own phrases: at the end of the round that completes the daily
@@ -292,18 +293,37 @@ The app is meant **first of all as a motivational tool**. Feedback should always
     (`SLEEPY_AFTER_DAYS`; the last day is the latest `last` of its items and exercises): eyes closed, slow breathing
     and floating z's, with "Ik heb je gemist!"-like phrases.
 - Short Dutch speech bubbles, with a French word now and then. Every cue (welcome, greeting, missed, correct,
-  mistake, combo, good round, other round, goal, quest, badge) has its own list of phrases; one picker for the whole app draws at
+  mistake, combo, good round, other round, goal, quest, badge, unlock, wardrobe opened, dressed) has its own list of phrases; one picker for the whole app draws at
   random and never repeats the previous phrase of a cue.
 - **Placement.** On the proefwerk home Coco greets under the title: a welcome the first time, a greeting, or sleepy
   after some days away. On the round screen it sits under the question card, so it never pushes the question down
   or covers an input or button, and reacts there when an answer is checked; the feedback panel follows below it. On
   the round summary it sits above the summary card.
-- **Accessories** are layered later into the empty anchor groups of the drawing: `head` (beret), `eyes`
-  (sunglasses) and `neck` (scarf), each with its origin on that spot.
-- **Unlockables:** XP milestones and badges unlock accessories (beret, sunglasses, scarf, …), colours,
-  backgrounds and celebration moves. Some are tied to specific badges (e.g. "Alles geprobeerd").
-  Everything is earned, with no real money and no ads. The avatar and its unlocks are **global** and carry over to every
-  proefwerk, so the collection grows through the school year.
+- **Unlockables** (*Coco aankleden*): the highest total XP ever reached and badges unlock 11 accessories, 4
+  colours and 3 celebration dances for Coco. Everything is earned, with no real money and no ads; tips lower the
+  total XP but never take an unlock away. The avatar and its unlocks are **global** and carry over to every
+  proefwerk, so the collection grows through the school year. The catalogue and its conditions are in
+  `src/core/progress/coco.ts` and [PROGRESS.md](PROGRESS.md#cocos-wardrobe); a first round unlocks the beret and
+  the scarf, and the last items take weeks (a 7-day streak, 2500 XP, *Proefwerk-pro*).
+  - *Accessories* are small SVG drawings (`src/ui/mascot/Accessory.svelte`) in the anchor groups of the drawing,
+    each with its origin on that spot: `head` (beret, headphones, flower, chef's hat, party hat, crown), `eyes`
+    (sunglasses, glasses) and `neck` (blue-white-red scarf, bow tie, medal). Coco wears at most one per anchor.
+  - *Colours* are subtle palettes of the body, the wings and the comb and wattle (`src/ui/mascot/palette.ts`):
+    *Klassiek* (the start), *Zonnig*, *Munt*, *Lavendel*, *Goud*. The tail stays blue-white-red.
+  - *Dances* replace the celebrating mood's dance: *Dansje* (the start), *Pirouette* (a turn on the spot),
+    *Salto* (a somersault) and *Kraaien* (head back and chest out, with music notes). With
+    `prefers-reduced-motion` they all keep the same still pose.
+  - **Coco aankleden.** On the proefwerk home Coco is a button labelled *Aankleden* (`aria-expanded`). It opens a
+    panel under it with every item by section (*Op het hoofd*, *Voor de ogen*, *Rond de nek*, *Kleur*,
+    *Feestdansje*). An unlocked item is a button with a thumbnail and its name (`aria-pressed`, a thicker border
+    and a check mark for what Coco wears): a tap puts an accessory on, or takes it off again, or chooses the colour
+    or the dance. A locked item is dimmed with a lock and its condition in short Dutch (*Bij 800 XP*,
+    *Achievement: 7 dagen op rij*). Coco itself is the live preview: it grows, reacts to every change and plays a
+    chosen dance at once. *Klaar* closes the panel and puts the focus back on Coco.
+  - Coco wears its outfit everywhere: the proefwerk home, the round and the round summary. The summary of a round
+    that unlocked something says so in one line (*Nieuw voor Coco: de sjaal en de kleur Zonnig! Kleed Coco aan op
+    het overzicht.*) and Coco celebrates with the *unlock* cue.
+  - TODO: backgrounds behind Coco as a further kind of unlock.
 
 **Audio feedback**
 

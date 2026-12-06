@@ -1,7 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { LoadedEntry } from '../core/content/loader.ts'
-  import { badgeViews, dailyStatus, localDay, questOptions, questView } from '../core/progress/index.ts'
+  import { badgeViews, dailyStatus, localDay, questOptions, questView, wardrobeSections } from '../core/progress/index.ts'
+  import type { OutfitChange } from '../core/progress/index.ts'
   import { MIX_ROUND_SIZE } from '../core/session/index.ts'
   import { speaker } from './audio/speaker.svelte.ts'
   import BadgeGrid from './BadgeGrid.svelte'
@@ -14,6 +15,8 @@
   import ProgressBar from './ProgressBar.svelte'
   import Mascot from './mascot/Mascot.svelte'
   import { homeCue, react } from './mascot/mascot.ts'
+  import type { MascotView } from './mascot/mascot.ts'
+  import Wardrobe from './mascot/Wardrobe.svelte'
   import { href } from './route.ts'
   import { questCatalogue } from './round-view.ts'
   import { pickPhrase } from './state/mascot.ts'
@@ -49,6 +52,33 @@
     return untrack(() => react(homeCue(progress.proefwerk(pwKey), localDay(new Date())), pickPhrase))
   })
 
+  /** The wardrobe is open; Coco above it is the live preview and says what it thinks of its outfit. */
+  let dressing = $state(false)
+  let dressed: MascotView | null = $state.raw(null)
+  /** Restarts Coco's animation when the same mood comes again, so a chosen dance plays every time. */
+  let dressedCount = $state(0)
+  let greetingRow: HTMLDivElement | undefined = $state()
+  const wardrobeId = $props.id()
+  const wardrobe = $derived(wardrobeSections(progress.global))
+
+  function toggleWardrobe(): void {
+    dressing = !dressing
+    dressed = dressing ? react('wardrobe', pickPhrase) : null
+  }
+
+  function closeWardrobe(): void {
+    dressing = false
+    dressed = null
+    greetingRow?.querySelector('button')?.focus()
+  }
+
+  function dress(change: OutfitChange): void {
+    progress.store.changeOutfit(change)
+    // A chosen dance is shown at once; any other change makes Coco happy.
+    dressed = change.kind === 'dance' ? { mood: 'celebrating', phrase: pickPhrase('dressed') } : react('dressed', pickPhrase)
+    dressedCount++
+  }
+
   function setOnlyTyping(event: Event & { currentTarget: HTMLInputElement }): void {
     progress.store.updateSettings({ onlyTyping: event.currentTarget.checked })
   }
@@ -77,7 +107,20 @@
   {#if entry.preview}<span class="badge">Voorbeeld</span>{/if}
 </h1>
 <p class="muted">Schooljaar {entry.schoolyear}</p>
-<div class="greeting"><Mascot mood={greeting.mood} phrase={greeting.phrase} size="large" /></div>
+<div class="greeting" bind:this={greetingRow}>
+  {#key dressedCount}
+    <Mascot
+      mood={(dressed ?? greeting).mood}
+      phrase={(dressed ?? greeting).phrase}
+      size={dressing ? 'huge' : 'large'}
+      outfit={progress.global.coco}
+      action={{ label: 'Aankleden', expanded: dressing, controls: wardrobeId, onclick: toggleWardrobe }}
+    />
+  {/key}
+</div>
+{#if dressing}
+  <Wardrobe id={wardrobeId} sections={wardrobe} onchange={dress} onclose={closeWardrobe} />
+{/if}
 
 {#if loaded.exercises.length === 0}
   <p class="card">Hier komen binnenkort oefeningen.</p>

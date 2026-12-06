@@ -2,7 +2,8 @@
 // stay presentational and the choice of words is unit tested.
 import type { Rule } from '../../core/content/schema.ts'
 import type { Verdict } from '../../core/feedback/index.ts'
-import type { RoundDaily } from '../../core/progress/index.ts'
+import { COLOURS, DANCES } from '../../core/progress/index.ts'
+import type { RoundDaily, WardrobeItem } from '../../core/progress/index.ts'
 
 /** Opening phrases per verdict; the caller passes an index so the choice stays deterministic. */
 export const VERDICT_PHRASES: Readonly<Record<Verdict, readonly string[]>> = {
@@ -68,4 +69,24 @@ export function weakRuleTitles(weakRules: readonly string[], rules: ReadonlyMap<
 /** The line of the round summary when the round completed today's quest, with the XP it earned. */
 export function questMessage(reward: number): string {
   return `Dagopdracht voltooid! +${reward} XP extra.`
+}
+
+/** How an unlocked item is named in a sentence: an accessory by its name, a colour or a dance with what it is. */
+function unlockName(item: WardrobeItem): string {
+  if (COLOURS.some((colour) => colour.id === item.id)) return `de kleur ${item.name}`
+  if (DANCES.some((dance) => dance.id === item.id)) return `het dansje ${item.name}`
+  const name = item.name.toLowerCase()
+  // Diminutives (strikje, feesthoedje) are neuter; every other accessory name is a "de" word.
+  return `${name.endsWith('je') ? 'het' : 'de'} ${name}`
+}
+
+/** Dutch enumeration: "a", "a en b", "a, b en c". */
+function enumerate(parts: readonly string[]): string {
+  return parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} en ${parts[parts.length - 1]}`
+}
+
+/** The line of the round summary for what the round unlocked for Coco; `items` is not empty. */
+export function unlockMessage(items: readonly WardrobeItem[]): string {
+  if (items.length === 0) throw new Error('nothing was unlocked')
+  return `Nieuw voor Coco: ${enumerate(items.map(unlockName))}! Kleed Coco aan op het overzicht.`
 }

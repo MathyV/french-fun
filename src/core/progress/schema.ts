@@ -5,6 +5,7 @@
 import * as v from 'valibot'
 import { IdSchema } from '../content/schema.ts'
 import { ROUNDS_IN_HOUR } from './badges.ts'
+import { bestXpFloor, COLOUR_IDS, DANCE_IDS, EYES_IDS, HEAD_IDS, NECK_IDS } from './coco.ts'
 import { isDay } from './day.ts'
 import { QUEST_IDS } from './quest.ts'
 import type { VersionedDoc } from './storage.ts'
@@ -32,7 +33,7 @@ const XpSchema = v.pipe(v.number(), v.finite(), v.minValue(0))
 const BoxSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(5))
 const ItemKeySchema = v.pipe(v.string(), v.nonEmpty())
 
-// Global progress, shared by all proefwerken: version 5.
+// Global progress, shared by all proefwerken: version 6.
 
 export const SettingsSchema = v.strictObject({
   muted: v.boolean(),
@@ -89,22 +90,38 @@ export const QuestProgressSchema = v.strictObject({
   done: v.boolean(),
 })
 
-export const GlobalProgressSchema = v.strictObject({
-  totalXp: XpSchema,
-  settings: SettingsSchema,
-  /** Null before the first answer. */
-  daily: v.nullable(DailyXpSchema),
-  streak: StreakSchema,
-  badges: BadgeProgressSchema,
-  /** Null before the first answer or finished round. */
-  quest: v.nullable(QuestProgressSchema),
+/** What Coco wears (coco.ts): one accessory per anchor or none, a colour and a celebration dance. */
+export const CocoOutfitSchema = v.strictObject({
+  head: v.nullable(v.picklist(HEAD_IDS)),
+  eyes: v.nullable(v.picklist(EYES_IDS)),
+  neck: v.nullable(v.picklist(NECK_IDS)),
+  colour: v.picklist(COLOUR_IDS),
+  dance: v.picklist(DANCE_IDS),
 })
+
+export const GlobalProgressSchema = v.pipe(
+  v.strictObject({
+    totalXp: XpSchema,
+    /** The highest total XP ever reached: tips lower `totalXp`, never this. */
+    bestXp: XpSchema,
+    settings: SettingsSchema,
+    /** Null before the first answer. */
+    daily: v.nullable(DailyXpSchema),
+    streak: StreakSchema,
+    badges: BadgeProgressSchema,
+    /** Null before the first answer or finished round. */
+    quest: v.nullable(QuestProgressSchema),
+    coco: CocoOutfitSchema,
+  }),
+  v.check((global) => global.bestXp >= global.totalXp, 'bestXp must be at least totalXp'),
+)
 
 export type Settings = v.InferOutput<typeof SettingsSchema>
 export type DailyXp = v.InferOutput<typeof DailyXpSchema>
 export type Streak = v.InferOutput<typeof StreakSchema>
 export type BadgeProgress = v.InferOutput<typeof BadgeProgressSchema>
 export type QuestProgress = v.InferOutput<typeof QuestProgressSchema>
+export type CocoOutfit = v.InferOutput<typeof CocoOutfitSchema>
 export type GlobalProgress = v.InferOutput<typeof GlobalProgressSchema>
 
 const GlobalProgressV1Schema = v.strictObject({
@@ -132,7 +149,20 @@ const GlobalProgressV4Schema = v.strictObject({
   badges: BadgeProgressSchema,
 })
 
-export const GLOBAL_DOC_VERSION = 5
+const GlobalProgressV5Schema = v.strictObject({
+  totalXp: XpSchema,
+  settings: SettingsSchema,
+  daily: v.nullable(DailyXpSchema),
+  streak: StreakSchema,
+  badges: BadgeProgressSchema,
+  quest: v.nullable(QuestProgressSchema),
+})
+
+export const GLOBAL_DOC_VERSION = 6
+
+function defaultOutfit(): CocoOutfit {
+  return { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' }
+}
 
 const NO_STREAK: Streak = { current: 0, best: 0, last: null }
 
@@ -155,14 +185,21 @@ export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
     },
     3: (old) => ({ ...v.parse(GlobalProgressV3Schema, old), badges: noBadges() }),
     4: (old) => ({ ...v.parse(GlobalProgressV4Schema, old), quest: null }),
+    5: (old) => {
+      const data = v.parse(GlobalProgressV5Schema, old)
+      const { totalXp, ...rest } = data
+      return { totalXp, bestXp: Math.max(totalXp, bestXpFloor(data.badges.earned)), ...rest, coco: defaultOutfit() }
+    },
   },
   empty: () => ({
     totalXp: 0,
+    bestXp: 0,
     settings: { muted: false, autoSpeak: true, onlyTyping: false },
     daily: null,
     streak: { ...NO_STREAK },
     badges: noBadges(),
     quest: null,
+    coco: defaultOutfit(),
   }),
 }
 

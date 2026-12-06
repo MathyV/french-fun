@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { mulberry32 } from '../core/generators/index.ts'
-  import { localDay, newBadges, QUEST_REWARD_XP, roundDaily, roundQuest } from '../core/progress/index.ts'
+  import { localDay, newBadges, newUnlocks, QUEST_REWARD_XP, roundDaily, roundQuest } from '../core/progress/index.ts'
   import type { AnswerRecord, GlobalProgress } from '../core/progress/index.ts'
   import { comboMultiplier, hintOffer, summary } from '../core/session/index.ts'
   import type { Response } from '../core/session/index.ts'
@@ -81,6 +81,8 @@
   const earnedBadges = $derived(
     round?.phase === 'done' ? newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey) : [],
   )
+  /** What the finished round unlocked for Coco, for the summary; non-empty also makes the mascot celebrate. */
+  const unlocked = $derived(round?.phase === 'done' ? newUnlocks(startGlobal, progress.global) : [])
   /** The finished round completed today's quest: the summary announces its reward. */
   const questDone = $derived(
     round?.phase === 'done' && roundQuest(startGlobal.quest, progress.global.quest, localDay(new Date())),
@@ -173,6 +175,7 @@
               summary(play.round),
               pickPhrase,
               {
+                newUnlock: newUnlocks(startGlobal, progress.global).length > 0,
                 newBadge: newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey).length > 0,
                 goalReached: roundDaily(startGlobal, progress.global, localDay(new Date())).goalReachedThisRound,
                 questDone: roundQuest(startGlobal.quest, progress.global.quest, localDay(new Date())),
@@ -235,12 +238,13 @@
       <button type="button" class="button" onclick={onBack}>Terug</button>
     </div>
   {:else if round.phase === 'done'}
-    <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} /></div>
+    <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} outfit={progress.global.coco} /></div>
     <RoundSummary
       summary={summary(round)}
       {daily}
       questReward={questDone ? QUEST_REWARD_XP : null}
       badges={earnedBadges}
+      {unlocked}
       {rules}
       onagain={newRound}
       onhome={onBack}
@@ -353,7 +357,7 @@
         {/if}
       </section>
 
-      <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} /></div>
+      <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} outfit={progress.global.coco} /></div>
 
       {#if view.answered}
         {@const xp = stepXp(play)}

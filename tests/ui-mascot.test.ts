@@ -39,7 +39,7 @@ function answered(text: string): Play {
   return playAnswer(startPlay(round), { kind: 'text', text }, 10, RULES).play
 }
 
-const NONE = { newBadge: false, goalReached: false, questDone: false }
+const NONE = { newUnlock: false, newBadge: false, goalReached: false, questDone: false }
 
 describe('phrases', () => {
   it('has at least six phrases for each cue of the happy, encouraging and celebrating moods', () => {
@@ -147,9 +147,13 @@ describe('round reactions', () => {
       mood: 'proud',
       phrase: 'quest',
     })
-    expect(onRoundEnd({ correct: 5, total: 10 }, named, { newBadge: true, goalReached: true, questDone: true })).toMatchObject({
+    expect(onRoundEnd({ correct: 5, total: 10 }, named, { newUnlock: false, newBadge: true, goalReached: true, questDone: true })).toMatchObject({
       mood: 'celebrating',
       phrase: 'badge',
+    })
+    expect(onRoundEnd({ correct: 5, total: 10 }, named, { newUnlock: true, newBadge: true, goalReached: true, questDone: true })).toMatchObject({
+      mood: 'celebrating',
+      phrase: 'unlock',
     })
   })
 })
