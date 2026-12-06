@@ -5,7 +5,8 @@ import type { EngineRuleId } from './engine-rules.ts'
  * Role of a word in the answer.
  * `verb` is the conjugated verb in the présent, `auxiliary` the avoir/être form of the passé composé,
  * `helper` the aller/venir form of the futur proche or passé récent.
- * The preposition engine uses `preposition` and `place` (the country or city name).
+ * The preposition engine uses `preposition` and `place` (the country or city name), the article engine `article`
+ * and `noun` or `place`.
  */
 export type PartRole =
   | 'subject'
@@ -21,6 +22,8 @@ export type PartRole =
   | 'directObject'
   | 'preposition'
   | 'place'
+  | 'article'
+  | 'noun'
 
 /** One word of the answer. An elided word ends in an apostrophe (j', m', n') and joins the next word without a space. */
 export interface Part {
@@ -58,17 +61,17 @@ export type StepReason =
   | 'aspirated-h'
   /** No elision: the next word starts with a consonant. */
   | 'consonant'
-  /** A fact from vocab.json: country or city, stored gender and number of a country. */
+  /** A fact from vocab.json: country or city, stored gender and number of a country or noun. */
   | 'vocab-data'
   /** The country name ends in -e. */
   | 'ending-e'
   /** The country name does not end in -e. */
   | 'other-ending'
-  /** The country is feminine singular. */
+  /** The country or noun is feminine singular. */
   | 'feminine'
-  /** The country is masculine singular. */
+  /** The country or noun is masculine singular. */
   | 'masculine'
-  /** The country is plural. */
+  /** The country or noun is plural. */
   | 'plural'
   /** The place is a city or village. */
   | 'city'

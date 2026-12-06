@@ -3,12 +3,12 @@
 // come from vocab.json. A caller can flip single rules to get the plausible wrong prepositions a student may
 // write, which is how the answer checker diagnoses mistakes. See docs/ENGINE.md.
 import type { City, Country, VocabItem } from '../content/schema.ts'
+import { countryGender } from './country-gender.ts'
 import { joinParts, step } from './derivation.ts'
 import type { DerivationStep, Part } from './derivation.ts'
-import type { Gender } from './subject.ts'
 import { PREPOSITION_FLIPPABLE_RULES, PREPOSITION_RULES } from './preposition-rules.ts'
 import type { PrepositionRuleId } from './preposition-rules.ts'
-import { allowsElision, initialSound } from './sound.ts'
+import { allowsElision, initialSound, startsWithArticle } from './sound.ts'
 import type { InitialSound } from './sound.ts'
 
 /** `to`: going to or being in a place (je vais en Belgique, j'habite à Paris). `from`: coming from it. */
@@ -49,9 +49,6 @@ export interface PlacePrepositionVariant {
 }
 
 const R = PREPOSITION_RULES
-
-/** A place name that starts with an article (Le Havre, La Haye), which this engine does not derive. */
-const ARTICLE = /^(le|la|les)\s|^l'/i
 
 /**
  * The preposition before a country or city for the given direction. Throws on invalid input instead of guessing.
@@ -168,7 +165,9 @@ function countryPreposition(
     return contraction(R.desPlural, name, 'des', 'les', 'plural', flip, steps)
   }
 
-  const gender = countryGender(country, flip, steps)
+  const explained = countryGender(country, { e: flip.has(R.countryGenderE), exception: flip.has(R.countryGenderExceptions) })
+  steps.push(...explained.steps)
+  const gender = explained.gender
   if (gender === 'f') {
     const preposition = to ? 'en' : 'de'
     steps.push(step(to ? R.enFeminine : R.deFeminine, 'preposition', name, preposition, true, 'feminine', false, { gender }))
@@ -205,43 +204,12 @@ function contraction(
   return preposition
 }
 
-/**
- * The gender of a singular country, explained by the -e rule and its exceptions. Flipping the -e rule reverses
- * its prediction; flipping the exception rule ignores the stored gender of an exception, so the prediction stays.
- */
-function countryGender(country: Country, flip: ReadonlySet<PrepositionRuleId>, steps: DerivationStep<PrepositionRuleId>[]): Gender {
-  const name = country.fr
-  const ending = name.slice(-1).toLowerCase()
-  const rulePrediction: Gender = ending === 'e' ? 'f' : 'm'
-  const eFlipped = flip.has(R.countryGenderE)
-  const predicted: Gender = eFlipped ? other(rulePrediction) : rulePrediction
-  steps.push(
-    step(R.countryGenderE, 'place', name, predicted, !eFlipped, ending === 'e' ? 'ending-e' : 'other-ending', eFlipped, {
-      ending,
-    }),
-  )
-
-  const exception = country.gender !== rulePrediction
-  const exFlipped = flip.has(R.countryGenderExceptions)
-  if (exFlipped && !exception) {
-    throw new Error(`rule "${R.countryGenderExceptions}" cannot be flipped for ${country.id}: it follows the -e rule`)
-  }
-  const applied = exception && !exFlipped
-  const gender = applied ? country.gender : predicted
-  steps.push(step(R.countryGenderExceptions, 'place', predicted, gender, applied, 'vocab-data', exFlipped, { gender: country.gender }))
-  return gender
-}
-
-function other(gender: Gender): Gender {
-  return gender === 'f' ? 'm' : 'f'
-}
-
 /** Accepts country and city items only, with the fields the engine needs; throws otherwise. */
 function checkPlace(item: VocabItem): Country | City {
   if (item.pos !== 'country' && item.pos !== 'city') {
     throw new Error(`vocab item "${item.id}" is a ${item.pos}, not a country or city`)
   }
-  if (ARTICLE.test(item.fr)) {
+  if (startsWithArticle(item.fr)) {
     throw new Error(`place "${item.id}" (${item.fr}) starts with an article, which the preposition engine does not derive`)
   }
   if (item.pos === 'country') {

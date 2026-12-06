@@ -109,7 +109,7 @@ A list of words. Every word has these fields, plus the fields of its `pos` (part
 Verbs are not listed here: they live in `verbs.json`, and the vocab generator uses both files.
 
 Articles are not stored. They follow from `gender`, `number` and the first letter: `le`/`la`, `l'` before a vowel
-or mute h, `les` in the plural, `un`/`une`/`des`.
+or mute h, `les` in the plural, `un`/`une`/`des`. The article engine derives them, see [ENGINE.md](ENGINE.md#article-engine).
 
 ### noun
 

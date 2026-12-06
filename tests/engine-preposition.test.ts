@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { parseProefwerk } from '../src/core/content/validate.ts'
 import type { VocabItem } from '../src/core/content/schema.ts'
 import {
+  ARTICLE_RULE_IDS,
   CONJUGATION_RULE_IDS,
   ENGINE_RULE_IDS,
   joinParts,
@@ -465,7 +466,7 @@ describe('rule ids', () => {
 
   it('ENGINE_RULE_IDS lists every id of every engine once, elision-de shared', () => {
     expect(new Set(ENGINE_RULE_IDS).size).toBe(ENGINE_RULE_IDS.length)
-    expect(new Set(ENGINE_RULE_IDS)).toEqual(new Set([...CONJUGATION_RULE_IDS, ...PREPOSITION_RULE_IDS]))
+    expect(new Set(ENGINE_RULE_IDS)).toEqual(new Set([...CONJUGATION_RULE_IDS, ...PREPOSITION_RULE_IDS, ...ARTICLE_RULE_IDS]))
     expect(CONJUGATION_RULE_IDS).toContain(R.elisionDe)
     const shared = PREPOSITION_RULE_IDS.filter((id) => (CONJUGATION_RULE_IDS as readonly string[]).includes(id))
     expect(shared).toEqual(['elision-de'])

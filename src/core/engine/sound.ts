@@ -19,3 +19,8 @@ export function initialSound(word: string, aspiratedH: boolean): InitialSound {
 export function allowsElision(sound: InitialSound): boolean {
   return sound === 'vowel' || sound === 'mute-h'
 }
+
+/** Whether a name starts with a French article (Le Havre, La Haye, les vacances, l'Inde). */
+export function startsWithArticle(word: string): boolean {
+  return /^(le|la|les)\s|^l'/i.test(word)
+}

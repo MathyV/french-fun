@@ -22,5 +22,10 @@
   { "id": "hambourg", "pos": "city", "fr": "Hambourg", "nl": "Hamburg", "aspiratedH": true, "topic": "landen", "page": 1 },
   { "id": "giverny", "pos": "city", "fr": "Giverny", "nl": "Giverny", "topic": "landen", "page": 1 },
   { "id": "le-havre", "pos": "city", "fr": "Le Havre", "nl": "Le Havre", "topic": "landen", "page": 1 },
-  { "id": "echarpe", "pos": "noun", "fr": "écharpe", "nl": "sjaal", "gender": "f", "topic": "landen", "page": 1 }
+  { "id": "echarpe", "pos": "noun", "fr": "écharpe", "nl": "sjaal", "gender": "f", "topic": "landen", "page": 1 },
+  { "id": "haricot", "pos": "noun", "fr": "haricot", "nl": "boon", "gender": "m", "aspiratedH": true, "topic": "landen", "page": 1 },
+  { "id": "hache", "pos": "noun", "fr": "hache", "nl": "bijl", "gender": "f", "aspiratedH": true, "topic": "landen", "page": 1 },
+  { "id": "hotel", "pos": "noun", "fr": "hôtel", "nl": "hotel", "gender": "m", "topic": "landen", "page": 1 },
+  { "id": "yaourt", "pos": "noun", "fr": "yaourt", "nl": "yoghurt", "gender": "m", "topic": "landen", "page": 1 },
+  { "id": "vacances", "pos": "noun", "fr": "les vacances", "nl": "vakantie", "gender": "f", "number": "pl", "topic": "landen", "page": 1 }
 ]

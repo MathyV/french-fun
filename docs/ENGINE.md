@@ -1,21 +1,23 @@
 # Engines
 
-`src/core/engine/` holds two engines that return every answer **with its derivation**: the ordered rule steps that
+`src/core/engine/` holds three engines that return every answer **with its derivation**: the ordered rule steps that
 produced it. The feedback screen explains a mistake from these steps, and the answer checker builds plausible
 wrong answers by reversing one step at a time (see [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md)).
 
 - [Conjugation engine](#conjugation-engine): verb forms in four tenses.
 - [Preposition engine](#preposition-engine): *à / en / au / aux* and *de / d' / du / des* before countries and
   cities.
+- [Article engine](#article-engine): *le / la / l' / les* and *un / une / des* before nouns, *le / la / l' / les*
+  before countries.
 
-Both are plain TypeScript that runs in the browser and in Node 24 with type stripping. They hardcode no word: verb
-forms come from `verbs.json`, the gender and number of countries from `vocab.json`
+All are plain TypeScript that runs in the browser and in Node 24 with type stripping. They hardcode no word: verb
+forms come from `verbs.json`, the gender and number of nouns and countries from `vocab.json`
 (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md)). Invalid input throws an `Error` with a clear message; the engines
 never guess. All exports come from `src/core/engine/index.ts`.
 
-Both engines share the result pattern: `text`, `parts` (each `{ role, text }`), `steps` (`DerivationStep`, see
-[Derivation steps](#derivation-steps)), `alternatives`, `flipped`, and an echo of the request. Both have a variants
-function that returns `{ rule, <result> }` per flippable rule, so the answer checker turns either into
+All engines share the result pattern: `text`, `parts` (each `{ role, text }`), `steps` (`DerivationStep`, see
+[Derivation steps](#derivation-steps)), `alternatives`, `flipped`, and an echo of the request. Each has a variants
+function that returns `{ rule, <result> }` per flippable rule, so the answer checker turns any of them into
 `{ expected: text, alternatives, candidates: [{ text, rules: [rule] }] }` with the same adapter pattern
 (see [CHECKER.md](CHECKER.md)).
 
@@ -24,8 +26,10 @@ function that returns `{ rule, <result> }` per flippable rule, so the answer che
 Rule ids are one global namespace shared by all engines: an id names a grammar rule, whichever engine applies it.
 Rule cards in `rules.json` use the same ids, and mistakes are counted per rule id, so ids stay stable once
 published. `ENGINE_RULE_IDS` lists every id of every engine once (type `EngineRuleId`), for checking rule card
-ids (see the TODO in [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#rulesjson)). Each engine also exports its own list: `CONJUGATION_RULE_IDS` and
-`PREPOSITION_RULE_IDS`. An id used by both engines (`elision-de`) is in both lists.
+ids (see the TODO in [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#rulesjson)). Each engine also exports its own list:
+`CONJUGATION_RULE_IDS`, `PREPOSITION_RULE_IDS` and `ARTICLE_RULE_IDS`. An id used by two engines is in both lists:
+`elision-de` (conjugation and preposition), `country-gender-e`, `country-gender-exceptions` and `country-plural`
+(preposition and article).
 
 ## Conjugation engine
 
@@ -112,8 +116,8 @@ needs both `avoir` and `etre` in `verbs.json` for it; otherwise it throws.
 
 ### Derivation steps
 
-Each step (`DerivationStep`, shared by both engines; `DerivationStep<ConjugationRuleId>` in a conjugation,
-`DerivationStep<PrepositionRuleId>` in a preposition result):
+Each step (`DerivationStep`, shared by all engines; `DerivationStep<ConjugationRuleId>` in a conjugation,
+`DerivationStep<PrepositionRuleId>` in a preposition result, `DerivationStep<ArticleRuleId>` in an article result):
 
 | Field | Meaning |
 |---|---|
@@ -394,3 +398,125 @@ Expected forms in `tests/engine-preposition.test.ts` were written by hand and ch
 - *aux* / *des* before plural names and *de* / *d'* / *du* for coming from (*de France*, *d'Iran*, *du Japon*,
   *des États-Unis*): summarised from several French grammar sites (Gymglish Frantastique, Francorium, IFprofs); the
   OQLF page does not cover them.
+
+## Article engine
+
+The article engine gives the article before a noun or a country: the definite *le / la / l' / les* and the
+indefinite *un / une / des* before a noun, the definite article before a country (*la Belgique*). Typed vocab
+answers include the article, so the vocab exercises take the expected answer and the plausible wrong articles from
+this engine. Gender and number come from `vocab.json` (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#noun)).
+
+### Article scope
+
+| Word | Definite | Indefinite |
+|---|---|---|
+| Masculine noun | *le chapeau*, *le haricot* (aspirated h) | *un chapeau*, *un haricot* |
+| Feminine noun | *la cravate*, *la hache* (aspirated h) | *une cravate* |
+| Noun starting with a vowel or mute h | *l'écharpe*, *l'accessoire*, *l'hôtel* | *une écharpe*, *un accessoire*, *un hôtel* |
+| Plural-only noun (`number: "pl"`) | *les lunettes de soleil*, *les gants* | *des lunettes de soleil*, *des gants* |
+| Noun with a feminine form (`feminine`) | *l'acteur*, *l'actrice*, *le Belge*, *la Belge* | *un acteur*, *une actrice* |
+| Singular country | *la Belgique*, *le Portugal*, *le Mexique*, *l'Espagne*, *la Hongrie* | throws |
+| Plural country | *les Pays-Bas*, *les États-Unis* | throws |
+
+Not modelled, and rejected: words in y- (*yaourt*, *le Yémen*: throws, as in the preposition engine), words stored
+with an article (*les vacances*: throws), and the indefinite article before a country. The plural of a noun that
+has a `plural` form (*les accessoires*) is not derived: the engine gives the article of the stored form.
+
+### Article API
+
+```ts
+import { nounArticle, articleVariants } from '../core/engine/index.ts'
+
+const result = nounArticle({ item: acteur, kind: 'indefinite', form: 'f' })  // a noun or country from vocab.json
+result.text    // "une"
+result.phrase  // "une actrice"
+```
+
+#### `nounArticle(request): NounArticle`
+
+`request` (`ArticleRequest`):
+
+| Field | Meaning |
+|---|---|
+| `item` | A `VocabItem`; anything other than a `noun` or `country` throws. |
+| `kind` | `definite` or `indefinite`, listed in `ARTICLE_KINDS`. `indefinite` throws for a country. |
+| `form` | Optional `m` or `f` (`NOUN_FORMS`), only for a noun with a `feminine` form: `f` gives the feminine form with feminine gender (*une actrice*), `m` or no value the listed masculine form. For a country or a noun without `feminine` it throws, so a caller cannot ask for a form the data does not have. |
+| `flip` | Optional list of rule ids whose decision is reversed, as in the other engines. |
+
+Result (`NounArticle`):
+
+| Field | Meaning |
+|---|---|
+| `text` | The article alone: `le`, `la`, `l'`, `les`, `un`, `une`, `des`. |
+| `phrase` | Article and word, as written: `l'écharpe`, `une actrice`, `les Pays-Bas`. This is what a typed vocab answer is compared with. |
+| `parts` | `[{ role: 'article' }, { role: 'noun' }]` for a noun, `[{ role: 'article' }, { role: 'place' }]` for a country; `joinParts(parts)` gives `phrase`. |
+| `steps` | The derivation, see [below](#article-derivation). |
+| `alternatives` | Other correct articles; empty for every word modelled. |
+| `flipped` | The rule ids flipped on request. |
+| `itemId`, `pos`, `kind`, `form` | Echo of the request (`pos` is `noun` or `country`, `form` is `null` when absent). |
+
+The word keeps the spelling of `vocab.json`, capitals included (*le Belge*).
+
+#### `articleVariants(request): NounArticleVariant[]`
+
+For each flippable rule in the derivation of the correct answer, the answer with only that rule reversed:
+`{ rule, article }`, in derivation order. Variants equal to the correct answer are left out: the gender of an
+elided *l'écharpe* cannot be seen, so `noun-gender` gives no variant there. When several rules give the same wrong
+article, only the rule whose step comes last is kept, as in the preposition engine. The request must not contain
+`flip`.
+
+### Article derivation
+
+Steps come in this order: the number of a plural noun or country; for a singular noun its gender, for a singular
+country the -e rule and the exception check (the preposition engine's steps, so *la Mexique* is diagnosed as the
+missed exception); the article rule; for a definite singular article `elision-article`. Gender steps are left out
+in the plural, because *les* and *des* do not depend on the gender. `elision-article` is recorded also when the
+article is not elided, so *l'chapeau* can be explained. *un*, *une*, *les* and *des* never elide and get no
+elision step.
+
+Parts are `article` (the article rules) and `noun` or `place` (facts about the word). Reason codes: `vocab-data`
+(stored gender and number), `ending-e` / `other-ending` (-e rule of a country), `masculine`, `feminine`, `plural`
+(the article rule), and `vowel`, `mute-h`, `aspirated-h`, `consonant` (elision). The `noun-gender` step has the
+facts `gender` (the stored gender, feminine for `form: "f"`) and `form` when the request had one.
+
+Example, *l'écharpe*:
+
+| rule | part | input → output | because | facts |
+|---|---|---|---|---|
+| `noun-gender` | noun | écharpe → f | vocab-data | gender: f |
+| `article-definite` | article | écharpe → la | feminine | number: sg, gender: f |
+| `elision-article` | article | la → l' | vowel | next: écharpe |
+
+### Article rule ids
+
+Exported as `ARTICLE_RULES` and `ARTICLE_RULE_IDS`; `ARTICLE_FLIPPABLE_RULES` holds the ones that can be flipped.
+Flipping works as in the other engines: the other rules still apply to the changed form (*les États-Unis* taken as
+singular elides: *l'États-Unis*).
+
+| Id | Rule | Flip gives |
+|---|---|---|
+| `article-definite` | le (masculine), la (feminine), les (plural) | (fact) |
+| `article-indefinite` | un (masculine), une (feminine), des (plural) | (fact) |
+| `noun-gender` | the stored gender of the noun, learnt with the word | gender reversed: *la chapeau*, *le cravate*, *un écharpe*, *un actrice*. Before an elided *l'* no variant |
+| `noun-plural-only` | the noun is only used in the plural (`number: "pl"`) | taken as singular, as the Dutch word often is: *la lunettes de soleil*, *une lunettes de soleil*, *un gants* |
+| `elision-article` | le / la → l' before a vowel or mute h | toggled: *la écharpe*, *le hôtel*, *l'chapeau*, *l'haricot* |
+| `country-gender-e` | a country ending in -e is feminine, others masculine (shared) | prediction reversed: *le Belgique*. For an exception the stored gender still wins (*le Mexique*) |
+| `country-gender-exceptions` | stored gender differs from the -e rule (shared) | the exception missed: *la Mexique*. Only for a country that is an exception; otherwise throws |
+| `country-plural` | the country is plural (shared) | taken as singular: *le Pays-Bas*, *l'États-Unis* |
+
+The country rules are the preposition engine's ids: *la Belgique* and *en Belgique* follow from the same gender,
+explained by one rule card and counted as one weak point.
+
+### Article sources
+
+Expected articles in `tests/engine-article.test.ts` were written by hand from the nouns and countries of
+proefwerk 1 and checked against:
+
+- Office québécois de la langue française, Banque de dépannage linguistique, "Élision obligatoire": *le* and *la*
+  elide before a vowel or mute h, before common and proper nouns alike (*l'écharpe*, *l'Espagne*).
+- Same source, "Cas où l'élision est interdite": no elision before an aspirated h, nor before foreign words in y-
+  such as *yaourt*.
+- Same source, "H aspiré : prononciation et liste de mots": *haricot* and *hache* have an aspirated h.
+- Same source, "Noms propres : quand faire l'élision": aspirated h in many foreign place names (*Hongrie*).
+- *un / une / des*, which never elide, and *les / des* before plural nouns: basic French grammar, summarised from
+  the same pages.
