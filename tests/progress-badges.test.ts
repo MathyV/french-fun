@@ -51,7 +51,7 @@ const END: RoundEnd = { perfect: false, kind: 'exercise', exercises: [], ruleIds
 
 function stats(patch: Partial<BadgeStats> = {}): BadgeStats {
   return {
-    totalXp: 0,
+    bestXp: 0,
     bestDailyStreak: 0,
     bestRun: 0,
     corrected: 0,
@@ -100,10 +100,10 @@ describe('badge definitions', () => {
   })
 
   it('earns the XP badges at 100, 500 and 1000 XP', () => {
-    expect(earnedBy(stats({ totalXp: 99.5 }))).toEqual([])
-    expect(earnedBy(stats({ totalXp: 100 }))).toEqual(['xp-100'])
-    expect(earnedBy(stats({ totalXp: 999 }))).toEqual(['xp-100', 'xp-500'])
-    expect(earnedBy(stats({ totalXp: 1000 }))).toEqual(['xp-100', 'xp-500', 'xp-1000'])
+    expect(earnedBy(stats({ bestXp: 99.5 }))).toEqual([])
+    expect(earnedBy(stats({ bestXp: 100 }))).toEqual(['xp-100'])
+    expect(earnedBy(stats({ bestXp: 999 }))).toEqual(['xp-100', 'xp-500'])
+    expect(earnedBy(stats({ bestXp: 1000 }))).toEqual(['xp-100', 'xp-500', 'xp-1000'])
   })
 
   it('stays short of the thresholds just below them', () => {
@@ -178,7 +178,7 @@ describe('badgeRoundEnd', () => {
 
   it('reads XP, the daily streak and the counters from the global progress', () => {
     const before = global({
-      totalXp: 120,
+      bestXp: 120,
       streak: { current: 7, best: 7, last: TODAY },
       badges: badges({ run: { current: 0, best: 12 }, corrected: 20 }),
     })

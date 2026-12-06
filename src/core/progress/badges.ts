@@ -17,7 +17,8 @@ export const MASTERY_BADGE_SHARE = 0.25
 
 /** What the badge conditions look at when a round ends. */
 export interface BadgeStats {
-  totalXp: number
+  /** The highest total XP ever reached; buying tips lowers the total but not this. */
+  bestXp: number
   /** The longest daily streak ever (days on which the daily goal was reached). */
   bestDailyStreak: number
   /** The longest run of correct answers in a row ever. */
@@ -122,7 +123,7 @@ export const BADGES: readonly BadgeDefinition[] = [
     name: '100 XP',
     description: 'In totaal 100 XP verdiend.',
     scope: 'global',
-    earned: (stats) => stats.totalXp >= 100,
+    earned: (stats) => stats.bestXp >= 100,
   },
   {
     id: 'xp-500',
@@ -130,7 +131,7 @@ export const BADGES: readonly BadgeDefinition[] = [
     name: '500 XP',
     description: 'In totaal 500 XP verdiend.',
     scope: 'global',
-    earned: (stats) => stats.totalXp >= 500,
+    earned: (stats) => stats.bestXp >= 500,
   },
   {
     id: 'xp-1000',
@@ -138,7 +139,7 @@ export const BADGES: readonly BadgeDefinition[] = [
     name: '1000 XP',
     description: 'In totaal 1000 XP verdiend.',
     scope: 'global',
-    earned: (stats) => stats.totalXp >= 1000,
+    earned: (stats) => stats.bestXp >= 1000,
   },
   {
     id: 'proefwerk-pro',
@@ -210,7 +211,7 @@ export function badgeRoundEnd(
   const state = global.badges
   const roundEnds = [...state.roundEnds, now.getTime()].slice(-ROUNDS_IN_HOUR)
   const stats: BadgeStats = {
-    totalXp: global.totalXp,
+    bestXp: global.bestXp,
     bestDailyStreak: global.streak.best,
     bestRun: state.run.best,
     corrected: state.corrected,

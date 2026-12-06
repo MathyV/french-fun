@@ -223,9 +223,9 @@ proefwerk: its key is `<id>:<pwKey>`, the key of any other badge is its id.
 | 🧭 | Alles geprobeerd | Van elke oefening van een proefwerk minstens één ronde uitgespeeld. | every exercise of the round's proefwerk has a play |
 | 📅 | 7 dagen op rij | Zeven dagen na elkaar je dagdoel gehaald. | `streak.best >= 7` |
 | 🔍 | Foutenjager | Twintig fouten later in de ronde alsnog juist beantwoord. | `corrected >= 20` |
-| 🥉 | 100 XP | In totaal 100 XP verdiend. | `totalXp >= 100` |
-| 🥈 | 500 XP | In totaal 500 XP verdiend. | `totalXp >= 500` |
-| 🥇 | 1000 XP | In totaal 1000 XP verdiend. | `totalXp >= 1000` |
+| 🥉 | 100 XP | In totaal 100 XP verdiend. | `bestXp >= 100` (tips do not delay it) |
+| 🥈 | 500 XP | In totaal 500 XP verdiend. | `bestXp >= 500` (tips do not delay it) |
+| 🥇 | 1000 XP | In totaal 1000 XP verdiend. | `bestXp >= 1000` (tips do not delay it) |
 | 🎓 | Proefwerk-pro | Elk onderwerp van dit proefwerk staat op minstens 25%. | scope `proefwerk`: every topic's progress is at least `MASTERY_BADGE_SHARE` (0.25) |
 
 - **Counters.** `badgeAnswer(badges, outcome, repeat)` runs with every recorded answer: an outcome that does not count
