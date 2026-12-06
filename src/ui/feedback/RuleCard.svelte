@@ -1,24 +1,26 @@
 <script lang="ts">
+  import MixedText from '../MixedText.svelte'
   import type { Rule } from '../../core/content/schema.ts'
 
-  let { rule }: { rule: Rule } = $props()
+  /** `level` is the level of the card's heading, one below the heading it stands under; its parts take the next. */
+  let { rule, level = 3 }: { rule: Rule; level?: 2 | 3 } = $props()
 
   const headingId = $props.id()
 </script>
 
 <article class="rule" aria-labelledby={headingId}>
-  <h3 id={headingId}>{rule.title}</h3>
-  <p>{rule.summary}</p>
+  <svelte:element this={`h${level}`} id={headingId} class="title"><MixedText text={rule.title} /></svelte:element>
+  <p><MixedText text={rule.summary} /></p>
 
-  <h4>Voorbeelden</h4>
+  <svelte:element this={`h${level + 1}`} class="part">Voorbeelden</svelte:element>
   <ul class="examples">
     {#each rule.examples as example, i (i)}
-      <li><span class="fr" lang="fr">{example.fr}</span> <span class="muted">{example.nl}</span></li>
+      <li><span class="fr" lang="fr">{example.fr}</span> <span class="muted"><MixedText text={example.nl} /></span></li>
     {/each}
   </ul>
 
   {#if rule.exceptions !== undefined && rule.exceptions.length > 0}
-    <h4>Uitzonderingen</h4>
+    <svelte:element this={`h${level + 1}`} class="part">Uitzonderingen</svelte:element>
     <ul class="exceptions" lang="fr">
       {#each rule.exceptions as exception, i (i)}
         <li>{exception}</li>
@@ -35,11 +37,11 @@
     background: var(--color-surface);
   }
 
-  h3 {
+  .title {
     font-size: 1.125rem;
   }
 
-  h4 {
+  .part {
     margin: 0.75rem 0 0.25rem;
     font-size: 1rem;
   }

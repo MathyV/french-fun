@@ -3,6 +3,7 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { plainText } from '../src/core/content/mixed-text.ts'
 import { validateContentTree } from '../src/core/content/validate.ts'
 import { mulberry32, prepareExercise } from '../src/core/generators/index.ts'
 import type { Prompt } from '../src/core/generators/index.ts'
@@ -45,8 +46,9 @@ export function promptId(text: string, cue: string | null): string {
 function idOf(prompt: Prompt): string | null {
   const shown = promptText(prompt)
   if (shown.kind === 'translate') return promptId(shown.text, shown.cue)
-  if (shown.kind === 'question') return promptId(shown.text, null)
-  if (shown.kind === 'reading') return promptId(shown.question, null)
+  // The screen shows a Dutch question without its French markup.
+  if (shown.kind === 'question') return promptId(plainText(shown.text), null)
+  if (shown.kind === 'reading') return promptId(plainText(shown.question), null)
   return null
 }
 

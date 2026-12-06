@@ -62,6 +62,15 @@ describe('hintExplanation', () => {
     ])
   })
 
+  it('keeps the French markup of a summary whole: a French part with a full stop stays in its sentence', () => {
+    const item: Item = { ...leverItem(), prompt: { kind: 'conjugate', subject: { pronoun: 'je' }, verbLabel: 'se lever', verbNl: 'opstaan', tense: 'present', negation: null } }
+    const summary = 'Zo zeg je het: *Il achète. Elle achète.* Bij *nous* blijft de e. Bij *lever* krijgt de e een accent.'
+    const rules = cards(card('stem-acheter', 'Type *acheter*', summary, ['Il achète du pain.']))
+    expect(hintExplanation(item, rules).cards.map((c) => [c.title, c.summary])).toEqual([
+      ['Type *acheter*', 'Zo zeg je het: *Il achète. Elle achète.* Bij *nous* blijft de e.'],
+    ])
+  })
+
   it('leaves out a card whose title names the answer or whose every sentence gives it away', () => {
     const item: Item = { ...vocabItem('maroc', 'mannelijk', 'Is le Maroc mannelijk of vrouwelijk?', ['type']), key: 'theory:maroc', prompt: { kind: 'question', text: 'Is le Maroc mannelijk of vrouwelijk?' }, rules: ['country-gender-e'], distractors: [] }
     const rules = cards(card('country-gender-e', 'Is een land mannelijk of vrouwelijk?', 'Zo kies je.', ['la Norvège']))

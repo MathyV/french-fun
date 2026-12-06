@@ -3,6 +3,7 @@
 // Node-runnable. See docs/SESSION.md and docs/FEEDBACK-AND-EXPLANATIONS.md.
 import { normalise } from '../checker/index.ts'
 import type { OutcomeKind } from '../checker/index.ts'
+import { fr } from '../content/mixed-text.ts'
 import type { Rule } from '../content/schema.ts'
 import { missingArticleMatch } from '../generators/index.ts'
 import type { Item } from '../generators/index.ts'
@@ -37,7 +38,7 @@ export interface Feedback {
   correct: string
   highlight: { given: Span[]; correct: Span[] }
   /**
-   * Dutch sentences: per broken rule the rule applied to this item (or the card's summary when the rule has no step in
+   * Dutch sentences with their French words marked (src/core/content/mixed-text.ts): per broken rule the rule applied to this item (or the card's summary when the rule has no step in
    * the derivation), facts about the mistake, the gloss of the chosen option, the item's own explanation.
    */
   explanation: string[]
@@ -100,12 +101,12 @@ export function buildFeedback(item: Item, outcome: AnswerOutcome, rules: Readonl
   for (const card of broken) {
     // The rule applied to this item says it all for the student; the card's general summary stays behind Meer uitleg.
     const applied = appliedExplanation(card.id, item.derivation)
-    if (card.id === 'person-form' && facts?.person !== undefined) explanation.push(`Jij schreef de vorm van ${facts.person}.`)
+    if (card.id === 'person-form' && facts?.person !== undefined) explanation.push(`Jij schreef de vorm van ${fr(facts.person)}.`)
     explanation.push(applied ?? card.summary)
   }
   const gloss = outcome.chosen?.gloss
   // A gloss that is a sentence ends with its own punctuation (Je viens de France. = Ik kom uit Frankrijk.).
-  if (gloss !== undefined) explanation.push(`${gloss.fr} = ${gloss.nl}${/[.!?…]$/.test(gloss.nl) ? '' : '.'}`)
+  if (gloss !== undefined) explanation.push(`${fr(gloss.fr)} = ${gloss.nl}${/[.!?…]$/.test(gloss.nl) ? '' : '.'}`)
   if (item.why !== undefined) explanation.push(item.why)
 
   const steps = item.derivation.flatMap((step) => {

@@ -1,6 +1,7 @@
 // What the first tip shows: the rule cards of the rules an item practises, worded neutrally so they explain the
 // rule without solving the question. Node-runnable. See docs/FEEDBACK-AND-EXPLANATIONS.md, section "Tips".
 import { normalise, stripAccents } from '../checker/index.ts'
+import { markupIssue } from '../content/mixed-text.ts'
 import type { Rule } from '../content/schema.ts'
 import type { Item } from '../generators/index.ts'
 import { answerRest } from '../session/index.ts'
@@ -8,6 +9,7 @@ import { answerRest } from '../session/index.ts'
 /** A rule card as the first tip shows it: the summary's sentences and the examples that give nothing away. */
 export interface HintCard {
   ruleId: string
+  /** The card's title and summary sentences, French words marked as in the content. */
   title: string
   summary: string
   examples: { fr: string; nl: string }[]
@@ -122,9 +124,18 @@ function answeringRules(item: Item): Set<string> {
   return new Set(item.derivation.filter((step) => parts.has(step.part)).map((step) => step.rule))
 }
 
-/** Sentences of a Dutch text: split after a full stop, question or exclamation mark. */
+/**
+ * Sentences of a Dutch text: split after a full stop, question or exclamation mark, but not inside a French part
+ * (`*Je viens. Tu viens.*`), so each sentence keeps its French markup whole.
+ */
 function sentences(text: string): string[] {
-  return text.split(/(?<=[.!?])\s+/u).filter((sentence) => sentence.trim() !== '')
+  const result: string[] = []
+  for (const piece of text.split(/(?<=[.!?]\*?)\s+/u)) {
+    const last = result.at(-1)
+    if (last !== undefined && markupIssue(last) !== null) result[result.length - 1] = `${last} ${piece}`
+    else result.push(piece)
+  }
+  return result.filter((sentence) => sentence.trim() !== '')
 }
 
 /**

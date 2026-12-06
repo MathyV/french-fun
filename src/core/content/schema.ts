@@ -2,6 +2,7 @@
 // This module is loaded by the browser bundle and by `node scripts/validate-content.ts`, so it must stay
 // Node-runnable: explicit `.ts` import extensions, `import type` for types, erasable syntax only.
 import * as v from 'valibot'
+import { FRENCH_MARK, markupIssue } from './mixed-text.ts'
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
@@ -15,11 +16,25 @@ export const IdSchema = v.pipe(
   v.check((id) => !RESERVED_IDS.includes(id), 'is reserved and cannot be used as an id'),
 )
 
-/** Non-empty text without leading or trailing whitespace. */
-export const TextSchema = v.pipe(
+const PlainTextSchema = v.pipe(
   v.string(),
   v.nonEmpty('must not be empty'),
   v.check((s) => s.trim() === s, 'must not start or end with whitespace'),
+)
+
+/** Non-empty text without leading or trailing whitespace and without the French markup. */
+export const TextSchema = v.pipe(
+  PlainTextSchema,
+  v.check((s) => !s.includes(FRENCH_MARK), `must not contain ${FRENCH_MARK}: only Dutch explanation texts mark French words`),
+)
+
+/** Dutch text whose French words stand between asterisks (`Bij *je* hoort *amuse*.`), with balanced markup. */
+export const MixedTextSchema = v.pipe(
+  PlainTextSchema,
+  v.check(
+    (s) => markupIssue(s) === null,
+    (issue) => `has ${markupIssue(issue.input)}`,
+  ),
 )
 
 /** Book page number the item was taken from. */
@@ -270,10 +285,10 @@ export const TemplatesSchema = v.array(TemplateSchema)
 
 const questionBase = {
   id: IdSchema,
-  q: TextSchema,
+  q: MixedTextSchema,
   /** The first tip, in Dutch: points the way without the answer, since the question's own rule card would give it. */
-  tip: TextSchema,
-  why: v.optional(TextSchema),
+  tip: MixedTextSchema,
+  why: v.optional(MixedTextSchema),
 }
 
 export const ChoiceQuestionSchema = v.strictObject({
@@ -308,10 +323,10 @@ export const TheoryQuestionSchema = v.variant('kind', [
 
 export const RuleSchema = v.strictObject({
   id: IdSchema,
-  title: TextSchema,
-  summary: TextSchema,
+  title: MixedTextSchema,
+  summary: MixedTextSchema,
   examples: v.pipe(
-    v.array(v.strictObject({ fr: TextSchema, nl: TextSchema })),
+    v.array(v.strictObject({ fr: TextSchema, nl: MixedTextSchema })),
     v.minLength(1, 'must have at least one example'),
   ),
   exceptions: v.optional(v.array(TextSchema)),
@@ -385,11 +400,11 @@ const AnswerLangSchema = v.optional(v.picklist(['nl', 'fr']), 'nl')
 const readingQuestionBase = {
   id: IdSchema,
   /** The question in Dutch. */
-  q: TextSchema,
+  q: MixedTextSchema,
   /** Where in the text the answer is, in Dutch; shown after answering. */
-  why: TextSchema,
+  why: MixedTextSchema,
   /** Where to look, in Dutch, without giving the answer away; the first tip. */
-  tip: v.optional(TextSchema),
+  tip: v.optional(MixedTextSchema),
 }
 
 export const ReadingChoiceQuestionSchema = v.strictObject({

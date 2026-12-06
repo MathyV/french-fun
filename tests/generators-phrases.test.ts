@@ -212,7 +212,7 @@ describe('questions to answer on the real content', () => {
       expect(answers).toContain(item.check.expected)
       expect(item.interactions).toEqual(['choice'])
       expect(item.pair).toBeUndefined()
-      expect(item.why).toBe(`${item.check.expected} = ${phrase(real.phrases.find((p) => p.fr === item.check.expected)?.id ?? '').nl}`)
+      expect(item.why).toBe(`*${item.check.expected}* = ${phrase(real.phrases.find((p) => p.fr === item.check.expected)?.id ?? '').nl}`)
     }
   })
 

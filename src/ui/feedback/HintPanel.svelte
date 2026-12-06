@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MixedText from '../MixedText.svelte'
   import type { HintExplanation } from '../../core/feedback/index.ts'
   import type { HintOffer, SingleInteraction } from '../../core/session/index.ts'
   import { hintButtonLabel, hintEffect, NOT_ENOUGH_XP } from './hints.ts'
@@ -44,19 +45,19 @@
         <h2><span aria-hidden="true">💡</span> Tip</h2>
         {#each explanation.cards as card (card.ruleId)}
           <div>
-            <h3>{card.title}</h3>
-            <p>{card.summary}</p>
+            <h3><MixedText text={card.title} /></h3>
+            <p><MixedText text={card.summary} /></p>
             {#if card.examples.length > 0}
               <ul>
                 {#each card.examples as example, i (i)}
-                  <li><span class="fr" lang="fr">{example.fr}</span> <span class="muted">{example.nl}</span></li>
+                  <li><span class="fr" lang="fr">{example.fr}</span> <span class="muted"><MixedText text={example.nl} /></span></li>
                 {/each}
               </ul>
             {/if}
           </div>
         {/each}
         {#each explanation.general as line, i (i)}
-          <p>{line}</p>
+          <p><MixedText text={line} /></p>
         {/each}
       </div>
     {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MixedText from '../MixedText.svelte'
   import { tick } from 'svelte'
   import type { SortGroup } from '../../core/generators/index.ts'
   import type { SortResult } from '../round-view.ts'
@@ -250,7 +251,7 @@
                 {:else}
                   <span class="verdict"><span aria-hidden="true">✘</span> Hoort bij: <strong>{result.correct}</strong></span>
                   {#if result.why !== undefined}
-                    <span class="why">{result.why}</span>
+                    <span class="why"><MixedText text={result.why} /></span>
                   {/if}
                 {/if}
               </li>

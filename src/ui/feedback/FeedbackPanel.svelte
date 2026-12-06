@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MixedText from '../MixedText.svelte'
   import type { Feedback } from '../../core/feedback/index.ts'
   import type { Prompt } from '../../core/generators/index.ts'
   import type { SingleInteraction } from '../../core/session/index.ts'
@@ -72,7 +73,7 @@
     {#if feedback.explanation.length > 0}
       <div class="explanation">
         {#each feedback.explanation as line, i (i)}
-          <p>{line}</p>
+          <p><MixedText text={line} /></p>
         {/each}
       </div>
     {/if}
@@ -83,7 +84,7 @@
         <ol>
           {#each feedback.steps as step, i (i)}
             <li>
-              <span class="step-title">{step.title}</span>
+              <span class="step-title"><MixedText text={step.title} /></span>
               <span lang="fr"><span class="from">{step.from}</span> <span aria-hidden="true">→</span><span class="visually-hidden">wordt</span> <strong>{step.to}</strong></span>
             </li>
           {/each}
@@ -97,7 +98,7 @@
       </button>
       <div id="{cardsId}-cards" class="cards" hidden={!showCards}>
         {#each feedback.cards as rule (rule.id)}
-          <RuleCard {rule} />
+          <RuleCard {rule} level={2} />
         {/each}
       </div>
     {/if}

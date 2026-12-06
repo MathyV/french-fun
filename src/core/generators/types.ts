@@ -45,6 +45,8 @@ export interface Seed {
  * of the conversation.
  * A `reading` prompt shows a French text and a Dutch `question` about it; `answerLang` is the language of the answer and
  * its options.
+ * The Dutch `text` of a `question` prompt and the `question` of a `reading` prompt mark their French words
+ * (src/core/content/mixed-text.ts).
  */
 export type Prompt =
   | { kind: 'translate'; from: 'nl' | 'fr'; text: string; cues?: readonly string[]; form?: 'm' | 'f' }
@@ -129,10 +131,10 @@ export interface Item {
   tiles?: TileSet
   /**
    * Dutch first tip that replaces the rule cards: where to look in a reading text, or a neutral hint for a theory
-   * question, whose own rule card would give the answer away.
+   * question, whose own rule card would give the answer away. French words marked (src/core/content/mixed-text.ts).
    */
   tip?: string
-  /** Dutch explanation shown after the answer. */
+  /** Dutch explanation shown after the answer, French words marked. */
   why?: string
   /** The correct French text, for speech; empty when there is nothing to speak, as for theory questions. */
   french: string

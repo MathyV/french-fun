@@ -14,6 +14,7 @@ import {
   SUBJECT_PRONOUNS,
 } from '../src/core/engine/index.ts'
 import type { ArticleKind, ConjugationRequest, DerivationStep, EngineRuleId, PlaceDirection, Subject, SubjectPronoun } from '../src/core/engine/index.ts'
+import { textParts } from '../src/core/content/mixed-text.ts'
 import { appliedExplanation, DIAGNOSABLE_RULE_IDS } from '../src/core/feedback/applied.ts'
 import { ALL_PROEFWERKEN } from './support/real-content.ts'
 
@@ -50,106 +51,106 @@ const commencer: Verb = { ...verb('manger'), id: 'commencer', infinitive: 'comme
 const honduras: Country = { ...(word('portugal') as Country), id: 'honduras', fr: 'Honduras', aspiratedH: true }
 
 const EXAMPLES: readonly [string, string, () => readonly DerivationStep[], string][] = [
-  ['prep-country-vs-city', 'Portugal', () => prep('portugal', 'to'), 'Portugal is een land en geen stad, dus niet à maar au Portugal.'],
-  ['country-gender-e', 'Royaume-Uni (to)', () => prep('royaume-uni', 'to'), 'Royaume-Uni eindigt niet op -e, dus het is mannelijk: au Royaume-Uni.'],
-  ['country-gender-e', 'Belgique (article)', () => article('belgique', 'definite'), 'Belgique eindigt op -e, dus het is vrouwelijk: la Belgique.'],
-  ['country-gender-exceptions', 'Mexique (to)', () => prep('mexique', 'to'), 'Mexique eindigt op -e, maar is een uitzondering: le Mexique, dus au Mexique.'],
-  ['country-gender-exceptions', 'Mexique (article)', () => article('mexique', 'definite'), 'Mexique eindigt op -e, maar is een uitzondering: le Mexique.'],
-  ['country-plural', 'Pays-Bas (to)', () => prep('pays-bas', 'to'), 'Pays-Bas is meervoud: les Pays-Bas, dus aux Pays-Bas.'],
-  ['prep-masculine-vowel', 'Irak (to)', () => prep('irak', 'to'), 'Irak is mannelijk, maar begint met een klinker, dus en Irak.'],
+  ['prep-country-vs-city', 'Portugal', () => prep('portugal', 'to'), '*Portugal* is een land en geen stad, dus niet *à* maar *au Portugal*.'],
+  ['country-gender-e', 'Royaume-Uni (to)', () => prep('royaume-uni', 'to'), '*Royaume-Uni* eindigt niet op -e, dus het is mannelijk: *au Royaume-Uni*.'],
+  ['country-gender-e', 'Belgique (article)', () => article('belgique', 'definite'), '*Belgique* eindigt op -e, dus het is vrouwelijk: *la Belgique*.'],
+  ['country-gender-exceptions', 'Mexique (to)', () => prep('mexique', 'to'), '*Mexique* eindigt op -e, maar is een uitzondering: *le Mexique*, dus *au Mexique*.'],
+  ['country-gender-exceptions', 'Mexique (article)', () => article('mexique', 'definite'), '*Mexique* eindigt op -e, maar is een uitzondering: *le Mexique*.'],
+  ['country-plural', 'Pays-Bas (to)', () => prep('pays-bas', 'to'), '*Pays-Bas* is meervoud: *les Pays-Bas*, dus *aux Pays-Bas*.'],
+  ['prep-masculine-vowel', 'Irak (to)', () => prep('irak', 'to'), '*Irak* is mannelijk, maar begint met een klinker, dus *en Irak*.'],
   [
     'prep-masculine-vowel',
     'Honduras (aspirated h)',
     () => placePreposition({ place: honduras, direction: 'to' }).steps,
-    'Honduras begint met een aangeblazen h, en die telt als medeklinker: au Honduras.',
+    '*Honduras* begint met een aangeblazen h, en die telt als medeklinker: *au Honduras*.',
   ],
-  ['prep-du-masculine', 'Portugal (from)', () => prep('portugal', 'from'), 'Portugal is mannelijk: de + le wordt du, dus du Portugal.'],
-  ['prep-des-plural', 'Pays-Bas (from)', () => prep('pays-bas', 'from'), 'Pays-Bas is meervoud: de + les wordt des, dus des Pays-Bas.'],
-  ['elision-de', 'Amsterdam (from)', () => prep('amsterdam', 'from'), "Amsterdam begint met een klinker, dus d'Amsterdam."],
-  ['elision-de', 'Belgique (from)', () => prep('belgique', 'from'), "Belgique begint met een medeklinker, dus geen d': de Belgique."],
-  ['noun-gender', 'écharpe', () => article('echarpe', 'indefinite'), 'écharpe is vrouwelijk, dus une écharpe.'],
+  ['prep-du-masculine', 'Portugal (from)', () => prep('portugal', 'from'), '*Portugal* is mannelijk: *de* + *le* wordt *du*, dus *du Portugal*.'],
+  ['prep-des-plural', 'Pays-Bas (from)', () => prep('pays-bas', 'from'), '*Pays-Bas* is meervoud: *de* + *les* wordt *des*, dus *des Pays-Bas*.'],
+  ['elision-de', 'Amsterdam (from)', () => prep('amsterdam', 'from'), "*Amsterdam* begint met een klinker, dus *d'Amsterdam*."],
+  ['elision-de', 'Belgique (from)', () => prep('belgique', 'from'), "*Belgique* begint met een medeklinker, dus geen *d'*: *de Belgique*."],
+  ['noun-gender', 'écharpe', () => article('echarpe', 'indefinite'), '*écharpe* is vrouwelijk, dus *une écharpe*.'],
   [
     'noun-plural-only',
     'lunettes de soleil',
     () => article('lunettes-de-soleil', 'definite'),
-    'lunettes de soleil staat altijd in het meervoud, dus les lunettes de soleil.',
+    '*lunettes de soleil* staat altijd in het meervoud, dus *les lunettes de soleil*.',
   ],
-  ['elision-article', 'écharpe', () => article('echarpe', 'definite'), "écharpe begint met een klinker, dus l'écharpe."],
-  ['person-form', 'elle se lève', () => conj('se-lever', 'present', { pronoun: 'elle' }), 'elle gebruikt de vorm van il: lève.'],
-  ['person-form', 'je me lève', () => conj('se-lever', 'present', { pronoun: 'je' }), 'Bij je hoort lève.'],
-  ['stem-acheter', 'je me lève', () => conj('se-lever', 'present', { pronoun: 'je' }), 'se lever is van het type acheter: bij je wordt de e een è, dus lève.'],
-  ['stem-acheter', 'nous nous levons', () => conj('se-lever', 'present', { pronoun: 'nous' }), 'se lever is van het type acheter, maar bij nous blijft de e: levons.'],
-  ['stem-repeter', 'tu préfères', () => conj('preferer', 'present', { pronoun: 'tu' }), 'préférer is van het type répéter: bij tu wordt de é een è, dus préfères.'],
-  ['stem-payer', "il s'ennuie", () => conj('s-ennuyer', 'present', { pronoun: 'il' }), "s'ennuyer is van het type payer: bij il wordt de y een i, dus ennuie."],
-  ['stem-appeler', "je m'appelle", () => conj('s-appeler', 'present', { pronoun: 'je' }), "s'appeler is van het type appeler: bij je verdubbelt de l, dus appelle."],
-  ['spelling-ger', 'nous mangeons', () => conj('manger', 'present', { pronoun: 'nous' }), 'Bij nous komt er een e na de g, zodat de g zacht blijft: mangeons.'],
+  ['elision-article', 'écharpe', () => article('echarpe', 'definite'), "*écharpe* begint met een klinker, dus *l'écharpe*."],
+  ['person-form', 'elle se lève', () => conj('se-lever', 'present', { pronoun: 'elle' }), '*elle* gebruikt de vorm van *il*: *lève*.'],
+  ['person-form', 'je me lève', () => conj('se-lever', 'present', { pronoun: 'je' }), 'Bij *je* hoort *lève*.'],
+  ['stem-acheter', 'je me lève', () => conj('se-lever', 'present', { pronoun: 'je' }), '*se lever* is van het type *acheter*: bij *je* wordt de e een è, dus *lève*.'],
+  ['stem-acheter', 'nous nous levons', () => conj('se-lever', 'present', { pronoun: 'nous' }), '*se lever* is van het type *acheter*, maar bij *nous* blijft de e: *levons*.'],
+  ['stem-repeter', 'tu préfères', () => conj('preferer', 'present', { pronoun: 'tu' }), '*préférer* is van het type *répéter*: bij *tu* wordt de é een è, dus *préfères*.'],
+  ['stem-payer', "il s'ennuie", () => conj('s-ennuyer', 'present', { pronoun: 'il' }), "*s'ennuyer* is van het type *payer*: bij *il* wordt de y een i, dus *ennuie*."],
+  ['stem-appeler', "je m'appelle", () => conj('s-appeler', 'present', { pronoun: 'je' }), "*s'appeler* is van het type *appeler*: bij *je* verdubbelt de l, dus *appelle*."],
+  ['spelling-ger', 'nous mangeons', () => conj('manger', 'present', { pronoun: 'nous' }), 'Bij *nous* komt er een e na de g, zodat de g zacht blijft: *mangeons*.'],
   [
     'spelling-cer',
     'nous commençons',
     () => conjugate([...verbs, commencer], { verb: commencer, tense: 'present', subject: { pronoun: 'nous' } }).steps,
-    'Bij nous wordt de c een ç, zodat de c zacht blijft: commençons.',
+    'Bij *nous* wordt de c een ç, zodat de c zacht blijft: *commençons*.',
   ],
   [
     'reflexive-pronoun',
     'je me lève',
     () => conj('se-lever', 'present', { pronoun: 'je' }),
-    'Een wederkerend werkwoord krijgt een voornaamwoord dat bij het onderwerp past: bij je hoort me.',
+    'Een wederkerend werkwoord krijgt een voornaamwoord dat bij het onderwerp past: bij *je* hoort *me*.',
   ],
   [
     'reflexive-infinitive',
     'je vais me lever',
     () => conj('se-lever', 'futur-proche', { pronoun: 'je' }),
-    'Ook voor de infinitief past het voornaamwoord bij het onderwerp: je ... me lever.',
+    'Ook voor de infinitief past het voornaamwoord bij het onderwerp: *je* ... *me lever*.',
   ],
   [
     'pc-auxiliary-pronominal',
     'se lever',
     () => conj('se-lever', 'passe-compose', { pronoun: 'il' }),
-    'se lever is wederkerend en gebruikt dus être in de passé composé.',
+    '*se lever* is wederkerend en gebruikt dus *être* in de *passé composé*.',
   ],
-  ['pc-auxiliary-etre', 'aller', () => conj('aller', 'passe-compose', { pronoun: 'il' }), 'aller gebruikt être in de passé composé.'],
-  ['pc-auxiliary-avoir', 'manger', () => conj('manger', 'passe-compose', { pronoun: 'il' }), 'manger gebruikt avoir in de passé composé.'],
+  ['pc-auxiliary-etre', 'aller', () => conj('aller', 'passe-compose', { pronoun: 'il' }), '*aller* gebruikt *être* in de *passé composé*.'],
+  ['pc-auxiliary-avoir', 'manger', () => conj('manger', 'passe-compose', { pronoun: 'il' }), '*manger* gebruikt *avoir* in de *passé composé*.'],
   [
     'pc-agreement-etre',
     "elle s'est levée",
     () => conj('se-lever', 'passe-compose', { pronoun: 'elle' }),
-    'Met être past het deelwoord zich aan bij het onderwerp: elle is vrouwelijk enkelvoud, dus levée.',
+    'Met *être* past het deelwoord zich aan bij het onderwerp: *elle* is vrouwelijk enkelvoud, dus *levée*.',
   ],
   [
     'pc-no-agreement-avoir',
     'elle a mangé',
     () => conj('manger', 'passe-compose', { pronoun: 'elle' }),
-    'Met avoir past het deelwoord zich niet aan bij het onderwerp: mangé.',
+    'Met *avoir* past het deelwoord zich niet aan bij het onderwerp: *mangé*.',
   ],
   [
     'pc-no-agreement-direct-object',
     "elle s'est brossé les dents",
     () => conj('se-brosser-les-dents', 'passe-compose', { pronoun: 'elle' }),
-    'Er volgt een lijdend voorwerp (les dents), dus het deelwoord past zich niet aan: brossé.',
+    'Er volgt een lijdend voorwerp (*les dents*), dus het deelwoord past zich niet aan: *brossé*.',
   ],
   [
     'negation-compound',
     "elle ne s'est pas levée",
     () => conj('se-lever', 'passe-compose', { pronoun: 'elle' }, 'pas'),
-    'Ne en pas staan rond est, dus pas komt vóór levée.',
+    '*Ne* en *pas* staan rond *est*, dus *pas* komt vóór *levée*.',
   ],
   [
     'negation-compound',
     'je ne viens pas de me lever',
     () => conj('se-lever', 'passe-recent', { pronoun: 'je' }, 'pas'),
-    'Ne en pas staan rond viens, dus pas komt vóór de me lever.',
+    '*Ne* en *pas* staan rond *viens*, dus *pas* komt vóór *de me lever*.',
   ],
-  ['negation-before-auxiliary', "il n'a pas mangé", () => conj('manger', 'passe-compose', { pronoun: 'il' }, 'pas'), 'pas komt na a, niet ervoor: a pas.'],
+  ['negation-before-auxiliary', "il n'a pas mangé", () => conj('manger', 'passe-compose', { pronoun: 'il' }, 'pas'), '*pas* komt na *a*, niet ervoor: *a pas*.'],
   [
     'negation-reflexive',
     "il ne s'est pas levé",
     () => conj('se-lever', 'passe-compose', { pronoun: 'il' }, 'pas'),
-    "Ne staat vóór het wederkerend voornaamwoord: ne s'.",
+    "*Ne* staat vóór het wederkerend voornaamwoord: *ne s'*.",
   ],
-  ['elision-je', "j'habite", () => conj('habiter', 'present', { pronoun: 'je' }), "habite begint met een stomme h, dus j'habite."],
-  ['elision-ne', "je n'habite pas", () => conj('habiter', 'present', { pronoun: 'je' }, 'pas'), "habite begint met een stomme h, dus n'habite."],
-  ['elision-reflexive', "je m'appelle", () => conj('s-appeler', 'present', { pronoun: 'je' }), "appelle begint met een klinker, dus m'appelle."],
-  ['elision-reflexive', 'je me lève', () => conj('se-lever', 'present', { pronoun: 'je' }), "lève begint met een medeklinker, dus geen m': me lève."],
+  ['elision-je', "j'habite", () => conj('habiter', 'present', { pronoun: 'je' }), "*habite* begint met een stomme h, dus *j'habite*."],
+  ['elision-ne', "je n'habite pas", () => conj('habiter', 'present', { pronoun: 'je' }, 'pas'), "*habite* begint met een stomme h, dus *n'habite*."],
+  ['elision-reflexive', "je m'appelle", () => conj('s-appeler', 'present', { pronoun: 'je' }), "*appelle* begint met een klinker, dus *m'appelle*."],
+  ['elision-reflexive', 'je me lève', () => conj('se-lever', 'present', { pronoun: 'je' }), "*lève* begint met een medeklinker, dus geen *m'*: *me lève*."],
 ]
 
 /** A subject the passé composé accepts: a gender where the pronoun leaves it open, and a number for on and vous. */
@@ -159,9 +160,30 @@ function subjectFor(pronoun: SubjectPronoun): Subject {
   return { pronoun }
 }
 
+/** Words of a text in lower case; an elided word (d', l') is a word of its own. */
+function wordsOf(text: string): string[] {
+  return text.toLowerCase().match(/\p{L}+'?/gu) ?? []
+}
+
+/**
+ * The French words of a derivation (inputs, outputs and facts of three letters or more, so no letter or code) that
+ * stand in the Dutch parts of `sentence`, not marked as French.
+ */
+function unmarkedFrench(sentence: string, steps: readonly DerivationStep[]): string[] {
+  const dutch = textParts(sentence)
+    .filter((part) => !part.fr)
+    .flatMap((part) => wordsOf(part.text))
+  const french = new Set(steps.flatMap((s) => [s.input, s.output, ...Object.values(s.facts)]).flatMap(wordsOf))
+  return dutch.filter((word) => word.length >= 3 && french.has(word))
+}
+
 describe('appliedExplanation', () => {
   it.each(EXAMPLES)('%s: %s', (rule, _label, steps, sentence) => {
     expect(appliedExplanation(rule, steps())).toBe(sentence)
+  })
+
+  it('marks every French word of the derivation it names', () => {
+    for (const [rule, , steps] of EXAMPLES) expect(unmarkedFrench(appliedExplanation(rule, steps()) ?? '', steps()), rule).toEqual([])
   })
 
   it('has an example for every diagnosable rule', () => {
@@ -208,7 +230,10 @@ describe('appliedExplanation', () => {
       if (rules.has(C.subjectPerson)) rules.add(C.personForm)
       for (const rule of rules) {
         if (!(DIAGNOSABLE_RULE_IDS as readonly string[]).includes(rule)) continue
-        expect(appliedExplanation(rule, steps), `${rule} in ${steps.map((s) => s.output).join(' ')}`).toMatch(/^\S.*\.$/)
+        const sentence = appliedExplanation(rule, steps)
+        const label = `${rule} in ${steps.map((s) => s.output).join(' ')}`
+        expect(sentence, label).toMatch(/^\S.*\.$/)
+        expect(unmarkedFrench(sentence ?? '', steps), `${label}: ${sentence}`).toEqual([])
         sentences++
       }
     }

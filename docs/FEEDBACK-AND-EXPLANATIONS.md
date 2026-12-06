@@ -37,7 +37,8 @@ It replaces the card's summary, which stays one tap away behind *Meer uitleg*. E
 diagnose (`DIAGNOSABLE_RULE_IDS`: the flippable rules of every engine and `person-form`) has a sentence; a test fails
 when a new one has none. A rule without a step in the derivation (a content rule such as *tijdsaanduidingen-pc*, a
 theory question that keeps only part of the derivation) gets the card's summary instead. A French word keeps its own
-case at the start of a sentence (*habite begint met een stomme h, dus j'habite.*). For `person-form` the
+case at the start of a sentence (*habite begint met een stomme h, dus j'habite.*), and every French word is
+marked to show in italics ([section 3a](#3a-french-words-in-dutch-text)). For `person-form` the
 person whose form the student wrote comes first (*Jij schreef de vorm van tu.*).
 
 | Student wrote | Diagnosis (rule id) | Feedback (NL) |
@@ -115,6 +116,32 @@ de hoofdletter* (or both) when the bare word has such errors (`articleNote` in `
 8. For an accent error, a missing article or a typo, a field to **retype** the correct answer; otherwise the button *Verder*.
 
 The fields behind each part are in [SESSION.md](SESSION.md#feedback-model).
+
+## 3a. French words in Dutch text
+
+French words inside a Dutch text are shown in italics, so the student sees at once which words are French: in the
+applied explanation (*Royaume-Uni* and *au Royaume-Uni* in the sentence above, *tu*, *je* and *amuse* in *Jij
+schreef de vorm van tu. Bij je hoort amuse.*), the gloss of a chosen option, an item's `why`, the titles of the
+"Zo kom je eraan" steps, the rule cards (title, summary, the Dutch notes of the examples), the tips, the prompt of
+a theory or reading question, the sort explanation, the rule titles of the round summary, *Mijn fouten* and the
+rule round. A French prompt or answer is French as a whole and is not marked.
+
+All these texts are plain strings with the French parts between asterisks (`Bij *je* hoort *amuse*.`), one
+representation for content and generated text (`src/core/content/mixed-text.ts`):
+
+- content authors write the markup in the Dutch fields ([CONTENT-PIPELINE.md](CONTENT-PIPELINE.md#dutch-text-with-french-words)),
+  and the validator rejects unbalanced markup;
+- code that builds a sentence wraps every French word, form or phrase it inserts with `fr()`, which refuses an
+  empty value, a value with surrounding spaces or one containing `*`: the applied explanation, the person-form
+  sentence and the gloss (`src/core/feedback/`), the questions, explanations and tips of `theory-auto`, and the
+  meaning of a reply (`phrases`). Tests check that no French word of the derivation is left unmarked in an applied
+  sentence (every place, noun and conjugation of proefwerk 1) or in a `theory-auto` question;
+- `textParts` splits a text into its Dutch and French parts and throws on broken markup; `plainText` drops the
+  markup. The tips compare words with the markup ignored and split a summary into sentences only outside a French
+  part.
+
+The UI renders every such text through one component, `src/ui/MixedText.svelte`, which shows a French part as
+`<i lang="fr">` (italic, and read out with French pronunciation by a screen reader), never as HTML from a string.
 
 ## 3b. Tips
 

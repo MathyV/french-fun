@@ -1,5 +1,6 @@
 // The rule applied to this item: one short Dutch sentence per diagnosable engine rule, built from the step of that
-// rule in the derivation of the correct answer. French words keep their own case, also at the start of a sentence.
+// rule in the derivation of the correct answer. French words keep their own case, also at the start of a sentence,
+// and are marked as French (docs/CONTENT-PIPELINE.md, Dutch text with French words).
 // Node-runnable. See docs/FEEDBACK-AND-EXPLANATIONS.md.
 import {
   ARTICLE_FLIPPABLE_RULES,
@@ -10,6 +11,7 @@ import {
   PREPOSITION_RULES,
 } from '../engine/index.ts'
 import type { DerivationStep, EngineRuleId } from '../engine/index.ts'
+import { fr } from '../content/mixed-text.ts'
 
 const C = CONJUGATION_RULES
 const P = PREPOSITION_RULES
@@ -64,17 +66,17 @@ const STEM: Readonly<Record<string, { type: string; letter: (stem: string) => st
 
 const SENTENCES: Readonly<Partial<Record<EngineRuleId, Sentence>>> = {
   // Preposition and article engines: the country.
-  [P.countryVsCity]: (s, steps) => `${s.input} is een land en geen stad, dus niet ${fact(s, 'city')} maar ${phrase(steps)}.`,
+  [P.countryVsCity]: (s, steps) => `${fr(s.input)} is een land en geen stad, dus niet ${fr(fact(s, 'city'))} maar ${fr(phrase(steps))}.`,
   [P.countryGenderE]: (_s, steps) => countryGenderSentence(steps),
   [P.countryGenderExceptions]: (_s, steps) => countryGenderSentence(steps),
-  [P.countryPlural]: (s, steps) => withPhrase(`${s.input} is meervoud: les ${s.input}`, steps),
+  [P.countryPlural]: (s, steps) => withPhrase(`${fr(s.input)} is meervoud: ${fr(`les ${s.input}`)}`, steps),
   [P.masculineVowel]: (s, steps) => {
-    const name = placeName(steps)
-    if (s.applied) return `${name} is mannelijk, maar begint met ${SOUND[s.because]}, dus ${phrase(steps)}.`
-    return `${name} begint met ${SOUND[s.because]}, en die telt als medeklinker: ${phrase(steps)}.`
+    const name = fr(placeName(steps))
+    if (s.applied) return `${name} is mannelijk, maar begint met ${SOUND[s.because]}, dus ${fr(phrase(steps))}.`
+    return `${name} begint met ${SOUND[s.because]}, en die telt als medeklinker: ${fr(phrase(steps))}.`
   },
-  [P.duMasculine]: (s, steps) => `${s.input} is mannelijk: de + le wordt du, dus ${phrase(steps)}.`,
-  [P.desPlural]: (s, steps) => `${s.input} is meervoud: de + les wordt des, dus ${phrase(steps)}.`,
+  [P.duMasculine]: (s, steps) => `${fr(s.input)} is mannelijk: *de* + *le* wordt *du*, dus ${fr(phrase(steps))}.`,
+  [P.desPlural]: (s, steps) => `${fr(s.input)} is meervoud: *de* + *les* wordt *des*, dus ${fr(phrase(steps))}.`,
   // Elision, shared by all engines.
   [C.elisionDe]: (s) => elision(s),
   [C.elisionJe]: (s) => elision(s),
@@ -82,37 +84,38 @@ const SENTENCES: Readonly<Partial<Record<EngineRuleId, Sentence>>> = {
   [C.elisionReflexive]: (s) => elision(s),
   [A.elisionArticle]: (s) => elision(s),
   // Article engine: the noun.
-  [A.nounGender]: (s, steps) => `${s.input} is ${GENDER[s.output]}, dus ${phrase(steps)}.`,
-  [A.nounPluralOnly]: (s, steps) => `${s.input} staat altijd in het meervoud, dus ${phrase(steps)}.`,
+  [A.nounGender]: (s, steps) => `${fr(s.input)} is ${GENDER[s.output]}, dus ${fr(phrase(steps))}.`,
+  [A.nounPluralOnly]: (s, steps) => `${fr(s.input)} staat altijd in het meervoud, dus ${fr(phrase(steps))}.`,
   // Conjugation engine.
   [C.personForm]: (s, steps) => {
-    const form = finiteForm(steps)
-    return s.input === s.output ? `Bij ${s.input} hoort ${form}.` : `${s.input} gebruikt de vorm van ${s.output}: ${form}.`
+    const form = fr(finiteForm(steps))
+    return s.input === s.output ? `Bij ${fr(s.input)} hoort ${form}.` : `${fr(s.input)} gebruikt de vorm van ${fr(s.output)}: ${form}.`
   },
   [C.stemAcheter]: (s, steps) => stemChange(s, steps),
   [C.stemRepeter]: (s, steps) => stemChange(s, steps),
   [C.stemPayer]: (s, steps) => stemChange(s, steps),
   [C.stemAppeler]: (s, steps) => stemChange(s, steps),
-  [C.spellingGer]: (_s, steps) => `Bij nous komt er een e na de g, zodat de g zacht blijft: ${presentForm(steps)}.`,
-  [C.spellingCer]: (_s, steps) => `Bij nous wordt de c een ç, zodat de c zacht blijft: ${presentForm(steps)}.`,
+  [C.spellingGer]: (_s, steps) => `Bij *nous* komt er een e na de g, zodat de g zacht blijft: ${fr(presentForm(steps))}.`,
+  [C.spellingCer]: (_s, steps) => `Bij *nous* wordt de c een ç, zodat de c zacht blijft: ${fr(presentForm(steps))}.`,
   [C.reflexivePronoun]: (s, steps) => {
     const subject = stepOf(steps, C.subjectPerson)
-    if (subject === undefined) return `${join(reflexive(steps), s.input)} is een wederkerend werkwoord: vergeet ${reflexive(steps)} niet.`
-    return `Een wederkerend werkwoord krijgt een voornaamwoord dat bij het onderwerp past: bij ${subject.input} hoort ${s.output}.`
+    if (subject === undefined) return `${fr(join(reflexive(steps), s.input))} is een wederkerend werkwoord: vergeet ${fr(reflexive(steps))} niet.`
+    return `Een wederkerend werkwoord krijgt een voornaamwoord dat bij het onderwerp past: bij ${fr(subject.input)} hoort ${fr(s.output)}.`
   },
   [C.reflexiveInfinitive]: (s, steps) =>
-    `Ook voor de infinitief past het voornaamwoord bij het onderwerp: ${subjectOf(steps)} ... ${join(reflexive(steps), fact(s, 'infinitive'))}.`,
-  [C.auxiliaryPronominal]: (s) => `${fact(s, 'verb')} is wederkerend en gebruikt dus être in de passé composé.`,
-  [C.auxiliaryEtre]: (s) => `${fact(s, 'verb')} gebruikt être in de passé composé.`,
-  [C.auxiliaryAvoir]: (s) => `${fact(s, 'verb')} gebruikt avoir in de passé composé.`,
+    `Ook voor de infinitief past het voornaamwoord bij het onderwerp: ${fr(subjectOf(steps))} ... ${fr(join(reflexive(steps), fact(s, 'infinitive')))}.`,
+  [C.auxiliaryPronominal]: (s) => `${fr(fact(s, 'verb'))} is wederkerend en gebruikt dus *être* in de *passé composé*.`,
+  [C.auxiliaryEtre]: (s) => `${fr(fact(s, 'verb'))} gebruikt *être* in de *passé composé*.`,
+  [C.auxiliaryAvoir]: (s) => `${fr(fact(s, 'verb'))} gebruikt *avoir* in de *passé composé*.`,
   [C.agreementEtre]: (s, steps) =>
-    `Met être past het deelwoord zich aan bij het onderwerp: ${subjectOf(steps)} is ${GENDER[fact(s, 'gender')]} ${NUMBER[fact(s, 'number')]}, dus ${s.output}.`,
-  [C.noAgreementAvoir]: (s) => `Met avoir past het deelwoord zich niet aan bij het onderwerp: ${s.output}.`,
+    `Met *être* past het deelwoord zich aan bij het onderwerp: ${fr(subjectOf(steps))} is ${GENDER[fact(s, 'gender')]} ${NUMBER[fact(s, 'number')]}, dus ${fr(s.output)}.`,
+  [C.noAgreementAvoir]: (s) => `Met *avoir* past het deelwoord zich niet aan bij het onderwerp: ${fr(s.output)}.`,
   [C.noAgreementDirectObject]: (s) =>
-    `Er volgt een lijdend voorwerp (${fact(s, 'directObject')}), dus het deelwoord past zich niet aan: ${s.output}.`,
-  [C.negationCompound]: (s, steps) => `Ne en ${s.input} staan rond ${fact(s, 'around')}, dus ${s.input} komt vóór ${nonFinite(steps)}.`,
-  [C.negationBeforeAuxiliary]: (s) => `${s.input} komt na ${fact(s, 'around')}, niet ervoor: ${s.output}.`,
-  [C.negationReflexive]: (_s, steps) => `Ne staat vóór het wederkerend voornaamwoord: ${join(lastOutput(steps, 'ne') ?? 'ne', reflexive(steps))}.`,
+    `Er volgt een lijdend voorwerp (${fr(fact(s, 'directObject'))}), dus het deelwoord past zich niet aan: ${fr(s.output)}.`,
+  [C.negationCompound]: (s, steps) =>
+    `*Ne* en ${fr(s.input)} staan rond ${fr(fact(s, 'around'))}, dus ${fr(s.input)} komt vóór ${fr(nonFinite(steps))}.`,
+  [C.negationBeforeAuxiliary]: (s) => `${fr(s.input)} komt na ${fr(fact(s, 'around'))}, niet ervoor: ${fr(s.output)}.`,
+  [C.negationReflexive]: (_s, steps) => `*Ne* staat vóór het wederkerend voornaamwoord: ${fr(join(lastOutput(steps, 'ne') ?? 'ne', reflexive(steps)))}.`,
 }
 
 // A diagnosable rule without a sentence fails on loading, so a new flippable engine rule cannot ship without one.
@@ -124,14 +127,14 @@ function countryGenderSentence(steps: Steps): string {
   const exception = required(steps, P.countryGenderExceptions)
   if (exception.applied) return exceptionSentence(exception, steps)
   const rule = required(steps, P.countryGenderE)
-  return `${rule.input} ${endingText(rule)}, dus het is ${GENDER[rule.output]}: ${phrase(steps)}.`
+  return `${fr(rule.input)} ${endingText(rule)}, dus het is ${GENDER[rule.output]}: ${fr(phrase(steps))}.`
 }
 
 function exceptionSentence(s: DerivationStep, steps: Steps): string {
   const name = placeName(steps)
   const ending = required(steps, P.countryGenderE)
   const article = s.output === 'f' ? 'la' : 'le'
-  return withPhrase(`${name} ${endingText(ending)}, maar is een uitzondering: ${article} ${name}`, steps)
+  return withPhrase(`${fr(name)} ${endingText(ending)}, maar is een uitzondering: ${fr(`${article} ${name}`)}`, steps)
 }
 
 function endingText(s: DerivationStep): string {
@@ -140,23 +143,24 @@ function endingText(s: DerivationStep): string {
 
 /** `text` and, when the answer is another phrase than the one `text` ends with, `, dus` and the answer. */
 function withPhrase(text: string, steps: Steps): string {
-  const answer = phrase(steps)
+  const answer = fr(phrase(steps))
   return text.endsWith(answer) ? `${text}.` : `${text}, dus ${answer}.`
 }
 
 function elision(s: DerivationStep): string {
   const next = fact(s, 'next')
   const sound = SOUND[s.because]
-  if (s.applied) return `${next} begint met ${sound}, dus ${join(s.output, next)}.`
-  return `${next} begint met ${sound}, dus geen ${s.input.charAt(0)}': ${join(s.output, next)}.`
+  if (s.applied) return `${fr(next)} begint met ${sound}, dus ${fr(join(s.output, next))}.`
+  return `${fr(next)} begint met ${sound}, dus geen ${fr(`${s.input.charAt(0)}'`)}: ${fr(join(s.output, next))}.`
 }
 
 function stemChange(s: DerivationStep, steps: Steps): string {
   const { type, letter, change } = STEM[s.rule]
-  const verb = fact(s, 'verb')
-  const subject = subjectOf(steps)
-  if (s.applied) return `${verb} is van het type ${type}: bij ${subject} ${change(letter(s.input))}, dus ${presentForm(steps)}.`
-  return `${verb} is van het type ${type}, maar bij ${subject} blijft de ${letter(s.input)}: ${presentForm(steps)}.`
+  const verb = fr(fact(s, 'verb'))
+  const subject = fr(subjectOf(steps))
+  const form = fr(presentForm(steps))
+  if (s.applied) return `${verb} is van het type ${fr(type)}: bij ${subject} ${change(letter(s.input))}, dus ${form}.`
+  return `${verb} is van het type ${fr(type)}, maar bij ${subject} blijft de ${letter(s.input)}: ${form}.`
 }
 
 /** The preposition or article with the place or noun, as in the answer: au Royaume-Uni, d'Italie, l'écharpe. */

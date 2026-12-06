@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MixedText from '../MixedText.svelte'
   import type { Span } from '../../core/feedback/index.ts'
   import type { Prompt } from '../../core/generators/index.ts'
   import { promptText } from './prompt-text.ts'
@@ -69,9 +70,9 @@
   {:else if text.kind === 'reading'}
     <p class="instruction">{text.instruction}</p>
     <ReadingText passage={text.passage} />
-    <p class="main question">{text.question}</p>
+    <p class="main question"><MixedText text={text.question} /></p>
   {:else}
-    <p class="main question">{text.text}</p>
+    <p class="main question"><MixedText text={text.text} /></p>
   {/if}
 </div>
 

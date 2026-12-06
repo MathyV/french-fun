@@ -3,6 +3,7 @@
 // each question asks about come from the engines, never from typed text. Node-runnable (see
 // src/core/content/schema.ts). See docs/EXERCISE-SYSTEM.md section 4 and docs/CONTENT-SCHEMA.md "exercises.json config".
 import * as v from 'valibot'
+import { fr } from '../content/mixed-text.ts'
 import type { City, Country, Exercise, Noun, ProefwerkContent, Verb } from '../content/schema.ts'
 import {
   ARTICLE_RULES,
@@ -127,7 +128,7 @@ const SOUND_NL: Partial<Record<StepReason, string>> = {
 function elisionWhy(step: DerivationStep): string {
   const sound = SOUND_NL[step.because]
   if (sound === undefined) throw new Error(`step "${step.rule}" is no elision step`)
-  return `${step.facts.next} begint met ${sound}, dus ${step.output}.`
+  return `${fr(step.facts.next)} begint met ${sound}, dus ${fr(step.output)}.`
 }
 
 function verbOf(content: ProefwerkContent, family: TheoryAutoFamily, ids: readonly string[]): Verb {
@@ -172,11 +173,11 @@ const auxiliary: Family = {
     return {
       key: keyOf('auxiliary', ids),
       rule,
-      text: `Welk hulpwerkwoord gebruik je bij ${verbLabel(verb)} in de passé composé?`,
+      text: `Welk hulpwerkwoord gebruik je bij ${fr(verbLabel(verb))} in de *passé composé*?`,
       expected: step.output,
       distractors: [{ text: wrong.output, rules: [rule], derivation: [wrong] }],
       derivation: [step],
-      why: `Bijvoorbeeld: ${correct.text}.`,
+      why: `Bijvoorbeeld: ${fr(correct.text)}.`,
       sort: { card: verbLabel(verb), groups: AUXILIARY_GROUPS },
     }
   },
@@ -230,11 +231,11 @@ const agreement: Family = {
     return {
       key: keyOf('agreement', ids),
       rule,
-      text: `Vul de juiste vorm van het voltooid deelwoord in: ${capitalise(joinParts(correct.parts.slice(0, at)))} … (${verbLabel(verb)})`,
+      text: `Vul de juiste vorm van het voltooid deelwoord in: ${fr(capitalise(joinParts(correct.parts.slice(0, at))))} … (${fr(verbLabel(verb))})`,
       expected,
       distractors,
       derivation: correct.steps.filter((s) => s.part === 'participle' || AUXILIARY_RULES.has(s.rule)),
-      why: `${capitalise(pronoun)} is ${GENDER_NL[gender]} ${NUMBER_NL[number]}, dus ${ending === '' ? 'komt er niets bij' : `komt er -${ending} bij`}.`,
+      why: `${fr(capitalise(pronoun))} is ${GENDER_NL[gender]} ${NUMBER_NL[number]}, dus ${ending === '' ? 'komt er niets bij' : `komt er -${ending} bij`}.`,
     }
   },
 }
@@ -296,15 +297,15 @@ const countryGender: Family = {
     // No rule of a singular country gives the plural; the plural card explains which countries are plural.
     for (const text of GENDER_WORDS) add(text, [text === PLURAL_WORD ? ARTICLE_RULES.countryPlural : rule])
 
-    const name = country.fr
+    const name = fr(country.fr)
     let why: string
     if (rule === ARTICLE_RULES.countryPlural) {
-      why = `${name} staat in het meervoud: ${correct.phrase}.`
+      why = `${name} staat in het meervoud: ${fr(correct.phrase)}.`
     } else {
       const ends = stepOf(correct.steps, ARTICLE_RULES.countryGenderE).facts.ending === 'e' ? 'eindigt op -e' : 'eindigt niet op -e'
       why =
         rule === ARTICLE_RULES.countryGenderExceptions
-          ? `${name} ${ends}, maar is een uitzondering: ${correct.phrase}.`
+          ? `${name} ${ends}, maar is een uitzondering: ${fr(correct.phrase)}.`
           : `${name} ${ends}, dus ${expected}.`
     }
     return {
@@ -315,7 +316,7 @@ const countryGender: Family = {
       distractors,
       derivation: correct.steps.filter((s) => s.part === 'place'),
       why,
-      sort: { card: name, groups: COUNTRY_GENDER_GROUPS },
+      sort: { card: country.fr, groups: COUNTRY_GENDER_GROUPS },
     }
   },
 }
@@ -351,11 +352,14 @@ function genderWordOf(content: ProefwerkContent, ids: readonly string[]): Gender
   return { noun: item, form: NOUN_FORMS.find((f) => f === ids[1]) ?? null }
 }
 
-/** The noun as the question and the card show it: the form asked, marked when both forms are written alike. */
-function genderLabel({ noun, form }: GenderWord): string {
-  if (form === null || noun.feminine === undefined) return noun.fr
-  if (noun.feminine === noun.fr) return `${noun.fr} (${FORM_MARK[form]})`
-  return form === 'f' ? noun.feminine : noun.fr
+/**
+ * The noun as the question and the card show it: the form asked, marked when both forms are written alike. `french`
+ * wraps the French word, so a Dutch sentence can mark it without its Dutch form mark.
+ */
+function genderLabel({ noun, form }: GenderWord, french: (word: string) => string = (word) => word): string {
+  if (form === null || noun.feminine === undefined) return french(noun.fr)
+  if (noun.feminine === noun.fr) return `${french(noun.fr)} (${FORM_MARK[form]})`
+  return french(form === 'f' ? noun.feminine : noun.fr)
 }
 
 const nounGender: Family = {
@@ -364,6 +368,7 @@ const nounGender: Family = {
     const word = genderWordOf(content, ids)
     const { noun, form } = word
     const label = genderLabel(word)
+    const marked = genderLabel(word, fr)
     const kind = noun.article ?? 'indefinite'
     const request: ArticleRequest = form === null ? { item: noun, kind } : { item: noun, kind, form }
     const correct = nounArticle(request)
@@ -376,7 +381,7 @@ const nounGender: Family = {
       wrong: { [gender === 'm' ? 'f' : 'm']: [ARTICLE_RULES.nounGender] },
     }
     const base = { key: keyOf('noun-gender', ids), expected: correct.text, sort, topic: noun.topic }
-    const isGender = `${capitalise(label)} is ${GENDER_NL[gender]}`
+    const isGender = `${genderLabel(word, (w) => fr(capitalise(w)))} is ${GENDER_NL[gender]}`
 
     if (kind === 'indefinite') {
       const rule = ARTICLE_RULES.nounGender
@@ -384,10 +389,10 @@ const nounGender: Family = {
       return {
         ...base,
         rule,
-        text: `Vul un of une in: … ${label}`,
+        text: `Vul *un* of *une* in: … ${marked}`,
         distractors: [{ text: wrong.text, rules: [rule], derivation: wrong.steps.filter((s) => s.rule === rule) }],
         derivation: [step],
-        why: `${isGender}: ${correct.phrase}.`,
+        why: `${isGender}: ${fr(correct.phrase)}.`,
       }
     }
     // Before l' the gender cannot be seen, so the question asks elision; the sort still asks the gender.
@@ -396,10 +401,10 @@ const nounGender: Family = {
     return {
       ...base,
       rule: elision.applied ? ARTICLE_RULES.elisionArticle : ARTICLE_RULES.nounGender,
-      text: `Vul le, la of l' in: … ${label}`,
+      text: `Vul *le*, *la* of *l'* in: … ${marked}`,
       distractors: definiteDistractors(noun, correct),
       derivation: correct.steps.filter((s) => s.rule === ARTICLE_RULES.nounGender || s.rule === ARTICLE_RULES.elisionArticle),
-      why: sound === undefined ? `${isGender}: ${correct.phrase}.` : `${isGender} en begint met ${sound}: ${correct.phrase}.`,
+      why: sound === undefined ? `${isGender}: ${fr(correct.phrase)}.` : `${isGender} en begint met ${sound}: ${fr(correct.phrase)}.`,
     }
   },
 }
@@ -509,7 +514,7 @@ const preposition: Family = {
       derivation: [],
       why: `Bijvoorbeeld: ${members
         .slice(0, PLACE_EXAMPLES)
-        .map((m) => m.result.phrase)
+        .map((m) => fr(m.result.phrase))
         .join(', ')}.`,
     }
   },
@@ -544,11 +549,11 @@ function verbElisionFamily(spec: VerbElision): Family {
       const at = correct.parts.findIndex((p) => p.role === spec.role)
       const before = joinParts(correct.parts.slice(0, at))
       const after = joinParts(correct.parts.slice(at + 1))
-      const sentence = before === '' ? `… ${after}` : `${capitalise(before)} … ${after}`
+      const sentence = before === '' ? `… ${fr(after)}` : `${fr(capitalise(before))} … ${fr(after)}`
       return {
         key: keyOf(spec.family, ids),
         rule: spec.rule,
-        text: `Vul ${step.input} of ${step.input.charAt(0)}' in: ${sentence}`,
+        text: `Vul ${fr(step.input)} of ${fr(`${step.input.charAt(0)}'`)} in: ${sentence}`,
         expected: correct.parts[at].text,
         distractors: [{ text: wrong.parts[at].text, rules: [spec.rule], derivation: [stepOf(wrong.steps, spec.rule)] }],
         derivation: [step],
@@ -603,7 +608,7 @@ const elisionArticle: Family = {
     return {
       key: keyOf('elision-article', ids),
       rule,
-      text: `Vul le, la of l' in: … ${noun.fr}`,
+      text: `Vul *le*, *la* of *l'* in: … ${fr(noun.fr)}`,
       expected: correct.text,
       distractors: definiteDistractors(noun, correct),
       derivation: correct.steps.filter((s) => s.rule === ARTICLE_RULES.nounGender || s.rule === rule),
@@ -651,7 +656,7 @@ const ELISION_TIP = 'Kijk naar de eerste letter van het woord direct na het gat:
  */
 export const THEORY_AUTO_TIPS: Readonly<Record<TheoryAutoFamily, string>> = {
   auxiliary:
-    'Stel jezelf twee vragen. Is het een wederkerend werkwoord, met se? Hoort het bij het kleine groepje over gaan, komen, blijven of veranderen?',
+    'Stel jezelf twee vragen. Is het een wederkerend werkwoord, met *se*? Hoort het bij het kleine groepje over gaan, komen, blijven of veranderen?',
   agreement: 'Welk hulpwerkwoord zie je in de zin? Kijk daarna naar het onderwerp: mannelijk of vrouwelijk, enkelvoud of meervoud?',
   'country-gender': 'Kijk hoe de naam van het land eindigt, en ga het lijstje uitzonderingen na. Bestaat het land misschien uit meer delen?',
   preposition: 'Wat gebeurt er met het lidwoord van de plaats? Smelt het samen met het voorzetsel, of valt het weg?',

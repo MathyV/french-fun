@@ -34,6 +34,12 @@ Cross-file checks live in `src/core/content/validate.ts`.
   three files. Topic ids, rule ids, mapping ids and exercise ids are each unique within their own list. Theory question ids
   are unique across all rules of a proefwerk; reading question ids are unique within their text.
 - **Text** fields are non-empty and have no leading or trailing whitespace.
+- **Dutch text with French words** marks each French word, phrase or sentence with asterisks:
+  `"Bij *je* hoort *amuse*."`. The app shows the marked parts in italics, read out as French. Only the fields
+  marked *mixed text* below accept the markup (`title`, `summary` and `examples[].nl` of a rule card; `q`, `tip`
+  and `why` of a theory or reading question); every other text field rejects `*`. The validator rejects
+  unbalanced markup: an unclosed `*`, an empty part (`**`) or a part that starts or ends with a space. How to mark
+  is in [CONTENT-PIPELINE.md](CONTENT-PIPELINE.md#dutch-text-with-french-words).
 - **Spelling**: French text uses the 1990 rectified spelling, like the book: no circumflex on i and u (*naitre*,
   *il nait*, *connaitre*, *il plait*, *le gout*, *un gite*) except where it tells words apart (*dû*, *mûr*, *sûr*,
   *jeûne*). The checker accepts the traditional spelling as an alternative (see
@@ -319,14 +325,14 @@ rule id, which links a mistake to its card.
 {
   "id": "country-gender-e",
   "title": "Is een land mannelijk of vrouwelijk?",
-  "summary": "Landen die eindigen op -e zijn vrouwelijk, de andere zijn mannelijk.",
+  "summary": "Landen die eindigen op -e zijn vrouwelijk (*la*), de andere zijn mannelijk (*le*).",
   "examples": [{ "fr": "la Belgique", "nl": "vrouwelijk: eindigt op -e" }],
   "exceptions": ["le Mexique", "le Cambodge"],
   "related": ["prep-en-feminine"],
   "questions": [
     { "id": "land-op-e-geslacht", "kind": "choice", "q": "Een land dat eindigt op -e is meestal …", "tip": "Denk aan een land dat je kent en dat op -e eindigt.", "a": "vrouwelijk", "options": ["vrouwelijk", "mannelijk", "meervoud"] },
-    { "id": "mexique-geslacht", "kind": "truefalse", "q": "Le Mexique is vrouwelijk, want het eindigt op -e.", "tip": "Ga het lijstje uitzonderingen eens af.", "a": false, "why": "Mexique is een uitzondering: le Mexique is mannelijk." },
-    { "id": "belgique-geslacht", "kind": "type", "q": "Is la Belgique mannelijk of vrouwelijk?", "tip": "Kijk naar het lidwoord in de vraag.", "a": "vrouwelijk" }
+    { "id": "mexique-geslacht", "kind": "truefalse", "q": "*Le Mexique* is vrouwelijk, want het eindigt op -e.", "tip": "Ga het lijstje uitzonderingen eens af.", "a": false, "why": "*Mexique* is een uitzondering: *le Mexique* is mannelijk." },
+    { "id": "belgique-geslacht", "kind": "type", "q": "Is *la Belgique* mannelijk of vrouwelijk?", "tip": "Kijk naar het lidwoord in de vraag.", "a": "vrouwelijk" }
   ],
   "topic": "d1-er1-voorzetsels"
 }
@@ -335,9 +341,9 @@ rule id, which links a mistake to its card.
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | id | Rule id, unique in the file. |
-| `title` | text | Card title. |
-| `summary` | text | The rule in one or two sentences. |
-| `examples` | list, at least one | `{ "fr", "nl" }`: a French example and a Dutch note. |
+| `title` | mixed text | Card title. |
+| `summary` | mixed text | The rule in one or two sentences. |
+| `examples` | list, at least one | `{ "fr", "nl" }`: a French example (text) and a Dutch note (mixed text). |
 | `exceptions` | list of text, optional | Exceptions as shown on the card. |
 | `related` | list of rule ids, optional | Other cards to show; not the rule itself. |
 | `questions` | list, optional | Theory questions, see below. |
@@ -355,16 +361,17 @@ Theory questions, by `kind`:
 
 | `kind` | `q` | `a` | Other fields |
 |---|---|---|---|
-| `choice` | text | text, one of `options` | `options`: 2 to 4 unique texts |
-| `truefalse` | text | boolean | |
-| `type` | text | text, the whole answer | `prefix`: text, optional |
+| `choice` | mixed text | text, one of `options` | `options`: 2 to 4 unique texts |
+| `truefalse` | mixed text | boolean | |
+| `type` | mixed text | text, the whole answer | `prefix`: text, optional |
 
 Every question has an `id`, unique across all rules of the proefwerk (not only within its rule). Spaced
 repetition tracks each question by this id, so it stays stable once the proefwerk is published, also when the
-question moves to another rule. Every question may have `why`: a Dutch explanation shown after the answer.
+question moves to another rule. Every question may have `why`: a Dutch explanation shown after the answer (mixed
+text).
 
-Every question has `tip`: the first tip, a Dutch sentence that points the student in the right direction without
-giving the answer (*Wat gebeurt er met het lidwoord van een vrouwelijk land als je erheen gaat?*). The question asks
+Every question has `tip` (mixed text): the first tip, a Dutch sentence that points the student in the right
+direction without giving the answer (*Wat gebeurt er met het lidwoord van een vrouwelijk land als je erheen gaat?*). The question asks
 about its own rule card, so the app shows the tip instead of the card, which would all but state the answer (see
 [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md)). The validator reports a tip that names the answer of
 a `type` question (without its `prefix`), or the answer of a `choice` question unless the tip names every other
@@ -529,7 +536,8 @@ markup. The `kind` decides how the sections look:
 | `questionnaire` | a filled-in form | each field the question with the written answer under it |
 
 **Questions** are in Dutch, about the French text, short and with one right answer that the text states. Every
-question has an `id`, unique within its text, a Dutch question `q`, `why` and optionally `tip`:
+question has an `id`, unique within its text, a Dutch question `q`, `why` and optionally `tip`, all mixed text
+(`"Kijk bij *Prix* in elke advertentie."`):
 
 | `kind` | `a` | Other fields |
 |---|---|---|

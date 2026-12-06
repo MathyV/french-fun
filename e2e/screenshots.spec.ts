@@ -271,4 +271,13 @@ test('screenshots: a wrong preposition with the rule applied, steps closed and o
   await page.keyboard.press('Enter')
   await expect(steps).toHaveAttribute('open')
   await shoot(page, testInfo, '21-applied-explanation-steps')
+
+  // The French words of the Dutch explanation and of the rule card are italic and marked as French.
+  await expect(feedback.locator('.explanation i[lang="fr"]')).toHaveText(['Royaume-Uni', 'au Royaume-Uni'])
+  await steps.locator('summary').click()
+  await feedback.getByRole('button', { name: 'Meer uitleg' }).click()
+  const card = feedback.locator('.cards article')
+  await expect(card).toBeVisible()
+  await expect(card.locator('p i[lang="fr"]').first()).toBeVisible()
+  await shoot(page, testInfo, '22-applied-explanation-card')
 })

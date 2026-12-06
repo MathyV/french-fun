@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { checkAnswer, normalise } from '../src/core/checker/index.ts'
 import { validateContentTree } from '../src/core/content/validate.ts'
+import { frenchParts, textParts } from '../src/core/content/mixed-text.ts'
 import type { Exercise, ProefwerkContent, Verb } from '../src/core/content/schema.ts'
 import { conjugate, nounArticle, placePreposition } from '../src/core/engine/index.ts'
 import type { PlaceDirection, SubjectPronoun } from '../src/core/engine/index.ts'
@@ -75,7 +76,7 @@ function engineAnswer(key: string): string {
     case 'preposition': {
       // Every place of the kind gives the same preposition; the question's examples name some of them.
       const item = build(key)
-      const example = item.why?.replace(/^Bijvoorbeeld: /, '').split(', ')[0] ?? ''
+      const example = frenchParts(item.why ?? '')[0] ?? ''
       const place = real.vocab.find((w) => (w.pos === 'country' || w.pos === 'city') && example.endsWith(w.fr))
       if (place === undefined) throw new Error(`no example place in ${item.why}`)
       return placePreposition({ place, direction: extra as PlaceDirection }).text
@@ -139,6 +140,31 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
     }
   })
 
+  it('marks the French words of every question and explanation: the words of the derivation, the answer and the options', () => {
+    const wordsOf = (text: string): string[] => text.toLowerCase().match(/\p{L}+'?/gu) ?? []
+    // French words that are Dutch words too, as the Dutch text uses them.
+    const DUTCH_HOMOGRAPHS = new Set(['de', 'en'])
+    for (const seed of prepared.seeds) {
+      const item = prepared.build(seed.key, mulberry32(1))
+      const french = new Set(
+        [
+          // An ending (-e, -es) is spelling, not a French word.
+          ...item.derivation.flatMap((s) => [s.input, s.output, ...Object.entries(s.facts).filter(([key]) => key !== 'ending').map(([, value]) => value)]),
+          ...(item.sort === undefined ? [] : [item.sort.card]),
+          ...(seed.key.includes(':country-gender:') ? [] : [item.check.expected, ...item.distractors.map((d) => d.text)]),
+        ].flatMap(wordsOf),
+      )
+      const prompt = item.prompt.kind === 'question' ? item.prompt.text : ''
+      for (const text of [prompt, item.why ?? '', item.tip ?? '']) {
+        const unmarked = textParts(text)
+          .filter((part) => !part.fr)
+          .flatMap((part) => wordsOf(part.text))
+          .filter((word) => word.length >= 2 && !DUTCH_HOMOGRAPHS.has(word) && french.has(word))
+        expect(unmarked, `${seed.key}: ${text}`).toEqual([])
+      }
+    }
+  })
+
   it('gives every item its family tip, which names neither the answer nor a wrong option', () => {
     for (const seed of prepared.seeds) {
       const item = prepared.build(seed.key, mulberry32(1))
@@ -193,11 +219,11 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
   it('asks the auxiliary, with the rule that decides it', () => {
     expect(build('theory-auto:auxiliary:se-lever')).toMatchObject({
       topic: 'd1-er3-passe-compose',
-      prompt: { text: 'Welk hulpwerkwoord gebruik je bij se lever in de passé composé?' },
+      prompt: { text: 'Welk hulpwerkwoord gebruik je bij *se lever* in de *passé composé*?' },
       check: { expected: 'être' },
       rules: ['pc-auxiliary-pronominal'],
       distractors: [{ text: 'avoir', rules: ['pc-auxiliary-pronominal'] }],
-      why: "Bijvoorbeeld: il s'est levé.",
+      why: "Bijvoorbeeld: *il s'est levé*.",
     })
     expect(build('theory-auto:auxiliary:partir')).toMatchObject({ check: { expected: 'être' }, rules: ['pc-auxiliary-etre'] })
     expect(build('theory-auto:auxiliary:etre')).toMatchObject({ check: { expected: 'avoir' }, rules: ['pc-auxiliary-avoir'] })
@@ -236,10 +262,10 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
   it('asks the agreement of the participle after être for il, elle, ils and elles only', () => {
     const item = build('theory-auto:agreement:partir:elles')
     expect(item).toMatchObject({
-      prompt: { text: 'Vul de juiste vorm van het voltooid deelwoord in: Elles sont … (partir)' },
+      prompt: { text: 'Vul de juiste vorm van het voltooid deelwoord in: *Elles sont* … (*partir*)' },
       check: { expected: 'parties' },
       rules: ['pc-agreement-etre'],
-      why: 'Elles is vrouwelijk meervoud, dus komt er -es bij.',
+      why: '*Elles* is vrouwelijk meervoud, dus komt er -es bij.',
     })
     expect(item.distractors.map((d) => d.text).sort()).toEqual(['parti', 'partie', 'partis'])
     const keys = prepared.seeds.map((s) => s.key)
@@ -252,14 +278,14 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
 
   it('asks the gender of a country by the -e rule, its exceptions and the plural', () => {
     expect(build('theory-auto:country-gender:belgique')).toMatchObject({
-      prompt: { text: 'Is Belgique mannelijk, vrouwelijk of meervoud?' },
+      prompt: { text: 'Is *Belgique* mannelijk, vrouwelijk of meervoud?' },
       check: { expected: 'vrouwelijk' },
       rules: ['country-gender-e'],
       distractors: [
         { text: 'mannelijk', rules: ['country-gender-e'] },
         { text: 'meervoud', rules: ['country-plural'] },
       ],
-      why: 'Belgique eindigt op -e, dus vrouwelijk.',
+      why: '*Belgique* eindigt op -e, dus vrouwelijk.',
     })
     expect(build('theory-auto:country-gender:mexique')).toMatchObject({
       check: { expected: 'mannelijk' },
@@ -268,12 +294,12 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
         { text: 'vrouwelijk', rules: ['country-gender-exceptions'] },
         { text: 'meervoud', rules: ['country-plural'] },
       ],
-      why: 'Mexique eindigt op -e, maar is een uitzondering: le Mexique.',
+      why: '*Mexique* eindigt op -e, maar is een uitzondering: *le Mexique*.',
     })
     expect(build('theory-auto:country-gender:pays-bas')).toMatchObject({
       check: { expected: 'meervoud' },
       rules: ['country-plural'],
-      why: 'Pays-Bas staat in het meervoud: les Pays-Bas.',
+      why: '*Pays-Bas* staat in het meervoud: *les Pays-Bas*.',
     })
   })
 
@@ -284,7 +310,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       check: { expected: 'aux' },
       rules: ['prep-aux-plural'],
       derivation: [],
-      why: 'Bijvoorbeeld: aux États-Unis, aux Pays-Bas.',
+      why: 'Bijvoorbeeld: *aux États-Unis*, *aux Pays-Bas*.',
     })
     expect(build('theory-auto:preposition:feminine-vowel:from')).toMatchObject({
       prompt: { text: 'Je komt uit een vrouwelijk land dat met een klinker begint. Welk voorzetsel gebruik je?' },
@@ -311,19 +337,19 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
   it('asks elision of je, ne and me with the engine step as explanation', () => {
     expect(build('theory-auto:elision-je:habiter')).toMatchObject({
       topic: 'd1-er2-wederkerende-werkwoorden',
-      prompt: { text: "Vul je of j' in: … habite" },
+      prompt: { text: "Vul *je* of *j'* in: … *habite*" },
       check: { expected: "j'" },
       rules: ['elision-je'],
       distractors: [{ text: 'je', rules: ['elision-je'] }],
-      why: "habite begint met een stomme h, dus j'.",
+      why: "*habite* begint met een stomme h, dus *j'*.",
     })
     expect(build('theory-auto:elision-ne:s-amuser')).toMatchObject({
-      prompt: { text: "Vul ne of n' in: Je … m'amuse pas" },
+      prompt: { text: "Vul *ne* of *n'* in: *Je* … *m'amuse pas*" },
       check: { expected: 'ne' },
-      why: "m' begint met een medeklinker, dus ne.",
+      why: "*m'* begint met een medeklinker, dus *ne*.",
     })
     expect(build('theory-auto:elision-reflexive:s-amuser')).toMatchObject({
-      prompt: { text: "Vul me of m' in: Je … amuse" },
+      prompt: { text: "Vul *me* of *m'* in: *Je* … *amuse*" },
       check: { expected: "m'" },
     })
     expect(() => build('theory-auto:elision-reflexive:habiter')).toThrow('unknown item key')
@@ -333,10 +359,10 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
     const item = build('theory-auto:noun-gender:echarpe')
     expect(item).toMatchObject({
       topic: 'd1-er2-kleding-weer',
-      prompt: { kind: 'question', text: 'Vul un of une in: … écharpe' },
+      prompt: { kind: 'question', text: 'Vul *un* of *une* in: … *écharpe*' },
       check: { expected: 'une' },
       rules: ['noun-gender'],
-      why: 'Écharpe is vrouwelijk: une écharpe.',
+      why: '*Écharpe* is vrouwelijk: *une écharpe*.',
       sort: {
         card: 'écharpe',
         group: 'f',
@@ -357,20 +383,20 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
 
   it('asks both forms of a noun with a feminine form, marked when they are written alike', () => {
     expect(build('theory-auto:noun-gender:acteur:m')).toMatchObject({
-      prompt: { text: 'Vul un of une in: … acteur' },
+      prompt: { text: 'Vul *un* of *une* in: … *acteur*' },
       check: { expected: 'un' },
       sort: { card: 'acteur', group: 'm' },
     })
     expect(build('theory-auto:noun-gender:acteur:f')).toMatchObject({
-      prompt: { text: 'Vul un of une in: … actrice' },
+      prompt: { text: 'Vul *un* of *une* in: … *actrice*' },
       check: { expected: 'une' },
-      why: 'Actrice is vrouwelijk: une actrice.',
+      why: '*Actrice* is vrouwelijk: *une actrice*.',
       sort: { card: 'actrice', group: 'f', wrong: { m: ['noun-gender'] } },
     })
     expect(build('theory-auto:noun-gender:styliste:f')).toMatchObject({
-      prompt: { text: 'Vul un of une in: … styliste (v.)' },
+      prompt: { text: 'Vul *un* of *une* in: … *styliste* (v.)' },
       check: { expected: 'une' },
-      why: 'Styliste (v.) is vrouwelijk: une styliste.',
+      why: '*Styliste* (v.) is vrouwelijk: *une styliste*.',
       sort: { card: 'styliste (v.)', group: 'f' },
     })
     expect(build('theory-auto:noun-gender:styliste:m').sort?.card).toBe('styliste (m.)')
@@ -378,10 +404,10 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
 
   it("asks le, la or l' before a noun learnt with le, la or l', the rule of l' being elision", () => {
     expect(build('theory-auto:noun-gender:neige')).toMatchObject({
-      prompt: { text: "Vul le, la of l' in: … neige" },
+      prompt: { text: "Vul *le*, *la* of *l'* in: … *neige*" },
       check: { expected: 'la' },
       rules: ['noun-gender'],
-      why: 'Neige is vrouwelijk: la neige.',
+      why: '*Neige* is vrouwelijk: *la neige*.',
       distractors: [
         { text: "l'", rules: ['elision-article'] },
         { text: 'le', rules: ['noun-gender'] },
@@ -389,10 +415,10 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       sort: { card: 'neige', group: 'f', wrong: { m: ['noun-gender'] } },
     })
     expect(build('theory-auto:noun-gender:ete')).toMatchObject({
-      prompt: { text: "Vul le, la of l' in: … été" },
+      prompt: { text: "Vul *le*, *la* of *l'* in: … *été*" },
       check: { expected: "l'" },
       rules: ['elision-article'],
-      why: "Été is mannelijk en begint met een klinker: l'été.",
+      why: "*Été* is mannelijk en begint met een klinker: *l'été*.",
       distractors: [
         { text: 'le', rules: ['elision-article'] },
         { text: 'la', rules: ['noun-gender', 'elision-article'] },
@@ -415,7 +441,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
   it('asks le, la or l\' only before nouns that start with a vowel or an h', () => {
     expect(build('theory-auto:elision-article:echarpe')).toMatchObject({
       topic: 'd1-er2-kleding-weer',
-      prompt: { text: "Vul le, la of l' in: … écharpe" },
+      prompt: { text: "Vul *le*, *la* of *l'* in: … *écharpe*" },
       check: { expected: "l'" },
       rules: ['elision-article'],
       distractors: [

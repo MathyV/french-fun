@@ -57,46 +57,46 @@
       {
         "id": "goedkoopst", "kind": "choice", "q": "Welk kamp is het goedkoopst?", "lang": "fr",
         "a": "Ciné-camp", "options": ["Aventure au lac", "Ciné-camp", "Soleil en Espagne", "Camp de langues à Londres"],
-        "tip": "Vergelijk de prijs (Prix) van de vier kampen.",
-        "why": "Ciné-camp kost 180 €. De andere kampen kosten 395 €, 1150 € en 850 €."
+        "tip": "Vergelijk de prijs (*Prix*) van de vier kampen.",
+        "why": "*Ciné-camp* kost 180 €. De andere kampen kosten 395 €, 1150 € en 850 €."
       },
       {
         "id": "tent", "kind": "truefalse", "q": "In het kamp in Spanje slaap je in een tent.", "a": false,
-        "tip": "Kijk bij Logement in de advertentie over Spanje.",
-        "why": "Bij Soleil en Espagne staat: Logement : dans une auberge de jeunesse. Je slaapt dus in een jeugdherberg."
+        "tip": "Kijk bij *Logement* in de advertentie over Spanje.",
+        "why": "Bij *Soleil en Espagne* staat: *Logement : dans une auberge de jeunesse.* Je slaapt dus in een jeugdherberg."
       },
       {
         "id": "dagen-spanje", "kind": "type", "q": "Hoeveel dagen duurt het kamp in Spanje? Typ alleen het getal.", "a": "12",
-        "tip": "Kijk bij Durée in de advertentie over Spanje.",
-        "why": "Bij Soleil en Espagne staat: Durée : 12 jours."
+        "tip": "Kijk bij *Durée* in de advertentie over Spanje.",
+        "why": "Bij *Soleil en Espagne* staat: *Durée : 12 jours.*"
       },
       {
         "id": "taal", "kind": "choice", "q": "In welk kamp leer je een andere taal?", "lang": "fr",
         "a": "Camp de langues à Londres", "options": ["Aventure au lac", "Ciné-camp", "Soleil en Espagne", "Camp de langues à Londres"],
-        "tip": "Kijk naar de titels en bij Activités.",
-        "why": "Een camp de langues is een taalkamp: je hebt 's morgens Engels (anglais le matin)."
+        "tip": "Kijk naar de titels en bij *Activités*.",
+        "why": "Een *camp de langues* is een taalkamp: je hebt 's morgens Engels (*anglais le matin*)."
       },
       {
-        "id": "thuis-slapen", "kind": "truefalse", "q": "Bij Ciné-camp slaap je 's nachts gewoon thuis.", "a": true,
-        "tip": "Kijk bij Logement in de advertentie van Ciné-camp.",
-        "why": "Bij Ciné-camp staat: pas de nuit : tu rentres chez toi le soir. Je gaat 's avonds naar huis."
+        "id": "thuis-slapen", "kind": "truefalse", "q": "Bij *Ciné-camp* slaap je 's nachts gewoon thuis.", "a": true,
+        "tip": "Kijk bij *Logement* in de advertentie van *Ciné-camp*.",
+        "why": "Bij *Ciné-camp* staat: *pas de nuit : tu rentres chez toi le soir.* Je gaat 's avonds naar huis."
       },
       {
         "id": "prijs-lac", "kind": "type", "q": "Hoeveel euro kost het kamp aan het meer minstens? Typ alleen het getal.", "a": "395",
-        "tip": "Kijk bij Prix in de advertentie Aventure au lac.",
-        "why": "Bij Aventure au lac staat: à partir de 395 €. À partir de betekent vanaf."
+        "tip": "Kijk bij *Prix* in de advertentie *Aventure au lac*.",
+        "why": "Bij *Aventure au lac* staat: *à partir de 395 €.* *À partir de* betekent vanaf."
       },
       {
         "id": "zestien-water", "kind": "choice", "q": "Je bent 16 jaar en je houdt van water en zon. Welk kamp past bij jou?", "lang": "fr",
         "a": "Soleil en Espagne", "options": ["Aventure au lac", "Ciné-camp", "Soleil en Espagne", "Camp de langues à Londres"],
-        "tip": "Kijk eerst bij Âge: voor welke kampen ben je niet te oud? Kijk dan bij Activités.",
-        "why": "Aventure au lac is voor 12 tot 15 jaar, dus je bent te oud. Soleil en Espagne is voor 13 tot 17 jaar, met surf, canoë en plage aan zee."
+        "tip": "Kijk eerst bij *Âge*: voor welke kampen ben je niet te oud? Kijk dan bij *Activités*.",
+        "why": "*Aventure au lac* is voor 12 tot 15 jaar, dus je bent te oud. *Soleil en Espagne* is voor 13 tot 17 jaar, met *surf*, *canoë* en *plage* aan zee."
       },
       {
         "id": "vervoer-londen", "kind": "choice", "q": "Hoe reis je naar het kamp in Londen?",
         "a": "met de trein", "options": ["met de trein", "met het vliegtuig", "met de bus", "met de boot"],
         "tip": "Kijk naar de laatste zin van de advertentie over Londen.",
-        "why": "Bij Camp de langues à Londres staat: Tu voyages en train de Bruxelles à Londres. Met het vliegtuig reis je naar Spanje."
+        "why": "Bij *Camp de langues à Londres* staat: *Tu voyages en train de Bruxelles à Londres.* Met het vliegtuig reis je naar Spanje."
       }
     ]
   },
@@ -129,43 +129,43 @@
     ],
     "questions": [
       {
-        "id": "genre", "kind": "choice", "q": "Wat voor film is Le fantôme du lac?",
+        "id": "genre", "kind": "choice", "q": "Wat voor film is *Le fantôme du lac*?",
         "a": "een avonturenfilm", "options": ["een avonturenfilm", "een horrorfilm", "een komedie", "een historische film"],
-        "tip": "Kijk bij Genre op de affiche.",
-        "why": "Op de affiche staat: Genre : film d'aventures."
+        "tip": "Kijk bij *Genre* op de affiche.",
+        "why": "Op de affiche staat: *Genre : film d'aventures.*"
       },
       {
         "id": "regisseur", "kind": "choice", "q": "Wie is de regisseur van de film?", "lang": "fr",
         "a": "Lucie Martin", "options": ["Lucie Martin", "Hugo Lambert", "Inès Dubois", "Paul Mercier"],
         "tip": "Zoek op de affiche het woord dat geregisseerd door betekent.",
-        "why": "Op de affiche staat: Réalisé par Lucie Martin. De andere namen staan bij Avec: dat zijn de acteurs."
+        "why": "Op de affiche staat: *Réalisé par Lucie Martin.* De andere namen staan bij *Avec*: dat zijn de acteurs."
       },
       {
         "id": "alle-leeftijden", "kind": "truefalse", "q": "De film is voor alle leeftijden.", "a": true,
-        "tip": "Kijk bij Public op de affiche.",
-        "why": "Op de affiche staat: Public : tout public. Dat betekent voor alle leeftijden."
+        "tip": "Kijk bij *Public* op de affiche.",
+        "why": "Op de affiche staat: *Public : tout public.* Dat betekent voor alle leeftijden."
       },
       {
         "id": "waar", "kind": "choice", "q": "Waar speelt het verhaal zich af?",
         "a": "aan een meer in Zwitserland", "options": ["aan een meer in Zwitserland", "aan zee in Frankrijk", "in een bos in België", "in de bergen in Oostenrijk"],
         "tip": "Lees de eerste zin van de synopsis.",
-        "why": "In de synopsis staat: au bord d'un lac, en Suisse."
+        "why": "In de synopsis staat: *au bord d'un lac, en Suisse.*"
       },
       {
         "id": "familie", "kind": "truefalse", "q": "Léa en Tom zijn broer en zus.", "a": false,
         "tip": "Lees de eerste zin van de synopsis: welk woord staat er voor Tom?",
-        "why": "In de synopsis staat: Léa et son cousin Tom. Tom is de neef van Léa."
+        "why": "In de synopsis staat: *Léa et son cousin Tom.* Tom is de neef van Léa."
       },
       {
         "id": "release", "kind": "choice", "q": "Wanneer komt de film in de bioscoop?",
         "a": "op 14 juli", "options": ["op 14 juli", "op 4 juli", "op 14 juni", "in de herfst"],
-        "tip": "Kijk bij Date de sortie op de affiche.",
-        "why": "Op de affiche staat: Date de sortie : le 14 juillet. Juillet is juli."
+        "tip": "Kijk bij *Date de sortie* op de affiche.",
+        "why": "Op de affiche staat: *Date de sortie : le 14 juillet.* *Juillet* is juli."
       },
       {
         "id": "einde", "kind": "truefalse", "q": "Volgens de recensie is het einde van de film voorspelbaar.", "a": false,
-        "tip": "Lees de recensie (Critique) onderaan.",
-        "why": "In de recensie staat: une fin inattendue. Het einde is dus onverwacht, niet voorspelbaar."
+        "tip": "Lees de recensie (*Critique*) onderaan.",
+        "why": "In de recensie staat: *une fin inattendue.* Het einde is dus onverwacht, niet voorspelbaar."
       }
     ]
   },
@@ -190,46 +190,46 @@
         "id": "vervoer", "kind": "choice", "q": "Hoe is Emma naar Portugal gereisd?",
         "a": "met het vliegtuig", "options": ["met het vliegtuig", "met de trein", "met de auto", "met de boot"],
         "tip": "Lees de eerste alinea van de kaart.",
-        "why": "Emma schrijft: nous sommes partis de Bruxelles en avion."
+        "why": "Emma schrijft: *nous sommes partis de Bruxelles en avion.*"
       },
       {
         "id": "opgestaan", "kind": "truefalse", "q": "Emma is gisteren laat opgestaan.", "a": false,
-        "tip": "Zoek het werkwoord se lever in de kaart. Welk woord staat erachter?",
-        "why": "Emma schrijft: Hier, je me suis levée tôt. Tôt betekent vroeg."
+        "tip": "Zoek het werkwoord *se lever* in de kaart. Welk woord staat erachter?",
+        "why": "Emma schrijft: *Hier, je me suis levée tôt.* *Tôt* betekent vroeg."
       },
       {
         "id": "zandkasteel", "kind": "choice", "q": "Wat heeft Emma op het strand gemaakt?",
         "a": "een zandkasteel", "options": ["een zandkasteel", "een kampvuur", "een vlot", "een tent"],
-        "tip": "Lees de alinea over de namiddag op het strand (la plage).",
-        "why": "Emma schrijft: J'ai construit un énorme château de sable."
+        "tip": "Lees de alinea over de namiddag op het strand (*la plage*).",
+        "why": "Emma schrijft: *J'ai construit un énorme château de sable.*"
       },
       {
         "id": "zus-zwemmen", "kind": "truefalse", "q": "De zus van Emma heeft in zee gezwommen.", "a": false,
-        "tip": "Zoek de zin over de zus van Emma (sa sœur). Let op de ontkenning.",
-        "why": "Emma schrijft: Ma sœur n'a pas nagé. Het water is te koud voor haar."
+        "tip": "Zoek de zin over de zus van Emma (*sa sœur*). Let op de ontkenning.",
+        "why": "Emma schrijft: *Ma sœur n'a pas nagé.* Het water is te koud voor haar."
       },
       {
         "id": "met-wie", "kind": "type", "q": "Met wie heeft Emma een trektocht gemaakt? Typ de Franse woorden uit de kaart.", "lang": "fr",
         "a": "mon cousin", "alternatives": ["cousin", "son cousin", "avec mon cousin"],
-        "tip": "Zoek het woord randonnée in de kaart.",
-        "why": "Emma schrijft: j'ai fait une randonnée avec mon cousin."
+        "tip": "Zoek het woord *randonnée* in de kaart.",
+        "why": "Emma schrijft: *j'ai fait une randonnée avec mon cousin.*"
       },
       {
         "id": "weer", "kind": "choice", "q": "Hoe is het weer in Portugal?",
         "a": "warm en zonnig", "options": ["warm en zonnig", "koud en bewolkt", "regen en onweer", "fris en mistig"],
-        "tip": "Zoek de zin die begint met Il fait.",
-        "why": "Emma schrijft: Il fait chaud et il y a du soleil tous les jours."
+        "tip": "Zoek de zin die begint met *Il fait*.",
+        "why": "Emma schrijft: *Il fait chaud et il y a du soleil tous les jours.*"
       },
       {
         "id": "vanavond", "kind": "truefalse", "q": "Vanavond gaat Emma met haar familie in een restaurant aan de haven eten.", "a": true,
-        "tip": "Zoek de woorden ce soir in de kaart.",
-        "why": "Emma schrijft: Ce soir, nous allons manger dans un restaurant du port. Port betekent haven."
+        "tip": "Zoek de woorden *ce soir* in de kaart.",
+        "why": "Emma schrijft: *Ce soir, nous allons manger dans un restaurant du port.* *Port* betekent haven."
       },
       {
         "id": "dieren", "kind": "choice", "q": "Wat hebben Emma en haar neef gezien tijdens hun trektocht?",
         "a": "wilde dieren en een zonsondergang", "options": ["wilde dieren en een zonsondergang", "een kasteel en een museum", "een haven en boten", "een meer en een bos"],
-        "tip": "Lees de zin na de randonnée: Nous avons vu ...",
-        "why": "Emma schrijft: Nous avons vu des animaux sauvages et un coucher de soleil magnifique."
+        "tip": "Lees de zin na de *randonnée*: *Nous avons vu ...*",
+        "why": "Emma schrijft: *Nous avons vu des animaux sauvages et un coucher de soleil magnifique.*"
       }
     ]
   },
@@ -264,39 +264,39 @@
         "id": "onderwerp", "kind": "choice", "q": "Waarover gaat deze infographic?",
         "a": "hoe je 's morgens op tijd klaar bent", "options": ["hoe je 's morgens op tijd klaar bent", "wat je aantrekt naar school", "wat je doet in de vakantie", "hoe je een weerbericht leest"],
         "tip": "Kijk naar de titel en de zin eronder.",
-        "why": "De titel is Le matin, sans stress ! en de zin eronder vraagt: Tu te lèves trop tard pour l'école ?"
+        "why": "De titel is *Le matin, sans stress !* en de zin eronder vraagt: *Tu te lèves trop tard pour l'école ?*"
       },
       {
         "id": "ontbijt", "kind": "type", "q": "Hoeveel jongeren op 10 ontbijten 's morgens? Typ alleen het getal.", "a": "7",
-        "tip": "Kijk in het deel Les ados et le matin.",
-        "why": "Er staat: 7 ados sur 10 prennent le petit déjeuner."
+        "tip": "Kijk in het deel *Les ados et le matin*.",
+        "why": "Er staat: *7 ados sur 10 prennent le petit déjeuner.*"
       },
       {
         "id": "kleren", "kind": "truefalse", "q": "De infographic raadt aan om je kleren 's morgens klaar te leggen.", "a": false,
         "tip": "Lees idee 1.",
-        "why": "Idee 1 zegt: Préparer son sac et ses vêtements le soir. Dat doe je dus 's avonds."
+        "why": "Idee 1 zegt: *Préparer son sac et ses vêtements le soir.* Dat doe je dus 's avonds."
       },
       {
         "id": "douche", "kind": "choice", "q": "Hoe lang duurt je douche best volgens de infographic?",
         "a": "5 minuten", "options": ["5 minuten", "10 minuten", "15 minuten", "20 minuten"],
         "tip": "Zoek het idee met het woord douche.",
-        "why": "Idee 4 zegt: Prendre une douche de 5 minutes, pas plus. De 15 minutes gaat over de tijd in de badkamer."
+        "why": "Idee 4 zegt: *Prendre une douche de 5 minutes, pas plus.* *De 15 minutes* gaat over de tijd in de badkamer."
       },
       {
         "id": "in-bed-blijven", "kind": "truefalse", "q": "Volgens de infographic blijf je best nog even in bed liggen als je wakker wordt.", "a": false,
         "tip": "Lees idee 3.",
-        "why": "Idee 3 zegt: Se lever directement : ne pas s'attarder au lit ! Je staat dus meteen op."
+        "why": "Idee 3 zegt: *Se lever directement : ne pas s'attarder au lit !* Je staat dus meteen op."
       },
       {
         "id": "slapen", "kind": "choice", "q": "Hoeveel uur slaap je best volgens de infographic?",
         "a": "9 uur", "options": ["7 uur", "8 uur", "9 uur", "10 uur"],
         "tip": "Lees idee 2.",
-        "why": "Idee 2 zegt: dormir 9 heures, c'est parfait."
+        "why": "Idee 2 zegt: *dormir 9 heures, c'est parfait.*"
       },
       {
         "id": "fiets", "kind": "truefalse", "q": "De meeste jongeren gaan met de fiets naar school.", "a": false,
-        "tip": "Kijk in het deel Les ados et le matin.",
-        "why": "Er staat: 3 ados sur 10 vont à l'école à vélo. Dat is niet de meerderheid."
+        "tip": "Kijk in het deel *Les ados et le matin*.",
+        "why": "Er staat: *3 ados sur 10 vont à l'école à vélo.* Dat is niet de meerderheid."
       }
     ]
   },
@@ -330,42 +330,42 @@
       {
         "id": "met-wie", "kind": "choice", "q": "Met wie gaat Lucas graag op vakantie?",
         "a": "met zijn grootouders en zijn hond", "options": ["met zijn grootouders en zijn hond", "met zijn ouders en zijn kat", "met zijn klasgenoten", "alleen"],
-        "tip": "Zoek de vraag Avec qui ?",
-        "why": "Lucas antwoordt: Avec mes grands-parents et mon chien."
+        "tip": "Zoek de vraag *Avec qui ?*",
+        "why": "Lucas antwoordt: *Avec mes grands-parents et mon chien.*"
       },
       {
         "id": "vliegtuig", "kind": "truefalse", "q": "Lucas reist graag met het vliegtuig.", "a": false,
-        "tip": "Zoek de vraag over de vervoermiddelen (moyens de transport).",
-        "why": "Lucas antwoordt: Le train. Je déteste l'avion. Hij haat het vliegtuig."
+        "tip": "Zoek de vraag over de vervoermiddelen (*moyens de transport*).",
+        "why": "Lucas antwoordt: *Le train. Je déteste l'avion.* Hij haat het vliegtuig."
       },
       {
         "id": "droomland", "kind": "type", "q": "Welk land is de droombestemming van Lucas? Typ het land in het Frans.", "lang": "fr",
         "a": "le Japon", "alternatives": ["Japon"],
-        "tip": "Zoek de vraag met het woord rêve.",
-        "why": "Bij Quelle est ta destination de rêve ? antwoordt Lucas: Le Japon. Le Canada is zijn favoriete bestemming, niet zijn droombestemming."
+        "tip": "Zoek de vraag met het woord *rêve*.",
+        "why": "Bij *Quelle est ta destination de rêve ?* antwoordt Lucas: *Le Japon.* *Le Canada* is zijn favoriete bestemming, niet zijn droombestemming."
       },
       {
         "id": "niet-graag", "kind": "choice", "q": "Wat doet Lucas niet graag op vakantie?",
         "a": "tv kijken", "options": ["tv kijken", "foto's nemen", "trektochten maken", "naar de bergen gaan"],
-        "tip": "Zoek de vraag met n'aimes pas.",
-        "why": "Lucas antwoordt: Regarder la télévision et étudier !"
+        "tip": "Zoek de vraag met *n'aimes pas*.",
+        "why": "Lucas antwoordt: *Regarder la télévision et étudier !*"
       },
       {
         "id": "talen", "kind": "truefalse", "q": "Lucas spreekt twee talen.", "a": true,
-        "tip": "Kijk bij Langues.",
-        "why": "Bij Langues staat: le français et le néerlandais. Dat zijn twee talen."
+        "tip": "Kijk bij *Langues*.",
+        "why": "Bij *Langues* staat: *le français et le néerlandais.* Dat zijn twee talen."
       },
       {
         "id": "winter", "kind": "choice", "q": "Waar gaat Lucas in de winter graag naartoe?",
         "a": "naar de bergen", "options": ["naar de bergen", "naar zee", "naar de stad", "naar het platteland"],
-        "tip": "Zoek de vraag Tu aimes aller en vacances où ? en het woord hiver.",
-        "why": "Lucas antwoordt: À la montagne en hiver et à la mer en été."
+        "tip": "Zoek de vraag *Tu aimes aller en vacances où ?* en het woord *hiver*.",
+        "why": "Lucas antwoordt: *À la montagne en hiver et à la mer en été.*"
       },
       {
         "id": "favoriet", "kind": "type", "q": "Wat is de favoriete bestemming van Lucas? Typ het land in het Frans.", "lang": "fr",
         "a": "le Canada", "alternatives": ["Canada"],
-        "tip": "Zoek de vraag met het woord favorite.",
-        "why": "Bij Quelle est ta destination favorite ? antwoordt Lucas: Le Canada. Le Japon is zijn droombestemming."
+        "tip": "Zoek de vraag met het woord *favorite*.",
+        "why": "Bij *Quelle est ta destination favorite ?* antwoordt Lucas: *Le Canada.* *Le Japon* is zijn droombestemming."
       }
     ]
   }

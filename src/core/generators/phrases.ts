@@ -5,6 +5,7 @@
 // Node-runnable (see src/core/content/schema.ts). See docs/CONTENT-SCHEMA.md "phrases".
 import * as v from 'valibot'
 import { normalise } from '../checker/index.ts'
+import { fr } from '../content/mixed-text.ts'
 import type { Exercise, Phrase, ProefwerkContent, VocabItem } from '../content/schema.ts'
 import { fillText, linkedWords, slotBase, slotOrder } from '../content/slots.ts'
 import type { SlotWords } from '../content/slots.ts'
@@ -311,7 +312,7 @@ function buildReply(context: Context, exercise: Exercise, key: ItemKey, question
     derivation: [],
     rules: [],
     distractors: enough(key, distractors),
-    why: `${answer.fr} = ${answer.nl}`,
+    why: `${fr(answer.fr)} = ${answer.nl}`,
     french: answer.fr,
     ...(!chat
       ? { interactions: REPLY_INTERACTIONS }

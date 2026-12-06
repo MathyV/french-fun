@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MixedText from './MixedText.svelte'
   import RuleCard from './feedback/RuleCard.svelte'
   import { mistakeText, type MistakeRow } from './home.ts'
 
@@ -25,7 +26,7 @@
           aria-controls="{baseId}-{row.rule.id}"
           onclick={() => (open = expanded ? null : row.rule.id)}
         >
-          {row.rule.title}
+          <MixedText text={row.rule.title} />
         </button>
         <span class="count"><span aria-hidden="true">{indicator.shown}</span><span class="visually-hidden">{indicator.label}</span></span>
         {#if row.items > 0}

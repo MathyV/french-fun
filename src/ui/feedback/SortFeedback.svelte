@@ -42,7 +42,7 @@
       </button>
       <div id="{cardsId}-cards" class="cards" hidden={!showCards}>
         {#each cards as rule (rule.id)}
-          <RuleCard {rule} />
+          <RuleCard {rule} level={2} />
         {/each}
       </div>
     {/if}

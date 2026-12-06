@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MixedText from '../MixedText.svelte'
   import type { Rule } from '../../core/content/schema.ts'
   import type { NewBadge, RoundDaily, WardrobeItem } from '../../core/progress/index.ts'
   import type { RoundSummary } from '../../core/session/index.ts'
@@ -81,7 +82,7 @@
     <h2>Hier kun je nog op oefenen:</h2>
     <ul class="weak">
       {#each weak as title, i (i)}
-        <li>{title}</li>
+        <li><MixedText text={title} /></li>
       {/each}
     </ul>
   {/if}

@@ -299,6 +299,33 @@ describe('validateContentTree', () => {
       expectIssue(files, `${PW}/rules.json`, '$[0].related[0]', /unknown rule id "bestaat-niet"/)
     })
 
+    it('accepts French words marked in the Dutch texts of a card and its questions', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        const rule = json[0] as { title: string; summary: string; examples: { nl: string }[]; questions: Record<string, unknown>[] }
+        rule.title = 'Land of stad: *en* of *à*?'
+        rule.summary = 'Zo zeg je het: *Je vais en France.*'
+        rule.examples[0].nl = 'land: *en*'
+        rule.questions[0].q = 'Welk voorzetsel hoort bij *France*?'
+      })
+      expect(() => validate(files)).not.toThrow()
+    })
+
+    it('reports broken French markup in a Dutch text, and markup in a field that is not a Dutch text', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        const rule = json[0] as { title: string; summary: string; examples: { fr: string; nl: string }[]; questions: Record<string, unknown>[] }
+        rule.title = 'Land of *stad'
+        rule.summary = 'Een lege ** markering.'
+        rule.examples[0].nl = 'land: * en*'
+        rule.examples[0].fr = '*Je vais en France.*'
+        rule.questions[0].q = 'Welk *voorzetsel?'
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[0].title', /a French part is not closed/)
+      expectIssue(files, `${PW}/rules.json`, '$[0].summary', /an empty French part/)
+      expectIssue(files, `${PW}/rules.json`, '$[0].examples[0].nl', /starts or ends with whitespace/)
+      expectIssue(files, `${PW}/rules.json`, '$[0].examples[0].fr', /must not contain \*/)
+      expectIssue(files, `${PW}/rules.json`, '$[0].questions[0].q', /a French part is not closed/)
+    })
+
     it('requires a tip on every theory question', () => {
       const files = withJson(`${PW}/rules.json`, (json) => {
         delete ((json[0] as { questions: Record<string, unknown>[] }).questions[0]).tip

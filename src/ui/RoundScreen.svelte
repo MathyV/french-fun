@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MixedText from './MixedText.svelte'
   import { onDestroy, untrack } from 'svelte'
   import { mulberry32 } from '../core/generators/index.ts'
   import { localDay, newBadges, newUnlocks, QUEST_REWARD_XP, roundDaily, roundQuest } from '../core/progress/index.ts'
@@ -244,7 +245,7 @@
     {:else if source.kind === 'rule'}
       <span aria-hidden="true">🎯</span>
       Oefen dit
-      <span class="topic">{source.rule.title}</span>
+      <span class="topic"><MixedText text={source.rule.title} /></span>
     {:else}
       <span aria-hidden="true">🎲</span>
       Mix

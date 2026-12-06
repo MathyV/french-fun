@@ -144,6 +144,26 @@ written for the app, in `texts.json` ([schema](CONTENT-SCHEMA.md#textsjson)), ea
   the part that is right or wrong with its correction. The validator catches a tip that names a choice or typed
   answer; a true/false tip it cannot check.
 
+## Dutch text with French words
+
+Whenever a Dutch text names French words, the app shows them in italics so they stand out, and has them read out as
+French. The author marks them with asterisks: `"*Royaume-Uni* eindigt niet op -e, dus het is mannelijk: *au
+Royaume-Uni*."`. The markup goes in the Dutch fields of rule cards (`title`, `summary`, `examples[].nl`) and of
+theory and reading questions (`q`, `tip`, `why`); other fields reject it
+([CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#general-rules)).
+
+- **Mark** every French word, phrase or sentence: words and forms (*se lever*, *lève*), places with their
+  preposition or article (*au Royaume-Uni*), French grammar terms (*passé composé*, *être*), and labels, titles and
+  quotes from a reading text (`Kijk bij *Prix*`).
+- **One part per phrase**: `*au Royaume-Uni*`, not `*au* *Royaume-Uni*`. A French sentence keeps its own
+  punctuation inside (`*Je viens de France.*`); the punctuation of the Dutch sentence stays outside.
+- **Not marked**: letters and endings (*-e*, *de e wordt een è*), numbers, and Dutch words, also where French spells
+  them the same: Dutch *en* and *de* stay plain, French *en* and *de* are marked. A French quote replaces quotation
+  marks: `*Je vais à Portugal* is juist.`, not `"Je vais à Portugal" is juist.`.
+
+Sentences the app builds itself (the applied explanation, the theory questions of `theory-auto`) mark their French
+words the same way.
+
 ## Rules that commonly bite
 
 All of these are reported by `npm run validate-content`; the fix is in the content.

@@ -78,14 +78,14 @@ describe('buildFeedback: typed answers', () => {
         { text: 've', mark: false },
       ],
     })
-    expect(feedback.explanation).toEqual(['se lever is van het type acheter: bij je wordt de e een è, dus lève.'])
+    expect(feedback.explanation).toEqual(['*se lever* is van het type *acheter*: bij *je* wordt de e een è, dus *lève*.'])
     expect(feedback.cards[0].id).toBe('stem-acheter')
   })
 
   it('fout for a person-form diagnosis names the person whose form it is', () => {
     const feedback = buildFeedback(lever, typed(lever, 'je me lèves'), CARDS)
     expect(feedback.verdict).toBe('fout')
-    expect(feedback.explanation).toEqual(['Jij schreef de vorm van tu.', 'Bij je hoort lève.'])
+    expect(feedback.explanation).toEqual(['Jij schreef de vorm van *tu*.', 'Bij *je* hoort *lève*.'])
     expect(feedback.highlight).toEqual({
       given: [
         { text: 'je me ', mark: false },
@@ -168,7 +168,7 @@ describe('buildFeedback: choice and match', () => {
   })
 
   it('fout for an unrelated distractor shows its meaning', () => {
-    expect(buildFeedback(bonnet, pickText('y-un bonnet'), CARDS).explanation).toEqual(['y-un bonnet = iets anders dan muts.'])
+    expect(buildFeedback(bonnet, pickText('y-un bonnet'), CARDS).explanation).toEqual(['*y-un bonnet* = iets anders dan muts.'])
   })
 
   it('does not add a full stop to the meaning of a sentence that has its own', () => {
@@ -182,7 +182,7 @@ describe('buildFeedback: choice and match', () => {
     if (step.kind !== 'single') throw new Error('expected single')
     const index = step.options?.findIndex((option) => option.text === 'Je viens de France.') ?? -1
     const outcome = answer(round, { kind: 'option', index }, 10).outcomes[0]
-    expect(buildFeedback(item, outcome, CARDS).explanation).toEqual(['Je viens de France. = Ik kom uit Frankrijk.'])
+    expect(buildFeedback(item, outcome, CARDS).explanation).toEqual(['*Je viens de France.* = Ik kom uit Frankrijk.'])
   })
 
   it('adds the item explanation (theory why)', () => {
@@ -253,7 +253,7 @@ describe('buildFeedback: the rule applied to the item', () => {
     const item = placeItem('royaume-uni', 'to')
     const feedback = buildFeedback(item, typed(item, 'en'), rules)
     expect(feedback.verdict).toBe('fout')
-    expect(feedback.explanation[0]).toBe('Royaume-Uni eindigt niet op -e, dus het is mannelijk: au Royaume-Uni.')
+    expect(feedback.explanation[0]).toBe('*Royaume-Uni* eindigt niet op -e, dus het is mannelijk: *au Royaume-Uni*.')
     expect(feedback.explanation).not.toContain(rules.get('country-gender-e')?.summary)
     expect(feedback.cards.map((card) => card.id)).toEqual(['country-gender-e'])
   })
@@ -267,6 +267,6 @@ describe('buildFeedback: the rule applied to the item', () => {
   it('Mexique with en: the exception applied to Mexique', () => {
     const item = placeItem('mexique', 'to')
     const feedback = buildFeedback(item, typed(item, 'en'), rules)
-    expect(feedback.explanation[0]).toBe('Mexique eindigt op -e, maar is een uitzondering: le Mexique, dus au Mexique.')
+    expect(feedback.explanation[0]).toBe('*Mexique* eindigt op -e, maar is een uitzondering: *le Mexique*, dus *au Mexique*.')
   })
 })
