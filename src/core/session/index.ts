@@ -4,4 +4,16 @@ export { answer, answerXp, currentStep, next, REQUEUE_DISTANCE, retype, summary 
 export type { AnswerResult } from './round.ts'
 export { selectSeeds } from './select.ts'
 export type { SelectRequest } from './select.ts'
-export type { AnswerOutcome, Option, Phase, Response, Round, RoundSummary, SingleInteraction, Step } from './types.ts'
+export type {
+  AnswerOutcome,
+  MatchStep,
+  Option,
+  PairResponse,
+  Phase,
+  Response,
+  Round,
+  RoundSummary,
+  SingleInteraction,
+  SingleStep,
+  Step,
+} from './types.ts'

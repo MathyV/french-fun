@@ -5,6 +5,7 @@ import type { Item } from '../src/core/generators/index.ts'
 import { currentStep } from '../src/core/session/index.ts'
 import {
   answerLang,
+  matchResponse,
   matchScore,
   playAnswer,
   playNext,
@@ -101,28 +102,40 @@ describe('stepView and the play functions', () => {
     expect(p).toMatchObject({ retypeRejected: false, round: { phase: 'feedback' } })
   })
 
-  it('plays a match step pair by pair and scores the pairs right the first time', () => {
-    let p = play(words.slice(0, 4), ['choice', 'match'])
+  it('checks the pairs of a match step at once and shows each result by left side', () => {
+    const p = play(words.slice(0, 4), ['choice', 'match'])
     const view = stepView(p)
     if (view.kind !== 'match') throw new Error('expected a match step')
-    expect(view).toMatchObject({ matched: [], leftLang: undefined, rightLang: 'fr' })
+    expect(view).toMatchObject({ results: null, answered: false, leftLang: undefined, rightLang: 'fr' })
     expect([...view.left].sort()).toEqual(['woord 0', 'woord 1', 'woord 2', 'woord 3'])
-    const bonnetIndex = view.left.indexOf('woord 0')
-    const lastIndex = view.left.indexOf('woord 3')
+    const index = (word: string) => view.left.indexOf(word)
 
-    const wrong = playAnswer(p, { kind: 'pair', itemKey: 'vocab:bonnet', right: 'un gant' }, 10, RULES)
-    expect(wrong.records).toMatchObject([{ itemKey: 'vocab:bonnet', outcome: 'wrong' }])
-    p = wrong.play
-    expect(p.lastPair).toEqual({ leftIndex: bonnetIndex, right: 'un gant', ok: false, id: 1 })
-    for (const word of words.slice(0, 4)) {
-      p = playAnswer(p, { kind: 'pair', itemKey: word.key, right: word.check.expected }, 10, RULES).play
-    }
-    expect(p.lastPair).toMatchObject({ leftIndex: lastIndex, ok: true, id: 5 })
-    expect(stepView(p)).toMatchObject({ kind: 'match', answered: true, matched: [0, 1, 2, 3].map((leftIndex) => expect.objectContaining({ leftIndex })) })
-    expect(p.round.phase).toBe('feedback')
-    expect(p.feedback).toBeNull()
-    expect(matchScore(p)).toEqual({ firstTry: 3, pairs: 4 })
-    expect(stepXp(p)).toBe(20)
+    // The student swaps bonnet and gant and gets the other two right.
+    const pairs = [
+      { leftIndex: index('woord 0'), right: 'un gant' },
+      { leftIndex: index('woord 1'), right: 'un bonnet' },
+      { leftIndex: index('woord 2'), right: 'un echarpe' },
+      { leftIndex: index('woord 3'), right: 'un pull' },
+    ]
+    const response = matchResponse(p, pairs)
+    expect(response).toEqual({
+      kind: 'pairs',
+      pairs: pairs.map(({ leftIndex, right }) => ({ itemKey: words.find((w) => w.pair?.left === view.left[leftIndex])?.key, right })),
+    })
+    const answered = playAnswer(p, response, 10, RULES)
+    expect(answered.records).toHaveLength(4)
+    const after = answered.play
+    expect(after.round.phase).toBe('feedback')
+    expect(after.feedback).toBeNull()
+    const results = stepView(after)
+    if (results.kind !== 'match' || results.results === null) throw new Error('expected match results')
+    expect(results.answered).toBe(true)
+    expect(results.results[index('woord 0')]).toEqual({ given: 'un gant', correct: 'un bonnet', ok: false })
+    expect(results.results[index('woord 3')]).toEqual({ given: 'un pull', correct: 'un pull', ok: true })
+    expect(matchScore(after)).toEqual({ correct: 2, pairs: 4 })
+    expect(stepXp(after)).toBe(10)
+    expect(roundProgress(after.round).total).toBe(3)
+    expect(() => matchResponse(p, [{ leftIndex: 7, right: 'un gant' }])).toThrow(/does not exist/)
   })
 
   it('asks typing for items from box 3 on', () => {

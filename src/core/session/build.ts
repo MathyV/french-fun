@@ -5,7 +5,7 @@ import { shuffle } from '../generators/index.ts'
 import type { Interaction } from '../content/schema.ts'
 import type { Item, PreparedExercise, Rng, Seed } from '../generators/index.ts'
 import type { ProefwerkProgress } from '../progress/index.ts'
-import type { Option, Round, SingleInteraction, Step } from './types.ts'
+import type { Option, Round, SingleInteraction, SingleStep, Step } from './types.ts'
 
 /** Pairs in a match step. */
 export const MATCH_PAIRS = 4
@@ -40,9 +40,12 @@ export function buildRound(prepared: PreparedExercise, seeds: readonly Seed[], p
   const steps: Step[] = []
   for (const { item, interaction } of planned) {
     if (inMatch.has(item.key)) {
-      // The match step takes the place of its first item.
+      // The match step takes the place of its first item. Every match item was planned as choice, so a wrong
+      // pair comes back as that choice step.
       if (item.key === matchItems[0].key) {
-        steps.push({ kind: 'match', items: matchItems, right: shuffle(matchItems.map((m) => pairOf(m).right), rng) })
+        const right = shuffle(matchItems.map((m) => pairOf(m).right), rng)
+        const retries = matchItems.map((m) => singleStep(m, 'choice', rng))
+        steps.push({ kind: 'match', items: matchItems, right, retries })
       }
       continue
     }
@@ -55,7 +58,6 @@ export function buildRound(prepared: PreparedExercise, seeds: readonly Seed[], p
     outcomes: [],
     requeued: new Set(),
     attempted: new Set(),
-    matched: new Set(),
   }
 }
 
@@ -100,7 +102,7 @@ function pairOf(item: Item): { left: string; right: string } {
   return item.pair
 }
 
-function singleStep(item: Item, interaction: SingleInteraction, rng: Rng): Step {
+function singleStep(item: Item, interaction: SingleInteraction, rng: Rng): SingleStep {
   if (interaction === 'type') return { kind: 'single', item, interaction }
   return { kind: 'single', item, interaction, options: buildOptions(item, interaction, rng) }
 }

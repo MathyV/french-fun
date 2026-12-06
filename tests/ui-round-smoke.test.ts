@@ -12,7 +12,7 @@ import { createProgressStore, leitnerUpdate, PROEFWERK_DOC_VERSION, progressKey 
 import type { AnswerRecord, ProefwerkProgress } from '../src/core/progress/index.ts'
 import { currentStep, summary } from '../src/core/session/index.ts'
 import type { Response, Round } from '../src/core/session/index.ts'
-import { playAnswer, playNext, playRetype, roundSize, rulesById, startPlay, startRound, stepView, type Play } from '../src/ui/round-view.ts'
+import { matchResponse, playAnswer, playNext, playRetype, roundSize, rulesById, startPlay, startRound, stepView, type Play } from '../src/ui/round-view.ts'
 import { FakeStorage } from './progress-fake-storage.ts'
 
 const PREFIX = '../content/'
@@ -55,14 +55,14 @@ const SYNTHETIC: Exercise[] = [
 
 const EXERCISES = [...content.exercises, ...SYNTHETIC]
 
-/** How a simulated student answers a single step, and how a match step's pairs are tried. */
+/** How a simulated student answers a single step and builds the pairs of a match step. */
 interface Student {
   name: string
   /** Puts every item in box 3 first, so typing is asked wherever an item allows it. */
   recall: boolean
   single(step: Extract<ReturnType<typeof currentStep>, { kind: 'single' }>): Response
-  /** Tries a wrong right side before the correct one. */
-  wrongPairFirst: boolean
+  /** Puts every right side next to the next item's left side, so every pair is wrong. */
+  wrongPairs: boolean
 }
 
 function correctOption(options: readonly { correct: boolean }[] | undefined): number {
@@ -75,14 +75,14 @@ const STUDENTS: Student[] = [
   {
     name: 'always correct',
     recall: false,
-    wrongPairFirst: false,
+    wrongPairs: false,
     single: (step) =>
       step.interaction === 'type' ? { kind: 'text', text: step.item.check.expected } : { kind: 'option', index: correctOption(step.options) },
   },
   {
     name: 'always the first distractor',
     recall: false,
-    wrongPairFirst: true,
+    wrongPairs: true,
     single: (step) => {
       if (step.interaction === 'type') return { kind: 'text', text: step.item.distractors[0]?.text ?? 'je ne sais pas' }
       const index = step.options?.findIndex((option) => !option.correct) ?? -1
@@ -93,7 +93,7 @@ const STUDENTS: Student[] = [
   {
     name: 'typing with an accent error',
     recall: true,
-    wrongPairFirst: false,
+    wrongPairs: false,
     single: (step) =>
       step.interaction === 'type'
         ? { kind: 'text', text: stripAccents(step.item.check.expected) }
@@ -132,20 +132,16 @@ function playRound(exercise: Exercise, student: Student, seed: number): { round:
     const step = currentStep(play.round)
     stepView(play)
     if (step.kind === 'match') {
-      for (const item of step.items) {
-        items.set(item.key, item)
-        if (student.wrongPairFirst) {
-          const wrong = step.right.find((right) => right !== item.pair?.right && !play.round.matched.has(item.key))
-          if (wrong !== undefined) {
-            const result = playAnswer(play, { kind: 'pair', itemKey: item.key, right: wrong }, exercise.baseXp, rules)
-            play = result.play
-            save(result.records)
-          }
-        }
-        const result = playAnswer(play, { kind: 'pair', itemKey: item.key, right: item.pair?.right ?? '' }, exercise.baseXp, rules)
-        play = result.play
-        save(result.records)
-      }
+      for (const item of step.items) items.set(item.key, item)
+      const rights = step.items.map((item) => item.pair?.right ?? '')
+      const pairs = step.items.map((_, leftIndex) => ({
+        leftIndex,
+        right: student.wrongPairs ? rights[(leftIndex + 1) % rights.length] : rights[leftIndex],
+      }))
+      const result = playAnswer(play, matchResponse(play, pairs), exercise.baseXp, rules)
+      play = result.play
+      save(result.records)
+      expect(result.records).toHaveLength(step.items.length)
       expect(play.round.phase).toBe('feedback')
     } else {
       items.set(step.item.key, step.item)

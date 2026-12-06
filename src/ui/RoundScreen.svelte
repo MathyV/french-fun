@@ -14,6 +14,7 @@
   import PromptView from './interactions/PromptView.svelte'
   import TypeInteraction from './interactions/TypeInteraction.svelte'
   import {
+    matchResponse,
     matchScore,
     playAnswer,
     playNext,
@@ -26,6 +27,7 @@
     stepXp,
     type Play,
   } from './round-view.ts'
+  import type { MatchPair } from './interactions/match.ts'
   import type { LoadedProefwerk } from './state/content.ts'
   import { progress } from './state/progress.svelte.ts'
 
@@ -111,11 +113,10 @@
     })
   }
 
-  function onpair(leftIndex: number, right: string): void {
-    if (play === null) return
-    const step = play.round.steps[play.round.index]
-    if (step?.kind !== 'match') return
-    respond({ kind: 'pair', itemKey: step.items[leftIndex].key, right })
+  function oncheck(pairs: MatchPair[]): void {
+    guarded(() => {
+      if (play !== null) respond(matchResponse(play, pairs))
+    })
   }
 
   $effect(() => {
@@ -193,16 +194,17 @@
             />
           {/if}
         {:else}
-          <p class="instruction">Tik de woorden aan die bij elkaar horen.</p>
+          <p class="instruction">
+            Sleep elke Franse kaart naar het woord dat erbij hoort. Tikken kan ook: eerst de kaart, dan de plek.
+          </p>
           <MatchInteraction
             left={view.left}
             right={view.right}
-            matched={view.matched}
-            lastResult={view.lastPair}
-            disabled={view.answered}
+            results={view.results}
+            disabled={confirmingStop}
             leftLang={view.leftLang}
             rightLang={view.rightLang}
-            {onpair}
+            {oncheck}
           />
         {/if}
       </section>
@@ -226,8 +228,12 @@
         {:else if view.kind === 'match'}
           {@const score = matchScore(play)}
           <section class="card match-done" aria-live="polite">
-            <p class="verdict"><span aria-hidden="true">✔</span> Alle paren gevonden!</p>
-            <p>{score.firstTry} van de {score.pairs} in één keer goed.{xp > 0 ? ` +${xp} XP` : ''}</p>
+            {#if score.correct === score.pairs}
+              <p class="verdict"><span aria-hidden="true">✔</span> Alle paren goed!</p>
+            {:else}
+              <p class="verdict partial">{score.correct} van de {score.pairs} paren goed.</p>
+              <p>De andere woorden komen straks nog eens terug.</p>
+            {/if}
             <button type="button" class="button continue" onclick={oncontinue}>Verder</button>
           </section>
         {/if}
@@ -350,6 +356,10 @@
     font-size: 1.25rem;
     font-weight: 700;
     color: var(--color-success-text);
+  }
+
+  .verdict.partial {
+    color: var(--color-text);
   }
 
   .continue {

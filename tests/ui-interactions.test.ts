@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { choiceKeyIndex, choiceLayout, isTypingTarget, optionState } from '../src/ui/interactions/choice.ts'
-import { tapLeft, tapRight } from '../src/ui/interactions/match.ts'
+import {
+  drop,
+  emptyBoard,
+  firstEmptySlot,
+  isComplete,
+  isDrag,
+  pairsOf,
+  place,
+  slotOf,
+  takeBack,
+  tapCard,
+  tapSlot,
+  targetAt,
+} from '../src/ui/interactions/match.ts'
 import { ACCENT_LETTERS, accentLetters, canSubmit, insertAt } from '../src/ui/interactions/text-input.ts'
 
 describe('insertAt', () => {
@@ -81,21 +94,89 @@ describe('optionState', () => {
   })
 })
 
-describe('match tapping', () => {
-  it('pairs a left side with a right side in either order', () => {
-    const left = tapLeft(null, 2)
-    expect(left).toEqual({ selection: { side: 'left', leftIndex: 2 } })
-    expect(tapRight(left.selection, 'la Belgique')).toEqual({ selection: null, pair: { leftIndex: 2, right: 'la Belgique' } })
+describe('match board', () => {
+  const right = ['un gant', 'un bonnet', 'une jupe']
 
-    const right = tapRight(null, 'la France')
-    expect(right).toEqual({ selection: { side: 'right', right: 'la France' } })
-    expect(tapLeft(right.selection, 0)).toEqual({ selection: null, pair: { leftIndex: 0, right: 'la France' } })
+  it('puts a card into an empty slot, and a card into a filled slot sends the occupant back to the pool', () => {
+    let board = place(emptyBoard(3), 1, 0)
+    expect(board).toEqual({ slots: [1, null, null], selected: null })
+    board = place(board, 2, 0)
+    expect(board.slots).toEqual([2, null, null])
+    expect(slotOf(board, 1)).toBeNull()
+    expect(slotOf(board, 2)).toBe(0)
   })
 
-  it('deselects a side tapped twice and moves the selection within a column', () => {
-    expect(tapLeft({ side: 'left', leftIndex: 1 }, 1)).toEqual({ selection: null })
-    expect(tapLeft({ side: 'left', leftIndex: 1 }, 3)).toEqual({ selection: { side: 'left', leftIndex: 3 } })
-    expect(tapRight({ side: 'right', right: 'a' }, 'a')).toEqual({ selection: null })
-    expect(tapRight({ side: 'right', right: 'a' }, 'b')).toEqual({ selection: { side: 'right', right: 'b' } })
+  it('moves a placed card to another slot, swapping with the card there', () => {
+    let board = place(place(emptyBoard(3), 0, 0), 1, 1)
+    board = place(board, 0, 2)
+    expect(board.slots).toEqual([null, 1, 0])
+    board = place(board, 0, 1)
+    expect(board.slots).toEqual([null, 0, 1])
+    expect(place(board, 0, 1).slots).toEqual([null, 0, 1])
+    expect(() => place(board, 0, 3)).toThrow(/does not exist/)
+  })
+
+  it('takes a placed card back into the pool', () => {
+    expect(takeBack({ slots: [2, 0, null], selected: 0 }, 0)).toEqual({ slots: [2, null, null], selected: null })
+  })
+
+  it('places by tapping a card and then a slot, and deselects a card tapped twice', () => {
+    let board = tapCard(emptyBoard(3), 2)
+    expect(board.selected).toBe(2)
+    expect(tapCard(board, 2).selected).toBeNull()
+    expect(tapCard(board, 1).selected).toBe(1)
+    board = tapSlot(board, 1)
+    expect(board).toEqual({ slots: [null, 2, null], selected: null })
+    expect(tapSlot(board, 0)).toBe(board)
+  })
+
+  it('moves a placed card by tapping it and then a slot or another placed card', () => {
+    let board: ReturnType<typeof emptyBoard> = { slots: [0, 1, null], selected: null }
+    board = tapCard(board, 0)
+    expect(board.selected).toBe(0)
+    expect(tapSlot(board, 2).slots).toEqual([null, 1, 0])
+    expect(tapCard(board, 1)).toEqual({ slots: [1, 0, null], selected: null })
+    // A card from the pool goes into the slot of the placed card tapped next; that card returns to the pool.
+    expect(tapCard(tapCard(board, 2), 1)).toEqual({ slots: [0, 2, null], selected: null })
+  })
+
+  it('drops a dragged card into a slot, into the pool, or nowhere', () => {
+    const board = { slots: [1, null, null], selected: 2 }
+    expect(drop(board, 0, { kind: 'slot', index: 2 })).toEqual({ slots: [1, null, 0], selected: null })
+    expect(drop(board, 1, { kind: 'pool' })).toEqual({ slots: [null, null, null], selected: null })
+    expect(drop(board, 1, null)).toEqual({ slots: [1, null, null], selected: null })
+  })
+
+  it('tells a drag from a tap by the distance moved', () => {
+    expect(isDrag(3, 4)).toBe(false)
+    expect(isDrag(0, 8)).toBe(true)
+    expect(isDrag(-6, -6)).toBe(true)
+  })
+
+  it('finds the drop target under the pointer', () => {
+    const targets = [
+      { target: { kind: 'slot', index: 0 } as const, rect: { left: 0, top: 0, right: 100, bottom: 50 } },
+      { target: { kind: 'slot', index: 1 } as const, rect: { left: 0, top: 60, right: 100, bottom: 110 } },
+      { target: { kind: 'pool' } as const, rect: { left: 120, top: 0, right: 220, bottom: 200 } },
+    ]
+    expect(targetAt(targets, 50, 25)).toEqual({ kind: 'slot', index: 0 })
+    expect(targetAt(targets, 100, 60)).toEqual({ kind: 'slot', index: 1 })
+    expect(targetAt(targets, 150, 150)).toEqual({ kind: 'pool' })
+    expect(targetAt(targets, 50, 55)).toBeNull()
+  })
+
+  it('is complete when every slot has a card, and lists the pairs by slot', () => {
+    const board = { slots: [2, 0, null], selected: null }
+    expect(isComplete(board)).toBe(false)
+    expect(firstEmptySlot(board)).toBe(2)
+    expect(() => pairsOf(board, right)).toThrow(/slot 2 has no card/)
+    const full = place(board, 1, 2)
+    expect(isComplete(full)).toBe(true)
+    expect(firstEmptySlot(full)).toBeNull()
+    expect(pairsOf(full, right)).toEqual([
+      { leftIndex: 0, right: 'une jupe' },
+      { leftIndex: 1, right: 'un gant' },
+      { leftIndex: 2, right: 'un bonnet' },
+    ])
   })
 })

@@ -23,7 +23,7 @@ const CARDS: ReadonlyMap<string, Rule> = new Map(
 function outcomeOf(item: Item, response: Response, interactions: Item['interactions'] = item.interactions): AnswerOutcome {
   const p = prepared([item], interactions)
   const round: Round = buildRound(p, seedsOf(p), EMPTY_PROGRESS, mulberry32(2))
-  return answer(round, response, 10).outcome
+  return answer(round, response, 10).outcomes[0]
 }
 
 function typed(item: Item, text: string): AnswerOutcome {
@@ -140,7 +140,7 @@ describe('buildFeedback: choice and match', () => {
     const step = round.steps[0]
     if (step.kind !== 'single') throw new Error('expected single')
     const index = step.options?.findIndex((option) => option.text === text) ?? -1
-    return answer(round, { kind: 'option', index }, 10).outcome
+    return answer(round, { kind: 'option', index }, 10).outcomes[0]
   }
 
   it('fout for a diagnosed distractor explains its rule', () => {

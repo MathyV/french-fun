@@ -14,19 +14,43 @@ export interface Option {
   distractor?: Distractor
 }
 
-/**
- * One screen of a round. A single step asks one item; `options` is set for choice and truefalse. A match step
- * asks the pairs of several items at once: `items` in their order on the left, `right` the shuffled right sides.
- */
-export type Step =
-  | { kind: 'single'; item: Item; interaction: SingleInteraction; options?: readonly Option[] }
-  | { kind: 'match'; items: readonly Item[]; right: readonly string[] }
+/** A step with one item; `options` is set for choice and truefalse. */
+export interface SingleStep {
+  kind: 'single'
+  item: Item
+  interaction: SingleInteraction
+  options?: readonly Option[]
+}
 
-/** What the student did: typed a text, picked an option by index, or connected a left side to a right side. */
+/**
+ * A step that asks the pairs of several items at once: `items` in their order on the left, `right` the shuffled
+ * right sides. `retries` holds each item's choice step, in the order of `items`: the step asked again later when
+ * the item's pair was wrong.
+ */
+export interface MatchStep {
+  kind: 'match'
+  items: readonly Item[]
+  right: readonly string[]
+  retries: readonly SingleStep[]
+}
+
+/** One screen of a round. */
+export type Step = SingleStep | MatchStep
+
+/** One pair of a match step: the item on the left and the right side the student put next to it. */
+export interface PairResponse {
+  itemKey: ItemKey
+  right: string
+}
+
+/**
+ * What the student did: typed a text, picked an option by index, or put a right side next to every left side of a
+ * match step.
+ */
 export type Response =
   | { kind: 'text'; text: string }
   | { kind: 'option'; index: number }
-  | { kind: 'pair'; itemKey: ItemKey; right: string }
+  | { kind: 'pairs'; pairs: readonly PairResponse[] }
 
 /** The result of one answer. */
 export interface AnswerOutcome {
@@ -49,7 +73,7 @@ export interface AnswerOutcome {
 }
 
 /**
- * - `ask`: waiting for an answer (in a match step, until every pair is connected).
+ * - `ask`: waiting for an answer (in a match step, for all its pairs at once).
  * - `retype`: the answer was almost right; the student types the correct answer before going on.
  * - `feedback`: the answer is judged; `next` goes on.
  * - `done`: every step is answered.
@@ -61,14 +85,12 @@ export interface Round {
   steps: readonly Step[]
   index: number
   phase: Phase
-  /** Every answer so far, oldest first, including repeats and wrong pairs. */
+  /** Every answer so far, oldest first, including repeats; a match step adds one per pair. */
   outcomes: readonly AnswerOutcome[]
   /** Items already inserted again after a first-answer mistake; each is repeated at most once. */
   requeued: ReadonlySet<ItemKey>
   /** Items answered at least once, so a later answer is not a first attempt. */
   attempted: ReadonlySet<ItemKey>
-  /** Items whose pair is connected correctly in the current match step. */
-  matched: ReadonlySet<ItemKey>
 }
 
 /** End-of-round figures. */

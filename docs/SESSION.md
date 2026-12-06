@@ -47,7 +47,8 @@ distractors, a truefalse step without fixed options, or options without a correc
 
 **Match step.** When the exercise lists `match`, the first 4 items that became `choice`, list `match` and have a
 `pair` whose left and right sides differ from the pairs picked before are joined into one match step, at the place of
-the first of them. Its right sides are shuffled with `rng`. With fewer than 4 such items there is no match step.
+the first of them. Its right sides are shuffled with `rng`, and each item's choice step (with its options) is built
+as well, to be asked again for a wrong pair. With fewer than 4 such items there is no match step.
 
 ## Answering
 
@@ -55,7 +56,7 @@ the first of them. Its right sides are shuffled with `rng`. With fewer than 4 su
 |---|---|---|
 | `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, text)`: any of the six kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer listed in one of the item's hints (a noun without its article) is `wrong` and the outcome carries the hint. |
 | `choice`, `truefalse` | `{ kind: 'option', index }` | `exact` for a correct option; `diagnosis` for a distractor with rules (those are the broken rules); `wrong` otherwise. |
-| `match` | `{ kind: 'pair', itemKey, right }` | One pair: `exact` or `wrong`. |
+| `match` | `{ kind: 'pairs', pairs: [{ itemKey, right }] }` | All pairs at once, one per item, each right side used once: per item `exact` or `wrong`, one outcome and one record each. |
 
 XP of an answer:
 
@@ -72,9 +73,9 @@ for the progress store. Only an item's first answer in the round updates the Lei
 same item is marked `repeat: true`: it earns XP, stored and shown in the summary alike, and changes no box.
 
 **Repetition.** A first answer that counts as a mistake (`OUTCOME_POLICY[kind].countsAsMistake`) on a single step
-inserts the same step again 3 steps later (at the end when fewer steps follow), once per item. In a match step a
-wrong pair is not repeated later: the step stays open until every pair is connected, so the student corrects it
-right away.
+inserts a step again 3 steps later (at the end when fewer steps follow), once per item: the same step for a single
+step; for each wrong pair of a match step that item's choice step (the interaction it was planned with before the
+match step took it), in the order of the match step's items. Its answer is a repeat.
 
 **Retyping.** When the outcome's policy asks for it (accent errors and typos), the round goes to `retype`.
 `retype(round, text)` accepts only an exact answer or an accepted alternative and then moves to `feedback`;
@@ -86,9 +87,8 @@ anything else leaves the round in `retype`. Retyping earns no XP.
 stateDiagram-v2
   [*] --> ask: buildRound (steps)
   [*] --> done: buildRound (no steps)
-  ask --> ask: wrong or correct pair, pairs left
   ask --> retype: answer (accent, typo)
-  ask --> feedback: answer (other kinds, last pair)
+  ask --> feedback: answer (other kinds, all pairs of a match step)
   retype --> retype: retype not accepted
   retype --> feedback: retype accepted
   feedback --> ask: next (steps left)
@@ -102,8 +102,8 @@ stateDiagram-v2
 `xp` (every answer, repeats included) and `weakRules` (rules broken in the round, in the order they were first
 broken).
 
-The stored XP grows by the summary's `xp`: the record of a repeat (including a retried pair of a match step)
-adds its XP and changes no Leitner box.
+The stored XP grows by the summary's `xp`: the record of a repeat (including the choice step asked again for a wrong
+pair) adds its XP and changes no Leitner box.
 
 ## Feedback model
 
@@ -139,8 +139,15 @@ the real content through it.
    step into what PromptView and ChoiceInteraction, TypeInteraction or MatchInteraction show.
 3. **Answer.** `playAnswer` calls `answer` with the exercise's `baseXp` and builds the feedback with the
    proefwerk's rule cards. The screen shows the earned XP briefly and FeedbackPanel; an accent error or typo asks to
-   retype the answer first (`playRetype`). A match step is judged pair by pair and ends with the pairs right the
-   first time.
+   retype the answer first (`playRetype`). In a match step the student first builds every pair: a French card
+   goes into a Dutch slot by dragging it (Pointer Events, so finger and mouse alike; only the cards have
+   `touch-action: none`, the page still scrolls), by tapping the card and then the slot, or with the keyboard
+   (Enter or Space on a card, then on a slot; Escape drops the selection). A placed card can be dragged or tapped
+   into another slot (swapping with the card there) or taken back (dragged to the cards, or *Terugleggen*). Nothing
+   is judged until *Controleer*, enabled once every slot has a card; `matchResponse` turns the pairs into the
+   response. Then each slot shows its result with an icon and text (*Goed*, or *Hier hoort:* and the correct
+   French), and the screen shows the pairs right with *Verder*. The board logic is pure, in
+   `src/ui/interactions/match.ts`.
 4. **Verder.** `playNext` goes to the next step. After the last one the round is `done`: the screen calls
    `recordRoundEnd` and shows RoundSummary, with *Nog een ronde* (a new round) and *Terug naar het overzicht*.
 

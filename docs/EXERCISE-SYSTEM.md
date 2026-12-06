@@ -44,7 +44,7 @@ These are generic and know nothing about French:
 |---|---|---|
 | `choice` | tap 1 of 3–4 options | recognition, theory |
 | `truefalse` | waar / niet waar | theory |
-| `match` | connect pairs (drag or tap-tap) | vocab, verb ↔ translation |
+| `match` | put every French card next to its Dutch word (drag, tap-to-place or keyboard), then check all pairs at once | vocab, verb ↔ translation |
 | `tiles` | build a sentence from word tiles | word order, negation |
 | `type` | type the answer (with accent bar) | recall, conjugation |
 | `sort` | drag items into 2–4 groups | gender, categories, avoir/être |
@@ -184,8 +184,8 @@ in-scope words. They are practised at four levels:
 A round is `itemsPerRound` items of the chosen type (default 10, from 4 to 20), picked by spaced repetition. Each
 item's interaction follows its Leitner box: an item in box 1 or 2 is recognised (choice), from box 3 it is
 recalled (type), within the interactions the exercise and the item allow. When the exercise lists `match`, four
-choice items with a pair are joined into one match step. A first answer that counts as a mistake comes back 3
-steps later in the round. The details are in [SESSION.md](SESSION.md#building-a-round).
+choice items with a pair are joined into one match step, checked as a whole once every pair is built. A first answer
+that counts as a mistake comes back 3 steps later in the round; a wrong pair comes back as the item's choice step. The details are in [SESSION.md](SESSION.md#building-a-round).
 
 ```mermaid
 flowchart LR

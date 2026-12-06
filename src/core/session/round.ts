@@ -5,7 +5,7 @@ import { checkItemAnswer } from '../generators/answer.ts'
 import type { OutcomeKind, ScoredInteraction } from '../checker/index.ts'
 import type { Item, ItemKey } from '../generators/index.ts'
 import type { AnswerRecord } from '../progress/index.ts'
-import type { AnswerOutcome, Response, Round, RoundSummary, Step } from './types.ts'
+import type { AnswerOutcome, MatchStep, Response, Round, RoundSummary, SingleStep, Step } from './types.ts'
 
 /** A first-answer mistake comes back this many steps later. */
 export const REQUEUE_DISTANCE = 3
@@ -15,8 +15,9 @@ type Judged = Pick<AnswerOutcome, 'given' | 'kind' | 'diagnosedRules' | 'check' 
 
 export interface AnswerResult {
   round: Round
-  outcome: AnswerOutcome
-  /** Progress records to store: one per answer, a repeat's record only adds XP (`repeat`). */
+  /** One outcome for a single step; one per pair, in the order of the step's items, for a match step. */
+  outcomes: AnswerOutcome[]
+  /** Progress records to store: one per outcome, a repeat's record only adds XP (`repeat`). */
   records: AnswerRecord[]
 }
 
@@ -27,18 +28,18 @@ export function answerXp(baseXp: number, kind: OutcomeKind, interaction: ScoredI
 
 /**
  * Judges a response to the current step. A single step moves to `retype` when the outcome's policy asks for it,
- * otherwise to `feedback`. In a match step each response is one pair; a wrong pair stays in `ask` so the student
- * tries again, and the step moves to `feedback` once every pair is connected. A first-answer mistake on a single
- * step inserts the step again REQUEUE_DISTANCE steps later, once per item. Throws when the round is not in `ask`
- * or the response does not fit the step.
+ * otherwise to `feedback`. A match step is answered once, with a right side for every item: each pair is `exact`
+ * or `wrong`, and the step moves to `feedback`. A first-answer mistake inserts a step again REQUEUE_DISTANCE steps
+ * later, once per item: the same single step, or the item's choice step for a wrong pair. Throws when the round is
+ * not in `ask` or the response does not fit the step.
  */
 export function answer(round: Round, response: Response, baseXp: number): AnswerResult {
   if (round.phase !== 'ask') throw new Error(`cannot answer in phase "${round.phase}"`)
   const step = currentStep(round)
-  return step.kind === 'match' ? answerPair(round, step, response, baseXp) : answerSingle(round, step, response, baseXp)
+  return step.kind === 'match' ? answerPairs(round, step, response, baseXp) : answerSingle(round, step, response, baseXp)
 }
 
-function answerSingle(round: Round, step: Extract<Step, { kind: 'single' }>, response: Response, baseXp: number): AnswerResult {
+function answerSingle(round: Round, step: SingleStep, response: Response, baseXp: number): AnswerResult {
   const { item, interaction } = step
   let judged: Judged
   if (interaction === 'type') {
@@ -58,48 +59,60 @@ function answerSingle(round: Round, step: Extract<Step, { kind: 'single' }>, res
     }
   }
 
-  const { outcome, records } = conclude(round, item, interaction, judged, baseXp)
-  let steps = round.steps
-  let requeued = round.requeued
-  if (outcome.firstAttempt && OUTCOME_POLICY[outcome.kind].countsAsMistake && !requeued.has(item.key)) {
-    const at = Math.min(round.index + REQUEUE_DISTANCE, steps.length)
-    steps = [...steps.slice(0, at), step, ...steps.slice(at)]
-    requeued = new Set([...requeued, item.key])
-  }
+  const { outcome, record } = conclude(round, item, interaction, judged, baseXp)
   const next: Round = {
     ...round,
-    steps,
-    requeued,
+    ...requeue(round, [{ outcome, step }]),
     phase: OUTCOME_POLICY[outcome.kind].retype ? 'retype' : 'feedback',
     outcomes: [...round.outcomes, outcome],
     attempted: new Set([...round.attempted, item.key]),
   }
-  return { round: next, outcome, records }
+  return { round: next, outcomes: [outcome], records: [record] }
 }
 
-function answerPair(round: Round, step: Extract<Step, { kind: 'match' }>, response: Response, baseXp: number): AnswerResult {
-  if (response.kind !== 'pair') throw new Error(`a match step needs a pair response, got "${response.kind}"`)
-  const item = step.items.find((candidate) => candidate.key === response.itemKey)
-  if (item === undefined) throw new Error(`item "${response.itemKey}" is not in this match step`)
-  if (round.matched.has(item.key)) throw new Error(`item "${item.key}" is already matched`)
-  if (!step.right.includes(response.right)) throw new Error(`"${response.right}" is not a right side of this match step`)
-  const correct = item.pair?.right === response.right
-  const { outcome, records } = conclude(
-    round,
-    item,
-    'match',
-    { given: response.right, kind: correct ? 'exact' : 'wrong', diagnosedRules: [] },
-    baseXp,
-  )
-  const matched = correct ? new Set([...round.matched, item.key]) : round.matched
+function answerPairs(round: Round, step: MatchStep, response: Response, baseXp: number): AnswerResult {
+  if (response.kind !== 'pairs') throw new Error(`a match step needs a pairs response, got "${response.kind}"`)
+  const given = new Map<ItemKey, string>()
+  for (const pair of response.pairs) {
+    if (!step.items.some((item) => item.key === pair.itemKey)) throw new Error(`item "${pair.itemKey}" is not in this match step`)
+    if (given.has(pair.itemKey)) throw new Error(`item "${pair.itemKey}" has more than one pair`)
+    if (!step.right.includes(pair.right)) throw new Error(`"${pair.right}" is not a right side of this match step`)
+    if ([...given.values()].includes(pair.right)) throw new Error(`"${pair.right}" is used in more than one pair`)
+    given.set(pair.itemKey, pair.right)
+  }
+  const judgedPairs = step.items.map((item, index) => {
+    const right = given.get(item.key)
+    if (right === undefined) throw new Error(`item "${item.key}" has no pair`)
+    const kind = item.pair?.right === right ? 'exact' : 'wrong'
+    return { ...conclude(round, item, 'match', { given: right, kind, diagnosedRules: [] }, baseXp), step: step.retries[index] }
+  })
+  const outcomes = judgedPairs.map((judged) => judged.outcome)
   const next: Round = {
     ...round,
-    matched,
-    phase: matched.size === step.items.length ? 'feedback' : 'ask',
-    outcomes: [...round.outcomes, outcome],
-    attempted: new Set([...round.attempted, item.key]),
+    ...requeue(round, judgedPairs),
+    phase: 'feedback',
+    outcomes: [...round.outcomes, ...outcomes],
+    attempted: new Set([...round.attempted, ...step.items.map((item) => item.key)]),
   }
-  return { round: next, outcome, records }
+  return { round: next, outcomes, records: judgedPairs.map((judged) => judged.record) }
+}
+
+/**
+ * Inserts the step of every first-answer mistake REQUEUE_DISTANCE steps after the current one (at the end when
+ * fewer steps follow), in the given order, each item at most once per round.
+ */
+function requeue(round: Round, answered: readonly { outcome: AnswerOutcome; step: SingleStep | undefined }[]): Pick<Round, 'steps' | 'requeued'> {
+  const again: SingleStep[] = []
+  const requeued = new Set(round.requeued)
+  for (const { outcome, step } of answered) {
+    if (!outcome.firstAttempt || !OUTCOME_POLICY[outcome.kind].countsAsMistake || requeued.has(outcome.itemKey)) continue
+    if (step === undefined) throw new Error(`no step to ask item "${outcome.itemKey}" again`)
+    again.push(step)
+    requeued.add(outcome.itemKey)
+  }
+  if (again.length === 0) return { steps: round.steps, requeued: round.requeued }
+  const at = Math.min(round.index + REQUEUE_DISTANCE, round.steps.length)
+  return { steps: [...round.steps.slice(0, at), ...again, ...round.steps.slice(at)], requeued }
 }
 
 function conclude(
@@ -108,7 +121,7 @@ function conclude(
   interaction: ScoredInteraction,
   judged: Judged,
   baseXp: number,
-): { outcome: AnswerOutcome; records: AnswerRecord[] } {
+): { outcome: AnswerOutcome; record: AnswerRecord } {
   const firstAttempt = !round.attempted.has(item.key)
   const outcome: AnswerOutcome = {
     itemKey: item.key,
@@ -125,7 +138,7 @@ function conclude(
     brokenRules: outcome.diagnosedRules,
     ...(firstAttempt ? {} : { repeat: true as const }),
   }
-  return { outcome, records: [record] }
+  return { outcome, record }
 }
 
 /**
@@ -145,7 +158,7 @@ export function retype(round: Round, text: string): { round: Round; accepted: bo
 export function next(round: Round): Round {
   if (round.phase !== 'feedback') throw new Error(`cannot go on in phase "${round.phase}"`)
   const index = round.index + 1
-  return { ...round, index, phase: index >= round.steps.length ? 'done' : 'ask', matched: new Set() }
+  return { ...round, index, phase: index >= round.steps.length ? 'done' : 'ask' }
 }
 
 /** The step the student is on. Throws when the round is done. */

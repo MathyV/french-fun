@@ -48,12 +48,6 @@ export function startRound(request: RoundRequest): Round {
   return buildRound(prepared, seeds, progress, rng)
 }
 
-/** The last pair judged in a match step; `id` changes per judged pair, so the same wrong pair twice shakes twice. */
-export interface JudgedPair extends MatchPair {
-  ok: boolean
-  id: number
-}
-
 /** What the round screen keeps between answers. Never mutated: the play functions return a new one. */
 export interface Play {
   round: Round
@@ -65,16 +59,16 @@ export interface Play {
   selected: number | undefined
   /** The last retyped answer was not accepted. */
   retypeRejected: boolean
-  lastPair: JudgedPair | undefined
 }
 
 export function startPlay(round: Round): Play {
-  return { round, stepStart: round.outcomes.length, feedback: null, selected: undefined, retypeRejected: false, lastPair: undefined }
+  return { round, stepStart: round.outcomes.length, feedback: null, selected: undefined, retypeRejected: false }
 }
 
 /**
- * Answers the current step. Returns the progress records to store right away: one for an item's first answer.
- * Throws as `answer` does, and when a diagnosed rule has no card in `rules`.
+ * Answers the current step. Returns the progress records to store right away: one per answered item. A match step
+ * gets no feedback model: its view shows each pair's result. Throws as `answer` does, and when a diagnosed rule has
+ * no card in `rules`.
  */
 export function playAnswer(
   play: Play,
@@ -84,15 +78,24 @@ export function playAnswer(
 ): { play: Play; records: AnswerRecord[] } {
   const step = currentStep(play.round)
   const result = answer(play.round, response, baseXp)
-  if (step.kind === 'match') {
-    const leftIndex = step.items.findIndex((item) => item.key === result.outcome.itemKey)
-    const ok = result.outcome.kind === 'exact'
-    const lastPair = { leftIndex, right: result.outcome.given, ok, id: (play.lastPair?.id ?? 0) + 1 }
-    return { play: { ...play, round: result.round, lastPair }, records: result.records }
-  }
-  const feedback = buildFeedback(step.item, result.outcome, rules)
+  if (step.kind === 'match') return { play: { ...play, round: result.round }, records: result.records }
+  const feedback = buildFeedback(step.item, result.outcomes[0], rules)
   const selected = response.kind === 'option' ? response.index : undefined
   return { play: { ...play, round: result.round, feedback, selected }, records: result.records }
+}
+
+/** The response to the current match step for the pairs the student built, by left index. */
+export function matchResponse(play: Play, pairs: readonly MatchPair[]): Response {
+  const step = currentStep(play.round)
+  if (step.kind !== 'match') throw new Error('the current step is no match step')
+  return {
+    kind: 'pairs',
+    pairs: pairs.map(({ leftIndex, right }) => {
+      const item = step.items[leftIndex]
+      if (item === undefined) throw new Error(`left side ${leftIndex} does not exist in this match step`)
+      return { itemKey: item.key, right }
+    }),
+  }
 }
 
 /** Retypes the correct answer in phase `retype`; a rejected text keeps the phase and marks the input. */
@@ -110,6 +113,15 @@ export function playNext(play: Play): Play {
 export interface OptionView {
   text: string
   lang?: 'fr'
+}
+
+/** The result of one pair of an answered match step. */
+export interface PairResult {
+  /** The right side the student put next to the left side. */
+  given: string
+  /** The right side that belongs there. */
+  correct: string
+  ok: boolean
 }
 
 export type StepView =
@@ -130,8 +142,8 @@ export type StepView =
       kind: 'match'
       left: string[]
       right: readonly string[]
-      matched: MatchPair[]
-      lastPair: JudgedPair | undefined
+      /** Each pair's result by left index once the step is answered, null before. */
+      results: PairResult[] | null
       leftLang: 'fr' | undefined
       rightLang: 'fr' | undefined
       answered: boolean
@@ -163,8 +175,7 @@ export function stepView(play: Play): StepView {
       kind: 'match',
       left: step.items.map((item) => pairOf(item).left),
       right: step.right,
-      matched: step.items.flatMap((item, leftIndex) => (round.matched.has(item.key) ? [{ leftIndex, right: pairOf(item).right }] : [])),
-      lastPair: play.lastPair,
+      results: answered ? pairResults(play, step.items) : null,
       // The vocab generator pairs the Dutch word on the left with the French word on the right.
       leftLang: undefined,
       rightLang: 'fr',
@@ -190,20 +201,26 @@ function pairOf(item: Item): { left: string; right: string } {
   return item.pair
 }
 
-/** XP earned in the current step so far: one answer, or every pair of a match step. */
+function pairResults(play: Play, items: readonly Item[]): PairResult[] {
+  const answers = play.round.outcomes.slice(play.stepStart)
+  return items.map((item) => {
+    const outcome = answers.find((candidate) => candidate.itemKey === item.key)
+    if (outcome === undefined) throw new Error(`item "${item.key}" of the match step has no answer`)
+    return { given: outcome.given, correct: pairOf(item).right, ok: outcome.kind === 'exact' }
+  })
+}
+
+/** XP earned in the current step: one answer, or every pair of a match step. */
 export function stepXp(play: Play): number {
   return play.round.outcomes.slice(play.stepStart).reduce((sum, outcome) => sum + outcome.xp, 0)
 }
 
-/** Pairs of the current match step that were right the first time, out of all its pairs. */
-export function matchScore(play: Play): { firstTry: number; pairs: number } {
+/** Right pairs of the answered match step, out of all its pairs. */
+export function matchScore(play: Play): { correct: number; pairs: number } {
   const step = currentStep(play.round)
   if (step.kind !== 'match') throw new Error('the current step is no match step')
-  const first = new Map<string, boolean>()
-  for (const outcome of play.round.outcomes.slice(play.stepStart)) {
-    if (!first.has(outcome.itemKey)) first.set(outcome.itemKey, outcome.kind === 'exact')
-  }
-  return { firstTry: [...first.values()].filter(Boolean).length, pairs: step.items.length }
+  const results = pairResults(play, step.items)
+  return { correct: results.filter((result) => result.ok).length, pairs: results.length }
 }
 
 /** Step `current` of `total` for the progress bar; `total` grows when a mistake is asked again. */
