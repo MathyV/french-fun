@@ -22,10 +22,11 @@ describe('feedbackSections', () => {
     expect(feedbackSections('fout', 'choice', 'gap').diff).toBe('none')
   })
 
-  it('compares typed answers, and only the student line when the gap shows the correct one', () => {
+  it('compares typed answers, but not where the gap shows both answers', () => {
     expect(feedbackSections('bijna', 'type', 'conjugate').diff).toBe('both')
     expect(feedbackSections('fout', 'type', 'translate').diff).toBe('both')
-    expect(feedbackSections('fout', 'type', 'gap').diff).toBe('given')
+    expect(feedbackSections('fout', 'type', 'gap').diff).toBe('none')
+    expect(feedbackSections('bijna', 'type', 'gap').diff).toBe('none')
   })
 
   it('compares what was typed in a listen step as a typed answer', () => {

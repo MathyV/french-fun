@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { gapParts, promptText, subjectLabel } from '../src/ui/interactions/prompt-text.ts'
+import type { Feedback } from '../src/core/feedback/index.ts'
+import { gapFill, gapParts, promptText, subjectLabel } from '../src/ui/interactions/prompt-text.ts'
+import type { GapFill } from '../src/ui/interactions/prompt-text.ts'
 import type { ReadingPassage } from '../src/core/generators/index.ts'
 
 describe('subjectLabel', () => {
@@ -24,27 +26,55 @@ describe('subjectLabel', () => {
   })
 })
 
+const right = (text: string): GapFill => ({ kind: 'right', text })
+const wrong = (given: string, correct: string): GapFill => ({
+  kind: 'wrong',
+  given: [{ text: given, mark: true }],
+  correct: [{ text: correct, mark: true }],
+})
+
+describe('gapFill', () => {
+  const base = { explanation: [], steps: [], cards: [] }
+
+  it("keeps the student's own answer when it is right, also an accepted alternative", () => {
+    const feedback: Feedback = { ...base, verdict: 'goed', given: 'à la', correct: 'au', highlight: { given: [], correct: [] } }
+    expect(gapFill(feedback)).toEqual({ kind: 'right', text: 'à la' })
+  })
+
+  it("shows the student's answer with the correct one when it is wrong or almost right", () => {
+    const highlight = { given: [{ text: 'en', mark: true }], correct: [{ text: 'au', mark: true }] }
+    for (const verdict of ['fout', 'bijna'] as const) {
+      expect(gapFill({ ...base, verdict, given: 'en', correct: 'au', highlight })).toEqual({ kind: 'wrong', ...highlight })
+    }
+  })
+})
+
 describe('gapParts', () => {
   const prompt = { kind: 'gap', before: 'Je viens ', after: 'Italie.' } as const
 
   it('keeps a space after an open gap', () => {
-    expect(gapParts(prompt)).toEqual({ before: 'Je viens ', answer: null, after: ' Italie.' })
+    expect(gapParts(prompt)).toEqual({ before: 'Je viens ', fill: null, after: ' Italie.' })
   })
 
   it('joins the text to an answer that ends in an apostrophe', () => {
-    expect(gapParts(prompt, "d'")).toEqual({ before: 'Je viens ', answer: "d'", after: 'Italie.' })
-    expect(gapParts(prompt, 'de')).toEqual({ before: 'Je viens ', answer: 'de', after: ' Italie.' })
+    expect(gapParts(prompt, right("d'"))).toEqual({ before: 'Je viens ', fill: right("d'"), after: 'Italie.' })
+    expect(gapParts(prompt, right('de'))).toEqual({ before: 'Je viens ', fill: right('de'), after: ' Italie.' })
+  })
+
+  it('joins to the correct answer where the struck answer is shown before it', () => {
+    expect(gapParts(prompt, wrong('de', "d'")).after).toBe('Italie.')
+    expect(gapParts(prompt, wrong("d'", 'de')).after).toBe(' Italie.')
   })
 
   it('adds no space before an empty rest', () => {
-    expect(gapParts({ kind: 'gap', before: 'Il habite ', after: '' }, 'au').after).toBe('')
+    expect(gapParts({ kind: 'gap', before: 'Il habite ', after: '' }, right('au')).after).toBe('')
   })
 
   it('joins a full stop or comma to the gap', () => {
     const prompt = { kind: 'gap', before: 'Il neige. Je porte ', after: '.' } as const
     expect(gapParts(prompt).after).toBe('.')
-    expect(gapParts(prompt, 'un bonnet').after).toBe('.')
-    expect(gapParts({ kind: 'gap', before: 'Je porte ', after: ', et toi ?' }, 'un pull').after).toBe(', et toi ?')
+    expect(gapParts(prompt, right('un bonnet')).after).toBe('.')
+    expect(gapParts({ kind: 'gap', before: 'Je porte ', after: ', et toi ?' }, right('un pull')).after).toBe(', et toi ?')
   })
 })
 
@@ -105,10 +135,10 @@ describe('promptText', () => {
     expect(promptText(gap)).toEqual({
       kind: 'gap',
       instruction: 'Vul de zin aan',
-      parts: { before: 'Je vais ', answer: null, after: ' Belgique.' },
+      parts: { before: 'Je vais ', fill: null, after: ' Belgique.' },
       nl: 'Ik ga naar België.',
     })
-    expect(promptText(gap, 'en')).toMatchObject({ parts: { answer: 'en' } })
+    expect(promptText(gap, right('en'))).toMatchObject({ parts: { fill: right('en') } })
   })
 
   it('shows the Dutch for typing while the answer is typed', () => {

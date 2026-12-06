@@ -59,7 +59,7 @@
   </p>
 
   {#if sections.diff !== 'none'}
-    <AnswerDiff given={feedback.highlight.given} correct={feedback.highlight.correct} showCorrect={sections.diff === 'both'} />
+    <AnswerDiff given={feedback.highlight.given} correct={feedback.highlight.correct} />
   {/if}
 
   <SpeakButton text={french} />

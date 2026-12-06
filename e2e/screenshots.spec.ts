@@ -6,6 +6,7 @@ import { controls, homeHash, roundHash, shownPromptId } from './round.ts'
 import {
   accentedTypedItems,
   accentStep,
+  answerGapWrongly,
   answerWithoutAccents,
   choiceItems,
   keyOf,
@@ -118,7 +119,14 @@ test('screenshots: tiles step and its feedback', async ({ page }, testInfo) => {
   await shoot(page, testInfo, '13-tiles-feedback')
 })
 
-test('screenshots: dressing Coco', async ({ page }, testInfo) => {
+test('screenshots: wrong gap answer', async ({ page }, testInfo) => {
+  await seedOnlyTyping(page)
+  await open(page, roundHash('voorzetsels'))
+  await answerGapWrongly(page)
+  await shoot(page, testInfo, '15-gap-wrong-answer')
+})
+
+test('screenshots: dressing Coco',async ({ page }, testInfo) => {
   const earned = { 'eerste-ronde': '2026-10-01', 'foutloze-ronde': '2026-10-01', 'tien-op-rij': '2026-10-02', 'xp-500': '2026-10-04' }
   const global = {
     totalXp: 640,

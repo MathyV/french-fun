@@ -1,16 +1,21 @@
 <script lang="ts">
+  import type { Span } from '../../core/feedback/index.ts'
   import type { Prompt } from '../../core/generators/index.ts'
   import { promptText } from './prompt-text.ts'
+  import type { GapFill } from './prompt-text.ts'
   import ReadingText from './ReadingText.svelte'
 
   /**
-   * `answer` fills the gap of a gap prompt after answering; leave it out while the question is open. `typed` tells
+   * `fill` fills the gap of a gap prompt after answering; leave it out while the question is open. `typed` tells
    * that the answer is typed.
    */
-  let { prompt, answer = null, typed = false }: { prompt: Prompt; answer?: string | null; typed?: boolean } = $props()
+  let { prompt, fill = null, typed = false }: { prompt: Prompt; fill?: GapFill | null; typed?: boolean } = $props()
 
-  const text = $derived(promptText(prompt, answer, typed))
+  const text = $derived(promptText(prompt, fill, typed))
 </script>
+
+{#snippet spans(list: readonly Span[])}{#each list as span, i (i)}{#if span.mark}<mark>{span.text}</mark
+    >{:else}{span.text}{/if}{/each}{/snippet}
 
 <div class="prompt">
   {#if text.kind === 'translate'}
@@ -40,9 +45,18 @@
   {:else if text.kind === 'gap'}
     <p class="instruction">{text.instruction}</p>
     <p class="main" lang="fr">
-      {text.parts.before}{#if text.parts.answer === null}<span class="blank"
+      {text.parts.before}{#if text.parts.fill === null}<span class="blank"
           ><span class="visually-hidden">(open plek)</span></span
-        >{:else}<span class="filled">{text.parts.answer}</span>{/if}{text.parts.after}
+        >{:else if text.parts.fill.kind === 'right'}<span class="filled right"
+          ><span class="visually-hidden" lang="nl">{'jouw antwoord, juist: '}</span>{text.parts.fill.text}<span
+            class="check"
+            aria-hidden="true">✓</span
+          ></span
+        >{:else}<del class="given"
+          ><span class="visually-hidden" lang="nl">{'jouw antwoord: '}</span>{@render spans(text.parts.fill.given)}</del
+        > <ins class="correct"
+          ><span class="visually-hidden" lang="nl">{', juist: '}</span>{@render spans(text.parts.fill.correct)}</ins
+        >{/if}{text.parts.after}
     </p>
     {#if text.nl !== null}
       <p class="muted nl">{text.nl}</p>
@@ -133,7 +147,42 @@
   }
 
   .filled {
-    border-bottom: 3px solid var(--color-primary);
+    border-bottom: 3px solid var(--color-success-text);
+  }
+
+  .check {
+    margin-left: 0.125em;
+    font-size: 0.75em;
+    color: var(--color-success-text);
+  }
+
+  /* The student's wrong answer: struck through and dimmed, so the line and the order tell it apart, not the colour. */
+  .given {
+    color: var(--color-danger-text);
+    font-weight: 400;
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+
+  .correct {
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+    border-radius: 0.25rem;
+    padding: 0 0.125em;
+    text-decoration: none;
+  }
+
+  /* The parts that differ, as in the feedback comparison: by weight and underline as well as by colour. */
+  mark {
+    background: none;
+    color: inherit;
+    font-weight: 800;
+  }
+
+  .correct mark {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
   }
 
   .nl {

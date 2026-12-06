@@ -340,7 +340,7 @@
               outfit={progress.global.coco}
             />
           {:else}
-            <PromptView prompt={view.prompt} answer={view.filled} typed={view.interaction === 'type'} />
+            <PromptView prompt={view.prompt} fill={view.filled} typed={view.interaction === 'type'} />
           {/if}
           {#if view.interaction === 'type'}
             {#if !view.answered}

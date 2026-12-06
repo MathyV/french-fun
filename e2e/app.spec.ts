@@ -19,6 +19,7 @@ import {
 import {
   accentedTypedItems,
   accentStep,
+  answerGapWrongly,
   answerWithoutAccents,
   choiceItems,
   keyOf,
@@ -292,6 +293,15 @@ test('an answer without its accent is bijna goed and is retyped with the accent 
   await page.locator('.retype').getByRole('button', { name: 'Controleer' }).click()
   await c.feedback.click()
   await expect(page.locator('.feedback')).toBeHidden()
+})
+
+test('a wrong gap answer stays in the sentence, struck through next to the correct one', async ({ page }) => {
+  await seedOnlyTyping(page)
+  await open(page, roundHash('voorzetsels'))
+  await answerGapWrongly(page)
+
+  // The sentence shows both answers, so the feedback does not compare them again.
+  await expect(page.locator('.feedback .diff')).toHaveCount(0)
 })
 
 test('a typed question with a fixed subject takes only the rest of the answer', async ({ page }) => {

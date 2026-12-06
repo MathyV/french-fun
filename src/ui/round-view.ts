@@ -28,6 +28,8 @@ import {
 import type { AnswerOutcome, HintLevel, Multiplier, Response, Round, SingleInteraction } from '../core/session/index.ts'
 import { discoveryOf, exerciseDiscovery } from './bonus.ts'
 import type { MatchPair } from './interactions/match.ts'
+import { gapFill } from './interactions/prompt-text.ts'
+import type { GapFill } from './interactions/prompt-text.ts'
 import type { SortPlacement } from './interactions/sort.ts'
 
 /** Items in one round of `exercise`: its config's `itemsPerRound`, 10 when it has none. */
@@ -277,8 +279,8 @@ export type StepView =
       /** Set once the step is answered, to colour the options. */
       selected: number | undefined
       correctIndex: number | undefined
-      /** The correct answer for the gap of a gap prompt once the step is answered, null before. */
-      filled: string | null
+      /** What fills the gap of a gap prompt once the step is answered, null before and for other prompts. */
+      filled: GapFill | null
       answered: boolean
       /** Tips bought for the step. */
       hints: HintLevel
@@ -369,7 +371,7 @@ export function stepView(play: Play): StepView {
     french: step.item.french,
     selected: answered ? play.selected : undefined,
     correctIndex: answered && options.length > 0 ? options.findIndex((option) => option.correct) : undefined,
-    filled: answered && play.feedback !== null ? play.feedback.correct : null,
+    filled: answered && play.feedback !== null && step.item.prompt.kind === 'gap' ? gapFill(play.feedback) : null,
     answered,
     hints: round.hints,
     masked: round.hints === 2 && (step.interaction === 'type' || step.interaction === 'listen') ? maskedAnswer(step.item) : null,

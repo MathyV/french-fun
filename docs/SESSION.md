@@ -392,7 +392,12 @@ the real content through it.
    retype the answer first (`playRetype`). In a choice or true/false step a tap or key 1 to 4 only selects an option (marked by border and check mark); *Controleer*
    (or Enter, once an option is selected) submits it, and a later tap changes the selection until then. In a tiles
    step the student builds the sentence in a row (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#tiles)); *Controleer*
-   submits the row, and the feedback shows the built sentence next to the right one, the differences marked. Below the
+   submits the row, and the feedback shows the built sentence next to the right one, the differences marked. Once a
+   gap step is answered (typed or chosen), the gap keeps the student's own answer (`gapFill` in
+   `src/ui/interactions/prompt-text.ts`): a right one (also an accepted alternative) underlined with a check mark; a
+   wrong or almost right one struck through (`<del>`), followed by the correct answer (`<ins>`, highlighted), each
+   with the differing characters or words marked, as in *Je vais ~~en~~ **au** Royaume-Uni.* Screen readers hear
+   *jouw antwoord: en, juist: au*. The correct answer never replaces the student's. Below the
    answer field of a single step, HintPanel offers the next tip (*Tip kopen (−8 XP)*, then *Nog een tip kopen
    (−7 XP)*) with one line on what it does, or, when the total XP is too low, a disabled button with *Je hebt nog te
    weinig XP voor deze tip.* `playHint` buys it, priced with the same `baseXp` as the answer, and the screen pays it with `spendXp` at once. The bought tips show

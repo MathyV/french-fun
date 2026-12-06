@@ -166,3 +166,28 @@ export async function answerWithoutAccents(page: Page, key: AnswerKey): Promise<
   await expect(page.locator('.feedback .verdict')).toContainText('Bijna goed')
   return answer
 }
+
+/**
+ * In a round of typed gap steps (the preposition exercise), answers `en` until it is wrong, as in "Je vais en
+ * Royaume-Uni.", and checks that the sentence then shows that answer struck through next to the correct one, with
+ * the Dutch for screen readers. A gap where `en` is right is answered and passed.
+ */
+export async function answerGapWrongly(page: Page): Promise<void> {
+  const c = controls(page)
+  const sentence = page.locator('.question .prompt .main')
+  for (let step = 0; step < MAX_STEPS; step++) {
+    await expect(sentence.locator('.blank')).toBeVisible()
+    await c.type.fill('en')
+    await c.type.press('Enter')
+    await expect(sentence.locator('.filled, ins').first()).toBeVisible()
+    if ((await sentence.locator('del').count()) === 0) {
+      await expect(sentence.locator('.right')).toHaveText(/^jouw antwoord, juist: en/)
+      await c.feedback.click()
+      continue
+    }
+    await expect(sentence.locator('del')).toHaveText('jouw antwoord: en')
+    await expect(sentence.locator('ins')).toHaveText(/^, juist: \S/)
+    return
+  }
+  throw new Error(`no gap without en within ${MAX_STEPS} steps`)
+}

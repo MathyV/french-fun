@@ -92,7 +92,8 @@ de hoofdletter* (or both) when the bare word has such errors (`articleNote` in `
    or capital, otherwise the words the two texts do not share. An answer that is already visible is not repeated:
    - Choice and true/false: the options show the chosen and the correct one, so there is no comparison.
    - Typed answers: both lines, because the marks show where the mistake is.
-   - Gap prompts: the correct answer is already in the gap, so only the line *Jouw antwoord* (with its marks).
+   - Gap prompts: the sentence shows the student's answer struck through next to the correct one, both with their
+     marks (see [SESSION.md](SESSION.md), Answer), so there is no comparison.
 4. For *bijna*, the **note** that the test counts it as wrong.
 5. **The explanation** of the specific mistake (table above).
 6. **"Zo kom je eraan"**, collapsed: the derivation steps of the correct answer.

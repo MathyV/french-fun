@@ -91,7 +91,7 @@ describe('stepView and the play functions', () => {
     const result = playAnswer(p, { kind: 'option', index }, 10, RULES)
     p = result.play
     expect(result.records).toEqual([{ itemKey: 'vocab:bonnet', outcome: 'exact', xp: 10, rules: ['noun-gender'], brokenRules: [] }])
-    expect(stepView(p)).toMatchObject({ answered: true, selected: index, correctIndex: index, filled: 'un bonnet' })
+    expect(stepView(p)).toMatchObject({ answered: true, selected: index, correctIndex: index, filled: null })
     expect(p.feedback?.verdict).toBe('goed')
     expect(stepXp(p)).toBe(10)
     expect(roundProgress(p.round)).toEqual({ current: 1, total: 1, done: 1 })
@@ -99,6 +99,28 @@ describe('stepView and the play functions', () => {
     p = playNext(p)
     expect(p.round.phase).toBe('done')
     expect(p.feedback).toBeNull()
+  })
+
+  it("fills the gap with the student's answer: struck through next to the correct one when wrong", () => {
+    const gap: Item = { ...vocabItem('uk', 'au', 'naar'), prompt: { kind: 'gap', before: 'Je vais ', after: 'Royaume-Uni.' } }
+    let p = play([gap], ['type'])
+    expect(stepView(p)).toMatchObject({ filled: null })
+    p = playAnswer(p, { kind: 'text', text: 'en' }, 10, RULES).play
+    expect(stepView(p)).toMatchObject({
+      filled: { kind: 'wrong', given: [{ text: 'en', mark: true }], correct: [{ text: 'au', mark: true }] },
+    })
+
+    p = play([gap], ['type'])
+    p = playAnswer(p, { kind: 'text', text: 'au' }, 10, RULES).play
+    expect(stepView(p)).toMatchObject({ filled: { kind: 'right', text: 'au' } })
+
+    p = play([gap], ['choice'])
+    const index = correctOption(p) === 0 ? 1 : 0
+    const view = stepView(p)
+    if (view.kind !== 'single') throw new Error('single')
+    const chosen = view.options[index]?.text
+    p = playAnswer(p, { kind: 'option', index }, 10, RULES).play
+    expect(stepView(p)).toMatchObject({ filled: { kind: 'wrong', given: [{ text: chosen, mark: true }], correct: [{ text: 'au' }] } })
   })
 
   it('handles retype: a rejected text marks the play, the correct one goes to feedback', () => {

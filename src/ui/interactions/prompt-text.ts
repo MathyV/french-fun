@@ -1,6 +1,7 @@
 // The Dutch text around a Prompt: instructions, tense names, gender and number cues for the subject, and the gap.
 import type { Tense } from '../../core/content/schema.ts'
 import type { NegationWord, Subject } from '../../core/engine/index.ts'
+import type { Feedback, Span } from '../../core/feedback/index.ts'
 import type { Prompt, ReadingPassage } from '../../core/generators/index.ts'
 
 /** Tense names as the class knows them from the French lessons. */
@@ -44,22 +45,38 @@ export function negationLabel(negation: NegationWord): string {
   return `ontkennend met ne ... ${negation}`
 }
 
-/** The pieces of a gap sentence: `answer` is null while the gap is still open. */
+/**
+ * What fills the gap once the step is answered. A right answer is the student's own (`right`); otherwise the
+ * student's answer is shown struck through, followed by the correct one (`wrong`), each with the parts that differ
+ * marked. The student's answer is never replaced by the correct one, so it stays clear what they answered.
+ */
+export type GapFill = { kind: 'right'; text: string } | { kind: 'wrong'; given: readonly Span[]; correct: readonly Span[] }
+
+/** The gap fill for a checked answer: the typed text or the chosen option against the accepted answer. */
+export function gapFill(feedback: Feedback): GapFill {
+  return feedback.verdict === 'goed'
+    ? { kind: 'right', text: feedback.given }
+    : { kind: 'wrong', given: feedback.highlight.given, correct: feedback.highlight.correct }
+}
+
+/** The pieces of a gap sentence: `fill` is null while the gap is still open. */
 export interface GapParts {
   before: string
-  answer: string | null
+  fill: GapFill | null
   /** The text after the gap, with the space that separates it from the answer or the blank. */
   after: string
 }
 
 /**
- * Splits a gap prompt for display. `before` ends with its own space; the answer is followed by a space unless it
- * ends in an apostrophe (d'Italie) or the text after it starts with a full stop or comma (Je porte un bonnet.). An
- * open gap is followed by a space before a word, so it does not give the answer away.
+ * Splits a gap prompt for display. `before` ends with its own space; the answer (the correct one, where both are
+ * shown) is followed by a space unless it ends in an apostrophe (d'Italie) or the text after it starts with a full
+ * stop or comma (Je porte un bonnet.). An open gap is followed by a space before a word, so it does not give the
+ * answer away.
  */
-export function gapParts(prompt: Extract<Prompt, { kind: 'gap' }>, answer: string | null = null): GapParts {
-  const joined = (answer !== null && /['’]$/.test(answer)) || /^[.,]/.test(prompt.after)
-  return { before: prompt.before, answer, after: prompt.after === '' || joined ? prompt.after : ` ${prompt.after}` }
+export function gapParts(prompt: Extract<Prompt, { kind: 'gap' }>, fill: GapFill | null = null): GapParts {
+  const last = fill === null ? null : fill.kind === 'right' ? fill.text : fill.correct.map((span) => span.text).join('')
+  const joined = (last !== null && /['’]$/.test(last)) || /^[.,]/.test(prompt.after)
+  return { before: prompt.before, fill, after: prompt.after === '' || joined ? prompt.after : ` ${prompt.after}` }
 }
 
 /** What a prompt shows, in Dutch around the French. `lang` marks the language of `text` for screen readers. */
@@ -84,10 +101,10 @@ export type PromptText =
 const FORM_CUES = { m: 'mannelijk', f: 'vrouwelijk' } as const
 
 /**
- * Builds the Dutch text of a prompt; `answer` fills the gap of a gap prompt once it is answered. `typed` tells that
+ * Builds the Dutch text of a prompt; `fill` fills the gap of a gap prompt once it is answered. `typed` tells that
  * the answer is typed, so a gap shows its `nlTyped` where it has one.
  */
-export function promptText(prompt: Prompt, answer: string | null = null, typed = false): PromptText {
+export function promptText(prompt: Prompt, fill: GapFill | null = null, typed = false): PromptText {
   switch (prompt.kind) {
     case 'translate': {
       const cues = [...(prompt.cues ?? []), ...(prompt.form === undefined ? [] : [FORM_CUES[prompt.form]])]
@@ -114,7 +131,7 @@ export function promptText(prompt: Prompt, answer: string | null = null, typed =
       return {
         kind: 'gap',
         instruction: 'Vul de zin aan',
-        parts: gapParts(prompt, answer),
+        parts: gapParts(prompt, fill),
         nl: (typed ? prompt.nlTyped : undefined) ?? prompt.nl ?? null,
       }
     case 'question':
