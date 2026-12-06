@@ -204,7 +204,9 @@ describe('conjugation generator', () => {
         exerciseId: 'vervoegen',
         prompt: { kind: 'conjugate', subject: { pronoun: 'elle' }, verbLabel: 'se lever', verbNl: 'opstaan', tense: 'passe-compose', negation: null },
         french: "elle s'est levée",
-        interactions: ['choice', 'type'],
+        interactions: ['choice', 'tiles', 'type'],
+        // The words of the wrong forms that the answer lacks, in their order: s'a levé, s'est levé, se est levée.
+        tiles: { answer: ['elle', "s'", 'est', 'levée'], distractors: ['a', 'levé', 'se'] },
       })
       expect(item.check.expected).toBe("elle s'est levée")
       const texts = item.distractors.map((d) => d.text)
@@ -218,6 +220,21 @@ describe('conjugation generator', () => {
       expect(item.check.candidates?.find((c) => c.text === 'elle se sont levée')?.facts).toEqual({ person: 'ils' })
       expect(item.rules).toContain('pc-agreement-etre')
       expect(item.derivation.some((s) => s.rule === 'pc-auxiliary-pronominal')).toBe(true)
+    })
+
+    it('builds tiles only for a negated form or a pronominal verb of four words or more', () => {
+      const negated = exercise({ tenses: ['present'], pronouns: ['je'], negation: { share: 1, words: ['jamais'] } })
+      const item = build(fixture, negated, 'conj:finir:present')
+      expect(item.tiles?.answer).toEqual(['je', 'ne', 'finis', 'jamais'])
+      // The new words of the wrong forms, in their order: the wrong elisions of je and ne, then the nous form.
+      expect(item.tiles?.distractors).toEqual(["j'", "n'", 'finissons'])
+      expect(item.interactions).toContain('tiles')
+      const plain = build(fixture, exercise({ tenses: ['passe-compose'], pronouns: ['il'] }), 'conj:finir:passe-compose')
+      expect(plain.tiles).toBeUndefined()
+      expect(plain.interactions).toEqual(['choice', 'type'])
+      const short = build(fixture, exercise({ tenses: ['present'], pronouns: ['il'] }), 'conj:se-lever:present')
+      expect(short.french).toBe('il se lève')
+      expect(short.tiles).toBeUndefined()
     })
 
     it('labels the verb with se, s\' and the direct object', () => {

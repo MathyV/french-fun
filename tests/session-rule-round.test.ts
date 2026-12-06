@@ -8,6 +8,7 @@ import { createProgressStore, leitnerUpdate } from '../src/core/progress/index.t
 import type { AnswerRecord, ProefwerkProgress } from '../src/core/progress/index.ts'
 import { answerXp, buildRuleRound, currentStep, RULE_ROUND_SIZE, ruleItemCount } from '../src/core/session/index.ts'
 import type { Round, SingleStep } from '../src/core/session/index.ts'
+import { rightResponse } from './support/session-items.ts'
 import {
   playAnswer,
   playedExerciseId,
@@ -129,8 +130,7 @@ describe('a whole rule round as the screen plays it', () => {
       if (step.kind !== 'single') throw new Error('a rule round has no match step')
       const baseXp = stepBaseXp(play, exercises)
       expect(baseXp).toBe(exercises.find((p) => p.exercise.id === step.item.exerciseId)?.exercise.baseXp)
-      const correct = step.options?.findIndex((option) => option.correct) ?? -1
-      const response = step.interaction === 'type' ? { kind: 'text' as const, text: step.item.check.expected } : { kind: 'option' as const, index: correct }
+      const response = rightResponse(step)
       const result = playAnswer(play, response, baseXp, rules)
       const combo = result.play.round.outcomes.at(-1)?.combo ?? 1
       for (const record of result.records) {
@@ -153,3 +153,4 @@ describe('a whole rule round as the screen plays it', () => {
     expect(store.global().badges.earned['foutloze-ronde']).toBe(TODAY)
   })
 })
+

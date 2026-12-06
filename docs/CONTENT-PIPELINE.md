@@ -84,8 +84,11 @@ TODO: the `template`, `mapping` and `reading` generators (milestone 4), for rows
 vakantie gedaan heb*, the weather to clothing mapping and the reading rows.
 
 - **Interactions.** List every interaction the generator supports that suits the row: `choice` and `type` almost
-  always, `match` for word and phrase lists, `truefalse` for `theory`, and `sort` where the items have
-  [sort cards](CONTENT-SCHEMA.md#sort-cards) (nouns with *un*/*une*, auxiliaries, country genders).
+  always, `match` for word and phrase lists, `truefalse` for `theory`, `sort` where the items have
+  [sort cards](CONTENT-SCHEMA.md#sort-cards) (nouns with *un*/*une*, auxiliaries, country genders), and `tiles` for
+  `phrases` and `conjugation` (word order). With `tiles`, give a phrase whose parts can be put in another right order
+  (a time at the start or the end, two words joined by *et* or *ou*) that order in its `alternatives`, so the built
+  sentence is not marked wrong.
 - **Topic.** An exercise with `topic` covers that one row. Without `topic` (the theory exercises) each item takes
   the topic of its rule card, and the exercise shows under every such topic with at least 4 items
   (`tiles` in `src/ui/home.ts`).

@@ -211,11 +211,11 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   rounded once at the end (`answerXp` in `src/core/session/xp.ts`). `baseXp` is set per exercise type in
   `exercises.json`; the outcome factor is 1 for a correct answer, 0.5 for "bijna goed" and 0 otherwise; the
   interaction weight (`INTERACTION_XP` in `src/core/checker/policy.ts`) makes recall worth more than recognition:
-  type 1.5, choice 1, true/false 0.5, a match pair 0.5, a sort card 0.5; the tip factor is below. The round summary shows the XP
+  type 1.5, tiles 1.25, choice 1, true/false 0.5, a match pair 0.5, a sort card 0.5; the tip factor is below. The round summary shows the XP
   earned and, when bonuses added some, how much (*waarvan 12 XP bonus*). See
   [SESSION.md](SESSION.md#xp-and-bonuses).
-- **Tips bought with XP** (*Tip kopen*). A student who doesn't know the answer to a question (choice, true/false or
-  typed; a match or sort step has no tips) can buy tips before answering. Together they cost what a correct answer without
+- **Tips bought with XP** (*Tip kopen*). A student who doesn't know the answer to a question (choice, true/false,
+  tiles or typed; a match or sort step has no tips) can buy tips before answering. Together they cost what a correct answer without
   tips earns (`round(baseXp × interaction weight)`); the cost is subtracted from the total XP and the proefwerk's XP
   right away, never below 0, and a tip the total XP cannot pay is disabled with a short explanation.
   - First tip, for half that XP (rounded as XP is rounded): the explanation of the rules behind the question, worded
@@ -224,7 +224,7 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
     its XP.
   - Second tip, for the rest: part of the answer. A typed answer shows the first half of the letters of each word
     (at least the first letter), a choice strikes out half of the wrong options (rounded up, always leaving one). The
-    question then earns no XP, but a correct answer still keeps the streak of correct answers going. True/false, a
+    question then earns no XP, but a correct answer still keeps the streak of correct answers going. True/false, tiles, a
     choice with one wrong option and a typed answer the mask would show whole have only the first tip.
 
   A correct answer after the second tip does not count as known for spaced repetition: the item's Leitner box does

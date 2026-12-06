@@ -83,13 +83,14 @@ export function removedOptions(step: SingleStep): number[] {
 }
 
 /**
- * The number of tips a step offers: none for a match or sort step, one for true/false, two when the second shows
- * something.
+ * The number of tips a step offers: none for a match or sort step, one for true/false and tiles, two when the second
+ * shows something.
  */
 export function hintLevels(step: Step): 0 | 1 | 2 {
   if (step.kind !== 'single') return 0
   switch (step.interaction) {
     case 'truefalse':
+    case 'tiles':
       return 1
     case 'choice':
       return removedOptions(step).length > 0 ? 2 : 1

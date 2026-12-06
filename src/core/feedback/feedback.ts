@@ -27,7 +27,10 @@ export interface FeedbackStep {
 
 export interface Feedback {
   verdict: Verdict
-  /** The student's answer: the typed text as the checker normalised it, the option's text or the right side. */
+  /**
+   * The student's answer: the typed text or the sentence built from tiles as the checker normalised it, the option's
+   * text or the right side.
+   */
   given: string
   /** The accepted answer the student's answer is compared with. */
   correct: string

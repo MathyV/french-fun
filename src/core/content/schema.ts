@@ -171,6 +171,8 @@ export const SlotSchema = v.strictObject({
 export const PhraseSchema = v.strictObject({
   id: IdSchema,
   fr: TextSchema,
+  /** Other French texts that say the same with the same slots, such as another word order; accepted as well. */
+  alternatives: v.optional(v.pipe(v.array(TextSchema), v.minLength(1))),
   nl: TextSchema,
   situation: TextSchema,
   slots: v.optional(

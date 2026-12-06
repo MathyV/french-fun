@@ -270,6 +270,7 @@ Phrase frames from the actes de parole.
 |---|---|---|
 | `id` | id | Item id. |
 | `fr` | text | French frame. `{name}` marks a slot. |
+| `alternatives` | list of texts, optional | Other French texts that say the same with the same slots, accepted as well, such as another word order (*J'ai fait une randonnée dans les montagnes hier.*, *Je parle le {taal2} et le {taal1}.*). Each uses every slot and is checked like `fr`. A sentence built from tiles can often be put in another right order, so every such order belongs here. |
 | `nl` | text | Dutch meaning, with the same slots. |
 | `situation` | text | Dutch label of the situation the phrase belongs to; phrases with the same label are grouped. |
 | `slots` | optional | Slot name (camelCase) → `{ "vocab": [vocab ids] }`: the words that may fill it. A slot is filled with the word's `fr` in `fr` and its `nl` in `nl`. Every slot appears in both texts and every placeholder has a slot. |
@@ -456,19 +457,24 @@ Dutch to French, and a question with `answers` as "what do you answer?".
   so progress is kept per phrase, whatever words fill it.
 - **Item key**: `phrase:<phrase id>` for the translation, `phrase-reply:<phrase id>` for the question to answer
   (`phrase:film-aanraden`, `phrase-reply:vakantie-wie-vraag`). Keep phrase ids stable: progress is stored per key.
-- **Translation** (`choice`, `match`, `type`): the prompt is the Dutch text, the answer the French text with the
+- **Translation** (`choice`, `match`, `tiles`, `type`): the prompt is the Dutch text, the answer the French text with the
   same words. In every French text the space before `?` `!` `:` `;` becomes a no-break space, so a line never starts
   with the mark. Only from Dutch to French: the actes de parole are for speaking, so the French is what the student
   must produce, and choice and match prepare typing it; one direction keeps one key per phrase. A match pair has the
   Dutch on the left and the French on the right.
-- **Accepted answers** (typed): the French text; every other phrase whose Dutch, with the same words, is the same
-  text; and each of these without a leading *Moi,* before *je* or *j'* (*J'aime aller en vacances en France.*), as
+- **Accepted answers** (typed or built from tiles): the French text and its `alternatives`; every other phrase whose
+  Dutch, with the same words, is the same text, and its alternatives; and each of these without a leading *Moi,*
+  before *je* or *j'* (*J'aime aller en vacances en France.*), as
   the Dutch does not show the stress. Punctuation between words, the French space before `?` and the case of a
   sentence start do not count (see [CHECKER.md](CHECKER.md#normalisation)); accents and other capitals do.
 - **Wrong options** of a translation: other phrases, filled with the answer's words where their slots list them,
   taken in turn from those that contain one of the answer's words and from the others. Each group is in the order
   same situation, same topic, other topics, and within that by the number of words (of three letters or more) they
   share with the answer. A phrase whose Dutch is the answer's is never offered. Each option has its Dutch meaning.
+- **Tiles** of a translation (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#tiles)): a French text of four words or
+  more is also built from tiles. The wrong tiles, at most three, come from the French rules (the other auxiliary,
+  *pas* next to *jamais* or *plus*, the unelided word, the other determiner or preposition) and then from the words
+  of the wrong options.
 - **Question to answer** (`choice` only): the prompt (kind `reply`) is the French question with its Dutch meaning
   and its situation, under *Wat antwoord je?*. The right option is one of its `answers` that fits the question's
   words, filled with them. The wrong options are answers of other questions, never an answer of this question and
@@ -585,7 +591,7 @@ Asks theory questions derived by the engines from `verbs.json` and `vocab.json` 
 #### `conjugation`
 
 Asks for a verb form in a tense, as the whole form with its subject (*elle s'est levée*). Interactions: `choice`,
-`type`.
+`tiles`, `type`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -617,6 +623,12 @@ Asks for a verb form in a tense, as the whole form with its subject (*elle s'est
 - **Choice** options: the forms with one rule reversed first (*elle s'a levé*, *elle s'est levé*), then the forms
   with the verb of another person (*elle se sont levée*), and forms with two rules reversed while there are fewer
   than three.
+- **Tiles** (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#tiles)): a form with a negation or of a pronominal verb, of
+  four words or more, is also built from tiles; word order is what is hard about these (*je ne me suis pas levé*,
+  *vous allez vous lever*), while a form such as *il se lève* or *j'ai parlé* is too easy to build. The wrong tiles,
+  at most three, are the words of the wrong choice options that the form lacks, in their order (*a*, *levé*, *se*
+  for *elle s'est levée*), then those of the French rules. A form built from them, or the right words in a wrong
+  order that the engine also derives (*je me ne suis pas levé*), is diagnosed with its rule as a typed one is.
 - **Diagnoses**: every flippable conjugation rule that occurs in the derivation of an item over all configured
   pronouns (and negations, when `share` is above 0), and `person-form`. Each needs a rule card.
 - **Checks**: topic ids in `verbs.topics` and verb ids in `verbs.ids` exist, each verb in `verbs.ids` yields at least

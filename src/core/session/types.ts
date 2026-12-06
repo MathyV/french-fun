@@ -16,25 +16,34 @@ export interface Option {
 }
 
 /**
- * How a step whose item can be typed as well as recognised decides between them (docs/SESSION.md, "Typing or
- * choosing"): it is typed while `draw` is below the typing share of `box` for the round's typing history.
+ * How a step whose item fits two or more answer modes (typing, building from tiles, recognising) decides between
+ * them (docs/SESSION.md, "Typing, tiles or choosing"): `draw` against the shares of `box` for the round's typing
+ * history (mixedMode in mode.ts). Every mode's data is built up front, so the round can switch modes.
  */
 export interface StepMix {
   /** Uniform draw in [0, 1), fixed when the round is built. */
   draw: number
   /** The item's Leitner box when the round was built. */
   box: number
-  /** The step asked instead of typing, with its options built up front. */
-  recognise: { interaction: 'choice' | 'truefalse'; options: readonly Option[] }
+  /** Whether the step can be typed. */
+  type: boolean
+  /** The recognising step with its options, when the step can be recognised. */
+  recognise?: { interaction: 'choice' | 'truefalse'; options: readonly Option[] }
+  /** The shuffled tiles, when the step can be built from tiles. */
+  tiles?: readonly string[]
 }
 
-/** A step with one item; `options` is set for choice and truefalse. */
+/**
+ * A step with one item; `options` is set for choice and truefalse, `tiles` (the answer's words and the wrong tiles,
+ * shuffled) for tiles.
+ */
 export interface SingleStep {
   kind: 'single'
   item: Item
   interaction: SingleInteraction
   options?: readonly Option[]
-  /** Set when the item can be typed or recognised, so the round can re-plan the step until it is shown. */
+  tiles?: readonly string[]
+  /** Set when the item fits two or more answer modes, so the round can re-plan the step until it is shown. */
   mix?: StepMix
 }
 
@@ -78,12 +87,14 @@ export interface PlacementResponse {
 }
 
 /**
- * What the student did: typed a text, picked an option by index, put a right side next to every left side of a
- * match step, or put every card of a sort step into a group.
+ * What the student did: typed a text, picked an option by index, put tiles in a row (`order`: indices into the
+ * step's tiles, each at most once), put a right side next to every left side of a match step, or put every card of
+ * a sort step into a group.
  */
 export type Response =
   | { kind: 'text'; text: string }
   | { kind: 'option'; index: number }
+  | { kind: 'tiles'; order: readonly number[] }
   | { kind: 'pairs'; pairs: readonly PairResponse[] }
   | { kind: 'groups'; placements: readonly PlacementResponse[] }
 
@@ -96,7 +107,8 @@ export interface AnswerOutcome {
   interaction: ScoredInteraction
   /**
    * What the student answered: the typed text (the whole answer with the item's answer prefix, see typedAnswer),
-   * the option's text, the chosen right side or the label of the chosen group.
+   * the option's text, the sentence the tiles read as (joinTiles), the chosen right side or the label of the chosen
+   * group.
    */
   given: string
   kind: OutcomeKind

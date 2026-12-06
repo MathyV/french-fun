@@ -399,6 +399,27 @@ describe('validateContentTree', () => {
       expectIssue(withPhrase('Mon pays est la {pays}.', { pays: ['mexique'] }), `${PW}/phrases.json`, '$[3].slots.pays.vocab[0]', /"la Mexique" should be "le Mexique"/)
     })
 
+    it('checks the alternatives of a phrase like its French: every slot, no unknown one, and words that fit', () => {
+      expectIssue(
+        withPhrase('Je vais en Europe, au {pays}.', { pays: ['mexique'] }, { alternatives: ['Je vais au {pays}, en {land}.'] }),
+        `${PW}/phrases.json`,
+        '$[3].alternatives[0]',
+        /placeholder \{land\} has no slot/,
+      )
+      expectIssue(
+        withPhrase('Je vais au {pays}.', { pays: ['mexique'] }, { alternatives: ['Je vais au Mexique.'] }),
+        `${PW}/phrases.json`,
+        '$[3].slots.pays',
+        /slot is not used in alternatives\.0/,
+      )
+      expectIssue(
+        withPhrase('Je viens de {pays}.', { pays: ['belgique'] }, { alternatives: ['Je viens du {pays}.'] }),
+        `${PW}/phrases.json`,
+        '$[3].slots.pays.vocab[0]',
+        /"belgique" does not fit the alternative "Je viens du \{pays\}.": "du Belgique" should be "de Belgique"/,
+      )
+    })
+
     it('accepts places and nouns after the preposition or article the engines derive', () => {
       expect(() => validate(withPhrase("J'habite à {ville}, je viens du {pays}.", { ville: ['paris'], pays: ['mexique'] }))).not.toThrow()
       expect(() => validate(withPhrase("C'est l'{mot}.", { mot: ['echarpe'] }))).not.toThrow()

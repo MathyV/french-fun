@@ -36,6 +36,7 @@ flowchart TB
   T4 --> G3b
   G1 --> I1 & I5
   G2 --> I1 & I4
+  G4 --> I1 & I3 & I4
   G3 --> I1 & I6 & I4
   G3b --> I1 & I4 & I5
   G5 --> I1 & I2 & I4 & I5
@@ -50,19 +51,48 @@ These are generic and know nothing about French:
 | `choice` | select 1 of 3–4 options, then *Controleer* | recognition, theory |
 | `truefalse` | waar / niet waar | theory |
 | `match` | put every French card next to its Dutch word (drag, tap-to-place or keyboard), then check all pairs at once | vocab, verb ↔ translation |
-| `tiles` | build a sentence from word tiles | word order, negation |
+| `tiles` | build a sentence from word tiles (tap into a row, tap to take back), then *Controleer* | word order, negation, elision |
 | `type` | type the answer (with accent bar) | recall, conjugation |
 | `sort` | put every card (4 to 6) into one of 2 to 4 labelled groups (drag, tap-to-place or keyboard), then check all cards at once | gender, categories, avoir/être |
 | `chat` | answer the avatar's question in a chat layout (choice or tiles) | actes de parole |
 | `listen` | hear French (text-to-speech) and type it | spelling, pronunciation |
 
-A round plays `choice`, `truefalse`, `match`, `sort` and `type` (`src/ui/interactions/`). `truefalse` is shown by the choice
+A round plays `choice`, `truefalse`, `match`, `sort`, `tiles` and `type` (`src/ui/interactions/`). `truefalse` is shown by the choice
 component with the options *waar* and *niet waar*. A tap or key 1 to 4 only selects an option (a radio group;
 arrow keys move the selection); *Controleer* or Enter submits it, so a misclick is not yet an answer. A `sort` step
 shows the cards of several items and the groups they share; an item fits `sort` when its generator gives it a card
 and a group (`Item.sort`, see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#sort-cards)): a verb into *avoir* or *être*
 (`theory-auto`, family `auxiliary`), a country into *le*, *la* or *les* (`theory-auto`, family `country-gender`), a
-noun into *un* or *une* (`vocab`). TODO: components for `tiles` (milestone 4), `chat` and `listen`.
+noun into *un* or *une* (`vocab`). TODO: components for `chat` and `listen`.
+
+### Tiles
+
+A tiles step shows the words of the answer and one to three wrong tiles, shuffled (`TilesInteraction`, row logic in
+`src/ui/interactions/tiles.ts`). A tap puts a tile at the end of the row; a tap on a placed tile puts it back; a used
+tile leaves an empty place in the bank, so the other tiles stay where they are. With the keyboard every tile is a
+button (Tab, Enter or Space), and on a placed tile the arrow keys move it one place and Delete or Backspace puts it
+back. The row is announced (`aria-live`). Nothing is judged until *Controleer*; then the feedback compares the built
+sentence with the right one, as for a typed answer. The tiles wrap, so a long sentence fits a phone.
+
+**Tokenisation** (`tokenise` in `src/core/generators/tiles.ts`): a sentence is split at spaces; punctuation is no
+tile; an elided word (*j'*, *n'*, *l'*, *m'*, *s'*, *d'*, *c'*, *qu'*) is a tile of its own, so eliding is part of the
+puzzle and *ne* or *je* can be a wrong tile next to it; a word with an inner apostrophe or hyphen (*aujourd'hui*,
+*est-ce*) stays whole. The first word of a sentence loses its capital, which would give the start away, unless the
+next word starts with a capital too (a name: *Pierre Niney*).
+
+**Checking**: the row is joined into a sentence (`joinTiles`: spaces, none after an elided word, a capital at the
+start) and checked by the checker like a typed answer, so alternatives (another accepted word order) are accepted
+and a wrong form with a known rule is diagnosed and explained: *je me ne suis pas levé* breaks `negation-reflexive`.
+Every other outcome is `wrong`: the student typed nothing, so an accent or spelling slip can only be a wrong tile,
+and there is nothing to retype.
+
+**Wrong tiles**: the generator's own first (the conjugation generator takes the words of its wrong forms), then
+the French rules of `frenchDistractorTiles`: the other auxiliary (*suis* for *ai*), *pas* as a second negation next
+to *jamais* or *plus*, the unelided word (*je* for *j'*), the determiner of the other gender or number or the other
+preposition before a place (*la* for *le*, *au* for *en*); then the generator's fallback (the phrases generator
+takes the words of its wrong options). A wrong tile is never a word of the answer. A test on the real content
+checks that no wrong tile, put in place of a word or added anywhere, makes an accepted sentence; another right word
+order is accepted through the phrase's `alternatives` (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#phrasesjson)).
 
 ## 2. Generators (item sources)
 
@@ -195,16 +225,16 @@ in-scope words. They are practised at four levels:
 1. **Herkennen**: match Dutch ↔ French (`match`, `choice`), and pick the answer to a French question from the
    frames (`choice`, prompt *Wat antwoord je?* with the question's Dutch meaning and situation).
 2. **Bouwen**: build a sentence from tiles. Slots are filled with studied words, e.g.
-   *Je ne recommande pas ce film parce qu'il est prévisible.* (`tiles`)
+   *Je ne recommande pas ce film parce qu'il est prévisible.* (`tiles`, see [Tiles](#tiles))
 3. **Chat met de avatar**: the avatar asks a question from the frames (*Tu préfères quels moyens de
    transport ?*), and the student picks or builds a fitting answer. Question ↔ answer pairing is the skill
    (`chat` interaction: choice or tiles inside a chat layout).
 4. **Typen**: type the French phrase from a Dutch prompt, with full feedback including agreement
    (*acteur préféré* / *actrice préférée*) (`type`).
 
-The `phrases` generator builds levels 1 and 4: one item per phrase (Dutch to French as `choice`, `match` or `type`)
-and one per question with answers (`choice`), with the slots filled from vocab each time; see
-[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#phrases). TODO: level 2 (`tiles`) and level 3 (`chat`).
+The `phrases` generator builds levels 1, 2 and 4: one item per phrase (Dutch to French as `choice`, `match`, `tiles`
+for a sentence of four words or more, or `type`) and one per question with answers (`choice`), with the slots filled
+from vocab each time; see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#phrases). TODO: level 3 (`chat`).
 
 ## 5. Menu & free choice
 
@@ -249,8 +279,11 @@ A round is `itemsPerRound` items of the chosen type (default 10, from 4 to 20), 
 item that can be typed as well as recognised is typed by chance, more often the higher its Leitner box: 20% in box
 1, 40% in box 2, 70% in box 3, 85% in box 4 and always in box 5. While the student's recent first typed answers in
 the exercise go badly (below 60% correct), typing is halved, and below 40% only items from box 4 on are still typed;
-this adapts within the round as well. With *Alleen typen* every item that can be typed is typed and there is no
-match or sort step. Items that fit only one interaction keep it. When the exercise lists `sort`, 4 to 6 choice items
+this adapts within the round as well. An item that can also be built from tiles is built in a share of the steps
+it is not typed in, growing with its box (40% in box 1 to all of them from box 4), so tiles are the step between
+choosing and typing, and the typing a struggling student loses goes to tiles first. With *Alleen typen* every item
+that can be typed is typed, there are no tiles and there is no match or sort step. Items that fit only one
+interaction keep it. When the exercise lists `sort`, 4 to 6 choice items
 with a card in the same groups are joined into one sort step; otherwise, when it lists `match`, four choice items
 with a pair are joined into one match step. Either is checked as a whole once every card is placed. A first answer that counts as a
 mistake comes back 3 steps later in the round; a wrong pair or card comes back as the item's choice step. The details are
@@ -258,7 +291,7 @@ in [SESSION.md](SESSION.md#building-a-round).
 
 ```mermaid
 flowchart LR
-  N[new item: box 1] -->|"typed 20%, else choice"| A[answer]
+  N[new item: box 1] -->|"typed 20%, else tiles or choice"| A[answer]
   A -->|correct: up one box| U["higher box: typed more often (box 5: always)"]
   A -->|mistake: back to box 1| N
   U --> A

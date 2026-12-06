@@ -18,7 +18,8 @@ function dueItems(keys: readonly string[]): Record<string, unknown> {
 
 /**
  * Progress in which the exercise's recent first typed answers all went wrong, so every step that can be a choice
- * is one (docs/SESSION.md, "Typing or choosing"), with `due` items asked first. `global` adds the global document.
+ * and cannot be built from tiles is one (docs/SESSION.md, "Typing, tiles or choosing"), with `due` items asked
+ * first. `global` adds the global document.
  */
 export async function seedChoiceOnly(
   page: Page,
@@ -34,6 +35,17 @@ export async function seedChoiceOnly(
       rules: {},
       exercises: { [exerciseId]: { plays: 0, last: YESTERDAY, typed: POOR_TYPING } },
     }),
+  })
+}
+
+/**
+ * Progress with `due` items in box 3 and due today, asked first, and the exercise's recent first typed answers all
+ * wrong: no such item is typed, and most of them that fit tiles are built from tiles (docs/SESSION.md).
+ */
+export async function seedTilesFirst(page: Page, exerciseId: string, due: readonly string[]): Promise<void> {
+  const items = Object.fromEntries(due.map((key) => [key, { box: 3, due: TODAY, last: YESTERDAY, seen: 2, wrong: 0 }]))
+  await seedStorage(page, {
+    [PROGRESS_KEY]: stored({ xp: 0, items, rules: {}, exercises: { [exerciseId]: { plays: 0, last: YESTERDAY, typed: POOR_TYPING } } }),
   })
 }
 
@@ -97,7 +109,7 @@ export async function playCorrectly(page: Page, key: AnswerKey, onStep?: (state:
 }
 
 /** The states in which the round screen asks for an answer. */
-export type AskState = 'choice' | 'type' | 'match' | 'sort'
+export type AskState = 'choice' | 'type' | 'tiles' | 'match' | 'sort'
 
 /**
  * Answers steps correctly until `stop` returns true for a step, and returns then. Throws when the round ends

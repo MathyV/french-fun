@@ -107,8 +107,23 @@ describe('phrases generator on the fixture', () => {
       french: "Je recommande ce film parce qu'il est drôle.",
       rules: [],
       derivation: [],
-      interactions: ['choice', 'match', 'type'],
+      interactions: ['choice', 'match', 'tiles', 'type'],
+      tiles: {
+        answer: ['je', 'recommande', 'ce', 'film', 'parce', "qu'", 'il', 'est', 'drôle'],
+        distractors: ['a', 'que', 'cette'],
+      },
     })
+  })
+
+  it('accepts the alternatives of a phrase, filled with the same words', () => {
+    const content = {
+      ...film,
+      phrases: film.phrases.map((phrase) =>
+        phrase.id === 'film-aanraden' ? { ...phrase, alternatives: ["Parce qu'il est {reason}, je recommande ce film."] } : phrase,
+      ),
+    }
+    const item = build(content, exercise(), 'phrase:film-aanraden')
+    expect(item.check.alternatives).toContain("Parce qu'il est drôle, je recommande ce film.")
   })
 
   it('accepts another phrase with the same Dutch, and a phrase without its leading Moi,', () => {

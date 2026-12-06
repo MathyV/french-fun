@@ -1,5 +1,6 @@
-// The answer mode of an item that can be typed as well as recognised: a typing share per Leitner box, lowered while
-// the student's recent first typed answers in the exercise go badly. Pure. See docs/SESSION.md, "Typing or choosing".
+// The answer mode of an item that fits several: a typing share per Leitner box, lowered while the student's recent
+// first typed answers in the exercise go badly, and a share of the rest built from tiles. Pure. See docs/SESSION.md,
+// "Typing, tiles or choosing".
 import type { Interaction } from '../content/schema.ts'
 import type { Item } from '../generators/index.ts'
 import type { SingleInteraction } from './types.ts'
@@ -50,11 +51,44 @@ export function typedByDraw(draw: number, box: number, history: readonly boolean
   return draw < typeShare(box, history)
 }
 
-const SINGLE_ORDER: readonly SingleInteraction[] = ['choice', 'truefalse', 'type']
+/**
+ * Share of the steps not typed that are built from tiles, by Leitner box, for an item that can also be recognised.
+ * Tiles are the step between recognising and typing: a new item is mostly recognised, and the higher its box, the
+ * more of the steps it is not typed in are built.
+ */
+export const TILES_SHARE_BY_BOX: Readonly<Record<1 | 2 | 3 | 4 | 5, number>> = { 1: 0.4, 2: 0.6, 3: 0.8, 4: 1, 5: 1 }
+
+/** The answer mode of a step whose item fits several. */
+export type MixMode = 'type' | 'tiles' | 'recognise'
+
+/** The modes a step's item fits. */
+export interface MixModes {
+  type: boolean
+  tiles: boolean
+  recognise: boolean
+}
 
 /**
- * The single-step interactions that both the item and the exercise list, in the order choice, truefalse, type.
- * Theory items list only their question's kind. Throws when there is none.
+ * The mode of a step whose item fits several, from its uniform draw in [0, 1): typed while the draw is below the
+ * typing share t (0 when it cannot be typed); built from tiles while it is below t plus the tiles share of the rest,
+ * (1 - t) x TILES_SHARE_BY_BOX[box] (all of the rest when it cannot be recognised); recognised otherwise. A struggling
+ * typist's lower typing share thus goes to tiles first. Throws for a box outside 1 to 5.
+ */
+export function mixedMode(draw: number, box: number, history: readonly boolean[], modes: MixModes): MixMode {
+  const typed = modes.type ? typeShare(box, history) : 0
+  if (draw < typed) return 'type'
+  if (!modes.tiles) return modes.recognise ? 'recognise' : 'type'
+  if (!modes.recognise) return 'tiles'
+  const share = (TILES_SHARE_BY_BOX as Readonly<Record<number, number>>)[box]
+  if (share === undefined) throw new Error(`no tiles share for box ${box}`)
+  return draw < typed + (1 - typed) * share ? 'tiles' : 'recognise'
+}
+
+const SINGLE_ORDER: readonly SingleInteraction[] = ['choice', 'truefalse', 'tiles', 'type']
+
+/**
+ * The single-step interactions that both the item and the exercise list, in the order choice, truefalse, tiles,
+ * type. Theory items list only their question's kind. Throws when there is none.
  */
 export function fittingInteractions(item: Item, allowed: readonly Interaction[]): SingleInteraction[] {
   const fits = SINGLE_ORDER.filter((interaction) => item.interactions.includes(interaction) && allowed.includes(interaction))
@@ -67,12 +101,8 @@ export function fittingInteractions(item: Item, allowed: readonly Interaction[])
   return fits
 }
 
-/**
- * The recognising interaction asked instead of typing, for an item that fits `type` and also choice or truefalse
- * (choice first). Undefined when the item has one mode only.
- */
+/** The recognising interaction among `fits`: choice, else truefalse; undefined when there is neither. */
 export function recognitionOf(fits: readonly SingleInteraction[]): 'choice' | 'truefalse' | undefined {
-  if (!fits.includes('type')) return undefined
   if (fits.includes('choice')) return 'choice'
   if (fits.includes('truefalse')) return 'truefalse'
   return undefined

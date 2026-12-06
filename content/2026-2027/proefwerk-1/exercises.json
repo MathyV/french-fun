@@ -25,7 +25,7 @@
   },
   {
     "id": "wederkerende-werkwoorden", "title": "Wederkerende werkwoorden vervoegen", "icon": "🪥",
-    "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "type"],
+    "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "tiles", "type"],
     "config": {
       "tenses": ["present", "futur-proche", "passe-recent"],
       "verbs": { "pronominal": true },
@@ -35,7 +35,7 @@
   },
   {
     "id": "werkwoorden-vervoegen", "title": "Werkwoorden vervoegen", "icon": "✍️",
-    "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "type"],
+    "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "tiles", "type"],
     "config": {
       "tenses": ["present", "futur-proche", "passe-recent"],
       "verbs": { "pronominal": false },
@@ -49,7 +49,7 @@
     "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
   },
   {
-    "id": "passe-compose", "title": "Passé composé", "icon": "⏪", "topic": "d1-er3-passe-compose", "generator": "conjugation", "interactions": ["choice", "type"],
+    "id": "passe-compose", "title": "Passé composé", "icon": "⏪", "topic": "d1-er3-passe-compose", "generator": "conjugation", "interactions": ["choice", "tiles", "type"],
     "config": {
       "tenses": ["passe-compose"],
       "negation": { "share": 0.2, "words": ["pas"] }
@@ -66,31 +66,31 @@
   },
   {
     "id": "spreken-droomvakantie", "title": "Over je droomvakantie praten", "icon": "🏝️", "topic": "d1-er1-droombestemming",
-    "generator": "phrases", "interactions": ["choice", "match", "type"], "config": {}, "baseXp": 8
+    "generator": "phrases", "interactions": ["choice", "match", "tiles", "type"], "config": {}, "baseXp": 8
   },
   {
     "id": "spreken-voorstellen", "title": "Jezelf voorstellen", "icon": "👋", "topic": "d1-er1-voorstellen",
-    "generator": "phrases", "interactions": ["choice", "match", "type"], "config": {}, "baseXp": 8
+    "generator": "phrases", "interactions": ["choice", "match", "tiles", "type"], "config": {}, "baseXp": 8
   },
   {
     "id": "spreken-kampkeuze", "title": "Je kampkeuze uitleggen", "icon": "⛺", "topic": "d1-er3-voorkeur-kamp",
-    "generator": "phrases", "interactions": ["choice", "match", "type"], "config": {}, "baseXp": 8
+    "generator": "phrases", "interactions": ["choice", "match", "tiles", "type"], "config": {}, "baseXp": 8
   },
   {
     "id": "spreken-ideale-activiteiten", "title": "Je ideale vakantieactiviteiten", "icon": "🤿", "topic": "d1-er3-ideale-activiteiten",
-    "generator": "phrases", "interactions": ["choice", "match", "type"], "config": {}, "baseXp": 8
+    "generator": "phrases", "interactions": ["choice", "match", "tiles", "type"], "config": {}, "baseXp": 8
   },
   {
     "id": "spreken-vakantie-verleden", "title": "Vertellen over je vakantie", "icon": "📸", "topic": "d1-er3-vakantie-verleden",
-    "generator": "phrases", "interactions": ["choice", "match", "type"], "config": {}, "baseXp": 8
+    "generator": "phrases", "interactions": ["choice", "match", "tiles", "type"], "config": {}, "baseXp": 8
   },
   {
     "id": "spreken-film-kiezen", "title": "Wil je die film zien?", "icon": "🎟️", "topic": "d2-er1-film-kiezen",
-    "generator": "phrases", "interactions": ["choice", "match", "type"], "config": {}, "baseXp": 8
+    "generator": "phrases", "interactions": ["choice", "match", "tiles", "type"], "config": {}, "baseXp": 8
   },
   {
     "id": "spreken-film-aanbevelen", "title": "Een film aanraden of afraden", "icon": "⭐", "topic": "d2-er1-film-aanbevelen",
-    "generator": "phrases", "interactions": ["choice", "match", "type"], "config": {}, "baseXp": 8
+    "generator": "phrases", "interactions": ["choice", "match", "tiles", "type"], "config": {}, "baseXp": 8
   },
   {
     "id": "theorie", "title": "Theorie-quiz", "icon": "📘",

@@ -13,7 +13,7 @@ export function roundHash(exerciseId: string): string {
 export const homeHash = `#/p/${PROEFWERK.schoolyear}/${PROEFWERK.id}`
 
 /** What the round screen asks for now. */
-export type RoundState = 'choice' | 'type' | 'match' | 'sort' | 'retype' | 'feedback' | 'summary'
+export type RoundState = 'choice' | 'type' | 'tiles' | 'match' | 'sort' | 'retype' | 'feedback' | 'summary'
 
 export function controls(page: Page) {
   return {
@@ -21,6 +21,7 @@ export function controls(page: Page) {
     type: page.getByRole('textbox', { name: 'Jouw antwoord' }),
     match: page.locator('.question .match'),
     sort: page.locator('.question .sort'),
+    tiles: page.locator('.question .tiles'),
     retype: page.getByRole('textbox', { name: 'Typ het juiste antwoord over' }),
     feedback: page.getByRole('button', { name: 'Verder' }),
     summary: page.getByRole('button', { name: 'Nog een ronde' }),
@@ -31,8 +32,8 @@ export function controls(page: Page) {
 export async function roundState(page: Page): Promise<RoundState> {
   const c = controls(page)
   // Retype comes before feedback: during a retype the feedback panel is shown but "Verder" is not.
-  const order: RoundState[] = ['summary', 'retype', 'feedback', 'match', 'sort', 'type', 'choice']
-  await expect(c.summary.or(c.retype).or(c.feedback).or(c.match).or(c.sort).or(c.type).or(c.choice).first()).toBeVisible()
+  const order: RoundState[] = ['summary', 'retype', 'feedback', 'match', 'sort', 'tiles', 'type', 'choice']
+  await expect(c.summary.or(c.retype).or(c.feedback).or(c.match).or(c.sort).or(c.tiles).or(c.type).or(c.choice).first()).toBeVisible()
   for (const state of order) if (await c[state].isVisible()) return state
   throw new Error('the round screen changed while it was read')
 }

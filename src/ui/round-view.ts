@@ -240,8 +240,10 @@ export type StepView =
       kind: 'single'
       prompt: Prompt
       interaction: SingleInteraction
-      /** Options of a choice or true/false step; empty for a typed step. */
+      /** Options of a choice or true/false step; empty otherwise. */
       options: OptionView[]
+      /** The shuffled tiles of a tiles step, in French; empty otherwise. */
+      tiles: readonly string[]
       /** Fixed text in front of the input of a typed step and of the retype input (Item.answerPrefix). */
       answerPrefix: string | undefined
       /** The correct French to read aloud once the step is answered (Item.french); empty for nothing to read. */
@@ -332,6 +334,7 @@ export function stepView(play: Play): StepView {
     prompt: step.item.prompt,
     interaction: step.interaction,
     options: options.map((option) => (lang === undefined ? { text: option.text } : { text: option.text, lang })),
+    tiles: step.tiles ?? [],
     answerPrefix: step.item.answerPrefix,
     french: step.item.french,
     selected: answered ? play.selected : undefined,

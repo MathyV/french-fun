@@ -27,6 +27,7 @@ import {
   tapSortCard,
 } from '../src/ui/interactions/sort.ts'
 import { ACCENT_LETTERS, accentLetters, canSubmit, insertAt } from '../src/ui/interactions/text-input.ts'
+import { moveTile, placedKeyAction, placeTile, removeAt } from '../src/ui/interactions/tiles.ts'
 
 describe('insertAt', () => {
   it('inserts at the caret and puts the caret after the character', () => {
@@ -293,5 +294,30 @@ describe('sort board', () => {
       { card: 1, group: 'm' },
     ])
     expect(() => placementsOf(emptySortBoard(1), ['m', 'f'])).toThrow(/card 0 is in no group/)
+  })
+})
+
+describe('tile row', () => {
+  it('places a tile at the end once, and takes one out by its position', () => {
+    expect(placeTile([], 3)).toEqual([3])
+    expect(placeTile([3], 0)).toEqual([3, 0])
+    expect(placeTile([3, 0], 3)).toEqual([3, 0])
+    expect(removeAt([3, 0, 5], 1)).toEqual([3, 5])
+  })
+
+  it('moves a placed tile, clamped to the row', () => {
+    expect(moveTile([1, 2, 3], 0, 1)).toEqual([2, 1, 3])
+    expect(moveTile([1, 2, 3], 2, 0)).toEqual([3, 1, 2])
+    expect(moveTile([1, 2, 3], 2, 5)).toEqual([1, 2, 3])
+    expect(moveTile([1, 2, 3], 4, 0)).toEqual([1, 2, 3])
+  })
+
+  it('moves a placed tile with the arrows and puts it back with Delete or Backspace', () => {
+    expect(placedKeyAction({ key: 'ArrowLeft' })).toEqual({ kind: 'move', by: -1 })
+    expect(placedKeyAction({ key: 'ArrowRight' })).toEqual({ kind: 'move', by: 1 })
+    expect(placedKeyAction({ key: 'Backspace' })).toEqual({ kind: 'remove' })
+    expect(placedKeyAction({ key: 'Delete' })).toEqual({ kind: 'remove' })
+    expect(placedKeyAction({ key: 'ArrowLeft', altKey: true })).toBeNull()
+    expect(placedKeyAction({ key: 'Enter' })).toBeNull()
   })
 })

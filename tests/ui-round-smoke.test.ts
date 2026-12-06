@@ -36,7 +36,7 @@ function synthetic(id: string, generator: Exercise['generator'], interactions: E
 const SYNTHETIC: Exercise[] = [
   synthetic('vocab', 'vocab', ['choice', 'match', 'type'], {}),
   synthetic('vocab-vormen', 'vocab', ['choice', 'match', 'type'], { forms: ['m', 'f'] }),
-  synthetic('vervoegen', 'conjugation', ['choice', 'type'], {
+  synthetic('vervoegen', 'conjugation', ['choice', 'tiles', 'type'], {
     tenses: ['present', 'futur-proche', 'passe-recent', 'passe-compose'],
     verbs: { topics: ['d1-er2-wederkerende-werkwoorden', 'd1-er3-passe-compose', 'd1-er3-activiteiten', 'd2-er1-film-woordenschat'] },
     negation: { share: 0.5, words: ['pas', 'jamais', 'plus'] },
@@ -51,7 +51,7 @@ const SYNTHETIC: Exercise[] = [
     },
   }),
   synthetic('theorie', 'theory', ['choice', 'truefalse', 'type'], {}),
-  synthetic('zinnen', 'phrases', ['choice', 'match', 'type'], {}),
+  synthetic('zinnen', 'phrases', ['choice', 'match', 'tiles', 'type'], {}),
 ]
 
 const EXERCISES = [...content.exercises, ...SYNTHETIC]
@@ -61,11 +61,39 @@ interface Student {
   name: string
   /** Puts every item in box 3 first, so typing is asked wherever an item allows it. */
   recall: boolean
-  single(step: Extract<ReturnType<typeof currentStep>, { kind: 'single' }>): Response
+  single(step: SingleStep): Response
   /** Puts every right side next to the next item's left side and every card into another group, so all are wrong. */
   wrongPairs: boolean
   /** Plays with the "Alleen typen" setting. */
   onlyTyping: boolean
+}
+
+type SingleStep = Extract<ReturnType<typeof currentStep>, { kind: 'single' }>
+
+/** The tiles response that puts `words` in a row, each tile used once. */
+function tilesResponse(step: SingleStep, words: readonly string[]): Response {
+  const tiles = [...(step.tiles ?? [])]
+  return {
+    kind: 'tiles',
+    order: words.map((word) => {
+      const index = tiles.indexOf(word)
+      if (index === -1) throw new Error(`item "${step.item.key}" has no tile "${word}"`)
+      tiles[index] = ''
+      return index
+    }),
+  }
+}
+
+/** The answer's words in order: the right sentence. */
+function rightTiles(step: SingleStep): Response {
+  return tilesResponse(step, step.item.tiles?.answer ?? [])
+}
+
+/** The answer's words with the first wrong tile in place of the first word. */
+function wrongTiles(step: SingleStep): Response {
+  const tiles = step.item.tiles
+  if (tiles === undefined) throw new Error(`item "${step.item.key}" has no tiles`)
+  return tilesResponse(step, [tiles.distractors[0], ...tiles.answer.slice(1)])
 }
 
 function correctOption(options: readonly { correct: boolean }[] | undefined): number {
@@ -80,8 +108,10 @@ const STUDENTS: Student[] = [
     recall: false,
     wrongPairs: false,
     onlyTyping: false,
-    single: (step) =>
-      step.interaction === 'type' ? { kind: 'text', text: step.item.check.expected } : { kind: 'option', index: correctOption(step.options) },
+    single: (step) => {
+      if (step.interaction === 'tiles') return rightTiles(step)
+      return step.interaction === 'type' ? { kind: 'text', text: step.item.check.expected } : { kind: 'option', index: correctOption(step.options) }
+    },
   },
   {
     name: 'always the first distractor',
@@ -90,6 +120,7 @@ const STUDENTS: Student[] = [
     onlyTyping: false,
     single: (step) => {
       if (step.interaction === 'type') return { kind: 'text', text: step.item.distractors[0]?.text ?? 'je ne sais pas' }
+      if (step.interaction === 'tiles') return wrongTiles(step)
       const index = step.options?.findIndex((option) => !option.correct) ?? -1
       if (index === -1) throw new Error(`item "${step.item.key}" has no wrong option`)
       return { kind: 'option', index }
@@ -100,10 +131,12 @@ const STUDENTS: Student[] = [
     recall: true,
     wrongPairs: false,
     onlyTyping: false,
-    single: (step) =>
-      step.interaction === 'type'
+    single: (step) => {
+      if (step.interaction === 'tiles') return rightTiles(step)
+      return step.interaction === 'type'
         ? { kind: 'text', text: stripAccents(step.item.check.expected) }
-        : { kind: 'option', index: correctOption(step.options) },
+        : { kind: 'option', index: correctOption(step.options) }
+    },
   },
   {
     name: 'always correct, only typing',
@@ -157,6 +190,7 @@ function playRound(
       if (step.kind === 'single' && step.item.interactions.includes('type') && exercise.interactions.includes('type')) {
         expect(step.interaction).toBe('type')
       }
+      if (step.kind === 'single') expect(step.interaction).not.toBe('tiles')
     }
     if (step.kind === 'match') {
       for (const item of step.items) items.set(item.key, item)

@@ -10,6 +10,7 @@ import type { AnswerRecord, ItemProgress, ProefwerkProgress } from '../src/core/
 import { answerXp, buildMixRound, currentStep, MIX_ROUND_SIZE, mixPools } from '../src/core/session/index.ts'
 import type { Round, SingleStep } from '../src/core/session/index.ts'
 import { tiles } from '../src/ui/home.ts'
+import { rightResponse } from './support/session-items.ts'
 import {
   playAnswer,
   playedExerciseId,
@@ -150,8 +151,7 @@ describe('a whole mix round as the screen plays it', () => {
       if (step.kind !== 'single') throw new Error('a mix round has no match step')
       const baseXp = stepBaseXp(play, exercises)
       expect(baseXp).toBe(exercises.find((p) => p.exercise.id === step.item.exerciseId)?.exercise.baseXp)
-      const correct = step.options?.findIndex((option) => option.correct) ?? -1
-      const response = step.interaction === 'type' ? { kind: 'text' as const, text: step.item.check.expected } : { kind: 'option' as const, index: correct }
+      const response = rightResponse(step)
       const result = playAnswer(play, response, baseXp, rules)
       const combo = result.play.round.outcomes.at(-1)?.combo ?? 1
       for (const record of result.records) {

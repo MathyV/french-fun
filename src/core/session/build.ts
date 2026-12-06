@@ -1,13 +1,13 @@
-// Builds a round from the seeds chosen for it: one item per seed, its answer mode (typing or recognising, by its
-// Leitner box and the exercise's typing history), the options of recognising steps, and one match or sort step when
-// enough items fit. Node-runnable. See docs/SESSION.md.
+// Builds a round from the seeds chosen for it: one item per seed, its answer mode (typing, tiles or recognising, by
+// its Leitner box and the exercise's typing history), the options of recognising steps, the shuffled tiles, and one
+// match or sort step when enough items fit. Node-runnable. See docs/SESSION.md.
 import { normalise } from '../checker/index.ts'
 import { shuffle, SORT_MAX_CARDS, SORT_MIN_CARDS, sortCardKey, sortGroupsKey } from '../generators/index.ts'
 import type { Interaction } from '../content/schema.ts'
 import type { Item, PreparedExercise, Rng, Seed } from '../generators/index.ts'
 import type { ProefwerkProgress } from '../progress/index.ts'
-import { fittingInteractions, recognitionOf, typedByDraw } from './mode.ts'
-import type { Option, Round, SingleInteraction, SingleStep, Step } from './types.ts'
+import { fittingInteractions, mixedMode, recognitionOf } from './mode.ts'
+import type { Option, Round, SingleInteraction, SingleStep, Step, StepMix } from './types.ts'
 import type { Multiplier } from './xp.ts'
 
 /** Pairs in a match step. */
@@ -28,7 +28,7 @@ export interface RoundSettings {
 
 /**
  * Builds the round for `seeds` (already selected, in round order). Every item is built with `rng`, which also draws
- * the answer mode of items that can be typed or recognised and shuffles the options and the right sides of the
+ * the answer mode of items that fit several modes and shuffles the options, the tiles and the right sides of the
  * match step. A round has at most one match or sort step, the sort step when both can be built. The typing history is the exercise's
  * stored one. Throws when an item fits none of the exercise's interactions that a round supports, or a choice cannot
  * be built.
@@ -97,10 +97,11 @@ export function startingRound(steps: readonly Step[], typedHistory: readonly boo
 }
 
 /**
- * The step of one item. Of the interactions both the item and the exercise list: the only one if there is one;
- * with "Alleen typen", `type` whenever it fits; otherwise an item that fits `type` and a recognising interaction
- * draws a number with `rng` and is typed while that number is below the typing share of its box (mode.ts). Such a
- * step carries the draw and the recognising step's options, so the round can re-plan it.
+ * The step of one item. Of the interactions both the item and the exercise list: with "Alleen typen", `type`
+ * whenever it fits, and never tiles unless nothing else fits. Of the modes typing, tiles and recognising (choice,
+ * else truefalse), the only one if there is one; otherwise the item draws a number with `rng` that decides the mode
+ * by its box (mixedMode in mode.ts). Such a step carries the draw, the recognising step's options and the shuffled
+ * tiles, so the round can re-plan it.
  */
 export function planStep(
   item: Item,
@@ -112,14 +113,53 @@ export function planStep(
 ): SingleStep {
   const fits = fittingInteractions(item, allowed)
   if (onlyTyping && fits.includes('type')) return singleStep(item, 'type', rng)
-  const recognise = recognitionOf(fits)
-  if (recognise === undefined) return singleStep(item, fits[0], rng)
+  const withoutTiles = fits.filter((interaction) => interaction !== 'tiles')
+  const modes = onlyTyping && withoutTiles.length > 0 ? withoutTiles : fits
+  const recognise = recognitionOf(modes)
+  const type = modes.includes('type')
+  const tiles = modes.includes('tiles')
+  if ([type, tiles, recognise !== undefined].filter(Boolean).length < 2) return singleStep(item, recognise ?? modes[0], rng)
   const draw = rng()
-  const options = buildOptions(item, recognise, rng)
-  const mix = { draw, box, recognise: { interaction: recognise, options } }
-  return typedByDraw(draw, box, typedHistory)
-    ? { kind: 'single', item, interaction: 'type', mix }
-    : { kind: 'single', item, interaction: recognise, options, mix }
+  const mix: StepMix = {
+    draw,
+    box,
+    type,
+    ...(recognise === undefined ? {} : { recognise: { interaction: recognise, options: buildOptions(item, recognise, rng) } }),
+    ...(tiles ? { tiles: shuffleTiles(item, rng) } : {}),
+  }
+  return mixedStep(item, mix, typedHistory)
+}
+
+/** The step a mixed item is asked as for the typing history: typed, built from tiles or recognised. */
+export function mixedStep(item: Item, mix: StepMix, typedHistory: readonly boolean[]): SingleStep {
+  const mode = mixedMode(mix.draw, mix.box, typedHistory, { type: mix.type, tiles: mix.tiles !== undefined, recognise: mix.recognise !== undefined })
+  if (mode === 'tiles' && mix.tiles !== undefined) return { kind: 'single', item, interaction: 'tiles', tiles: mix.tiles, mix }
+  if (mode === 'recognise' && mix.recognise !== undefined) {
+    return { kind: 'single', item, interaction: mix.recognise.interaction, options: mix.recognise.options, mix }
+  }
+  return { kind: 'single', item, interaction: 'type', mix }
+}
+
+/** Shuffles of the tiles tried at most, so the answer's words do not lie in order. */
+const TILE_SHUFFLES = 10
+
+/**
+ * The item's tiles, the answer's words and the wrong tiles, shuffled with `rng`, shuffled again (up to TILE_SHUFFLES
+ * times) while the answer's words read in order. Throws when the item has no tiles.
+ */
+export function shuffleTiles(item: Item, rng: Rng): string[] {
+  if (item.tiles === undefined) throw new Error(`item "${item.key}" has no tiles`)
+  const all = [...item.tiles.answer, ...item.tiles.distractors]
+  let tiles = shuffle(all, rng)
+  for (let tries = 1; tries < TILE_SHUFFLES && inOrder(tiles, item.tiles.answer); tries++) tiles = shuffle(all, rng)
+  return tiles
+}
+
+/** Whether `answer` is a subsequence of `tiles`. */
+function inOrder(tiles: readonly string[], answer: readonly string[]): boolean {
+  let at = 0
+  for (const tile of tiles) if (tile === answer[at]) at++
+  return at === answer.length
 }
 
 /** The first MATCH_PAIRS choice steps whose item lists match and has a pair whose sides no earlier pick shares. */
@@ -176,6 +216,7 @@ function pairOf(item: Item): { left: string; right: string } {
 
 function singleStep(item: Item, interaction: SingleInteraction, rng: Rng): SingleStep {
   if (interaction === 'type') return { kind: 'single', item, interaction }
+  if (interaction === 'tiles') return { kind: 'single', item, interaction, tiles: shuffleTiles(item, rng) }
   return { kind: 'single', item, interaction, options: buildOptions(item, interaction, rng) }
 }
 

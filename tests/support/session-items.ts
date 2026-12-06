@@ -2,6 +2,7 @@
 import type { Exercise, Interaction } from '../../src/core/content/schema.ts'
 import type { Item, PreparedExercise, Seed, SortGroup } from '../../src/core/generators/index.ts'
 import type { ProefwerkProgress } from '../../src/core/progress/index.ts'
+import type { Response, SingleStep } from '../../src/core/session/index.ts'
 
 /** A vocab-like item: nl -> fr with three distractors, one of them diagnosing `noun-gender`. */
 export function vocabItem(id: string, fr: string, nl: string, interactions: readonly Interaction[] = ['choice', 'match', 'type']): Item {
@@ -102,3 +103,51 @@ export function progressWith(boxes: Readonly<Record<string, number>>, typed?: re
 export const STRUGGLING: ProefwerkProgress = progressWith({}, [false, false, false, false])
 
 export const EMPTY_PROGRESS: ProefwerkProgress = { xp: 0, items: {}, rules: {}, exercises: {} }
+
+/**
+ * A negated conjugation-like item that can be chosen, built from tiles or typed: je ne me lève pas, with the
+ * misplaced negation as a diagnosed candidate and a wrong tile `te`.
+ */
+export function negatedLeverItem(): Item {
+  return {
+    key: 'conj:se-lever:present:je-pas',
+    topic: 'werkwoorden',
+    exerciseId: 'woorden',
+    prompt: { kind: 'conjugate', subject: { pronoun: 'je' }, verbLabel: 'se lever', verbNl: 'opstaan', tense: 'present', negation: 'pas' },
+    check: {
+      expected: 'je ne me lève pas',
+      candidates: [
+        { text: 'je me ne lève pas', rules: ['negation-reflexive'] },
+        { text: 'je ne te lève pas', rules: ['reflexive-pronoun'] },
+      ],
+    },
+    derivation: [],
+    rules: ['negation-reflexive', 'reflexive-pronoun'],
+    distractors: [
+      { text: 'je me ne lève pas', rules: ['negation-reflexive'] },
+      { text: 'je ne te lève pas', rules: ['reflexive-pronoun'] },
+      { text: 'je ne me lèves pas', rules: ['person-form'] },
+    ],
+    tiles: { answer: ['je', 'ne', 'me', 'lève', 'pas'], distractors: ['te'] },
+    french: 'je ne me lève pas',
+    interactions: ['choice', 'tiles', 'type'],
+  }
+}
+
+/** The right answer to a single step: the expected text, the answer's tiles in order, or the correct option. */
+export function rightResponse(step: SingleStep): Response {
+  if (step.interaction === 'type') return { kind: 'text', text: step.item.check.expected }
+  if (step.interaction === 'tiles') {
+    const tiles = [...(step.tiles ?? [])]
+    const order = (step.item.tiles?.answer ?? []).map((word) => {
+      const index = tiles.indexOf(word)
+      if (index === -1) throw new Error(`item "${step.item.key}" has no tile "${word}"`)
+      tiles[index] = ''
+      return index
+    })
+    return { kind: 'tiles', order }
+  }
+  const index = step.options?.findIndex((option) => option.correct) ?? -1
+  if (index === -1) throw new Error(`item "${step.item.key}" has no correct option`)
+  return { kind: 'option', index }
+}

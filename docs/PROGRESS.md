@@ -76,7 +76,7 @@ Item keys are the generator keys (`vocab:echarpe:nl-fr`). Rule and exercise ids 
 An exercise's `plays` counts its finished rounds (a rule round of "Mijn fouten" or a mix round counts for no exercise) and `last` is the last day it was practised (a finished round or a
 first typed answer). `typed` holds the results of its last first typed answers, at most `TYPED_HISTORY_LENGTH`
 (10), oldest first, `true` for `exact` or `alternative`: the history that adapts how often the exercise asks to
-type (see [SESSION.md](SESSION.md#typing-or-choosing)). Migration from version 1: adds `typed: []` to every
+type (see [SESSION.md](SESSION.md#typing-tiles-or-choosing)). Migration from version 1: adds `typed: []` to every
 exercise.
 
 ## Loading and failures

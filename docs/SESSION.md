@@ -40,13 +40,17 @@ that does not fit the step (or picks an option a tip struck out), `next` outside
 `buildRound(prepared, seeds, progress, rng, settings)` builds one item per seed with `rng` and picks its
 interaction from those both the item (`item.interactions`) and the exercise list (decision D1):
 
-- if only one of `choice`, `truefalse`, `type` fits, that one (theory questions list only their own kind); with
-  two recognising ones and no `type`, `choice`;
-- with "Alleen typen" (`settings.onlyTyping`, see [below](#alleen-typen)), `type` whenever it fits;
-- otherwise the item can be typed or recognised (`choice`, else `truefalse`), and the mode is drawn as described in
-  [Typing or choosing](#typing-or-choosing).
+- with "Alleen typen" (`settings.onlyTyping`, see [below](#alleen-typen)), `type` whenever it fits, and never
+  `tiles` unless nothing else fits;
+- of the three modes typing (`type`), building from tiles (`tiles`) and recognising (`choice`, else `truefalse`),
+  the only one if there is one (theory questions list only their own kind; with two recognising ones, `choice`);
+- otherwise the mode is drawn as described in [Typing, tiles or choosing](#typing-tiles-or-choosing).
 
-An item that fits none of the three throws.
+An item that fits none of `choice`, `truefalse`, `tiles` and `type` throws.
+
+Tiles of a step: the item's `tiles` (the answer's words and the wrong tiles, see
+[EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#tiles)) shuffled with `rng`, and shuffled again (up to 10 times) while the
+answer's words lie in order.
 
 Options of a choice: the correct answer and up to 3 distractors (most plausible first), shuffled with `rng`. An item
 with `fixedOptions` (theory, gender questions) uses those: a choice shuffles them, a truefalse step keeps the order
@@ -68,9 +72,9 @@ least `SORT_MIN_CARDS` (4); its cards keep the round order. Each item's choice s
 A round has at most one match or sort step, so enough single steps are left: when both can be built, the sort step
 is built, as it needs more fitting items and so fits fewer rounds.
 
-### Typing or choosing
+### Typing, tiles or choosing
 
-An item that can be typed or recognised draws a number `draw` in [0, 1) with the round's `rng` when the round is
+An item that fits two or more of the modes draws a number `draw` in [0, 1) with the round's `rng` when the round is
 built, and is typed while `draw < typeShare(box, history)` (`src/core/session/mode.ts`). `box` is the item's
 Leitner box (box 1 when it has no progress yet); `history` holds the results of the exercise's last first typed
 answers (`exercises[exerciseId].typed` in the progress, see [PROGRESS.md](PROGRESS.md#proefwerk-version-2)).
@@ -97,18 +101,32 @@ Below 40% only the items the student knows well are still typed, at half their s
 when accuracy falls. Choice answers raise an item's box too, so a struggling student still reaches box 4 and types
 again, which refreshes the history.
 
-Such a step carries its `mix`: the draw, the box and the recognising step with its options, built up front. Every
-first typed answer appends its result to the round's `typedHistory` (the stored history followed by this round's,
-the last 10) and **re-plans** the round: each mixed step after the current one whose item has not been answered
-yet is typed or recognised again by the same rule with the new history, so later steps switch from typing to
-choosing as soon as the student struggles, and back when the typing goes well again. A repeated step and the
-current one keep their mode. The draw stays the same, so the re-planning is pure and reproducible.
+A step that is not typed is built from tiles (when the item fits `tiles`) while
+`draw < t + (1 - t) × TILES_SHARE_BY_BOX[box]`, with `t` the typing share (0 when the item cannot be typed), and
+recognised otherwise; an item that cannot be recognised is built whenever it is not typed (`mixedMode`).
+
+| Box | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| `TILES_SHARE_BY_BOX` (share of the steps not typed) | 0.4 | 0.6 | 0.8 | 1 | 1 |
+| typed / tiles / choice, with a good history | 20 / 32 / 48% | 40 / 36 / 24% | 70 / 24 / 6% | 85 / 15 / 0% | 100 / 0 / 0% |
+
+Tiles are the step between recognising and typing: a new item is mostly chosen, and the higher its box, the more of
+its steps that are not typed are built. The typing share a struggling student loses goes to tiles first, so the
+student still produces the words in order while typing goes badly.
+
+Such a step carries its `mix`: the draw, the box, whether it can be typed, the recognising step with its options and
+the shuffled tiles, built up front. Every first typed answer appends its result to the round's `typedHistory` (the
+stored history followed by this round's, the last 10) and **re-plans** the round: each mixed step after the current
+one whose item has not been answered yet gets its mode again by the same rule with the new history, so later steps
+switch from typing to tiles or choosing as soon as the student struggles, and back when the typing goes well again.
+A repeated step and the current one keep their mode. The draw stays the same, so the re-planning is pure and
+reproducible. A tiles answer adds nothing to the typing history.
 
 ### Alleen typen
 
 The global setting `onlyTyping` (default off, switch *Alleen typen* on the proefwerk home) types every item that
 fits `type`, without drawing or adapting; an item that cannot be typed (a French to Dutch word) stays a choice. A
-round with "Alleen typen" has no match or sort step.
+round with "Alleen typen" has no tiles (unless an item fits nothing else) and no match or sort step.
 
 ### Rounds over several exercises
 
@@ -160,6 +178,7 @@ items, so a round without due items asks each item from another exercise; due it
 |---|---|---|
 | `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, typedAnswer(item, text))`: any of the seven kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer equal to a bare word in the item's `withoutArticle` (a noun without its article, up to accents and letter case) is `article`, even when the checker finds a typo. |
 | `choice`, `truefalse` | `{ kind: 'option', index }` | `exact` for a correct option; `diagnosis` for a distractor with rules (those are the broken rules); `wrong` otherwise. |
+| `tiles` | `{ kind: 'tiles', order }` (indices into the step's tiles, at least one, each once) | The tiles joined into a sentence (`joinTiles`) and checked with `checkItemAnswer` like a typed answer: `exact`, `alternative` or `diagnosis` (the checker's rules); any other result is `wrong`, without a retype. |
 | `match` | `{ kind: 'pairs', pairs: [{ itemKey, right }] }` | All pairs at once, one per item, each right side used once: per item `exact` or `wrong`, one outcome and one record each. |
 | `sort` | `{ kind: 'groups', placements: [{ itemKey, group }] }` | All cards at once, one group id per item: per item `exact` in its own group, otherwise `diagnosis` with the rules the item's sort names for the chosen group (`wrong` if it names none); `given` is the chosen group's label. One outcome and one record each. |
 
@@ -173,10 +192,11 @@ xp = round(baseXp × OUTCOME_POLICY[kind].xpFactor × INTERACTION_XP[interaction
 ```
 
 rounded once at the end, with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, sort 0.5 per card,
-type 1.5 (decision D5, see [CHECKER.md](CHECKER.md#xp-per-interaction)) and `HINT_XP_FACTOR` 1 without tips, 0.5
+tiles 1.25, type 1.5 (decision D5, see [CHECKER.md](CHECKER.md#xp-per-interaction)) and `HINT_XP_FACTOR` 1 without tips, 0.5
 after the first and 0 after the second (see [Tips](#tips)). A card is weighted like a pair: one pick among 2 to 4
 groups, often two, is closer to a true/false guess than to a choice among four options. Without bonuses and with
-`baseXp` 10: a typed exact answer earns 15, a typed accent error, missing article or typo 8, a choice 10, a
+`baseXp` 10: a typed exact answer earns 15, a sentence built right from tiles 13, a typed
+accent error, missing article or typo 8, a choice 10, a
 true/false answer, a pair or a card 5, a diagnosis or wrong answer 0. The answer's `bonus` is its `xp` minus the XP
 rounded without `combo` and `discovery`; an outcome keeps both, and `combo` too.
 
@@ -219,7 +239,7 @@ anything else leaves the round in `retype`. Retyping earns no XP.
 
 ## Tips
 
-`src/core/session/hints.ts`. A single step (choice, true/false, typed) offers tips while the round is in `ask`; a
+`src/core/session/hints.ts`. A single step (choice, true/false, tiles, typed) offers tips while the round is in `ask`; a
 match or sort step offers none. `round.hints` counts the tips bought for the current step (0, 1 or 2) and `next` resets it;
 `round.spent` adds up their cost.
 
@@ -239,8 +259,8 @@ without tips, so both tips together cost exactly that. With `baseXp` 10 a typed 
 - `removedOptions(step)`: half of a choice's wrong options, rounded up, but at most all but one; the least plausible
   first (a distractor later in `item.distractors`, a fixed option before those). The option indices stay as they
   are; answering a struck-out option throws.
-- `hintLevels(step)`: 0 for a match or sort step, 1 for true/false, for a choice with one wrong option and for a typed answer
-  the mask would show whole (such as *à*), 2 otherwise.
+- `hintLevels(step)`: 0 for a match or sort step, 1 for true/false, for tiles (the tiles already show every word),
+  for a choice with one wrong option and for a typed answer the mask would show whole (such as *à*), 2 otherwise.
 - `hintOffer(round, baseXp, totalXp)`: the next tip of the current step with its cost and whether the total XP pays
   it; null outside `ask` or when there is none.
 - `buyHint(round, baseXp)`: records the tip and returns its level and cost. The caller pays it with
@@ -287,7 +307,7 @@ proefwerk's rule cards by id.
 | Field | Content |
 |---|---|
 | `verdict` | `goed` (exact, alternative), `bijna` (accent, article, typo), `fout` (diagnosis, wrong). |
-| `given` | The typed answer as the checker normalised it, the chosen option or the chosen right side. |
+| `given` | The typed answer or the sentence built from tiles as the checker normalised it (as built, for a wrong one), the chosen option or the chosen right side. |
 | `correct` | The accepted answer it was compared with as written in the content: the matched alternative, the right side of a pair, otherwise the expected answer. |
 | `highlight` | `given` and `correct` as spans `{ text, mark }` that join to the full text. Nothing is marked for `goed`. For an accent error the characters with the wrong accent are marked (from the checker's `accents`); for everything else the words that the two texts do not share, compared normalised, with an elided word (*j'*, *m'*) a word of its own. |
 | `explanation` | Dutch sentences: the summary of each broken rule's card; for `person-form` the person whose form the student used (*Dit is de vorm van tu.*, from the candidate's or distractor's `facts.person`); for a distractor with a gloss its meaning (*un bonnet = een muts.*; a meaning that ends with its own punctuation gets no full stop: *Je viens de France. = Ik kom uit Frankrijk.*); the item's own `why`. |
@@ -324,7 +344,9 @@ the real content through it.
    proefwerk's rule cards. The screen shows the earned XP briefly, with the combo and discovery factors that raised it
    (*+23 XP 🔥 ×1,5*), and FeedbackPanel; an accent error, missing article or typo asks to
    retype the answer first (`playRetype`). In a choice or true/false step a tap or key 1 to 4 only selects an option (marked by border and check mark); *Controleer*
-   (or Enter, once an option is selected) submits it, and a later tap changes the selection until then. Below the
+   (or Enter, once an option is selected) submits it, and a later tap changes the selection until then. In a tiles
+   step the student builds the sentence in a row (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#tiles)); *Controleer*
+   submits the row, and the feedback shows the built sentence next to the right one, the differences marked. Below the
    answer field of a single step, HintPanel offers the next tip (*Tip kopen (−8 XP)*, then *Nog een tip kopen
    (−7 XP)*) with one line on what it does, or, when the total XP is too low, a disabled button with *Je hebt nog te
    weinig XP voor deze tip.* `playHint` buys it, priced with the same `baseXp` as the answer, and the screen pays it with `spendXp` at once. The bought tips show

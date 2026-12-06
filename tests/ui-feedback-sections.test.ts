@@ -27,4 +27,9 @@ describe('feedbackSections', () => {
     expect(feedbackSections('fout', 'type', 'translate').diff).toBe('both')
     expect(feedbackSections('fout', 'type', 'gap').diff).toBe('given')
   })
+
+  it('compares a sentence built from tiles with the right one', () => {
+    expect(feedbackSections('fout', 'tiles', 'conjugate')).toEqual({ diff: 'both', explanation: true })
+    expect(feedbackSections('goed', 'tiles', 'translate').diff).toBe('none')
+  })
 })

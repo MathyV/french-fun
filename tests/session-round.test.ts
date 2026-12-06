@@ -9,6 +9,7 @@ import {
   GENDER_GROUPS,
   genderItem,
   leverItem,
+  negatedLeverItem,
   prepared,
   progressWith,
   seedsOf,
@@ -44,7 +45,7 @@ function typedRound(item: Item = echarpe): Round {
 
 describe('INTERACTION_XP', () => {
   it('weights the interactions as decided (D5)', () => {
-    expect(INTERACTION_XP).toEqual({ choice: 1, truefalse: 0.5, match: 0.5, sort: 0.5, type: 1.5 })
+    expect(INTERACTION_XP).toEqual({ choice: 1, truefalse: 0.5, match: 0.5, sort: 0.5, tiles: 1.25, type: 1.5 })
   })
 })
 
@@ -60,9 +61,9 @@ describe('buildRound: interaction per item', () => {
     expect(round.phase).toBe('ask')
     const [chosen, typed] = round.steps.map(single)
     expect(chosen.mix).toMatchObject({ draw: 0.5, box: 1, recognise: { interaction: 'choice' } })
-    expect(chosen.options).toBe(chosen.mix?.recognise.options)
+    expect(chosen.options).toBe(chosen.mix?.recognise?.options)
     expect(typed.options).toBeUndefined()
-    expect(typed.mix?.recognise.options.filter((option) => option.correct)).toEqual([{ text: 'un gant', correct: true }])
+    expect(typed.mix?.recognise?.options.filter((option) => option.correct)).toEqual([{ text: 'un gant', correct: true }])
   })
 
   it('uses the only interaction that fits both item and exercise, without a mix', () => {
@@ -562,7 +563,7 @@ describe('re-planning within the round', () => {
     expect(round.typedHistory).toEqual([false, false, false, false])
     expect(plan(round)).toEqual(['type:vocab:a', 'choice:vocab:b', 'choice:vocab:c', 'type:vocab:a', 'choice:vocab:d'])
     const b = single(round.steps[1])
-    expect(b.options).toBe(b.mix?.recognise.options)
+    expect(b.options).toBe(b.mix?.recognise?.options)
 
     round = answer(next(round), { kind: 'option', index: correctIndex(next(round)) }, BASE_XP).round
     expect(round.typedHistory).toHaveLength(4)
@@ -584,6 +585,100 @@ describe('re-planning within the round', () => {
     expect(repeat.records[0]).toMatchObject({ repeat: true })
     expect(repeat.records[0].typed).toBeUndefined()
     expect(repeat.round.typedHistory).toEqual([false, false, false])
+  })
+})
+
+describe('tiles', () => {
+  const item = negatedLeverItem()
+  const p = prepared([item], ['choice', 'tiles', 'type'])
+  /** Box 1 and a draw of 0.3: above the typing share 0.2, below 0.2 + 0.8 x 0.4 = 0.52, so built from tiles. */
+  const tilesRound = (): Round => buildRound(p, seedsOf(p), EMPTY_PROGRESS, () => 0.3)
+  /** The indices of `words` among the step's tiles, each tile used once. */
+  const order = (round: Round, words: readonly string[]): number[] => {
+    const tiles = [...(single(currentStep(round)).tiles ?? [])]
+    return words.map((word) => {
+      const index = tiles.indexOf(word)
+      if (index === -1) throw new Error(`no tile "${word}"`)
+      tiles[index] = ''
+      return index
+    })
+  }
+
+  it('builds a tiles step from the answer and the wrong tiles, with every mode of the mix ready', () => {
+    const step = single(tilesRound().steps[0])
+    expect(step.interaction).toBe('tiles')
+    expect([...(step.tiles ?? [])].sort()).toEqual(['je', 'lève', 'me', 'ne', 'pas', 'te'])
+    expect(step.mix).toMatchObject({ draw: 0.3, box: 1, type: true, recognise: { interaction: 'choice' }, tiles: step.tiles })
+    expect(single(buildRound(p, seedsOf(p), EMPTY_PROGRESS, () => 0.1).steps[0]).interaction).toBe('type')
+    expect(single(buildRound(p, seedsOf(p), EMPTY_PROGRESS, () => 0.6).steps[0]).interaction).toBe('choice')
+  })
+
+  it('shuffles the tiles so that the answer does not read in order', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const tiles = single(buildRound(prepared([item], ['tiles']), [p.seeds[0]], EMPTY_PROGRESS, mulberry32(seed)).steps[0]).tiles ?? []
+      expect(tiles.filter((tile) => tile !== 'te')).not.toEqual(item.tiles?.answer)
+    }
+  })
+
+  it('builds no tiles with "Alleen typen", and keeps tiles when nothing else fits', () => {
+    const typing = buildRound(p, seedsOf(p), EMPTY_PROGRESS, () => 0.3, { onlyTyping: true })
+    expect(single(typing.steps[0]).interaction).toBe('type')
+    const noType = prepared([item], ['choice', 'tiles'])
+    for (const draw of [0.1, 0.3, 0.6, 0.9]) {
+      const step = single(buildRound(noType, seedsOf(noType), EMPTY_PROGRESS, () => draw, { onlyTyping: true }).steps[0])
+      expect(step.interaction).toBe('choice')
+    }
+    const onlyTiles = prepared([item], ['tiles'])
+    expect(single(buildRound(onlyTiles, seedsOf(onlyTiles), EMPTY_PROGRESS, () => 0.3, { onlyTyping: true }).steps[0]).interaction).toBe(
+      'tiles',
+    )
+  })
+
+  it('checks the sentence the tiles read as: right with weight 1.25, no typed record', () => {
+    const round = tilesRound()
+    const result = answer(round, { kind: 'tiles', order: order(round, ['je', 'ne', 'me', 'lève', 'pas']) }, BASE_XP)
+    expect(result.outcomes[0]).toMatchObject({ interaction: 'tiles', given: 'Je ne me lève pas', kind: 'exact', xp: 13 })
+    expect(result.records[0].typed).toBeUndefined()
+    expect(result.round.phase).toBe('feedback')
+  })
+
+  it('diagnoses a misplaced negation and a wrong tile with the rule of the wrong form', () => {
+    const misplaced = tilesRound()
+    const wrongOrder = answer(misplaced, { kind: 'tiles', order: order(misplaced, ['je', 'me', 'ne', 'lève', 'pas']) }, BASE_XP)
+    expect(wrongOrder.outcomes[0]).toMatchObject({ kind: 'diagnosis', diagnosedRules: ['negation-reflexive'], xp: 0 })
+    const wrongTile = tilesRound()
+    const te = answer(wrongTile, { kind: 'tiles', order: order(wrongTile, ['je', 'ne', 'te', 'lève', 'pas']) }, BASE_XP)
+    expect(te.outcomes[0]).toMatchObject({ kind: 'diagnosis', diagnosedRules: ['reflexive-pronoun'] })
+    // Requeued three steps later, at the end of this one-step round.
+    expect(te.round.steps).toHaveLength(2)
+  })
+
+  it('calls any other sentence wrong, without a retype, also when the checker sees a typo', () => {
+    const round = tilesRound()
+    // je ne me lève: one word short, which the checker would call a typo of the answer.
+    const result = answer(round, { kind: 'tiles', order: order(round, ['je', 'ne', 'me', 'lève']) }, BASE_XP)
+    expect(result.outcomes[0]).toMatchObject({ kind: 'wrong', given: 'Je ne me lève', diagnosedRules: [] })
+    expect(result.outcomes[0].check).toBeUndefined()
+    expect(result.round.phase).toBe('feedback')
+  })
+
+  it('rejects an empty order, a repeated tile, an unknown tile and another kind of response', () => {
+    const round = tilesRound()
+    expect(() => answer(round, { kind: 'tiles', order: [] }, BASE_XP)).toThrow(/at least one tile/)
+    expect(() => answer(round, { kind: 'tiles', order: [0, 0] }, BASE_XP)).toThrow(/more than once/)
+    expect(() => answer(round, { kind: 'tiles', order: [9] }, BASE_XP)).toThrow(/tile 9 does not exist/)
+    expect(() => answer(round, { kind: 'text', text: 'je ne me lève pas' }, BASE_XP)).toThrow(/tiles response/)
+  })
+
+  it('moves a step not shown yet from typing to tiles once the typing history turns bad', () => {
+    const items = [vocabItem('a', 'un a', 'a', ['choice', 'type']), { ...negatedLeverItem() }]
+    const mixed = prepared(items, ['choice', 'tiles', 'type'])
+    const boxes = progressWith({ [items[1].key]: 3, 'vocab:a': 3 }, [false, false, false])
+    let round = buildRound(mixed, seedsOf(mixed), boxes, () => 0.5)
+    expect(round.steps.map((step) => single(step).interaction)).toEqual(['type', 'type'])
+    round = answer(round, { kind: 'text', text: 'iets' }, BASE_XP).round
+    // Box 3 below 40% correct: no typing, tiles below 0.8.
+    expect(single(round.steps[1]).interaction).toBe('tiles')
   })
 })
 

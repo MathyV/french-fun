@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { appendTyped } from '../src/core/progress/index.ts'
 import {
   fittingInteractions,
+  mixedMode,
   recognitionOf,
+  TILES_SHARE_BY_BOX,
   TYPE_SHARE_BY_BOX,
   typedByDraw,
   typeShare,
@@ -67,15 +69,53 @@ describe('appendTyped', () => {
 })
 
 describe('fittingInteractions and recognitionOf', () => {
-  it('lists what item and exercise share, in the order choice, truefalse, type', () => {
+  it('lists what item and exercise share, in the order choice, truefalse, tiles, type', () => {
     expect(fittingInteractions(vocabItem('a', 'un a', 'a'), ['type', 'match', 'choice'])).toEqual(['choice', 'type'])
+    expect(fittingInteractions(vocabItem('a', 'un a', 'a', ['type', 'tiles', 'choice']), ['type', 'tiles', 'choice'])).toEqual([
+      'choice',
+      'tiles',
+      'type',
+    ])
     expect(() => fittingInteractions(leverItem(), ['choice'])).toThrow(/fits none/)
   })
 
-  it('recognises by choice, else by true/false, only when the item can also be typed', () => {
+  it('recognises by choice, else by true/false', () => {
     expect(recognitionOf(['choice', 'truefalse', 'type'])).toBe('choice')
     expect(recognitionOf(['truefalse', 'type'])).toBe('truefalse')
-    expect(recognitionOf(['choice', 'truefalse'])).toBeUndefined()
-    expect(recognitionOf(['type'])).toBeUndefined()
+    expect(recognitionOf(['choice', 'truefalse'])).toBe('choice')
+    expect(recognitionOf(['tiles', 'type'])).toBeUndefined()
+  })
+})
+
+describe('mixedMode: typing, tiles or choosing', () => {
+  const all = { type: true, tiles: true, recognise: true }
+
+  it('builds tiles from a share of the steps not typed that grows with the box', () => {
+    expect(TILES_SHARE_BY_BOX).toEqual({ 1: 0.4, 2: 0.6, 3: 0.8, 4: 1, 5: 1 })
+    // Box 1: typed below 0.2, tiles below 0.2 + 0.8 x 0.4 = 0.52, chosen above.
+    expect(mixedMode(0.19, 1, [], all)).toBe('type')
+    expect(mixedMode(0.2, 1, [], all)).toBe('tiles')
+    expect(mixedMode(0.51, 1, [], all)).toBe('tiles')
+    expect(mixedMode(0.53, 1, [], all)).toBe('recognise')
+    // Box 4: whatever is not typed is built.
+    expect(mixedMode(0.9, 4, [], all)).toBe('tiles')
+    expect(mixedMode(0.999, 5, [], all)).toBe('type')
+  })
+
+  it('gives the typing share a struggling student loses to tiles first', () => {
+    const bad = history(1, 4)
+    // Box 4 while struggling: typed below 0.425, built from tiles above.
+    expect(mixedMode(0.4, 4, bad, all)).toBe('type')
+    expect(mixedMode(0.5, 4, bad, all)).toBe('tiles')
+    // Box 2 while struggling: no typing; tiles below 0.6.
+    expect(mixedMode(0.1, 2, bad, all)).toBe('tiles')
+    expect(mixedMode(0.7, 2, bad, all)).toBe('recognise')
+  })
+
+  it('splits between the modes an item has', () => {
+    expect(mixedMode(0.9, 1, [], { type: true, tiles: false, recognise: true })).toBe('recognise')
+    expect(mixedMode(0.9, 1, [], { type: true, tiles: true, recognise: false })).toBe('tiles')
+    expect(mixedMode(0.1, 1, [], { type: false, tiles: true, recognise: true })).toBe('tiles')
+    expect(mixedMode(0.5, 1, [], { type: false, tiles: true, recognise: true })).toBe('recognise')
   })
 })

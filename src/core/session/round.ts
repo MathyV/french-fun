@@ -7,8 +7,9 @@ import type { ScoredInteraction } from '../checker/index.ts'
 import type { Item, ItemKey } from '../generators/index.ts'
 import { appendTyped } from '../progress/index.ts'
 import type { AnswerRecord } from '../progress/index.ts'
+import { joinTiles } from '../generators/index.ts'
+import { mixedStep } from './build.ts'
 import { removedOptions } from './hints.ts'
-import { typedByDraw } from './mode.ts'
 import type { AnswerOutcome, HintLevel, MatchStep, Response, Round, RoundSummary, SingleStep, SortStep, Step } from './types.ts'
 import { answerXp, comboMultiplier } from './xp.ts'
 import type { Multiplier } from './xp.ts'
@@ -64,6 +65,9 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
     const { result: check, kind } = checkItemAnswer(item, given)
     const diagnosedRules = check.kind === 'diagnosis' || check.kind === 'accent' ? check.rules : []
     judged = { given, kind, diagnosedRules, check }
+  } else if (interaction === 'tiles') {
+    if (response.kind !== 'tiles') throw new Error(`a tiles step needs a tiles response, got "${response.kind}"`)
+    judged = judgeTiles(item, tilesAnswer(step, response.order))
   } else {
     if (response.kind !== 'option') throw new Error(`a ${interaction} step needs an option response, got "${response.kind}"`)
     const option = step.options?.[response.index]
@@ -100,6 +104,36 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
     streak,
   }
   return { round: next, outcomes: [outcome], records: [record] }
+}
+
+/**
+ * The sentence the tiles at `order` read as, in that order. Throws when the order is empty, repeats a tile or names
+ * one the step does not have.
+ */
+function tilesAnswer(step: SingleStep, order: readonly number[]): string {
+  const tiles = step.tiles
+  if (tiles === undefined) throw new Error(`the tiles step of item "${step.item.key}" has no tiles`)
+  if (order.length === 0) throw new Error('a tiles answer needs at least one tile')
+  if (new Set(order).size !== order.length) throw new Error('a tiles answer uses a tile more than once')
+  return joinTiles(
+    order.map((index) => {
+      const tile = tiles[index]
+      if (tile === undefined) throw new Error(`tile ${index} does not exist for item "${step.item.key}"`)
+      return tile
+    }),
+  )
+}
+
+/**
+ * Judges a sentence built from tiles with the checker, as a typed answer: an accepted answer is right and a wrong
+ * form with a known rule (a misplaced negation, the wrong auxiliary) is diagnosed. Any other outcome is `wrong`:
+ * the student typed nothing, so an accent or spelling slip can only be a wrong tile, and there is nothing to retype.
+ */
+function judgeTiles(item: Item, given: string): Judged {
+  const { result: check, kind } = checkItemAnswer(item, given)
+  if (kind === 'exact' || kind === 'alternative') return { given, kind, diagnosedRules: [], check }
+  if (check.kind === 'diagnosis') return { given, kind: 'diagnosis', diagnosedRules: check.rules, check }
+  return { given, kind: 'wrong', diagnosedRules: [] }
 }
 
 function answerPairs(round: Round, step: MatchStep, response: Response, baseXp: number): AnswerResult {
@@ -195,12 +229,8 @@ function requeue(round: Round, answered: readonly { outcome: AnswerOutcome; step
 function replan(steps: readonly Step[], index: number, attempted: ReadonlySet<string>, typedHistory: readonly boolean[]): readonly Step[] {
   return steps.map((step, at) => {
     if (at <= index || step.kind !== 'single' || step.mix === undefined || attempted.has(step.item.key)) return step
-    const { item, mix } = step
-    const typed = typedByDraw(mix.draw, mix.box, typedHistory)
-    if (typed === (step.interaction === 'type')) return step
-    return typed
-      ? { kind: 'single', item, interaction: 'type', mix }
-      : { kind: 'single', item, interaction: mix.recognise.interaction, options: mix.recognise.options, mix }
+    const planned = mixedStep(step.item, step.mix, typedHistory)
+    return planned.interaction === step.interaction ? step : planned
   })
 }
 

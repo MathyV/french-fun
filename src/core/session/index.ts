@@ -1,10 +1,12 @@
 // Public API of the practice session: seed selection (docs/PROGRESS.md) and the round (docs/SESSION.md).
-export { buildOptions, buildRound, CHOICE_DISTRACTORS, MATCH_PAIRS, planStep } from './build.ts'
+export { buildOptions, buildRound, CHOICE_DISTRACTORS, MATCH_PAIRS, mixedStep, planStep, shuffleTiles } from './build.ts'
 export type { RoundSettings } from './build.ts'
 export {
   fittingInteractions,
+  mixedMode,
   recognitionOf,
   STRUGGLE_MIN_BOX,
+  TILES_SHARE_BY_BOX,
   TYPE_SHARE_BY_BOX,
   TYPED_ACCURACY_GOOD,
   TYPED_ACCURACY_POOR,
@@ -26,6 +28,7 @@ export {
   removedOptions,
 } from './hints.ts'
 export type { HintOffer } from './hints.ts'
+export type { MixMode, MixModes } from './mode.ts'
 export type { AnswerResult } from './round.ts'
 export { buildRuleRound, RULE_BUILD_ATTEMPTS, RULE_ROUND_SIZE, ruleItemCount, ruleSeeds } from './rule-round.ts'
 export type { RuleRoundRequest } from './rule-round.ts'

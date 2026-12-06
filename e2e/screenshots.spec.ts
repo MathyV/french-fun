@@ -13,6 +13,7 @@ import {
   playUntil,
   seedChoiceOnly,
   seedOnlyTyping,
+  seedTilesFirst,
 } from './scenarios.ts'
 
 const SCREENSHOTS = fileURLToPath(new URL('../e2e-screenshots/', import.meta.url))
@@ -100,4 +101,18 @@ test('screenshots: typed step with both tips', async ({ page }, testInfo) => {
   await hints.getByRole('button', { name: /^Nog een tip kopen/ }).click()
   await expect(hints.locator('.letters')).toBeVisible()
   await shoot(page, testInfo, '11-typed-step-tips')
+})
+
+test('screenshots: tiles step and its feedback', async ({ page }, testInfo) => {
+  const exercise = 'spreken-vakantie-verleden'
+  const key = await keyOf(exercise)
+  await seedTilesFirst(page, exercise, key.items.filter((item) => item.interactions.includes('tiles')).map((item) => item.key))
+  await open(page, roundHash(exercise))
+  await playUntil(page, key, async (state) => state === 'tiles')
+  const bank = page.locator('.question .bank button')
+  for (const _ of [1, 2, 3]) await bank.first().click()
+  await shoot(page, testInfo, '12-tiles-step')
+  await page.locator('.question').getByRole('button', { name: 'Controleer' }).click()
+  await expect(page.locator('.feedback')).toBeVisible()
+  await shoot(page, testInfo, '13-tiles-feedback')
 })

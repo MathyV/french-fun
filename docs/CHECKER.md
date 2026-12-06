@@ -225,8 +225,9 @@ is a UI concern, not a policy difference.
 ### XP per interaction
 
 `INTERACTION_XP` in `policy.ts` weights the XP by how the item was answered: recalling and typing the answer is
-harder than recognising it, and a true/false guess, one pair of a match step or one card of a sort step (a pick
-among 2 to 4 groups) is easier still.
+harder than recognising it, building it from word tiles sits between the two (every word is given, but the order and
+the wrong tiles are the student's), and a true/false guess, one pair of a match step or one card of a sort step (a
+pick among 2 to 4 groups) is easier still.
 
 | Interaction | Weight |
 |---|---|
@@ -234,9 +235,11 @@ among 2 to 4 groups) is easier still.
 | `truefalse` | 0.5 |
 | `match` | 0.5 per pair |
 | `sort` | 0.5 per card |
+| `tiles` | 1.25 |
 | `type` | 1.5 |
 
 An answer earns `round(baseXp × xpFactor × weight)`, with `baseXp` from the exercise, before tips and the combo and
 discovery bonus ([SESSION.md](SESSION.md#xp-and-bonuses)). A choice answer is `exact`,
-`diagnosis` (the chosen distractor names rules) or `wrong`; only typed answers reach the other kinds. The round
+`diagnosis` (the chosen distractor names rules) or `wrong`; a sentence built from tiles is `exact`, `alternative`,
+`diagnosis` or `wrong`; only typed answers reach the other kinds. The round
 flow is in [SESSION.md](SESSION.md).

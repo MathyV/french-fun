@@ -307,17 +307,22 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
     claimItem('phrases.json', i, phrase.id)
     checkTopic('phrases.json', i, phrase.topic)
     const slots = phrase.slots ?? {}
-    for (const field of ['fr', 'nl'] as const) {
-      const used = placeholders(phrase[field])
+    const texts: { path: (string | number)[]; text: string }[] = [
+      { path: ['fr'], text: phrase.fr },
+      { path: ['nl'], text: phrase.nl },
+      ...(phrase.alternatives ?? []).map((text, j) => ({ path: ['alternatives', j], text })),
+    ]
+    for (const { path, text } of texts) {
+      const used = placeholders(text)
       if (used === undefined) {
-        issues.add(file('phrases.json'), [i, field], 'braces are only allowed around a slot name, e.g. {reason}')
+        issues.add(file('phrases.json'), [i, ...path], 'braces are only allowed around a slot name, e.g. {reason}')
         continue
       }
       for (const name of used) {
-        if (!(name in slots)) issues.add(file('phrases.json'), [i, field], `placeholder {${name}} has no slot`)
+        if (!(name in slots)) issues.add(file('phrases.json'), [i, ...path], `placeholder {${name}} has no slot`)
       }
       for (const name of Object.keys(slots)) {
-        if (!used.has(name)) issues.add(file('phrases.json'), [i, 'slots', name], `slot is not used in ${field}`)
+        if (!used.has(name)) issues.add(file('phrases.json'), [i, 'slots', name], `slot is not used in ${path.join('.')}`)
       }
     }
     for (const [name, slot] of Object.entries(slots)) {
@@ -560,8 +565,11 @@ function checkSlotWords(
       }
       slot.vocab.forEach((id, j) => {
         const word = vocab.get(id)
-        const problem = word === undefined ? null : slotFitProblem(phrase.fr, name, word)
-        if (problem !== null) report(i, ['slots', name, 'vocab', j], `"${id}" does not fit the French frame: ${problem}`)
+        for (const text of [phrase.fr, ...(phrase.alternatives ?? [])]) {
+          const problem = word === undefined ? null : slotFitProblem(text, name, word)
+          const frame = text === phrase.fr ? 'the French frame' : `the alternative "${text}"`
+          if (problem !== null) report(i, ['slots', name, 'vocab', j], `"${id}" does not fit ${frame}: ${problem}`)
+        }
       })
     }
     if (phrase.answers === undefined || slots.length === 0) return

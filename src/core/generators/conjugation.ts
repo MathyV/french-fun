@@ -14,6 +14,7 @@ import { allowsElision, initialSound } from '../engine/sound.ts'
 import { ItemsPerRoundSchema } from './common.ts'
 import { defineGenerator } from './define.ts'
 import { pick } from './rng.ts'
+import { tileSet, tilesOf } from './tiles.ts'
 import type { DiagnosedCandidate, Distractor, ExerciseIssue, Item, ItemKey, Rng } from './types.ts'
 
 const ConjugationConfigSchema = v.strictObject({
@@ -51,7 +52,7 @@ const PREFIX = 'conj'
 export const conjugationGenerator = defineGenerator<ConjugationConfig>({
   name: 'conjugation',
   configSchema: ConjugationConfigSchema,
-  interactions: ['choice', 'type'],
+  interactions: ['choice', 'tiles', 'type'],
   seeds: (content, exercise, config) =>
     pool(content, config).map(({ verb, tense }) => ({
       key: itemKey(verb, tense),
@@ -186,6 +187,10 @@ function build(
 
   const correct = conjugate(content.verbs, request)
   const candidates = conjugationCandidates(content.verbs, request)
+  const wrong = distractors(candidates, key)
+  // Word order is the puzzle of a negated form or a pronominal verb; a form of four words or more is built from
+  // tiles, with the new words of the wrong forms as wrong tiles, so a wrong form built from them is diagnosed.
+  const tiles = negation !== undefined || verb.pronominal ? tileSet(correct.text, tilesOf(wrong.map((d) => d.text))) : null
   return {
     key,
     topic: topicOf(exercise, verb),
@@ -205,9 +210,9 @@ function build(
     },
     derivation: correct.steps,
     rules: flippableRules(correct),
-    distractors: distractors(candidates, key),
+    distractors: wrong,
     french: correct.text,
-    interactions: ['choice', 'type'],
+    ...(tiles === null ? { interactions: ['choice', 'type'] } : { tiles, interactions: ['choice', 'tiles', 'type'] }),
   }
 }
 

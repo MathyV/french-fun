@@ -2,7 +2,8 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, GLOBAL_KEY, open, PROGRESS_KEY, seedStorage, stored, test, TODAY, YESTERDAY } from './fixtures.ts'
 import { mergeKeys } from './answer-key.ts'
 import { VERDICT_PHRASES } from '../src/ui/feedback/messages.ts'
-import { controls, expectedAnswer, homeHash, roundHash, typeWithAccentBar } from './round.ts'
+import { tokenise } from '../src/core/generators/tiles.ts'
+import { controls, expectedAnswer, homeHash, roundHash, roundState, shownPromptId, typeWithAccentBar } from './round.ts'
 import {
   accentedTypedItems,
   accentStep,
@@ -14,6 +15,7 @@ import {
   prefixedTypedItems,
   seedChoiceOnly,
   seedOnlyTyping,
+  seedTilesFirst,
 } from './scenarios.ts'
 
 test('the start screen leads to the proefwerk home', async ({ page }) => {
@@ -392,6 +394,53 @@ test('a sort step takes cards by drag and drop, by tapping and by keyboard, and 
   await page.getByRole('button', { name: 'Meer uitleg' }).click()
   await expect(page.locator('.sort-done .rule').first()).toBeVisible()
   await page.getByRole('button', { name: 'Verder' }).click()
+})
+
+test('a tiles step builds the sentence from word tiles, with a tile taken back, and checks it', async ({ page }) => {
+  const exercise = 'spreken-vakantie-verleden'
+  const key = await keyOf(exercise)
+  await seedTilesFirst(page, exercise, key.items.filter((item) => item.interactions.includes('tiles')).map((item) => item.key))
+  await open(page, roundHash(exercise))
+  const c = controls(page)
+  const question = page.locator('.question')
+
+  // Steps before a tiles step whose sentence the key knows are answered with anything: only the tiles step counts.
+  let expected: string | undefined
+  for (let step = 0; expected === undefined; step++) {
+    if (step > 30) throw new Error('no tiles step with a known sentence')
+    const state = await roundState(page)
+    if (state === 'feedback') await c.feedback.click()
+    else if (state === 'choice') {
+      await question.locator('button.option').first().click()
+      await question.getByRole('button', { name: 'Controleer' }).click()
+    } else if (state === 'tiles') {
+      const known = key.answers.get(await shownPromptId(page))
+      if (known?.length === 1) expected = known[0].expected
+      else {
+        await question.locator('.bank button').first().click()
+        await question.getByRole('button', { name: 'Controleer' }).click()
+      }
+    } else throw new Error(`unexpected round state ${state}`)
+  }
+
+  const bank = question.getByRole('list', { name: 'Woorden' })
+  const line = question.getByRole('list', { name: 'Jouw zin' })
+  const submit = question.getByRole('button', { name: 'Controleer' })
+  await expect(submit).toBeDisabled()
+  const words = tokenise(expected)
+  // A wrong tile, placed and taken back again.
+  const wrong = (await bank.getByRole('button').allInnerTexts()).map((text) => text.trim()).find((text) => !words.includes(text))
+  if (wrong === undefined) throw new Error('no wrong tile shown')
+  await bank.getByRole('button', { name: wrong, exact: true }).first().click()
+  await expect(line.getByRole('button')).toHaveCount(1)
+  await line.getByRole('button').first().click()
+  await expect(line.getByRole('button')).toHaveCount(0)
+
+  for (const word of words) await bank.getByRole('button', { name: word, exact: true }).first().click()
+  await expect(line.getByRole('button')).toHaveCount(words.length)
+  await submit.click()
+  await expect(page.locator('.feedback.goed')).toBeVisible()
+  await expect(page.locator('.xp')).toContainText('+')
 })
 
 test('"Alleen typen" stays on after a reload', async ({ page }) => {

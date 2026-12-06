@@ -4,6 +4,7 @@ import type * as v from 'valibot'
 import type { Candidate, CheckRequest } from '../checker/index.ts'
 import type { Exercise, Generator, Interaction, ProefwerkContent, Tense } from '../content/schema.ts'
 import type { DerivationStep, NegationWord, Subject } from '../engine/index.ts'
+import type { TileSet } from './tiles.ts'
 
 /** Random number in [0, 1). Generators take randomness only from the Rng they are given. */
 export type Rng = () => number
@@ -106,6 +107,8 @@ export interface Item {
   pair?: { left: string; right: string }
   /** The card and its group for a sort interaction. */
   sort?: ItemSort
+  /** The word tiles of the expected answer for a tiles interaction; set exactly when `interactions` lists tiles. */
+  tiles?: TileSet
   /** Dutch explanation shown after the answer. */
   why?: string
   /** The correct French text, for speech; empty when there is nothing to speak, as for theory questions. */

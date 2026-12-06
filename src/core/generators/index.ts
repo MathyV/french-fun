@@ -6,6 +6,8 @@ export { checkItemAnswer, missingArticleMatch, typedAnswer } from './answer.ts'
 export type { ItemAnswer } from './answer.ts'
 export { mulberry32, pick, shuffle } from './rng.ts'
 export { SORT_MAX_CARDS, SORT_MAX_GROUPS, SORT_MIN_CARDS, SORT_MIN_GROUPS, sortCardKey, sortGroup, sortGroupsKey, sortIssues } from './sort.ts'
+export { joinTiles, MAX_DISTRACTOR_TILES, MIN_TILES, tileSet, tokenise } from './tiles.ts'
+export type { TileSet } from './tiles.ts'
 export type {
   BoundGenerator,
   DiagnosedCandidate,

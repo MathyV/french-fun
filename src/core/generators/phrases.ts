@@ -10,6 +10,7 @@ import type { SlotWords } from '../content/slots.ts'
 import { ItemsPerRoundSchema } from './common.ts'
 import { defineGenerator } from './define.ts'
 import { pick, shuffle } from './rng.ts'
+import { tileSet, tilesOf } from './tiles.ts'
 import type { Distractor, Item, ItemKey, Rng, Seed } from './types.ts'
 
 const ConfigSchema = v.strictObject({
@@ -29,12 +30,13 @@ const MIN_DISTRACTORS = 3
 const MAX_DISTRACTORS = 6
 
 const PHRASE_INTERACTIONS = ['choice', 'match', 'type'] as const
+const PHRASE_TILE_INTERACTIONS = ['choice', 'match', 'tiles', 'type'] as const
 const REPLY_INTERACTIONS = ['choice'] as const
 
 export const phrasesGenerator = defineGenerator<Config>({
   name: 'phrases',
   configSchema: ConfigSchema,
-  interactions: PHRASE_INTERACTIONS,
+  interactions: PHRASE_TILE_INTERACTIONS,
   seeds,
   build,
 })
@@ -163,8 +165,9 @@ function withoutMoi(fr: string): string | null {
 }
 
 /**
- * Dutch to French. Accepted besides the phrase: every other phrase whose Dutch, filled with the same words, is the
- * same text (Et toi ? for En jij? in two situations), and each of these without a leading Moi,. Wrong options are
+ * Dutch to French. Accepted besides the phrase: its alternatives (another word order), every other phrase and its
+ * alternatives whose Dutch, filled with the same words, is the same text (Et toi ? for En jij? in two situations),
+ * and each of these without a leading Moi,. Wrong options are
  * other phrases, filled with the answer's words where they fit, taken in turn from those that hold one of the
  * answer's words and from the rest; each list runs same situation, same topic, other topics, and within each by the
  * words shared with the answer, so the options read alike and differ in what the Dutch asks.
@@ -177,12 +180,13 @@ function buildPhrase(context: Context, exercise: Exercise, key: ItemKey, phrase:
     const slots = other.slots ?? {}
     if (!names.every((name) => own.words.has(name) && slots[name].vocab.includes(own.words.get(name)?.id ?? ''))) return []
     const words = new Map(names.map((name) => [name, own.words.get(name) as VocabItem]))
-    const filled = { fr: frenchSpacing(fillText(other.fr, words, 'fr')), nl: fillText(other.nl, words, 'nl') }
-    return option(filled.nl) === option(own.nl) ? [filled.fr] : []
+    if (option(fillText(other.nl, words, 'nl')) !== option(own.nl)) return []
+    return [other.fr, ...(other.alternatives ?? [])].map((fr) => frenchSpacing(fillText(fr, words, 'fr')))
   })
+  const ownAlternatives = (phrase.alternatives ?? []).map((fr) => frenchSpacing(fillText(fr, own.words, 'fr')))
   const accepted = new Set([option(own.fr)])
   const alternatives: string[] = []
-  for (const text of [own.fr, ...sameDutch].flatMap((fr) => [fr, withoutMoi(fr) ?? fr])) {
+  for (const text of [own.fr, ...ownAlternatives, ...sameDutch].flatMap((fr) => [fr, withoutMoi(fr) ?? fr])) {
     if (accepted.has(option(text))) continue
     accepted.add(option(text))
     alternatives.push(text)
@@ -205,6 +209,9 @@ function buildPhrase(context: Context, exercise: Exercise, key: ItemKey, phrase:
   const rest = ranked.filter((filled) => !sameWord.includes(filled))
   const candidates = interleave(sameWord, rest).filter((filled) => option(filled.nl) !== option(own.nl))
   const distractors = distinct(candidates, accepted)
+  // A sentence of four words or more is also built from tiles; the words of the other options are the last source
+  // of wrong tiles.
+  const tiles = tileSet(own.fr, [], tilesOf(distractors.map((distractor) => distractor.text)))
 
   return {
     key,
@@ -217,7 +224,7 @@ function buildPhrase(context: Context, exercise: Exercise, key: ItemKey, phrase:
     distractors: enough(key, distractors),
     pair: { left: own.nl, right: own.fr },
     french: own.fr,
-    interactions: PHRASE_INTERACTIONS,
+    ...(tiles === null ? { interactions: PHRASE_INTERACTIONS } : { tiles, interactions: PHRASE_TILE_INTERACTIONS }),
   }
 }
 

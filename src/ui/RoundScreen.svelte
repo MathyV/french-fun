@@ -17,6 +17,7 @@
   import MatchInteraction from './interactions/MatchInteraction.svelte'
   import PromptView from './interactions/PromptView.svelte'
   import SortInteraction from './interactions/SortInteraction.svelte'
+  import TilesInteraction from './interactions/TilesInteraction.svelte'
   import TypeInteraction from './interactions/TypeInteraction.svelte'
   import {
     matchResponse,
@@ -281,6 +282,10 @@
           {#if view.interaction === 'type'}
             {#if !view.answered}
               <TypeInteraction prefix={view.answerPrefix} onsubmit={(text) => respond({ kind: 'text', text })} />
+            {/if}
+          {:else if view.interaction === 'tiles'}
+            {#if !view.answered}
+              <TilesInteraction tiles={view.tiles} disabled={confirmingStop} oncheck={(order) => respond({ kind: 'tiles', order })} />
             {/if}
           {:else}
             <ChoiceInteraction

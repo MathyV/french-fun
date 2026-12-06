@@ -17,7 +17,10 @@ export interface Candidate {
 }
 
 export interface AnswerKey {
-  /** The items a translate or question prompt can belong to, by `promptId` of what the screen shows. */
+  /**
+   * The items a translate or question prompt can belong to, by `promptId` of what the screen shows. A prompt whose
+   * slots are filled at random is known with the words drawn for the key only.
+   */
   answers: ReadonlyMap<string, readonly Candidate[]>
   /** The right sides of match pairs by their left side. */
   pairs: ReadonlyMap<string, string>
@@ -35,11 +38,12 @@ export function promptId(text: string, cue: string | null): string {
   return cue === null ? text : `${text} (${cue})`
 }
 
-function idOf(prompt: Prompt): string {
+/** The prompt id of a translate or question prompt; null for the other kinds, which the key does not answer. */
+function idOf(prompt: Prompt): string | null {
   const shown = promptText(prompt)
   if (shown.kind === 'translate') return promptId(shown.text, shown.cue)
   if (shown.kind === 'question') return promptId(shown.text, null)
-  throw new Error(`the answer key supports translate and question prompts, not ${shown.kind}`)
+  return null
 }
 
 /** Builds the key of one exercise of a proefwerk; throws when either does not exist. */
@@ -70,7 +74,7 @@ export async function answerKey(proefwerkId: string, exerciseId: string): Promis
     })
     const id = idOf(item.prompt)
     const candidate = { expected: item.check.expected, options: item.fixedOptions ?? null }
-    answers.set(id, [...(answers.get(id) ?? []), candidate])
+    if (id !== null) answers.set(id, [...(answers.get(id) ?? []), candidate])
     if (item.pair !== undefined) add(pairs, item.pair.left, item.pair.right)
     const sort = item.sort
     if (sort !== undefined) add(groups, sort.card, sort.groups.find((group) => group.id === sort.group)?.label ?? '')
