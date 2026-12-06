@@ -397,4 +397,5 @@ See [CONTENT-PIPELINE.md](CONTENT-PIPELINE.md).
    theory quiz (theory generator; true/false shown with the choice component).
 4. **More exercise types**: tiles, sorting, mapping scenarios, reading texts.
 5. **Gamification**: avatar with moods, audio feedback, XP per type, discovery bonus, quests, streaks, mastery, badges, unlockables.
-6. **Polish**: mobile layout, accessibility, docs for adding proefwerken.
+6. **Polish**: mobile layout, accessibility, and the guide for adding proefwerken
+   ([CONTENT-PIPELINE.md](CONTENT-PIPELINE.md)).

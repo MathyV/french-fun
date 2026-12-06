@@ -14,7 +14,8 @@ proefwerk 1 is published.
 - [Feedback & explanations on mistakes](docs/FEEDBACK-AND-EXPLANATIONS.md)
 - [Answer checker](docs/CHECKER.md): normalisation, outcome kinds, outcome policy
 - [Practice round](docs/SESSION.md): round flow, XP, feedback model
-- [Content pipeline](docs/CONTENT-PIPELINE.md): how to add a new proefwerk
+- [Adding a proefwerk](docs/CONTENT-PIPELINE.md): the steps from studiewijzer to publishing, choosing exercises,
+  the validator rules that commonly bite, and which ids must stay stable
 - [Content schema](docs/CONTENT-SCHEMA.md): every content file and field
 - [Progress storage](docs/PROGRESS.md): stored keys and versions, failure notices, migrations
 - Scope per proefwerk: [Frans 2026-2027 Proefwerk 1](docs/scope/frans-2026-2027-proefwerk-1.md)
