@@ -201,6 +201,8 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   `exercises.json`; the outcome factor is 1 for a correct answer, 0.5 for "bijna goed" and 0 otherwise; the
   interaction weight (`INTERACTION_XP` in `src/core/checker/policy.ts`) makes recall worth more than recognition:
   type 1.5, choice 1, true/false 0.5, a match pair 0.5. See [SESSION.md](SESSION.md#answering).
+- TODO: **hints bought with XP.** A student who doesn't know the answer can buy a hint for half the XP the question
+  would earn. That price is taken from their total XP, and the question can then earn at most half its XP.
 - **Ontdekbonus** (discovery bonus): exercise types the student played least recently/least often show a
   **×1.5 / ×2 badge** on their tile in the menu. This nudges them to try everything.
 - **Daily quest**, e.g. "Speel 3 verschillende soorten oefeningen", "Typ 10 antwoorden zonder hint".
