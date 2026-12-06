@@ -41,6 +41,8 @@ function answered(text: string): Play {
   return playAnswer(startPlay(round), { kind: 'text', text }, 10, RULES).play
 }
 
+const NONE = { newBadge: false, goalReached: false }
+
 describe('phrases', () => {
   it('has at least six phrases for each cue of the happy, encouraging and celebrating moods', () => {
     for (const cue of CUES) {
@@ -146,8 +148,12 @@ describe('round reactions', () => {
   })
 
   it('celebrates a good round and encourages after any other', () => {
-    expect(onRoundEnd(ROUND_START, { correct: 8, total: 10 }, named)).toMatchObject({ mood: 'celebrating', phrase: 'roundGood' })
-    expect(onRoundEnd(ROUND_START, { correct: 7, total: 10 }, named)).toMatchObject({ mood: 'encouraging', phrase: 'roundDone' })
-    expect(onRoundEnd(ROUND_START, { correct: 5, total: 10 }, named, true)).toMatchObject({ mood: 'proud', phrase: 'goal' })
+    expect(onRoundEnd(ROUND_START, { correct: 8, total: 10 }, named, NONE)).toMatchObject({ mood: 'celebrating', phrase: 'roundGood' })
+    expect(onRoundEnd(ROUND_START, { correct: 7, total: 10 }, named, NONE)).toMatchObject({ mood: 'encouraging', phrase: 'roundDone' })
+    expect(onRoundEnd(ROUND_START, { correct: 5, total: 10 }, named, { newBadge: false, goalReached: true })).toMatchObject({ mood: 'proud', phrase: 'goal' })
+    expect(onRoundEnd(ROUND_START, { correct: 5, total: 10 }, named, { newBadge: true, goalReached: true })).toMatchObject({
+      mood: 'celebrating',
+      phrase: 'badge',
+    })
   })
 })

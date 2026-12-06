@@ -141,7 +141,10 @@
               mascot,
               summary(play.round),
               pickPhrase,
-              roundDaily(startGlobal, progress.global, localDay(new Date())).goalReachedThisRound,
+              {
+                newBadge: newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey).length > 0,
+                goalReached: roundDaily(startGlobal, progress.global, localDay(new Date())).goalReachedThisRound,
+              },
             )
           : onNext(mascot)
     })

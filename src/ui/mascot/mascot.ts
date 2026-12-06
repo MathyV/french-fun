@@ -21,6 +21,7 @@ export type Cue =
   | 'roundGood'
   | 'roundDone'
   | 'goal'
+  | 'badge'
 
 export const CUE_MOOD: Readonly<Record<Cue, Mood>> = {
   welcome: 'idle',
@@ -32,6 +33,7 @@ export const CUE_MOOD: Readonly<Record<Cue, Mood>> = {
   roundGood: 'celebrating',
   roundDone: 'encouraging',
   goal: 'proud',
+  badge: 'celebrating',
 }
 
 /** Short Dutch phrases per cue: playful, never mocking. French words are a wink to what the student learns. */
@@ -87,6 +89,14 @@ export const PHRASES: Readonly<Record<Cue, readonly string[]>> = {
     'Oefenen loont. Op naar de volgende!',
   ],
   goal: ['Doel gehaald! Ik ben trots op je.', 'Weer een dag op rij. Chapeau!', 'Dagdoel bereikt, bravo!', 'Wat een doorzetter ben jij!'],
+  badge: [
+    'Nieuwe Achievement! Proficiat!',
+    'Kijk eens wat je verdiend hebt!',
+    'Weer een Achievement erbij. Bravo!',
+    'Wauw, een nieuwe Achievement!',
+    'Chapeau! Die heb je verdiend.',
+    'Hop, in je verzameling ermee!',
+  ],
 }
 
 /** Picks a phrase for a cue, never the one it picked last for that cue. */
@@ -169,14 +179,25 @@ export function onNext(state: RoundMascot): RoundMascot {
 /** Share of first answers right from which a round counts as good: the same bar as the summary's "Heel goed!". */
 export const GOOD_ROUND_SHARE = 0.8
 
-/** Coco at the end of the round: proud when the round reached the daily goal, a party after a good round, a pat on the back after any other. */
+/** What else the finished round brought, besides its score. */
+export interface RoundExtras {
+  /** At least one Achievement badge was earned at the end of the round. */
+  newBadge: boolean
+  /** The round reached the daily goal. */
+  goalReached: boolean
+}
+
+/**
+ * Coco at the end of the round: a party for a new badge, proud when the round reached the daily goal, a party
+ * after a good round, a pat on the back after any other.
+ */
 export function onRoundEnd(
   state: RoundMascot,
   result: Pick<RoundSummary, 'correct' | 'total'>,
   pick: PhrasePicker,
-  goalReached = false,
+  extras: RoundExtras,
 ): RoundMascot {
   const good = result.total > 0 && result.correct / result.total >= GOOD_ROUND_SHARE
-  const cue: Cue = goalReached ? 'goal' : good ? 'roundGood' : 'roundDone'
+  const cue: Cue = extras.newBadge ? 'badge' : extras.goalReached ? 'goal' : good ? 'roundGood' : 'roundDone'
   return { ...react(cue, pick), combo: state.combo }
 }

@@ -242,7 +242,8 @@ The app is meant **first of all as a motivational tool**. Feedback should always
   - *idle*: waiting, blinks and looks around. Shown during a question, without a bubble.
   - *happy*: a correct answer, with a small jump and closed, smiling eyes.
   - *celebrating*: every 5 correct steps in a row (`COMBO_STEP`) and the end of a good round (at least 80% of the
-    first answers right, the bar of the summary's "Heel goed!"): a dance with light confetti.
+    first answers right, the bar of the summary's "Heel goed!"), and the end of a round that earned a badge (this
+    goes before the proud mood): a dance with light confetti.
   - *encouraging*: a mistake or "bijna goed", and the end of any other round. Raised eyebrows and a waving wing: it
     is **never** sad, angry or mocking.
   - *proud*: puffed chest and a little bob, with its own phrases: at the end of the round that reaches the daily goal
