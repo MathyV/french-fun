@@ -260,7 +260,7 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   mistakes (*3× fout*) and *Oefen dit*: a round of that rule's items from every exercise that practises it, mixed with contrast items that ask another answer
   (see [SESSION.md](SESSION.md#rule-round)). The section is hidden while nothing went wrong.
 - **Badges**, global over all proefwerken, earned once and kept, each with the day it was earned. The proefwerk
-  home shows them in the section "Achievements" as a second grid of small squares under the topic squares: earned
+  home shows them in the section "Achievements", under the topic squares of the section *Doelen*: earned
   badges in colour, locked ones dimmed with a lock; tapping one shows its name and description under the grid. The
   round summary of the round that earns badges lists them (icon and name) under *Nieuw behaald!*. Badges are
   awarded at the end of a finished round. The badges, their conditions and the stored counters are in

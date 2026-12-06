@@ -145,10 +145,14 @@
   </div>
   {#if quest !== null}<DailyQuest {quest} />{/if}
 
-  <!-- "Achievements" is the one English word in the UI, on purpose: the owner chose it as a known motivator. -->
   <section aria-labelledby="topics-heading">
-    <h2 id="topics-heading">Achievements</h2>
+    <h2 id="topics-heading">Doelen</h2>
     <TopicGrid {boxes} {selected} proefwerkTitle={entry.title} onSelect={(topicId) => (selected = topicId)} />
+  </section>
+
+  <!-- "Achievements" is the one English word in the UI, on purpose: the owner chose it as a known motivator. -->
+  <section aria-labelledby="badges-heading">
+    <h2 id="badges-heading">Achievements</h2>
     <BadgeGrid {badges} />
   </section>
 

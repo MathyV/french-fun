@@ -327,10 +327,11 @@ aanraden of afraden*).
   - a full-width bar with the progress over all topics, the student's total XP (`totalXp`, over all
     proefwerken) and a pill with a ring for today's XP goal and 🔥 with the daily streak (see
     [PROGRESS.md](PROGRESS.md#daily-goal-and-streak)); tapping the bar selects all topics;
-  - the section "Achievements" (the one English word in the UI, chosen as a known motivator): a grid of small
-    squares, one per topic with exercise items, each with the topic's `icon` inside a progress ring. The label is the
-    square's name and tooltip; the selected topic is named once under the grid, and tapping it again selects all
-    topics. Under it a second grid of squares shows the badges (`src/ui/BadgeGrid.svelte`, see
+  - the section *Doelen*: a grid of small squares, one per topic with exercise items, each with the topic's `icon`
+    inside a progress ring. The label is the square's name and tooltip; the selected topic is named once under the
+    grid, and tapping it again selects all topics;
+  - the section "Achievements" (the one English word in the UI, chosen as a known motivator): a grid of squares with
+    the badges (`src/ui/BadgeGrid.svelte`, see
     [PROGRESS.md](PROGRESS.md#badges)): earned ones in colour, locked ones dimmed with a 🔒, each named with its state
     for screen readers. Tapping a badge shows its name, description and the day it was earned under that grid; badges
     filter nothing;
