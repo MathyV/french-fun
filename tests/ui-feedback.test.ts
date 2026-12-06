@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import type { Rule } from '../src/core/content/schema.ts'
+import { scoreMessage, VERDICT_PHRASES, verdictPhrase, weakRuleTitles } from '../src/ui/feedback/messages.ts'
+
+describe('verdictPhrase', () => {
+  it('picks the phrase at the index and wraps around the list', () => {
+    const goed = VERDICT_PHRASES.goed
+    expect(verdictPhrase('goed', 0)).toBe(goed[0])
+    expect(verdictPhrase('goed', 1)).toBe(goed[1])
+    expect(verdictPhrase('goed', goed.length)).toBe(goed[0])
+    expect(verdictPhrase('goed', -1)).toBe(goed[goed.length - 1])
+  })
+
+  it('opens every almost-right phrase with "Bijna goed!"', () => {
+    for (let i = 0; i < VERDICT_PHRASES.bijna.length; i++) expect(verdictPhrase('bijna', i)).toMatch(/^Bijna goed!/)
+  })
+
+  it('rejects an index that is not an integer', () => {
+    expect(() => verdictPhrase('fout', 1.5)).toThrow(RangeError)
+    expect(() => verdictPhrase('fout', Number.NaN)).toThrow(RangeError)
+  })
+})
+
+describe('scoreMessage', () => {
+  it('scales the title to the share of right first answers', () => {
+    expect(scoreMessage(10, 10).title).toBe('Super!')
+    expect(scoreMessage(8, 10).title).toBe('Heel goed!')
+    expect(scoreMessage(5, 10).title).toBe('Goed bezig!')
+    expect(scoreMessage(4, 10).title).toBe('Lekker geoefend!')
+    expect(scoreMessage(0, 10).title).toBe('Lekker geoefend!')
+  })
+
+  it('rejects impossible scores', () => {
+    expect(() => scoreMessage(0, 0)).toThrow(RangeError)
+    expect(() => scoreMessage(11, 10)).toThrow(RangeError)
+    expect(() => scoreMessage(-1, 10)).toThrow(RangeError)
+  })
+})
+
+describe('weakRuleTitles', () => {
+  const rule = (id: string, title: string): Rule => ({ id, title, summary: 's', examples: [{ fr: 'f', nl: 'n' }] })
+  const rules = new Map([
+    ['a', rule('a', 'Regel A')],
+    ['b', rule('b', 'Regel B')],
+  ])
+
+  it('gives the card titles in the order of the weak rules', () => {
+    expect(weakRuleTitles(['b', 'a'], rules)).toEqual(['Regel B', 'Regel A'])
+  })
+
+  it('throws on a rule without a card', () => {
+    expect(() => weakRuleTitles(['c'], rules)).toThrow(/"c"/)
+  })
+})

@@ -1,0 +1,57 @@
+// Dutch texts of the feedback screen and the round summary: encouraging, never mocking. Pure, so the components
+// stay presentational and the choice of words is unit tested.
+import type { Rule } from '../../core/content/schema.ts'
+import type { Verdict } from '../../core/feedback/index.ts'
+
+/** Opening phrases per verdict; the caller passes an index so the choice stays deterministic. */
+export const VERDICT_PHRASES: Readonly<Record<Verdict, readonly string[]>> = {
+  goed: ['Goed zo!', 'Helemaal goed!', 'Top, dat klopt!', 'Knap gedaan!', 'Precies goed!'],
+  bijna: ['Bijna goed!', 'Bijna goed! Nog één detail.', 'Bijna goed! Je zit er heel dichtbij.'],
+  fout: [
+    'Nog niet, maar kijk even naar de uitleg.',
+    'Geen probleem, hiervan leer je!',
+    'Net niet. Zo zit het:',
+    'Even kijken hoe het wel moet.',
+  ],
+}
+
+/** An icon next to the verdict, so colour is never the only signal. Decorative: the phrase carries the meaning. */
+export const VERDICT_ICONS: Readonly<Record<Verdict, string>> = {
+  goed: '✔',
+  bijna: '≈',
+  fout: '→',
+}
+
+/** The phrase for `verdict` at `index`, wrapping around the list; any integer index is valid. */
+export function verdictPhrase(verdict: Verdict, index: number): string {
+  if (!Number.isInteger(index)) throw new RangeError(`phrase index must be an integer, got ${index}`)
+  const phrases = VERDICT_PHRASES[verdict]
+  return phrases[((index % phrases.length) + phrases.length) % phrases.length]
+}
+
+export interface ScoreMessage {
+  title: string
+  text: string
+}
+
+/** The end-of-round message, scaled to the share of first answers that were right. */
+export function scoreMessage(correct: number, total: number): ScoreMessage {
+  if (!Number.isInteger(total) || total <= 0) throw new RangeError(`a round has at least one item, got total ${total}`)
+  if (!Number.isInteger(correct) || correct < 0 || correct > total) {
+    throw new RangeError(`correct must be between 0 and ${total}, got ${correct}`)
+  }
+  const share = correct / total
+  if (share === 1) return { title: 'Super!', text: 'Alles in één keer goed. Wat een topronde!' }
+  if (share >= 0.8) return { title: 'Heel goed!', text: 'Bijna alles in één keer goed. Ga zo door!' }
+  if (share >= 0.5) return { title: 'Goed bezig!', text: 'Je bent goed op weg. Nog een ronde maakt het sterker.' }
+  return { title: 'Lekker geoefend!', text: 'Van elke fout leer je iets. Met nog een ronde gaat het al beter.' }
+}
+
+/** Titles of the rule cards of `weakRules`, in order. Throws on an id without a card (D7 guarantees one). */
+export function weakRuleTitles(weakRules: readonly string[], rules: ReadonlyMap<string, Rule>): string[] {
+  return weakRules.map((id) => {
+    const rule = rules.get(id)
+    if (rule === undefined) throw new Error(`weak rule "${id}" has no rule card`)
+    return rule.title
+  })
+}
