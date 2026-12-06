@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choiceKeyIndex, choiceLayout, isTypingTarget, optionState } from '../src/ui/interactions/choice.ts'
+import { choiceArrowIndex, choiceKeyAction, choiceLayout, isTypingTarget, optionState } from '../src/ui/interactions/choice.ts'
 import {
   drop,
   emptyBoard,
@@ -48,18 +48,44 @@ describe('canSubmit', () => {
   })
 })
 
-describe('choiceKeyIndex', () => {
-  it('maps keys 1 to 4 to the options that exist', () => {
-    expect(choiceKeyIndex({ key: '1' }, 4)).toBe(0)
-    expect(choiceKeyIndex({ key: '4' }, 4)).toBe(3)
-    expect(choiceKeyIndex({ key: '3' }, 2)).toBeNull()
+describe('choiceKeyAction', () => {
+  it('selects the option of keys 1 to 4', () => {
+    expect(choiceKeyAction({ key: '1' }, 4, undefined)).toEqual({ kind: 'select', index: 0 })
+    expect(choiceKeyAction({ key: '4' }, 4, 0)).toEqual({ kind: 'select', index: 3 })
+    expect(choiceKeyAction({ key: '3' }, 2, undefined)).toBeNull()
   })
 
-  it('ignores other keys and presses with modifiers', () => {
-    for (const key of ['0', '5', 'a', 'Enter', '12']) expect(choiceKeyIndex({ key }, 4)).toBeNull()
-    expect(choiceKeyIndex({ key: '1', ctrlKey: true }, 4)).toBeNull()
-    expect(choiceKeyIndex({ key: '1', metaKey: true }, 4)).toBeNull()
-    expect(choiceKeyIndex({ key: '1', altKey: true }, 4)).toBeNull()
+  it('submits with Enter only when an option is selected', () => {
+    expect(choiceKeyAction({ key: 'Enter' }, 4, undefined)).toBeNull()
+    expect(choiceKeyAction({ key: 'Enter' }, 4, 2)).toEqual({ kind: 'submit' })
+    expect(choiceKeyAction({ key: 'Enter' }, 4, 0)).toEqual({ kind: 'submit' })
+  })
+
+  it('ignores other keys and presses with a modifier', () => {
+    for (const key of ['0', '5', 'a', ' ', '12']) expect(choiceKeyAction({ key }, 4, 1)).toBeNull()
+    for (const modifier of ['ctrlKey', 'metaKey', 'altKey'] as const) {
+      expect(choiceKeyAction({ key: '1', [modifier]: true }, 4, 1)).toBeNull()
+      expect(choiceKeyAction({ key: 'Enter', [modifier]: true }, 4, 1)).toBeNull()
+    }
+  })
+})
+
+describe('choiceArrowIndex', () => {
+  it('moves the selection and wraps around', () => {
+    expect(choiceArrowIndex('ArrowDown', 3, 0)).toBe(1)
+    expect(choiceArrowIndex('ArrowRight', 3, 2)).toBe(0)
+    expect(choiceArrowIndex('ArrowUp', 3, 0)).toBe(2)
+    expect(choiceArrowIndex('ArrowLeft', 3, 2)).toBe(1)
+  })
+
+  it('starts at the first or last option without a selection', () => {
+    expect(choiceArrowIndex('ArrowDown', 3, undefined)).toBe(0)
+    expect(choiceArrowIndex('ArrowUp', 3, undefined)).toBe(2)
+  })
+
+  it('ignores other keys', () => {
+    expect(choiceArrowIndex('Enter', 3, 0)).toBeNull()
+    expect(choiceArrowIndex('1', 3, 0)).toBeNull()
   })
 })
 
@@ -84,6 +110,11 @@ describe('choiceLayout', () => {
 describe('optionState', () => {
   it('is idle before answering', () => {
     expect(optionState(0, undefined, undefined)).toBe('idle')
+    expect(optionState(0, undefined, undefined, 1)).toBe('idle')
+  })
+
+  it('marks the option selected but not yet submitted', () => {
+    expect(optionState(1, undefined, undefined, 1)).toBe('picked')
   })
 
   it('marks the correct option, the chosen wrong one and the rest', () => {

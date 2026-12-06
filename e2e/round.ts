@@ -59,7 +59,7 @@ export async function expectedAnswer(page: Page, key: AnswerKey): Promise<string
 
 const fold = (text: string) => text.trim().toLocaleLowerCase('fr')
 
-/** Clicks the option that is the correct answer. */
+/** Selects the option that is the correct answer and submits it with Controleer. */
 export async function chooseCorrect(page: Page, key: AnswerKey): Promise<void> {
   const answer = fold(await expectedAnswer(page, key))
   const options = page.locator('.question .options button.option')
@@ -67,6 +67,7 @@ export async function chooseCorrect(page: Page, key: AnswerKey): Promise<void> {
   const index = texts.indexOf(answer)
   if (index === -1) throw new Error(`no option "${answer}" among ${texts.join(', ')}`)
   await options.nth(index).click()
+  await page.locator('.question').getByRole('button', { name: 'Controleer' }).click()
 }
 
 /** The text with accents left off, as a student without a French keyboard types it. */

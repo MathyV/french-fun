@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { choiceKeyIndex, choiceLayout, isTypingTarget, optionState } from './choice.ts'
+  import { choiceArrowIndex, choiceKeyAction, choiceLayout, isTypingTarget, optionState } from './choice.ts'
 
   /**
-   * Two to four options as large buttons; a tap or key 1 to 4 answers at once. After answering, the parent passes
-   * `selected` (the chosen index) and `correctIndex` to colour the options, and sets `disabled`.
+   * Two to four options as a radio group: a tap or key 1 to 4 only selects, and "Controleer" (or Enter) submits the
+   * selected option. After answering, the parent passes `selected` (the chosen index) and `correctIndex` to colour
+   * the options, and sets `disabled`.
    */
   let {
     options,
@@ -21,34 +22,66 @@
   } = $props()
 
   const layout = $derived(choiceLayout(options))
+  const answered = $derived(selected !== undefined || correctIndex !== undefined)
+
+  /** The option picked but not yet submitted. */
+  let pending: number | undefined = $state()
+  let group: HTMLUListElement | undefined = $state()
+
+  function pick(index: number, focus = false): void {
+    if (disabled) return
+    pending = index
+    if (focus) group?.querySelectorAll<HTMLElement>('[role="radio"]')[index]?.focus()
+  }
+
+  function submit(): void {
+    if (disabled || pending === undefined) return
+    onanswer(pending)
+  }
+
+  /** Arrow keys move the selection within the group, as in any radio group. */
+  function onarrow(event: KeyboardEvent): void {
+    if (disabled || event.ctrlKey || event.metaKey || event.altKey) return
+    const index = choiceArrowIndex(event.key, options.length, pending)
+    if (index === null) return
+    event.preventDefault()
+    pick(index, true)
+  }
 
   function onkeydown(event: KeyboardEvent): void {
     if (disabled || event.defaultPrevented) return
     const target = event.target instanceof HTMLElement ? event.target : null
     if (isTypingTarget(target?.tagName, target?.isContentEditable ?? false)) return
-    const index = choiceKeyIndex(event, options.length)
-    if (index === null) return
+    const action = choiceKeyAction(event, options.length, pending)
+    if (action === null) return
     event.preventDefault()
-    onanswer(index)
+    if (action.kind === 'select') pick(action.index)
+    else submit()
   }
 </script>
 
 <svelte:window {onkeydown} />
 
-<ul class="options {layout}">
+<ul class="options {layout}" role="radiogroup" aria-label="Kies een antwoord" bind:this={group} onkeydown={onarrow}>
   {#each options as option, index (index)}
-    {@const state = optionState(index, selected, correctIndex)}
-    <li>
+    {@const state = optionState(index, selected, correctIndex, pending)}
+    {@const checked = answered ? index === selected : index === pending}
+    <li role="presentation">
       <button
         type="button"
+        role="radio"
         class="option {state}"
+        aria-checked={checked}
+        tabindex={checked || (pending === undefined && selected === undefined && index === 0) ? 0 : -1}
         {disabled}
         aria-keyshortcuts={String(index + 1)}
-        onclick={() => onanswer(index)}
+        onclick={() => pick(index)}
       >
         <span class="key" aria-hidden="true">{index + 1}</span>
         <span class="text" lang={option.lang}>{option.text}</span>
-        {#if state === 'correct'}
+        {#if state === 'picked'}
+          <span class="mark" aria-hidden="true">✓</span>
+        {:else if state === 'correct'}
           <span class="mark" aria-hidden="true">✓</span><span class="visually-hidden">(goed)</span>
         {:else if state === 'wrong'}
           <span class="mark" aria-hidden="true">✗</span><span class="visually-hidden">(jouw keuze)</span>
@@ -57,6 +90,12 @@
     </li>
   {/each}
 </ul>
+
+{#if !answered}
+  <button type="button" class="button submit" disabled={disabled || pending === undefined} onclick={submit}>
+    Controleer
+  </button>
+{/if}
 
 <style>
   .options {
@@ -118,6 +157,12 @@
     font-weight: 700;
   }
 
+  .option.picked {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary), var(--shadow);
+    font-weight: 600;
+  }
+
   .option.correct {
     border-color: var(--color-success-text);
     background: var(--color-success-bg);
@@ -132,6 +177,25 @@
 
   .option.other {
     opacity: 0.6;
+  }
+
+  .submit {
+    width: 100%;
+    margin-top: 1rem;
+  }
+
+  .submit:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* On a phone the main action stays in reach at the bottom of the screen. */
+  @media (max-width: 40rem) {
+    .submit {
+      position: sticky;
+      bottom: 0.75rem;
+      box-shadow: var(--shadow);
+    }
   }
 
   /* Number keys are a keyboard aid; on touch screens the hint is clutter. */

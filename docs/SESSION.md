@@ -187,7 +187,8 @@ the real content through it.
    step into what PromptView and ChoiceInteraction, TypeInteraction or MatchInteraction show.
 3. **Answer.** `playAnswer` calls `answer` with the exercise's `baseXp` and builds the feedback with the
    proefwerk's rule cards. The screen shows the earned XP briefly and FeedbackPanel; an accent error, missing article or typo asks to
-   retype the answer first (`playRetype`). In a match step the student first builds every pair: a French card
+   retype the answer first (`playRetype`). In a choice or true/false step a tap or key 1 to 4 only selects an option (marked by border and check mark); *Controleer*
+   (or Enter, once an option is selected) submits it, and a later tap changes the selection until then. In a match step the student first builds every pair: a French card
    goes into a Dutch slot by dragging it (Pointer Events, so finger and mouse alike; only the cards have
    `touch-action: none`, the page still scrolls), by tapping the card and then the slot, or with the keyboard
    (Enter or Space on a card, then on a slot; Escape drops the selection). A placed card can be dragged or tapped

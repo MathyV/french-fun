@@ -42,7 +42,7 @@ These are generic and know nothing about French:
 
 | Interaction | Student does | Good for |
 |---|---|---|
-| `choice` | tap 1 of 3–4 options | recognition, theory |
+| `choice` | select 1 of 3–4 options, then *Controleer* | recognition, theory |
 | `truefalse` | waar / niet waar | theory |
 | `match` | put every French card next to its Dutch word (drag, tap-to-place or keyboard), then check all pairs at once | vocab, verb ↔ translation |
 | `tiles` | build a sentence from word tiles | word order, negation |
@@ -52,7 +52,8 @@ These are generic and know nothing about French:
 | `listen` | hear French (text-to-speech) and type it | spelling, pronunciation |
 
 A round plays `choice`, `truefalse`, `match` and `type` (`src/ui/interactions/`). `truefalse` is shown by the choice
-component with the options *waar* and *niet waar*. TODO: components for `tiles` and `sort` (milestone 4), `chat`
+component with the options *waar* and *niet waar*. A tap or key 1 to 4 only selects an option (a radio group;
+arrow keys move the selection); *Controleer* or Enter submits it, so a misclick is not yet an answer. TODO: components for `tiles` and `sort` (milestone 4), `chat`
 and `listen`.
 
 ## 2. Generators (item sources)

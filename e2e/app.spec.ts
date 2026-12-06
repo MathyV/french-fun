@@ -42,6 +42,30 @@ test('a round answered with multiple choice ends in a summary', async ({ page })
   await expect(page).toHaveURL(new RegExp(`${homeHash}$`))
 })
 
+test('a tapped option is only selected until Controleer submits it', async ({ page }) => {
+  const key = await keyOf('theorie')
+  await seedChoiceOnly(page, 'theorie', choiceItems(key))
+  await open(page, roundHash('theorie'))
+  const question = page.locator('.question')
+  const radios = question.getByRole('radio')
+  const submit = question.getByRole('button', { name: 'Controleer' })
+  await expect(radios.first()).toBeVisible()
+  await expect(submit).toBeDisabled()
+
+  await radios.nth(0).click()
+  await expect(radios.nth(0)).toBeChecked()
+  await expect(submit).toBeEnabled()
+  await radios.nth(1).click()
+  await expect(radios.nth(0)).not.toBeChecked()
+  await expect(radios.nth(1)).toBeChecked()
+  await expect(radios.nth(1)).toBeEnabled()
+
+  await page.keyboard.press('1')
+  await expect(radios.nth(0)).toBeChecked()
+  await page.keyboard.press('Enter')
+  await expect(radios.nth(0)).toBeDisabled()
+})
+
 test('XP and progress persist after a reload', async ({ page }) => {
   await seedChoiceOnly(page, 'theorie')
   const key = await keyOf('theorie')
