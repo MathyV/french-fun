@@ -500,6 +500,7 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
 | `forms` | list of `m`, `f` (at least one, no repeats), optional, default `["m"]` | Which forms are asked of a word with a masculine and a feminine form: an adjective (`feminine`) or a noun with `feminine` (nationalities such as *Allemand* / *Allemande*, *acteur* / *actrice*). A word whose two forms are written the same (*bizarre*, or *Belge* without article) counts as a word with one form. Words with one form are always asked. |
 | `plurals` | boolean, optional, default `true` | Whether a noun with `plural` is also asked in the plural (*des gants*, Dutch *handschoenen*), besides its listed form (*un gant*). |
 
+- **Verbs**: a pronominal verb is asked with se or s' and its `directObject`: *se brosser les dents*, *se sécher les cheveux*.
 - **Items**: every selected word in every direction, for a word with two forms every listed form, and with
   `plurals` the plural of a noun with `plural`. An exercise
   with `topic` asks only the words of that topic; wrong options come from all topics.

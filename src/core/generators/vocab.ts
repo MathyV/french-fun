@@ -288,7 +288,7 @@ function pluralEntry(item: Noun, plural: string, articles: boolean): Entry {
   })
 }
 
-/** A verb as its infinitive; a pronominal verb with se, elided to s' before a vowel or mute h. */
+/** A verb as its infinitive; a pronominal verb with se, elided to s' before a vowel or mute h, and its direct object. */
 function verbEntry(verb: Verb): Entry {
   const base = { id: verb.id, source: 'verbs' as const, pos: 'verb' as const, topic: verb.topic, form: null, plural: false, number: 'sg' as const, nl: verb.nl }
   const announce: Announce | null = verb.pronominal && !/^zich /i.test(verb.nl) ? { kind: 'cue', text: 'wederkerend' } : null
@@ -302,12 +302,14 @@ function verbEntry(verb: Verb): Entry {
       step(R.reflexivePronoun, 'reflexive', verb.infinitive, 'se', true, 'pronominal', false),
       step(R.elisionReflexive, 'reflexive', 'se', pronoun, elided, sound, false, { next: verb.infinitive }),
     ]
-    const variants: DiagnosedCandidate[] = [{ text: verb.infinitive, rules: [R.reflexivePronoun] }]
-    if (elided) variants.unshift({ text: `se ${verb.infinitive}`, rules: [R.elisionReflexive] })
+    const object = verb.directObject === undefined ? '' : ` ${verb.directObject}`
+    const variants: DiagnosedCandidate[] = [{ text: `${verb.infinitive}${object}`, rules: [R.reflexivePronoun] }]
+    if (elided) variants.unshift({ text: `se ${verb.infinitive}${object}`, rules: [R.elisionReflexive] })
     return {
       fr: joinParts([
         { role: 'reflexive', text: pronoun },
         { role: 'infinitive', text: verb.infinitive },
+        ...(verb.directObject === undefined ? [] : [{ role: 'directObject' as const, text: verb.directObject }]),
       ]),
       bare: null,
       derivation,

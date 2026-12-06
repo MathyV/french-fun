@@ -461,6 +461,9 @@ describe('vocab generator on the fixture', () => {
     expect(lever.check).toEqual({ expected: 'se lever', candidates: [{ text: 'lever', rules: ['reflexive-pronoun'] }] })
     expect(lever.distractors.map((d) => d.text)).toContain('lever')
     expect(build(fixture, ex, 'vocab:payer:nl-fr').check).toEqual({ expected: 'payer' })
+    const brosser = build(fixture, ex, 'vocab:se-brosser-les-dents:nl-fr')
+    expect(brosser.check).toEqual({ expected: 'se brosser les dents', candidates: [{ text: 'brosser les dents', rules: ['reflexive-pronoun'] }] })
+    expect(build(fixture, ex, 'vocab:se-brosser-les-dents:fr-nl').prompt).toMatchObject({ text: 'se brosser les dents' })
     expect(checkExercise(fixture, ex)).toEqual([
       expect.objectContaining({ message: expect.stringMatching(/^rule "reflexive-pronoun" can be diagnosed/) }),
       expect.objectContaining({ message: expect.stringMatching(/^rule "elision-reflexive" can be diagnosed/) }),
