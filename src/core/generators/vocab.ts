@@ -12,7 +12,7 @@ import {
   NOUN_FORMS,
   nounArticle,
 } from '../engine/index.ts'
-import type { ArticleRequest, DerivationStep, NounForm } from '../engine/index.ts'
+import type { ArticleKind, ArticleRequest, DerivationStep, NounForm } from '../engine/index.ts'
 import { step } from '../engine/derivation.ts'
 import { allowsElision, initialSound } from '../engine/sound.ts'
 import { hintKey } from './answer.ts'
@@ -59,7 +59,7 @@ const VocabConfigSchema = v.strictObject({
     v.pipe(v.array(v.picklist(VOCAB_DIRECTIONS)), v.minLength(1, 'must list at least one direction'), unique('must not repeat a direction')),
     ['nl-fr', 'fr-nl'],
   ),
-  /** Nouns with un / une / des, countries with le / la / l' / les. */
+  /** Nouns with un / une / des (le / la / l' / les with `article: "definite"`), countries with le / la / l' / les. */
   articles: v.optional(v.boolean(), true),
   /** Which forms of a word with a masculine and a feminine form (adjective, or noun with `feminine`) are asked. */
   forms: v.optional(
@@ -78,7 +78,15 @@ interface Entry {
   topic: string
   /** `m` or `f` for a word with two different forms, `null` for a word with one. */
   form: NounForm | null
+  /** The Dutch text of this form: `nlFeminine` for the feminine form when the word has one, else `nl`. */
   nl: string
+  /** Whether the Dutch text needs the form in brackets, as it is the same for both forms. */
+  cue: boolean
+  /**
+   * The article the word is learnt with, whatever the config: a word is only accepted for another with the same
+   * Dutch text when both take the same kind (Chinees: un Chinois, the inhabitant, is not le chinois, the language).
+   */
+  articleKind: ArticleKind | null
   /** The answer: the word with its article or reflexive pronoun where it takes one. */
   fr: string
   /** The word without article, for the missing-article hint; `null` when `fr` has no article. */
@@ -194,17 +202,19 @@ function entry(base: Omit<Entry, keyof Answer | 'error'>, answer: () => Answer):
 
 function vocabEntries(item: VocabItem, articles: boolean): Entry[] {
   const forms: (NounForm | null)[] = hasTwoForms(item, articles) ? ['m', 'f'] : [null]
-  return forms.map((form) =>
-    entry({ id: item.id, source: 'vocab', pos: item.pos, topic: item.topic, form, nl: item.nl }, () => {
+  const nlFeminine = item.pos === 'noun' || item.pos === 'adjective' ? item.nlFeminine : undefined
+  const articleKind: ArticleKind | null =
+    item.pos === 'noun' ? (item.article ?? 'indefinite') : item.pos === 'country' ? 'definite' : null
+  return forms.map((form) => {
+    const nl = form === 'f' ? (nlFeminine ?? item.nl) : item.nl
+    const cue = form !== null && nlFeminine === undefined
+    const base = { id: item.id, source: 'vocab' as const, pos: item.pos, topic: item.topic, form, nl, cue, articleKind }
+    return entry(base, () => {
       const word = form === 'f' && (item.pos === 'noun' || item.pos === 'adjective') ? (item.feminine ?? item.fr) : item.fr
       if (!articles || (item.pos !== 'noun' && item.pos !== 'country')) {
         return { fr: word, bare: null, derivation: [], variants: [], rules: [] }
       }
-      const request: ArticleRequest = {
-        item,
-        kind: item.pos === 'noun' ? 'indefinite' : 'definite',
-        ...(form === null ? {} : { form }),
-      }
+      const request: ArticleRequest = { item, kind: articleKind ?? 'definite', ...(form === null ? {} : { form }) }
       const article = nounArticle(request)
       const variants = articleVariants(request).map((variant) => ({
         text: variant.article.phrase,
@@ -213,13 +223,14 @@ function vocabEntries(item: VocabItem, articles: boolean): Entry[] {
       }))
       const rules = [...new Set(article.steps.filter((s) => ARTICLE_FLIPPABLE_RULES.has(s.rule)).map((s) => s.rule))]
       return { fr: article.phrase, bare: word, derivation: article.steps, variants, rules }
-    }),
-  )
+    })
+  })
 }
 
 /** A verb as its infinitive; a pronominal verb with se, elided to s' before a vowel or mute h. */
 function verbEntry(verb: Verb): Entry {
-  return entry({ id: verb.id, source: 'verbs', pos: 'verb', topic: verb.topic, form: null, nl: verb.nl }, () => {
+  const base = { id: verb.id, source: 'verbs' as const, pos: 'verb' as const, topic: verb.topic, form: null, nl: verb.nl }
+  return entry({ ...base, cue: false, articleKind: null }, () => {
     if (!verb.pronominal) return { fr: verb.infinitive, bare: null, derivation: [], variants: [], rules: [] }
     const R = CONJUGATION_RULES
     const sound = initialSound(verb.infinitive, verb.aspiratedH === true)
@@ -254,13 +265,16 @@ function fitsForm(other: Entry, entry: Entry): boolean {
   return other.form === null || other.form === (entry.form ?? 'm')
 }
 
-/** The Dutch text, with the form in brackets when the exercise asks both forms or only the feminine one. */
+/**
+ * The Dutch text, with the form in brackets when the exercise asks both forms or only the feminine one and Dutch
+ * has one word for both (Duitser / Duitse need none).
+ */
 function dutch(entry: Entry, config: VocabConfig): string {
-  if (entry.form === null || !config.forms.includes('f')) return entry.nl
+  if (!entry.cue || !config.forms.includes('f')) return entry.nl
   return `${entry.nl} (${entry.form === 'f' ? 'vrouwelijk' : 'mannelijk'})`
 }
 
-/** Other words of the same kind with the same Dutch text, in the same form. */
+/** Other words of the same kind with the same Dutch text, in the same form and with the same kind of article. */
 function synonyms(pool: Pool, entry: Entry): Entry[] {
   return pool.all.filter(
     (other) =>
@@ -269,6 +283,7 @@ function synonyms(pool: Pool, entry: Entry): Entry[] {
       other.source === entry.source &&
       other.pos === entry.pos &&
       other.nl === entry.nl &&
+      other.articleKind === entry.articleKind &&
       sameForm(other, entry),
   )
 }

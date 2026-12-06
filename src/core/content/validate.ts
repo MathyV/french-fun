@@ -247,6 +247,14 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
     if ((item.pos === 'noun' || item.pos === 'country' || item.pos === 'city') && item.aspiratedH && !startsWithH(item.fr)) {
       issues.add(file('vocab.json'), [i, 'aspiratedH'], 'only words starting with h can have an aspirated h')
     }
+    if (item.pos === 'noun' || item.pos === 'adjective') {
+      if (item.nlFeminine !== undefined && item.feminine === undefined) {
+        issues.add(file('vocab.json'), [i, 'nlFeminine'], 'a Dutch feminine form needs a French feminine form (feminine)')
+      }
+      if (item.nlFeminine !== undefined && item.nlFeminine === item.nl) {
+        issues.add(file('vocab.json'), [i, 'nlFeminine'], 'the Dutch feminine form must differ from nl; leave it out when Dutch has one form')
+      }
+    }
     if (item.pos === 'noun') {
       if (item.feminine !== undefined && item.gender !== 'm') {
         issues.add(file('vocab.json'), [i, 'feminine'], 'a noun with a feminine form is listed by its masculine form (gender "m")')

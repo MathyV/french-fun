@@ -244,6 +244,65 @@ describe('vocab generator on the fixture', () => {
     })
   })
 
+  it('asks a noun with article definite with le, la or l', () => {
+    const content = {
+      ...clothing,
+      vocab: [
+        ...clothing.vocab,
+        noun('francais-taal', 'français', 'Frans', 'm', { article: 'definite', topic: 'landen' }),
+        noun('anglais-taal', 'anglais', 'Engels', 'm', { article: 'definite', topic: 'landen' }),
+      ],
+    }
+    const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
+    const francais = build(content, ex, 'vocab:francais-taal:nl-fr')
+    expect(francais.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'Frans' })
+    expect(francais.check.expected).toBe('le français')
+    expect(francais.check.candidates?.map((c) => [c.text, c.rules])).toEqual([
+      ['la français', ['noun-gender']],
+      ["l'français", ['elision-article']],
+    ])
+    expect(francais.hints).toEqual([{ answers: ['français'], text: MISSING_ARTICLE_HINT }])
+    const anglais = build(content, ex, 'vocab:anglais-taal:nl-fr')
+    expect(anglais.check.expected).toBe("l'anglais")
+    expect(anglais.check.candidates?.map((c) => [c.text, c.rules])).toEqual([['le anglais', ['elision-article']]])
+    expect(build(content, ex, 'vocab:francais-taal:fr-nl').prompt).toEqual({ kind: 'translate', from: 'fr', text: 'le français' })
+  })
+
+  it('does not accept a noun for another with the same Dutch text that takes the other kind of article', () => {
+    const content = {
+      ...clothing,
+      vocab: [
+        ...clothing.vocab,
+        noun('chinois-inwoner', 'Chinois', 'Chinees', 'm', { feminine: 'Chinoise', topic: 'landen' }),
+        noun('chinois-taal', 'chinois', 'Chinees', 'm', { article: 'definite', topic: 'landen' }),
+      ],
+    }
+    const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
+    const taal = build(content, ex, 'vocab:chinois-taal:nl-fr')
+    expect(taal.check.alternatives).toBeUndefined()
+    expect(checkAnswer(taal.check, 'un Chinois').kind).not.toMatch(/^(exact|alternative)$/)
+    expect(taal.distractors.map((d) => d.text)).not.toContain('un Chinois')
+    const inwoner = build(content, ex, 'vocab:chinois-inwoner:nl-fr:m')
+    expect(inwoner.check.alternatives).toBeUndefined()
+    expect(inwoner.hints).toEqual([{ answers: ['Chinois'], text: MISSING_ARTICLE_HINT }])
+  })
+
+  it('uses nlFeminine as the Dutch text of the feminine form, without the form in brackets', () => {
+    const content = {
+      ...clothing,
+      vocab: clothing.vocab.map((item) => (item.id === 'allemand-inwoner' ? { ...item, nlFeminine: 'Duitse' } : item)),
+    }
+    const ex = exercise({ pos: ['noun'], forms: ['m', 'f'] }, { topic: 'landen' })
+    const allemande = build(content, ex, 'vocab:allemand-inwoner:nl-fr:f')
+    expect(allemande.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'Duitse', form: 'f' })
+    expect(allemande.pair).toEqual({ left: 'Duitse', right: 'une Allemande' })
+    expect(allemande.distractors).toContainEqual({ text: 'un Allemand', rules: [], gloss: { fr: 'un Allemand', nl: 'Duitser' } })
+    expect(build(content, ex, 'vocab:allemand-inwoner:nl-fr:m').prompt).toMatchObject({ text: 'Duitser' })
+    expect(build(content, ex, 'vocab:allemand-inwoner:fr-nl:f').check.expected).toBe('Duitse')
+    // Without nlFeminine the form stays in brackets.
+    expect(build(content, ex, 'vocab:belge-inwoner:nl-fr:f').prompt).toMatchObject({ text: 'Belg (vrouwelijk)' })
+  })
+
   it('treats a word whose two forms are written the same as a word with one form', () => {
     const ex = exercise({ pos: ['adjective'], forms: ['m', 'f'] })
     expect(keys(fixture, ex)).toEqual([

@@ -73,6 +73,9 @@ export const NounSchema = v.strictObject({
   number: v.optional(NumberSchema, 'sg'),
   plural: v.optional(TextSchema),
   feminine: v.optional(TextSchema),
+  nlFeminine: v.optional(TextSchema),
+  /** Learnt and asked with le / la / l' / les instead of un / une / des, such as languages (le français). */
+  article: v.optional(v.literal('definite')),
   aspiratedH: v.optional(v.literal(true)),
 })
 
@@ -80,6 +83,7 @@ export const AdjectiveSchema = v.strictObject({
   ...vocabBase,
   pos: v.literal('adjective'),
   feminine: TextSchema,
+  nlFeminine: v.optional(TextSchema),
   plural: v.optional(TextSchema),
   femininePlural: v.optional(TextSchema),
 })

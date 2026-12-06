@@ -123,6 +123,8 @@ or mute h, `les` in the plural, `un`/`une`/`des`. The article engine derives the
 | `number` | `sg`, `pl`, default `sg` | `pl` for plural-only nouns such as *les vacances*. |
 | `plural` | text, optional | Plural form, when it is practised. Not allowed with `number: "pl"`. |
 | `feminine` | text, optional | Feminine counterpart (*acteur* → *actrice*). The noun is then listed by its masculine form, `gender: "m"`. Equal to `fr` for words such as *élève*. |
+| `nlFeminine` | text, optional | Dutch feminine counterpart, when Dutch has a word of its own (*Duitser* → *Duitse*, *neef* → *nicht*). Only with `feminine`, and different from `nl`. |
+| `article` | `definite`, optional | The noun is learnt and asked with *le* / *la* / *l'* / *les* instead of *un* / *une* / *des*, such as the languages (*le français*). |
 | `aspiratedH` | `true`, optional | The word starts with an aspirated h: no elision (*le haricot*). Only for words starting with h. |
 
 ### adjective
@@ -137,6 +139,7 @@ Also used for nationalities.
 |---|---|---|
 | `fr` | text | Masculine singular. |
 | `feminine` | text | Feminine singular (may equal `fr`). |
+| `nlFeminine` | text, optional | Dutch feminine, when Dutch has a word of its own; different from `nl`. Most Dutch adjectives have one form (*Belgisch*), so it is rarely needed. |
 | `plural` | text, optional | Masculine plural, when it is practised. |
 | `femininePlural` | text, optional | Feminine plural, when it is practised. |
 
@@ -471,7 +474,7 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
 | `sources` | list of `vocab`, `verbs` (at least one, no repeats), optional, default `["vocab"]` | Where the words come from. With both, no id may occur in both files, as item keys hold the id only. |
 | `pos` | list of `noun`, `adjective`, `country`, `city`, `other` (at least one, no repeats), optional, default all | Parts of speech taken from `vocab.json`. Verbs are not filtered by it. |
 | `directions` | list of `nl-fr`, `fr-nl` (at least one, no repeats), optional, default both | Translation directions. |
-| `articles` | boolean, optional, default `true` | French nouns with the indefinite article (*une écharpe*, *un Belge*, *des gants* for a plural-only noun), countries with the definite article (*la Belgique*, *l'Espagne*, *les Pays-Bas*). Cities, adjectives and `other` words never take one. |
+| `articles` | boolean, optional, default `true` | French nouns with the indefinite article (*une écharpe*, *un Belge*, *des gants* for a plural-only noun) or, with `article: "definite"`, the definite one (*le français*, *l'anglais*), countries with the definite article (*la Belgique*, *l'Espagne*, *les Pays-Bas*). Cities, adjectives and `other` words never take one. |
 | `forms` | list of `m`, `f` (at least one, no repeats), optional, default `["m"]` | Which forms are asked of a word with a masculine and a feminine form: an adjective (`feminine`) or a noun with `feminine` (nationalities such as *Allemand* / *Allemande*, *acteur* / *actrice*). A word whose two forms are written the same (*bizarre*, or *Belge* without article) counts as a word with one form. Words with one form are always asked. |
 
 - **Items**: every selected word in every direction, and for a word with two forms every listed form. An exercise
@@ -479,16 +482,19 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
 - **Item key**: `vocab:<id>:<direction>` for a word with one form, `vocab:<id>:<direction>:<form>` for a word with
   two (`vocab:echarpe:nl-fr`, `vocab:allemand-inwoner:nl-fr:f`, `vocab:s-habiller:fr-nl`). Keep ids stable:
   progress is stored per key.
-- **Dutch text**: the `nl` value as written, also when it holds two meanings (*vest, jasje*). When `forms` contains
-  `f`, a word with two forms gets its form in brackets: *Duitser (vrouwelijk)*, *Duitser (mannelijk)*.
+- **Dutch text**: the `nl` value as written, also when it holds two meanings (*vest, jasje*); for the feminine form
+  `nlFeminine` where the word has it (*Duitse*). When `forms` contains `f`, a word with two forms and no
+  `nlFeminine` gets its form in brackets: *Belg (vrouwelijk)*, *Belg (mannelijk)*.
 - **French text**: the word with its article (see `articles`); a pronominal verb with *se*, elided to *s'* before a
   vowel or mute h (*se lever*, *s'habiller*); other verbs as the infinitive.
 - **Interactions**: Dutch to French is `choice`, `match` or `type`; French to Dutch is `choice` or `match`. A match
   pair is the Dutch text (with the form in brackets) on the left and the French text on the right.
 - **Accepted answers** (typed, Dutch to French): the French text, and that of every other word of the same part of
-  speech (or every other verb) with the same `nl` value in the same form (*weerbericht*: *une météo* or *un
-  bulletin météo*). Only the indefinite article is correct for a noun: the gender behind *l'écharpe* cannot be
-  seen, and the article is what the item drills. *les gants* for *des gants* is one letter off and counts as a
+  speech (or every other verb) with the same Dutch text in the same form and with the same kind of article
+  (*weerbericht*: *une météo* or *un bulletin météo*; *Chinees*: *un Chinois*, the inhabitant, and *le chinois*,
+  the language, are not accepted for each other). Only the noun's own article kind is correct, the indefinite one
+  unless `article: "definite"`: the gender behind *l'écharpe* cannot be seen, and the article is what the item
+  drills. *les gants* for *des gants* is one letter off and counts as a
   typo.
 - **Missing article**: a noun or country typed without its article (*écharpe*, accents and capitals ignored) is wrong with the hint *Vergeet het
   lidwoord niet*, also when the checker alone would call it a typo (*Afghanistan* for *l'Afghanistan*). Items carry
