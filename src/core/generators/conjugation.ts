@@ -154,15 +154,7 @@ function negationVariants(config: ConjugationConfig, tense: Tense): (NegationWor
  * rules a student can get wrong in this item, and so every rule its mistakes can be diagnosed with.
  */
 function practisedRules(verbs: readonly Verb[], verb: Verb, tense: Tense, config: ConjugationConfig): string[] {
-  const rules = new Set<string>()
-  for (const pronoun of config.pronouns) {
-    for (const subject of subjectVariants(pronoun, tense)) {
-      for (const negation of negationVariants(config, tense)) {
-        for (const rule of flippableRules(conjugate(verbs, { verb, tense, subject, negation }))) rules.add(rule)
-      }
-    }
-  }
-  return [...rules]
+  return [...new Set(practisedVariants(verbs, verb, tense, config).flatMap((variant) => variant.rules))]
 }
 
 /** A subject and negation an item can be asked with, as drawn when it is built. */
@@ -172,19 +164,58 @@ interface Variant {
   negation: NegationWord | undefined
 }
 
+/** A variant with the flippable rules of its correct form. */
+interface PractisedVariant extends Variant {
+  rules: readonly string[]
+}
+
+/**
+ * Every configured subject and negation of a verb and tense with the rules its correct form practises, by pronoun,
+ * subject and negation in config order. Kept per verb list, config, verb and tense: seeds, diagnosable rules and
+ * every build with a rule need them, and each takes a conjugation per variant.
+ */
+const practised = new WeakMap<readonly Verb[], WeakMap<ConjugationConfig, WeakMap<Verb, Map<Tense, readonly PractisedVariant[]>>>>()
+
+function practisedVariants(verbs: readonly Verb[], verb: Verb, tense: Tense, config: ConjugationConfig): readonly PractisedVariant[] {
+  let byConfig = practised.get(verbs)
+  if (byConfig === undefined) {
+    byConfig = new WeakMap()
+    practised.set(verbs, byConfig)
+  }
+  let byVerb = byConfig.get(config)
+  if (byVerb === undefined) {
+    byVerb = new WeakMap()
+    byConfig.set(config, byVerb)
+  }
+  let byTense = byVerb.get(verb)
+  if (byTense === undefined) {
+    byTense = new Map()
+    byVerb.set(verb, byTense)
+  }
+  let variants = byTense.get(tense)
+  if (variants === undefined) {
+    variants = config.pronouns.flatMap((pronoun) =>
+      subjectVariants(pronoun, tense).flatMap((subject) =>
+        negationVariants(config, tense).map((negation) => ({
+          pronoun,
+          subject,
+          negation,
+          rules: flippableRules(conjugate(verbs, { verb, tense, subject, negation })),
+        })),
+      ),
+    )
+    byTense.set(tense, variants)
+  }
+  return variants
+}
+
 /**
  * The variants of a verb and tense that practise `rule`: every configured subject and negation whose correct form
  * has the rule among its flippable rules. Subjects are the objects of one subjectVariants call per pronoun, so a
  * subject is told by identity.
  */
 function variantsPractising(verbs: readonly Verb[], verb: Verb, tense: Tense, config: ConjugationConfig, rule: string): Variant[] {
-  return config.pronouns.flatMap((pronoun) =>
-    subjectVariants(pronoun, tense).flatMap((subject) =>
-      negationVariants(config, tense)
-        .filter((negation) => flippableRules(conjugate(verbs, { verb, tense, subject, negation })).includes(rule))
-        .map((negation) => ({ pronoun, subject, negation })),
-    ),
-  )
+  return practisedVariants(verbs, verb, tense, config).filter((variant) => variant.rules.includes(rule))
 }
 
 /**
@@ -216,7 +247,8 @@ function drawVariant(
   const negatedWords = words.filter((word) => negations.includes(word))
   const draw = rng()
   const negated = negatedWords.length > 0 && (!negations.includes(undefined) || draw < config.negation.share)
-  return { subject, negation: negated ? pick(negatedWords, rng) : undefined }
+  // The subject is shared by every build of this variant; the item gets its own.
+  return { subject: { ...subject }, negation: negated ? pick(negatedWords, rng) : undefined }
 }
 
 function build(

@@ -65,6 +65,8 @@ interface Context {
   content: ProefwerkContent
   vocab: ReadonlyMap<string, VocabItem>
   phrases: ReadonlyMap<string, Phrase>
+  /** The option key (see `option`) per text, filled on first use: a build compares the texts of many filled phrases. */
+  options: Map<string, string>
 }
 
 const contexts = new WeakMap<ProefwerkContent, Context>()
@@ -76,6 +78,7 @@ function contextOf(content: ProefwerkContent): Context {
       content,
       vocab: new Map(content.vocab.map((item) => [item.id, item])),
       phrases: new Map(content.phrases.map((phrase) => [phrase.id, phrase])),
+      options: new Map(),
     }
     contexts.set(content, context)
   }
@@ -130,16 +133,21 @@ function frenchSpacing(text: string): string {
 }
 
 /** How options are told apart: texts that differ only in punctuation or the case of a sentence start look alike. */
-function option(text: string): string {
-  return normalise(text).toLowerCase()
+function option(context: Context, text: string): string {
+  let key = context.options.get(text)
+  if (key === undefined) {
+    key = normalise(text).toLowerCase()
+    context.options.set(text, key)
+  }
+  return key
 }
 
 /**
  * The distinct words of a text as options compare them, split at spaces and apostrophes, leaving out words of one or
  * two letters (je, l, en, au), which most sentences share.
  */
-function wordsOf(text: string): string[] {
-  return [...new Set(option(text).split(/[\s']+/).filter((word) => word.length > 2))]
+function wordsOf(context: Context, text: string): string[] {
+  return [...new Set(option(context, text).split(/[\s']+/).filter((word) => word.length > 2))]
 }
 
 /** The items of both lists, taken from each in turn. */
@@ -180,15 +188,15 @@ function buildPhrase(context: Context, exercise: Exercise, key: ItemKey, phrase:
     const slots = other.slots ?? {}
     if (!names.every((name) => own.words.has(name) && slots[name].vocab.includes(own.words.get(name)?.id ?? ''))) return []
     const words = new Map(names.map((name) => [name, own.words.get(name) as VocabItem]))
-    if (option(fillText(other.nl, words, 'nl')) !== option(own.nl)) return []
+    if (option(context, fillText(other.nl, words, 'nl')) !== option(context, own.nl)) return []
     return [other.fr, ...(other.alternatives ?? [])].map((fr) => frenchSpacing(fillText(fr, words, 'fr')))
   })
   const ownAlternatives = (phrase.alternatives ?? []).map((fr) => frenchSpacing(fillText(fr, own.words, 'fr')))
-  const accepted = new Set([option(own.fr)])
+  const accepted = new Set([option(context, own.fr)])
   const alternatives: string[] = []
   for (const text of [own.fr, ...ownAlternatives, ...sameDutch].flatMap((fr) => [fr, withoutMoi(fr) ?? fr])) {
-    if (accepted.has(option(text))) continue
-    accepted.add(option(text))
+    if (accepted.has(option(context, text))) continue
+    accepted.add(option(context, text))
     alternatives.push(text)
   }
 
@@ -199,16 +207,16 @@ function buildPhrase(context: Context, exercise: Exercise, key: ItemKey, phrase:
     others.filter((other) => other.situation !== phrase.situation && other.topic === phrase.topic),
     others.filter((other) => other.topic !== phrase.topic),
   ]
-  const ownWords = wordsOf(own.fr)
+  const ownWords = wordsOf(context, own.fr)
   const ranked = tiers.flatMap((tier) => {
     const filled = shuffle(tier, rng).map((other) => fill(context, other, rng, new Map(), prefer))
-    const shared = new Map(filled.map((f) => [f, wordsOf(f.fr).filter((word) => ownWords.includes(word)).length]))
+    const shared = new Map(filled.map((f) => [f, wordsOf(context, f.fr).filter((word) => ownWords.includes(word)).length]))
     return filled.sort((a, b) => (shared.get(b) ?? 0) - (shared.get(a) ?? 0))
   })
   const sameWord = ranked.filter((filled) => prefer.some((word) => [...filled.words.values()].includes(word)))
   const rest = ranked.filter((filled) => !sameWord.includes(filled))
-  const candidates = interleave(sameWord, rest).filter((filled) => option(filled.nl) !== option(own.nl))
-  const distractors = distinct(candidates, accepted)
+  const candidates = interleave(sameWord, rest).filter((filled) => option(context, filled.nl) !== option(context, own.nl))
+  const distractors = distinct(context, candidates, accepted)
   // A sentence of four words or more is also built from tiles; the words of the other options are the last source
   // of wrong tiles.
   const tiles = tileSet(own.fr, [], tilesOf(distractors.map((distractor) => distractor.text)))
@@ -267,8 +275,9 @@ function buildReply(context: Context, exercise: Exercise, key: ItemKey, question
     candidates.filter((other) => other.topic !== question.topic),
   ]
   const distractors = distinct(
+    context,
     tiers.flatMap((tier) => shuffle(tier, rng)).map((other) => fill(context, other, rng)),
-    new Set([option(answer.fr)]),
+    new Set([option(context, answer.fr)]),
   )
 
   return {
@@ -287,11 +296,11 @@ function buildReply(context: Context, exercise: Exercise, key: ItemKey, question
 }
 
 /** One distractor per option text, never an accepted one, each with its Dutch meaning; capped. */
-function distinct(candidates: readonly Filled[], accepted: ReadonlySet<string>): Distractor[] {
+function distinct(context: Context, candidates: readonly Filled[], accepted: ReadonlySet<string>): Distractor[] {
   const seen = new Set(accepted)
   const result: Distractor[] = []
   for (const filled of candidates) {
-    const text = option(filled.fr)
+    const text = option(context, filled.fr)
     if (seen.has(text)) continue
     seen.add(text)
     result.push({ text: filled.fr, rules: [], gloss: { fr: filled.fr, nl: filled.nl } })

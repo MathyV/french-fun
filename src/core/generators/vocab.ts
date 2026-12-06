@@ -122,6 +122,17 @@ interface Pool {
   all: readonly Entry[]
   /** Seeds of the exercise, with the entry and direction each one asks. */
   seeds: ReadonlyMap<string, { seed: Seed; entry: Entry; direction: Direction }>
+  /** Derived per entry, filled on first use: every build offers most of `all`, and each derivation scans `all`. */
+  synonyms: Map<Entry, readonly Entry[]>
+  prompts: Map<Entry, DutchPrompt>
+  dutch: Map<Entry, string>
+  /** The option key (see `option`) per text. */
+  options: Map<string, string>
+}
+
+interface DutchPrompt {
+  text: string
+  cues: readonly string[]
 }
 
 const pools = new WeakMap<VocabConfig, WeakMap<Exercise, Pool>>()
@@ -192,7 +203,7 @@ function makePool(content: ProefwerkContent, exercise: Exercise, config: VocabCo
       seeds.set(key, { seed: { key, topic: entry.topic, rules }, entry, direction })
     }
   }
-  return { content, all, seeds }
+  return { content, all, seeds, synonyms: new Map(), prompts: new Map(), dutch: new Map(), options: new Map() }
 }
 
 /** Whether a word has two forms that differ in the answer. */
@@ -340,7 +351,9 @@ function fitsForm(other: Entry, entry: Entry): boolean {
  * Dutch text and is no accepted alternative (Chinees: taal or persoon), then what the answer has that the Dutch does
  * not show (met lidwoord, wederkerend). A sense cue that names the article kind makes the article cue redundant.
  */
-function dutchPrompt(pool: Pool, entry: Entry): { text: string; cues: string[] } {
+function dutchPrompt(pool: Pool, entry: Entry): DutchPrompt {
+  const known = pool.prompts.get(entry)
+  if (known !== undefined) return known
   const cues: string[] = []
   const sense = senseCue(pool, entry)
   const announce = entry.announce
@@ -348,7 +361,9 @@ function dutchPrompt(pool: Pool, entry: Entry): { text: string; cues: string[] }
   if (sense !== null && !(prefixed && sense === 'un/une')) cues.push(sense)
   if (announce?.kind === 'cue' && sense !== 'le/la') cues.push(announce.text)
   const text = prefixed ? entry.nl.split(', ').map((meaning) => `${announce.text} ${meaning}`).join(', ') : entry.nl
-  return { text, cues }
+  const prompt = { text, cues }
+  pool.prompts.set(entry, prompt)
+  return prompt
 }
 
 /**
@@ -356,9 +371,14 @@ function dutchPrompt(pool: Pool, entry: Entry): { text: string; cues: string[] }
  * asks both forms or only the feminine one and Dutch has one word for both (Duitser / Duitse need none).
  */
 function dutch(pool: Pool, entry: Entry, config: VocabConfig): string {
-  const { text, cues } = dutchPrompt(pool, entry)
+  const known = pool.dutch.get(entry)
+  if (known !== undefined) return known
+  const prompt = dutchPrompt(pool, entry)
+  const cues = [...prompt.cues]
   if (entry.cue && config.forms.includes('f')) cues.push(entry.form === 'f' ? 'vrouwelijk' : 'mannelijk')
-  return cues.length === 0 ? text : `${text} (${cues.join(', ')})`
+  const text = cues.length === 0 ? prompt.text : `${prompt.text} (${cues.join(', ')})`
+  pool.dutch.set(entry, text)
+  return text
 }
 
 /**
@@ -400,8 +420,10 @@ function genderSort(entry: Entry): ItemSort | undefined {
 }
 
 /** Other words of the same kind with the same Dutch text, in the same form and with the same kind of article. */
-function synonyms(pool: Pool, entry: Entry): Entry[] {
-  return pool.all.filter(
+function synonyms(pool: Pool, entry: Entry): readonly Entry[] {
+  const known = pool.synonyms.get(entry)
+  if (known !== undefined) return known
+  const found = pool.all.filter(
     (other) =>
       other !== entry &&
       other.error === null &&
@@ -411,6 +433,8 @@ function synonyms(pool: Pool, entry: Entry): Entry[] {
       other.articleKind === entry.articleKind &&
       sameForm(other, entry),
   )
+  pool.synonyms.set(entry, found)
+  return found
 }
 
 /** The accepted French answers and the diagnosable wrong ones for a Dutch to French item. */
@@ -418,7 +442,7 @@ function answersOf(pool: Pool, entry: Entry): {
   alternatives: string[]
   candidates: DiagnosedCandidate[]
   accepted: Set<string>
-  synonyms: Entry[]
+  synonyms: readonly Entry[]
 } {
   const others = synonyms(pool, entry)
   const accepted = new Set([normalise(entry.fr)])
@@ -460,7 +484,8 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
   if (direction === 'fr-nl') {
     const distractors = distinct(
       ranked(pool, entry, rng).map((other) => ({ text: other.nl, rules: [], gloss: { fr: other.fr, nl: other.nl } })),
-      new Set([option(entry.nl)]),
+      new Set([option(pool, entry.nl)]),
+      pool,
     )
     return {
       ...shared,
@@ -472,7 +497,7 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
   }
 
   const shown = dutchPrompt(pool, entry)
-  const promptText = shown.cues.length === 0 ? { text: shown.text } : { text: shown.text, cues: shown.cues }
+  const promptText = shown.cues.length === 0 ? { text: shown.text } : { text: shown.text, cues: [...shown.cues] }
   const answers = answersOf(pool, entry)
   const offer = (other: Entry): Distractor => ({ text: other.fr, rules: [], gloss: { fr: other.fr, nl: dutch(pool, other, config) } })
   const otherForms = pool.all
@@ -484,7 +509,11 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
     rules: variant.rules,
     ...(variant.derivation === undefined ? {} : { derivation: variant.derivation }),
   }))
-  const distractors = distinct([...variants, ...otherForms, ...others], new Set([...answers.accepted].map(option)))
+  const distractors = distinct(
+    [...variants, ...otherForms, ...others],
+    new Set([...answers.accepted].map((text) => option(pool, text))),
+    pool,
+  )
 
   const sort = genderSort(entry)
   const blocked = new Set([...[entry.fr, ...answers.alternatives, ...answers.candidates.map((c) => c.text)].map(bareKey)])
@@ -513,7 +542,7 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
  * each number the same topic first, then the rest. Each group is shuffled.
  */
 function ranked(pool: Pool, entry: Entry, rng: Rng): Entry[] {
-  const fr = option(entry.fr)
+  const fr = option(pool, entry.fr)
   const candidates = pool.all.filter(
     (other) =>
       other.error === null &&
@@ -522,7 +551,7 @@ function ranked(pool: Pool, entry: Entry, rng: Rng): Entry[] {
       other.pos === entry.pos &&
       fitsForm(other, entry) &&
       other.nl !== entry.nl &&
-      option(other.fr) !== fr,
+      option(pool, other.fr) !== fr,
   )
   return [true, false].flatMap((sameNumber) => {
     const group = candidates.filter((other) => (other.number === entry.number) === sameNumber)
@@ -533,16 +562,21 @@ function ranked(pool: Pool, entry: Entry, rng: Rng): Entry[] {
 }
 
 /** How choice options are told apart: two options that differ only in letter case would look alike. */
-function option(text: string): string {
-  return normalise(text).toLowerCase()
+function option(pool: Pool, text: string): string {
+  let key = pool.options.get(text)
+  if (key === undefined) {
+    key = normalise(text).toLowerCase()
+    pool.options.set(text, key)
+  }
+  return key
 }
 
 /** Keeps the first distractor per text, drops accepted answers, and caps the list. */
-function distinct(distractors: readonly Distractor[], accepted: ReadonlySet<string>): Distractor[] {
+function distinct(distractors: readonly Distractor[], accepted: ReadonlySet<string>, pool: Pool): Distractor[] {
   const seen = new Set(accepted)
   const result: Distractor[] = []
   for (const distractor of distractors) {
-    const text = option(distractor.text)
+    const text = option(pool, distractor.text)
     if (seen.has(text)) continue
     seen.add(text)
     result.push(distractor)
