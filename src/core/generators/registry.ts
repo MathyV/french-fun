@@ -1,11 +1,11 @@
 // Registry of generator modules and the per-exercise checks that content validation runs.
 // Node-runnable (see src/core/content/schema.ts). See docs/EXERCISE-SYSTEM.md.
-import * as v from 'valibot'
+import { NO_TOPIC } from './common.ts'
+import { theoryGenerator } from './theory.ts'
 import { mulberry32 } from './rng.ts'
 import type { Exercise, ProefwerkContent } from '../content/schema.ts'
 import type {
   ExerciseIssue,
-  GeneratorModule,
   GeneratorRegistry,
   Item,
   PreparedExercise,
@@ -19,38 +19,10 @@ export const MIN_SEEDS = 4
 /** Seed of the random generator checkExercise builds every item with. */
 const CHECK_RNG_SEED = 1
 
-/** Registers a generator module. The returned value keeps the config type inside a closure. */
-export function defineGenerator<C>(module: GeneratorModule<C>): RegisteredGenerator {
-  return {
-    name: module.name,
-    interactions: module.interactions,
-    bind(content, exercise) {
-      const parsed = v.safeParse(module.configSchema, exercise.config)
-      if (!parsed.success) {
-        return {
-          ok: false,
-          issues: parsed.issues.map((issue) => ({
-            path: ['config', ...(issue.path?.map((item) => pathKey(item.key)) ?? [])],
-            message: issue.message,
-          })),
-        }
-      }
-      const config = parsed.output
-      return {
-        ok: true,
-        generator: {
-          seeds: () => module.seeds(content, exercise, config),
-          build: (key, rng) => module.build(content, exercise, config, key, rng),
-          check: () => module.check?.(content, config) ?? [],
-          diagnosableRules: () => module.diagnosableRules?.(content, exercise, config) ?? [],
-        },
-      }
-    },
-  }
-}
-
 /** The generators the app ships, by name. */
-export const GENERATOR_MODULES: GeneratorRegistry = {}
+export const GENERATOR_MODULES: GeneratorRegistry = {
+  theory: theoryGenerator,
+}
 
 /**
  * Parses the exercise's config and lists its seeds. Throws when the generator is not implemented or the config
@@ -152,14 +124,10 @@ function checkSeeds(seeds: readonly Seed[]): ExerciseIssue[] {
     issues.push({ path: [], message: `has ${seeds.length} items; an exercise needs at least ${MIN_SEEDS}` })
   } else {
     for (const [topic, count] of perTopic) {
-      if (count < MIN_SEEDS) {
+      if (topic !== NO_TOPIC && count < MIN_SEEDS) {
         issues.push({ path: [], message: `topic "${topic}" has ${count} items; each topic needs at least ${MIN_SEEDS}` })
       }
     }
   }
   return issues
-}
-
-function pathKey(key: unknown): string | number {
-  return typeof key === 'number' ? key : String(key)
 }

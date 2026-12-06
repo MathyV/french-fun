@@ -350,7 +350,9 @@ problem is reported in `exercises.json` at the exercise:
   `$[0].config.itemsPerRound`. A config schema is a strict object, so a misspelt field is reported; optional fields get their default.
 - Every listed interaction must be one the generator supports.
 - The generator's own cross-checks against the content must pass, e.g. that an id in `config` exists.
-- The exercise must have at least 4 items, and so must every topic its items belong to.
+- The exercise must have at least 4 items, and so must every topic its items belong to. Items without a topic
+  (such as questions on a rule card without `topic`) appear only in a round over all topics and need no minimum
+  of their own.
 - Every item must build.
 - Every rule id the exercise can diagnose needs a rule card in `rules.json` with that id, so that every diagnosed
   mistake can be explained.
@@ -362,6 +364,29 @@ Fields shared by several generators:
 | `itemsPerRound` | integer from 4 to 20, optional, default 10 | Items in one round. |
 
 Each generator documents its own fields in a subsection here.
+
+#### theory
+
+Asks the theory questions on the rule cards in `rules.json`, one item per question.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `rules` | `"all"` or a list of rule ids (at least one), optional, default `"all"` | The cards whose questions are asked. Every listed id must be a card with at least one question. |
+
+- **Items**: every question of the selected cards whose `kind` is one of the exercise's `interactions`; the
+  question kind is the interaction (`choice`, `truefalse`, `type`). An exercise with `topic` asks only the
+  questions of cards with that `topic`. A question takes the topic of its card; a card without `topic` gives
+  items that appear only in a round over all topics.
+- **Item key**: `theory:<question id>`. Question ids are unique within the proefwerk, so keep them stable:
+  progress is stored per key.
+- **choice**: the card's `options` in random order; the answer is `a`. Choice and true/false answers are judged
+  by the option tapped, so options may differ only in capitals (*Belge* or *belge*).
+- **truefalse**: the options *waar* and *niet waar*.
+- **type**: the student types `a`, checked like any typed answer: case, typographic apostrophes and final
+  punctuation are ignored, a missing or wrong accent is "bijna goed", and answers longer than 4 characters allow
+  a typo.
+- `why` is shown after the answer.
+- **Diagnoses**: the id of the card each question belongs to: a wrong answer shows that card.
 
 ## Validation
 

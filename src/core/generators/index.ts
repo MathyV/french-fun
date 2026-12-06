@@ -1,6 +1,7 @@
 // Public API of the generators. See docs/EXERCISE-SYSTEM.md.
-export { ItemsPerRoundSchema } from './common.ts'
-export { checkExercise, defineGenerator, GENERATOR_MODULES, MIN_SEEDS, prepareExercise } from './registry.ts'
+export { ItemsPerRoundSchema, NO_TOPIC } from './common.ts'
+export { defineGenerator } from './define.ts'
+export { checkExercise, GENERATOR_MODULES, MIN_SEEDS, prepareExercise } from './registry.ts'
 export { mulberry32, pick, shuffle } from './rng.ts'
 export type {
   BoundGenerator,

@@ -17,6 +17,7 @@ export type ItemKey = string
 /** One entry of an exercise's finite item pool. Building the item from it is where randomness comes in. */
 export interface Seed {
   key: ItemKey
+  /** Topic id, or NO_TOPIC (common.ts) for content without a topic. */
   topic: string
   /** Rule ids the item practises. */
   rules: readonly string[]
@@ -62,7 +63,7 @@ export interface Item {
   pair?: { left: string; right: string }
   /** Dutch explanation shown after the answer. */
   why?: string
-  /** The correct French text, for speech. */
+  /** The correct French text, for speech; empty when there is nothing to speak, as for theory questions. */
   french: string
   /** Interactions this item fits. */
   interactions: readonly Interaction[]

@@ -485,7 +485,6 @@ describe('validateContentTree', () => {
       const issues = issuesOf(fixture, (files) => validateContentTree(files))
       expect(issues).toEqual([
         { file: EX, path: '$[0].generator', message: 'generator "preposition" is not implemented' },
-        { file: EX, path: '$[1].generator', message: 'generator "theory" is not implemented' },
       ])
     })
 
