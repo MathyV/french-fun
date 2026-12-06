@@ -183,6 +183,21 @@ test('"Alleen typen" stays on after a reload', async ({ page }) => {
   expect(settings).toMatchObject({ data: { settings: { onlyTyping: true } } })
 })
 
+test('the mute button is on every screen and stays muted after a reload', async ({ page }) => {
+  await open(page)
+  const mute = page.getByRole('button', { name: 'Geluid uit' })
+  await expect(mute).toHaveAttribute('aria-pressed', 'false')
+  await mute.click()
+  await expect(mute).toHaveAttribute('aria-pressed', 'true')
+
+  await open(page, roundHash('theorie'))
+  await expect(mute).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(mute).toHaveAttribute('aria-pressed', 'true')
+  const settings = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), GLOBAL_KEY)
+  expect(settings).toMatchObject({ data: { settings: { muted: true } } })
+})
+
 /** Drags `source` onto `target` with the primary pointer, in small moves as a hand does. */
 async function dragTo(page: Page, source: Locator, target: Locator): Promise<void> {
   const from = await source.boundingBox()

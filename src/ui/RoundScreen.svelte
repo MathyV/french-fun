@@ -6,6 +6,7 @@
   import type { AnswerRecord } from '../core/progress/index.ts'
   import { summary } from '../core/session/index.ts'
   import type { Response } from '../core/session/index.ts'
+  import { createRoundSounds } from './audio/round-sounds.ts'
   import ErrorScreen from './ErrorScreen.svelte'
   import FeedbackPanel from './feedback/FeedbackPanel.svelte'
   import RoundSummary from './feedback/RoundSummary.svelte'
@@ -49,6 +50,7 @@
   let play = $state.raw<Play | null>(null)
   let confirmingStop = $state(false)
   let stayButton: HTMLButtonElement | undefined = $state()
+  let sounds = createRoundSounds()
 
   const rules = $derived(rulesById(loaded.content.rules))
   const round = $derived(play?.round)
@@ -82,6 +84,7 @@
           onlyTyping: progress.global.settings.onlyTyping,
         }),
       )
+      sounds = createRoundSounds()
       confirmingStop = false
     })
   }
@@ -98,6 +101,7 @@
       const result = playAnswer(play, response, exercise.baseXp, rules)
       play = result.play
       save(result.records)
+      sounds.answered(play.round.outcomes.slice(play.stepStart))
     })
   }
 
@@ -111,7 +115,10 @@
     guarded(() => {
       if (play === null) return
       play = playNext(play)
-      if (play.round.phase === 'done') progress.store.recordRoundEnd(loaded.pwKey, exercise.id)
+      if (play.round.phase === 'done') {
+        progress.store.recordRoundEnd(loaded.pwKey, exercise.id)
+        sounds.ended(summary(play.round))
+      }
     })
   }
 

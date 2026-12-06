@@ -207,6 +207,9 @@ the real content through it.
 4. **Verder.** `playNext` goes to the next step. After the last one the round is `done`: the screen calls
    `recordRoundEnd` and shows RoundSummary, with *Nog een ronde* (a new round) and *Terug naar het overzicht*.
 
+**Sounds.** The screen calls `sounds.answered` with the answers of each judged step and `sounds.ended` with the
+summary when the round is done (`src/ui/audio/round-sounds.ts`, see [PLAN.md](PLAN.md#motivation-first-avatar--audio)).
+
 **Where progress is saved.** Every record `answer` returns goes to `progress.store.recordAnswer` the moment the
 answer is judged, so an answer counts even when the student stops halfway or closes the tab. Only a finished round
 adds a play (`recordRoundEnd`); stopping saves no play.

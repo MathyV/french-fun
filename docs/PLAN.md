@@ -105,6 +105,7 @@ flowchart LR
     StartScreen, ProefwerkHome, TopicGrid, ExerciseTile, ProgressBar, XpTotal, RoundScreen, …
     /interactions         ← choice (also true/false), match, type with accent bar, prompt view
     /feedback             ← feedback panel, answer diff, rule card, round summary, Dutch messages
+    /audio                ← sound cues (pure), Web Audio synthesis, the round's sound hook
     /state                ← loaded content and the progress store as Svelte state
   App.svelte, main.ts     ← app shell: header, routing to the screens
 /plugins                  ← Vite plugin providing `virtual:content`
@@ -239,12 +240,35 @@ The app is meant **first of all as a motivational tool**. Feedback should always
   proefwerk, so the collection grows through the school year.
 
 **Audio feedback**
-- Correct: a short "ding". Combo/streak: a rising sound. End of round: **applause / cheers**,
-  scaled to the score. Mistake: a soft, neutral sound (no harsh buzzer).
-- Sounds are either **synthesised in the browser** (Web Audio API) or come from **CC0 / public-domain**
-  sound libraries. Each file's source and licence is documented in `docs/CREDITS.md`.
-- A **mute button** is always visible. Sound is muted automatically if the device is in silent
-  mode where the browser allows it. The setting is remembered.
+
+Every sound is synthesised in the browser with the Web Audio API, so there are no audio files. The sounds are short
+and quiet:
+
+- *Correct*: a short two-note "ding".
+- *Combo*: from the third correct step in a row a rising four-note arpeggio replaces the ding. It starts two semitones
+  higher with every further correct step, up to one octave. A *bijna goed* or a mistake ends the streak.
+- *Bijna goed*: one softer note.
+- *Mistake*: a low, soft "boop" gliding slightly down, never a buzzer.
+- *End of round*: applause from band-passed noise bursts (claps), scaled to the share of right first answers. Every
+  round gets some: 0.8 s of sparse, light clapping for a weak round, up to 3 s of dense, louder clapping for a
+  perfect one, with one "hoera" swell (noise through a band-pass filter that sweeps up and down) from 70 % and two
+  at 100 %.
+
+A match step counts as one step: correct when every pair is right, *bijna goed* when some are, a mistake when none
+is.
+
+Which sound plays for which event, the streak and the applause plan are pure logic in `src/ui/audio/sounds.ts`
+(unit tested in `tests/ui-sounds.test.ts`); `src/ui/audio/player.ts` synthesises them, and
+`src/ui/audio/round-sounds.ts` is what the round screen calls once per judged step and at the end of the round. One
+shared `AudioContext` is created at the first sound, which is always played from a click or key press, so autoplay
+policies let it start; it is resumed whenever it is not running (iOS suspends it after a call or app switch). A
+browser without Web Audio stays silent.
+
+A **mute button** (speaker icon, crossed out when muted; label *Geluid uit*, `aria-pressed`) sits in the header
+on every screen. It sets `settings.muted` in the global progress, so it is remembered. No browser lets a web page
+read the device's silent switch or ringer mode. Where the Audio Session API exists (Safari) the app sets the session
+type to `ambient`, so the iPhone's silent switch silences the sounds; on other devices only the media volume and the
+mute button do.
 
 ### Storage
 

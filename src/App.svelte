@@ -1,6 +1,7 @@
 <script lang="ts">
   import { loadIndex } from './core/content/loader.ts'
   import ErrorScreen from './ui/ErrorScreen.svelte'
+  import MuteButton from './ui/MuteButton.svelte'
   import NotFound from './ui/NotFound.svelte'
   import NoticeBanner from './ui/NoticeBanner.svelte'
   import ProefwerkHome from './ui/ProefwerkHome.svelte'
@@ -22,6 +23,7 @@
 <header>
   <div class="page bar">
     <a class="logo" href={href({ name: 'start' })}>French=FUN</a>
+    <MuteButton />
   </div>
 </header>
 
@@ -73,6 +75,10 @@
   }
 
   .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
   }
