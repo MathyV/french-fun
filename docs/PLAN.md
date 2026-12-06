@@ -264,6 +264,10 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   round summary of the round that earns badges lists them (icon and name) under *Nieuw behaald!*. Badges are
   awarded at the end of a finished round. The badges, their conditions and the stored counters are in
   [PROGRESS.md](PROGRESS.md#badges); mastery of one topic is shown by its square, so there is no badge per topic.
+  TODO: badge levels. A badge that counts something grows in levels instead of being earned once, shown on one
+  square with its level (e.g. bronze, silver, gold, then a number): correct answers in a row (10, 25, 50, 100, ...),
+  total XP (100, 500, 1000, 2500, ...), days in a row with the daily goal (7, 14, 30, ...), rounds per hour,
+  Foutenjager. Each new level is announced like a new badge and can unlock something for Coco.
 - **Combo** multiplier for correct steps in a row within a round: **×1.5** from the 3rd, **×2** from the 6th (the
   cap). It counts the same steps as the combo sound: a match or sort step is one step, correct only when every pair
   or card is right, and "bijna goed" or a mistake ends the combo. The round header shows it next to the progress bar
