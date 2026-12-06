@@ -13,7 +13,7 @@ export {
   typeShare,
   typingFactor,
 } from './mode.ts'
-export { answer, answerXp, currentStep, next, notKnown, REQUEUE_DISTANCE, retype, summary } from './round.ts'
+export { answer, currentStep, next, notKnown, REQUEUE_DISTANCE, retype, summary } from './round.ts'
 export {
   answerRest,
   buyHint,
@@ -30,6 +30,8 @@ export type { AnswerResult } from './round.ts'
 export { buildRuleRound, RULE_BUILD_ATTEMPTS, RULE_ROUND_SIZE, ruleItemCount, ruleSeeds } from './rule-round.ts'
 export type { RuleRoundRequest } from './rule-round.ts'
 export { selectSeeds } from './select.ts'
+export { answerXp, COMBO_HIGH_START, COMBO_START, comboMultiplier, DISCOVERY_REST_DAYS, discoveryMultipliers } from './xp.ts'
+export type { AnswerXp, Multiplier, XpInput } from './xp.ts'
 export type { SelectRequest } from './select.ts'
 export type {
   AnswerOutcome,

@@ -236,6 +236,7 @@ among 2 to 4 groups) is easier still.
 | `sort` | 0.5 per card |
 | `type` | 1.5 |
 
-An answer earns `round(baseXp × xpFactor × weight)`, with `baseXp` from the exercise. A choice answer is `exact`,
+An answer earns `round(baseXp × xpFactor × weight)`, with `baseXp` from the exercise, before tips and the combo and
+discovery bonus ([SESSION.md](SESSION.md#xp-and-bonuses)). A choice answer is `exact`,
 `diagnosis` (the chosen distractor names rules) or `wrong`; only typed answers reach the other kinds. The round
 flow is in [SESSION.md](SESSION.md).

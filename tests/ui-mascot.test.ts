@@ -9,11 +9,9 @@ import {
   lastPractised,
   MOODS,
   onAnswer,
-  onNext,
   onRoundEnd,
   PHRASES,
   phrasePicker,
-  ROUND_START,
   stepCorrect,
   type Cue,
   type PhrasePicker,
@@ -128,30 +126,23 @@ describe('round reactions', () => {
     expect(stepCorrect(answered('je me leve'))).toBe(false)
   })
 
-  it('is happy on a right answer and encouraging on a mistake, which resets the combo', () => {
-    const happy = onAnswer(ROUND_START, answered('je me lève'), named)
-    expect(happy).toEqual({ mood: 'happy', phrase: 'correct', combo: 1 })
-    expect(onAnswer({ ...ROUND_START, combo: 3 }, answered('je me leve'), named)).toEqual({ mood: 'encouraging', phrase: 'mistake', combo: 0 })
+  it('is happy on a right answer and encouraging on a mistake', () => {
+    expect(onAnswer(answered('je me lève'), named)).toEqual({ mood: 'happy', phrase: 'correct' })
+    expect(onAnswer(answered('je me leve'), named)).toEqual({ mood: 'encouraging', phrase: 'mistake' })
   })
 
-  it('celebrates every COMBO_STEP right steps in a row', () => {
+  it("celebrates every COMBO_STEP right steps in a row of the round's streak", () => {
     const right = answered('je me lève')
-    let state = ROUND_START
-    const moods: string[] = []
-    for (let i = 0; i < COMBO_STEP * 2; i++) {
-      state = onNext(onAnswer(state, right, named))
-      moods.push(onAnswer({ ...state, combo: state.combo - 1 }, right, named).mood)
-    }
+    const moods = Array.from({ length: COMBO_STEP * 2 }, (_, i) => onAnswer({ ...right, round: { ...right.round, streak: i + 1 } }, named).mood)
     expect(moods.filter((mood) => mood === 'celebrating')).toHaveLength(2)
     expect(moods[COMBO_STEP - 1]).toBe('celebrating')
-    expect(state).toEqual({ mood: 'idle', phrase: null, combo: COMBO_STEP * 2 })
   })
 
   it('celebrates a good round and encourages after any other', () => {
-    expect(onRoundEnd(ROUND_START, { correct: 8, total: 10 }, named, NONE)).toMatchObject({ mood: 'celebrating', phrase: 'roundGood' })
-    expect(onRoundEnd(ROUND_START, { correct: 7, total: 10 }, named, NONE)).toMatchObject({ mood: 'encouraging', phrase: 'roundDone' })
-    expect(onRoundEnd(ROUND_START, { correct: 5, total: 10 }, named, { newBadge: false, goalReached: true })).toMatchObject({ mood: 'proud', phrase: 'goal' })
-    expect(onRoundEnd(ROUND_START, { correct: 5, total: 10 }, named, { newBadge: true, goalReached: true })).toMatchObject({
+    expect(onRoundEnd({ correct: 8, total: 10 }, named, NONE)).toMatchObject({ mood: 'celebrating', phrase: 'roundGood' })
+    expect(onRoundEnd({ correct: 7, total: 10 }, named, NONE)).toMatchObject({ mood: 'encouraging', phrase: 'roundDone' })
+    expect(onRoundEnd({ correct: 5, total: 10 }, named, { newBadge: false, goalReached: true })).toMatchObject({ mood: 'proud', phrase: 'goal' })
+    expect(onRoundEnd({ correct: 5, total: 10 }, named, { newBadge: true, goalReached: true })).toMatchObject({
       mood: 'celebrating',
       phrase: 'badge',
     })

@@ -150,12 +150,6 @@ export function homeCue(progress: ProefwerkProgress, today: Day): Cue {
 /** Correct steps in a row that make Coco celebrate: at every multiple. */
 export const COMBO_STEP = 5
 
-/** Coco during a round, with the run of correct steps it counts for a combo. */
-export interface RoundMascot extends MascotView {
-  combo: number
-}
-
-export const ROUND_START: RoundMascot = { ...IDLE, combo: 0 }
 
 /** True when every answer of the answered step counts as right (a typo or a wrong pair does not). */
 export function stepCorrect(play: Play): boolean {
@@ -164,17 +158,12 @@ export function stepCorrect(play: Play): boolean {
   return answers.every((outcome) => !OUTCOME_POLICY[outcome.kind].countsAsMistake)
 }
 
-/** Coco's reaction to the step just answered in `play`. */
-export function onAnswer(state: RoundMascot, play: Play, pick: PhrasePicker): RoundMascot {
-  if (!stepCorrect(play)) return { ...react('mistake', pick), combo: 0 }
-  const combo = state.combo + 1
-  return { ...react(combo % COMBO_STEP === 0 ? 'combo' : 'correct', pick), combo }
+/** Coco's reaction to the step just answered in `play`, by the round's streak of correct steps (Round.streak). */
+export function onAnswer(play: Play, pick: PhrasePicker): MascotView {
+  if (!stepCorrect(play)) return react('mistake', pick)
+  return react(play.round.streak % COMBO_STEP === 0 ? 'combo' : 'correct', pick)
 }
 
-/** Back to waiting for the next step; the combo goes on. */
-export function onNext(state: RoundMascot): RoundMascot {
-  return { ...IDLE, combo: state.combo }
-}
 
 /** Share of first answers right from which a round counts as good: the same bar as the summary's "Heel goed!". */
 export const GOOD_ROUND_SHARE = 0.8
@@ -192,12 +181,11 @@ export interface RoundExtras {
  * after a good round, a pat on the back after any other.
  */
 export function onRoundEnd(
-  state: RoundMascot,
   result: Pick<RoundSummary, 'correct' | 'total'>,
   pick: PhrasePicker,
   extras: RoundExtras,
-): RoundMascot {
+): MascotView {
   const good = result.total > 0 && result.correct / result.total >= GOOD_ROUND_SHARE
   const cue: Cue = extras.newBadge ? 'badge' : extras.goalReached ? 'goal' : good ? 'roundGood' : 'roundDone'
-  return { ...react(cue, pick), combo: state.combo }
+  return react(cue, pick)
 }

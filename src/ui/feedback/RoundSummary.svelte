@@ -52,7 +52,10 @@
     </div>
     <div>
       <dt>Verdiend</dt>
-      <dd>+{summary.xp} XP</dd>
+      <dd>
+        +{summary.xp} XP
+        {#if summary.bonus > 0}<span class="bonus">(waarvan {summary.bonus} XP bonus)</span>{/if}
+      </dd>
     </div>
     {#if summary.spent > 0}
       <div>
@@ -78,6 +81,12 @@
 </section>
 
 <style>
+  .bonus {
+    color: var(--color-muted);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
   .goal {
     padding: 0.5rem 0.75rem;
     border-radius: 0.5rem;

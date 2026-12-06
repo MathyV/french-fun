@@ -8,13 +8,12 @@ import {
   BIG_CHEER_SCORE,
   CHEER_SCORE,
   COMBO_START,
-  nextStreak,
   roundScore,
   stepResult,
 } from '../src/ui/audio/sounds.ts'
 
 function outcome(kind: OutcomeKind): AnswerOutcome {
-  return { itemKey: 'vocab:x', interaction: 'type', given: 'x', kind, xp: 0, diagnosedRules: [], firstAttempt: true, hints: 0 }
+  return { itemKey: 'vocab:x', interaction: 'type', given: 'x', kind, xp: 0, diagnosedRules: [], firstAttempt: true, hints: 0, bonus: 0, combo: 1 }
 }
 
 describe('stepResult', () => {
@@ -41,12 +40,7 @@ describe('stepResult', () => {
 
 describe('answerCue', () => {
   it('plays a ding, then a combo from COMBO_START correct steps in a row', () => {
-    let streak = 0
-    const cues = []
-    for (let i = 0; i < COMBO_START; i++) {
-      streak = nextStreak(streak, 'goed')
-      cues.push(answerCue('goed', streak).kind)
-    }
+    const cues = Array.from({ length: COMBO_START }, (_, i) => answerCue('goed', i + 1).kind)
     expect(cues).toEqual([...Array<string>(COMBO_START - 1).fill('correct'), 'combo'])
   })
 
@@ -62,12 +56,9 @@ describe('answerCue', () => {
     expect(answerCue('goed', 100)).toEqual({ kind: 'combo', pitch: 2 })
   })
 
-  it('has a soft sound for bijna and a neutral one for a mistake, which end the streak', () => {
+  it('has a soft sound for bijna and a neutral one for a mistake', () => {
     expect(answerCue('bijna', 0)).toEqual({ kind: 'almost' })
     expect(answerCue('fout', 0)).toEqual({ kind: 'mistake' })
-    expect(nextStreak(5, 'bijna')).toBe(0)
-    expect(nextStreak(5, 'fout')).toBe(0)
-    expect(nextStreak(5, 'goed')).toBe(6)
   })
 })
 

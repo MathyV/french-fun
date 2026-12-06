@@ -203,10 +203,13 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
 
 ## 7. Gamification
 
-- **XP** per answer: `round(baseXp × outcome factor × interaction weight)`. `baseXp` is set per exercise type in
+- **XP** per answer: `round(baseXp × outcome factor × interaction weight × tip factor × combo × discovery bonus)`,
+  rounded once at the end (`answerXp` in `src/core/session/xp.ts`). `baseXp` is set per exercise type in
   `exercises.json`; the outcome factor is 1 for a correct answer, 0.5 for "bijna goed" and 0 otherwise; the
   interaction weight (`INTERACTION_XP` in `src/core/checker/policy.ts`) makes recall worth more than recognition:
-  type 1.5, choice 1, true/false 0.5, a match pair 0.5, a sort card 0.5. See [SESSION.md](SESSION.md#answering).
+  type 1.5, choice 1, true/false 0.5, a match pair 0.5, a sort card 0.5; the tip factor is below. The round summary shows the XP
+  earned and, when bonuses added some, how much (*waarvan 12 XP bonus*). See
+  [SESSION.md](SESSION.md#xp-and-bonuses).
 - **Tips bought with XP** (*Tip kopen*). A student who doesn't know the answer to a question (choice, true/false or
   typed; a match or sort step has no tips) can buy tips before answering. Together they cost what a correct answer without
   tips earns (`round(baseXp × interaction weight)`); the cost is subtracted from the total XP and the proefwerk's XP
@@ -223,8 +226,11 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   A correct answer after the second tip does not count as known for spaced repetition: the item's Leitner box does
   not rise. See [SESSION.md](SESSION.md#tips) and
   [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md#3b-tips).
-- **Ontdekbonus** (discovery bonus): exercise types the student played least recently/least often show a
-  **×1.5 / ×2 badge** on their tile in the menu. This nudges them to try everything.
+- **Ontdekbonus** (discovery bonus), to nudge students to try everything: an exercise of the proefwerk never
+  finished earns **×2** XP; the least recently played third of the played exercises (at least one) earns **×1.5**,
+  when not played for 3 days or more. The tile in the menu shows the bonus as a small badge (*×2*, *×1,5*; for screen
+  readers *Ontdekbonus: dubbele XP*), and the round header as *🧭 ×2*. A round keeps the bonus it had when it
+  started.
 - **Daily quest**, e.g. "Speel 3 verschillende soorten oefeningen", "Typ 10 antwoorden zonder tip".
 - **Daily XP goal and daily streak** 🔥, over all proefwerken. The goal is `DAILY_GOAL_XP` (60) XP in one calendar
   day, about one good round. A day counts for the streak when its goal is reached; the streak is the run of counted
@@ -245,7 +251,10 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   round summary of the round that earns badges lists them (icon and name) under *Nieuw behaald!*. Badges are
   awarded at the end of a finished round. The badges, their conditions and the stored counters are in
   [PROGRESS.md](PROGRESS.md#badges); mastery of one topic is shown by its square, so there is no badge per topic.
-- **Combo** multiplier for consecutive correct answers. Confetti in moderation.
+- **Combo** multiplier for correct steps in a row within a round: **×1.5** from the 3rd, **×2** from the 6th (the
+  cap). It counts the same steps as the combo sound: a match or sort step is one step, correct only when every pair
+  or card is right, and "bijna goed" or a mistake ends the combo. The round header shows it next to the progress bar
+  (*🔥 ×1,5*), and the XP an answer earns shows the factors that raised it. Confetti in moderation.
 
 ### Motivation first: avatar & audio
 
@@ -260,7 +269,7 @@ The app is meant **first of all as a motivational tool**. Feedback should always
 - **Moods** (`src/ui/mascot/mascot.ts`, unit tested in `tests/ui-mascot.test.ts`):
   - *idle*: waiting, blinks and looks around. Shown during a question, without a bubble.
   - *happy*: a correct answer, with a small jump and closed, smiling eyes.
-  - *celebrating*: every 5 correct steps in a row (`COMBO_STEP`) and the end of a good round (at least 80% of the
+  - *celebrating*: every 5 correct steps in a row (`COMBO_STEP`, on the round's streak, as the XP combo counts) and the end of a good round (at least 80% of the
     first answers right, the bar of the summary's "Heel goed!"), and the end of a round that earned a badge (this
     goes before the proud mood): a dance with light confetti.
   - *encouraging*: a mistake or "bijna goed", and the end of any other round. Raised eyebrows and a waving wing: it
@@ -291,7 +300,8 @@ and quiet:
 
 - *Correct*: a short two-note "ding".
 - *Combo*: from the third correct step in a row a rising four-note arpeggio replaces the ding. It starts two semitones
-  higher with every further correct step, up to one octave. A *bijna goed* or a mistake ends the streak.
+  higher with every further correct step, up to one octave. A *bijna goed* or a mistake ends the streak. The streak
+  is the round's own (`Round.streak`), the one the XP combo uses.
 - *Bijna goed*: one softer note.
 - *Mistake*: a low, soft "boop" gliding slightly down, never a buzzer.
 - *End of round*: applause from band-passed noise bursts (claps), scaled to the share of right first answers. Every
@@ -302,7 +312,7 @@ and quiet:
 A match or sort step counts as one step: correct when every pair or card is right, *bijna goed* when some are, a
 mistake when none is.
 
-Which sound plays for which event, the streak and the applause plan are pure logic in `src/ui/audio/sounds.ts`
+Which sound plays for which event and the applause plan are pure logic in `src/ui/audio/sounds.ts`
 (unit tested in `tests/ui-sounds.test.ts`); `src/ui/audio/player.ts` synthesises them, and
 `src/ui/audio/round-sounds.ts` is what the round screen calls once per judged step and at the end of the round. One
 shared `AudioContext` is created at the first sound, which is always played from a click or key press, so autoplay

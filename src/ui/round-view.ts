@@ -21,7 +21,8 @@ import {
   selectSeeds,
   summary,
 } from '../core/session/index.ts'
-import type { AnswerOutcome, HintLevel, Response, Round, SingleInteraction } from '../core/session/index.ts'
+import type { AnswerOutcome, HintLevel, Multiplier, Response, Round, SingleInteraction } from '../core/session/index.ts'
+import { discoveryOf, exerciseDiscovery } from './bonus.ts'
 import type { MatchPair } from './interactions/match.ts'
 import type { SortPlacement } from './interactions/sort.ts'
 
@@ -44,6 +45,8 @@ export interface RoundRequest {
   topic: string | null
   /** The "Alleen typen" setting. */
   onlyTyping: boolean
+  /** The exercise's discovery bonus at the start of the round (discoveryMultipliers); none when left out. */
+  discovery?: Multiplier
 }
 
 /**
@@ -51,7 +54,7 @@ export interface RoundRequest {
  * was empty: no seed of the exercise fits the topic.
  */
 export function startRound(request: RoundRequest): Round {
-  const { prepared, progress, today, rng, topic, onlyTyping } = request
+  const { prepared, progress, today, rng, topic, onlyTyping, discovery } = request
   const seeds = selectSeeds({
     seeds: prepared.seeds,
     progress,
@@ -60,13 +63,17 @@ export function startRound(request: RoundRequest): Round {
     n: roundSize(prepared.exercise),
     ...(topic === null ? {} : { filter: { topic } }),
   })
-  return buildRound(prepared, seeds, progress, rng, { onlyTyping })
+  return buildRound(prepared, seeds, progress, rng, { onlyTyping, discovery })
 }
 
 /** What a round practises: one exercise (optionally one topic of it), or one rule over every exercise ("Oefen dit"). */
 export type RoundSource = { kind: 'exercise'; exercise: Exercise; topic: Topic | null } | { kind: 'rule'; rule: Rule }
 
-/** Starts a round of `source` over the proefwerk's prepared `exercises`. Throws for an exercise that is not prepared. */
+/**
+ * Starts a round of `source` over the proefwerk's prepared `exercises`: a round of an exercise with its discovery
+ * bonus of `today`, a rule round without one (it counts as no exercise's play). Throws for an exercise that is not
+ * prepared.
+ */
 export function startSourceRound(
   source: RoundSource,
   exercises: readonly PreparedExercise[],
@@ -76,7 +83,8 @@ export function startSourceRound(
   if (source.kind === 'rule') {
     return buildRuleRound({ exercises, ruleId: source.rule.id, progress, today, rng, settings: { onlyTyping } })
   }
-  return startRound({ ...request, prepared: preparedOf(exercises, source.exercise.id), topic: source.topic?.id ?? null })
+  const discovery = discoveryOf(exerciseDiscovery(exercises, progress, today), source.exercise.id)
+  return startRound({ ...request, prepared: preparedOf(exercises, source.exercise.id), topic: source.topic?.id ?? null, discovery })
 }
 
 /** The exercise whose play a finished round of `source` counts: none for a rule round. */
@@ -363,6 +371,11 @@ function pairResults(play: Play, items: readonly Item[]): PairResult[] {
 /** XP earned in the current step: one answer, or every pair or card of a match or sort step. */
 export function stepXp(play: Play): number {
   return play.round.outcomes.slice(play.stepStart).reduce((sum, outcome) => sum + outcome.xp, 0)
+}
+
+/** The combo factor the current step's answers earned: one for every answer of the step. */
+export function stepCombo(play: Play): Multiplier {
+  return play.round.outcomes[play.stepStart]?.combo ?? 1
 }
 
 /** Right pairs of the answered match step, out of all its pairs. */

@@ -122,6 +122,7 @@ describe('a whole rule round as the screen plays it', () => {
     let play: Play = startPlay(
       startSourceRound(source, exercises, { progress: store.proefwerk(PW_KEY), today: TODAY, rng: mulberry32(7), onlyTyping: false }),
     )
+    expect(play.round.discovery).toBe(1)
     const records: AnswerRecord[] = []
     while (play.round.phase !== 'done') {
       const step = currentStep(play.round)
@@ -131,8 +132,9 @@ describe('a whole rule round as the screen plays it', () => {
       const correct = step.options?.findIndex((option) => option.correct) ?? -1
       const response = step.interaction === 'type' ? { kind: 'text' as const, text: step.item.check.expected } : { kind: 'option' as const, index: correct }
       const result = playAnswer(play, response, baseXp, rules)
+      const combo = result.play.round.outcomes.at(-1)?.combo ?? 1
       for (const record of result.records) {
-        expect(record.xp).toBe(answerXp(baseXp, record.outcome, step.interaction))
+        expect(record.xp).toBe(answerXp({ baseXp, kind: record.outcome, interaction: step.interaction, hints: 0, combo, discovery: 1 }).xp)
         records.push(record)
         store.recordAnswer(PW_KEY, record)
       }

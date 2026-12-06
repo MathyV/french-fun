@@ -3,9 +3,10 @@
   import { mulberry32 } from '../core/generators/index.ts'
   import { localDay, newBadges, roundDaily } from '../core/progress/index.ts'
   import type { AnswerRecord, GlobalProgress } from '../core/progress/index.ts'
-  import { hintOffer, summary } from '../core/session/index.ts'
+  import { comboMultiplier, hintOffer, summary } from '../core/session/index.ts'
   import type { Response } from '../core/session/index.ts'
   import { createRoundSounds } from './audio/round-sounds.ts'
+  import { comboLabel, discoveryLabel, multiplierText } from './bonus.ts'
   import { speaker } from './audio/speaker.svelte.ts'
   import ErrorScreen from './ErrorScreen.svelte'
   import FeedbackPanel from './feedback/FeedbackPanel.svelte'
@@ -34,6 +35,7 @@
     startPlay,
     startSourceRound,
     stepBaseXp,
+    stepCombo,
     stepView,
     stepXp,
     type Play,
@@ -42,7 +44,7 @@
   import type { MatchPair } from './interactions/match.ts'
   import type { SortPlacement } from './interactions/sort.ts'
   import Mascot from './mascot/Mascot.svelte'
-  import { onAnswer, onNext, onRoundEnd, ROUND_START } from './mascot/mascot.ts'
+  import { IDLE, onAnswer, onRoundEnd } from './mascot/mascot.ts'
   import { pickPhrase } from './state/mascot.ts'
   import type { LoadedProefwerk } from './state/content.ts'
   import { progress } from './state/progress.svelte.ts'
@@ -63,12 +65,14 @@
   let confirmingStop = $state(false)
   let stayButton: HTMLButtonElement | undefined = $state()
   let sounds = createRoundSounds()
-  let mascot = $state.raw(ROUND_START)
+  let mascot = $state.raw(IDLE)
 
   const rules = $derived(rulesById(loaded.content.rules))
   const round = $derived(play?.round)
   const view = $derived(play !== null && play.round.phase !== 'done' ? stepView(play) : null)
   const bar = $derived(round === undefined ? null : roundProgress(round))
+  /** The combo the streak so far stands for; the next correct step earns at least this. */
+  const combo = $derived(round === undefined ? 1 : comboMultiplier(round.streak))
   /** What the finished round did to the daily goal and streak; also the signal for the mascot's proud mood. */
   const daily = $derived(round?.phase === 'done' ? roundDaily(startGlobal, progress.global, localDay(new Date())) : null)
   /** The badges the finished round earned, for the summary; non-empty is the signal for the mascot's celebrating mood. */
@@ -104,7 +108,7 @@
       sounds = createRoundSounds()
       speaker.cancel()
       confirmingStop = false
-      mascot = ROUND_START
+      mascot = IDLE
     })
   }
 
@@ -120,10 +124,10 @@
       const result = playAnswer(play, response, stepBaseXp(play, loaded.exercises), rules)
       play = result.play
       save(result.records)
-      sounds.answered(play.round.outcomes.slice(play.stepStart))
+      sounds.answered(play.round.outcomes.slice(play.stepStart), play.round.streak)
       const answered = stepView(play)
       if (answered.kind === 'single') speaker.afterAnswer(answered.french)
-      mascot = onAnswer(mascot, play, pickPhrase)
+      mascot = onAnswer(play, pickPhrase)
     })
   }
 
@@ -154,7 +158,6 @@
       mascot =
         play.round.phase === 'done'
           ? onRoundEnd(
-              mascot,
               summary(play.round),
               pickPhrase,
               {
@@ -162,7 +165,7 @@
                 goalReached: roundDaily(startGlobal, progress.global, localDay(new Date())).goalReachedThisRound,
               },
             )
-          : onNext(mascot)
+          : IDLE
     })
   }
 
@@ -219,7 +222,15 @@
     <div class="top">
       <div class="head-row">
         {@render heading()}
-        <XpTotal xp={progress.global.totalXp} />
+        <div class="pills">
+          <XpTotal xp={progress.global.totalXp} />
+          {#if round.discovery > 1}
+            <span class="pill discovery" title={discoveryLabel(round.discovery)}>
+              <span aria-hidden="true">🧭 {multiplierText(round.discovery)}</span>
+              <span class="visually-hidden">{discoveryLabel(round.discovery)}</span>
+            </span>
+          {/if}
+        </div>
       </div>
       <div class="bar-row">
         <div
@@ -234,6 +245,12 @@
           <div class="fill" style:width="{(bar.done / bar.total) * 100}%"></div>
         </div>
         <span class="count" aria-hidden="true">{bar.current}/{bar.total}</span>
+        {#if combo > 1}
+          <span class="pill combo" title={comboLabel(combo)}>
+            <span aria-hidden="true">🔥 {multiplierText(combo)}</span>
+            <span class="visually-hidden">{comboLabel(combo)}</span>
+          </span>
+        {/if}
         {#if !confirmingStop}
           <button type="button" class="stop" onclick={() => (confirmingStop = true)}>Stoppen</button>
         {/if}
@@ -309,8 +326,15 @@
 
       {#if view.answered}
         {@const xp = stepXp(play)}
+        {@const earnedCombo = stepCombo(play)}
         {#if xp > 0}
-          <p class="xp">+{xp} XP</p>
+          <p class="xp">
+            +{xp} XP
+            {#if earnedCombo > 1}<span class="xp-bonus" title={comboLabel(earnedCombo)}>🔥 {multiplierText(earnedCombo)}</span>{/if}
+            {#if round.discovery > 1}
+              <span class="xp-bonus" title={discoveryLabel(round.discovery)}>🧭 {multiplierText(round.discovery)}</span>
+            {/if}
+          </p>
         {/if}
         {#if play.feedback !== null && view.kind === 'single'}
           <FeedbackPanel
@@ -367,6 +391,32 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.375rem;
+  }
+
+  .pill {
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+    background: var(--color-accent-bg);
+    color: var(--color-accent-text);
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .combo {
+    font-size: 0.875rem;
+  }
+
+  .xp-bonus {
+    margin-left: 0.25rem;
+    font-size: 0.875rem;
   }
 
   .bar-row {

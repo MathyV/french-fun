@@ -292,8 +292,9 @@ describe('requeue', () => {
     let round = answer(buildRound(p, seedsOf(p), EMPTY_PROGRESS, mulberry32(1)), { kind: 'text', text: 'xyz' }, BASE_XP).round
     for (const _ of [1, 2]) round = answer(next(round), { kind: 'text', text: 'une écharpe' }, BASE_XP).round
     const repeat = answer(next(round), { kind: 'text', text: 'une écharpe' }, BASE_XP)
-    expect(repeat.outcomes[0]).toMatchObject({ kind: 'exact', xp: 15, firstAttempt: false })
-    expect(repeat.records).toMatchObject([{ xp: 15, repeat: true }])
+    // The third correct step in a row: 15 XP with the x1.5 combo.
+    expect(repeat.outcomes[0]).toMatchObject({ kind: 'exact', xp: 23, bonus: 8, combo: 1.5, firstAttempt: false })
+    expect(repeat.records).toMatchObject([{ xp: 23, repeat: true }])
   })
 
   it('appends the repeat when fewer than three steps follow', () => {
@@ -346,6 +347,22 @@ describe('match step', () => {
     { itemKey: 'vocab:jupe', right: 'une jupe' },
   ]
 
+  it('counts a match step as one step of the streak, correct only when every pair is right', () => {
+    const round = { ...buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5)), streak: 2 }
+    const right = answer(round, { kind: 'pairs', pairs: rightPairs }, BASE_XP)
+    expect(right.round.streak).toBe(3)
+    for (const outcome of right.outcomes) expect(outcome).toMatchObject({ xp: 8, bonus: 3, combo: 1.5 })
+    const swapped = [{ ...rightPairs[0], right: 'un gant' }, { ...rightPairs[1], right: 'un bonnet' }, rightPairs[2], rightPairs[3]]
+    const partly = answer(round, { kind: 'pairs', pairs: swapped }, BASE_XP)
+    expect(partly.round.streak).toBe(0)
+    expect(partly.outcomes.map((outcome) => [outcome.xp, outcome.combo])).toEqual([
+      [0, 1],
+      [0, 1],
+      [5, 1],
+      [5, 1],
+    ])
+  })
+
   it('judges all pairs at once, one first answer per item', () => {
     const round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5))
     const result = answer(round, { kind: 'pairs', pairs: [...rightPairs].reverse() }, BASE_XP)
@@ -385,8 +402,9 @@ describe('match step', () => {
     round = next(round)
     expect(single(currentStep(round)).item.key).toBe('vocab:bonnet')
     const retry = answer(round, { kind: 'option', index: correctIndex(round) }, BASE_XP)
-    expect(retry.outcomes[0]).toMatchObject({ kind: 'exact', xp: 10, firstAttempt: false })
-    expect(retry.records).toMatchObject([{ xp: 10, repeat: true }])
+    // The third correct step in a row after the match step with wrong pairs: 10 XP with the x1.5 combo.
+    expect(retry.outcomes[0]).toMatchObject({ kind: 'exact', xp: 15, combo: 1.5, firstAttempt: false })
+    expect(retry.records).toMatchObject([{ xp: 15, repeat: true }])
   })
 
   it('builds no match step with "Alleen typen"', () => {
@@ -484,6 +502,23 @@ describe('sort step', () => {
     expect(summary(result.round)).toMatchObject({ correct: 5, total: 5, xp: 25 })
   })
 
+  it('counts a sort step as one step of the streak, correct only when every card is right', () => {
+    const round = { ...buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5)), streak: 5, discovery: 1.5 as const }
+    const all = answer(round, { kind: 'groups', placements: right }, BASE_XP)
+    expect(all.round.streak).toBe(6)
+    // 5 XP per card x combo 2 x discovery 1.5.
+    for (const outcome of all.outcomes) expect(outcome).toMatchObject({ xp: 15, bonus: 10, combo: 2 })
+    const oneWrong = answer(round, { kind: 'groups', placements: [{ itemKey: 'vocab:bonnet', group: 'f' }, ...right.slice(1)] }, BASE_XP)
+    expect(oneWrong.round.streak).toBe(0)
+    expect(oneWrong.outcomes.map((outcome) => [outcome.xp, outcome.combo])).toEqual([
+      [0, 1],
+      [8, 1],
+      [8, 1],
+      [8, 1],
+      [8, 1],
+    ])
+  })
+
   it("diagnoses a card in a wrong group with the sort's rules and asks it again later as the item's choice step", () => {
     let round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5))
     const placements = [{ itemKey: 'vocab:bonnet', group: 'f' }, ...right.slice(1)]
@@ -564,7 +599,7 @@ describe('next and summary', () => {
     round = answer(next(round), { kind: 'text', text: 'une écharpe' }, BASE_XP).round // repeat of b, 15
     round = answer(next(round), { kind: 'text', text: 'une écharpe' }, BASE_XP).round // repeat of c, 15
     expect(round.steps).toHaveLength(5)
-    expect(summary(round)).toEqual({ correct: 1, total: 3, xp: 53, spent: 0, weakRules: ['noun-gender'] })
+    expect(summary(round)).toEqual({ correct: 1, total: 3, xp: 53, bonus: 0, spent: 0, weakRules: ['noun-gender'] })
     round = next(round)
     expect(round.phase).toBe('done')
     expect(() => currentStep(round)).toThrow(/done/)

@@ -3,10 +3,11 @@
 import { VERDICTS } from '../../core/feedback/index.ts'
 import type { Verdict } from '../../core/feedback/index.ts'
 import type { Rng } from '../../core/generators/index.ts'
+import { COMBO_START } from '../../core/session/index.ts'
 import type { AnswerOutcome, RoundSummary } from '../../core/session/index.ts'
 
-/** Consecutive correct steps from which a correct answer plays the combo instead of the plain ding. */
-export const COMBO_START = 3
+/** Consecutive correct steps from which a correct answer plays the combo instead of the plain ding: where the XP combo starts. */
+export { COMBO_START }
 /** Semitones the combo rises per correct step beyond COMBO_START. */
 export const COMBO_SEMITONES_PER_STEP = 2
 /** The combo rises at most one octave above its first pitch. */
@@ -32,12 +33,7 @@ export function stepResult(outcomes: readonly AnswerOutcome[]): Verdict {
   return right > 0 ? 'bijna' : 'fout'
 }
 
-/** Correct steps in a row after a step with `result`: a `bijna` or `fout` ends the streak. */
-export function nextStreak(streak: number, result: Verdict): number {
-  return result === 'goed' ? streak + 1 : 0
-}
-
-/** The sound for a step with `result`, where `streak` already counts that step. */
+/** The sound for a step with `result`, where `streak` (the round's streak, Round.streak) already counts that step. */
 export function answerCue(result: Verdict, streak: number): AnswerCue {
   switch (result) {
     case 'fout':

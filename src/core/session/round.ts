@@ -1,15 +1,17 @@
 // The round reducer: answering a step, retyping an almost-right answer, going on, and the end-of-round summary.
 // Pure functions on an immutable Round. Node-runnable. See docs/SESSION.md.
-import { checkAnswer, INTERACTION_XP, OUTCOME_POLICY } from '../checker/index.ts'
+import { checkAnswer, OUTCOME_POLICY } from '../checker/index.ts'
 import { checkItemAnswer, typedAnswer } from '../generators/answer.ts'
 import { sortGroup } from '../generators/sort.ts'
-import type { OutcomeKind, ScoredInteraction } from '../checker/index.ts'
+import type { ScoredInteraction } from '../checker/index.ts'
 import type { Item, ItemKey } from '../generators/index.ts'
 import { appendTyped } from '../progress/index.ts'
 import type { AnswerRecord } from '../progress/index.ts'
-import { HINT_XP_FACTOR, removedOptions } from './hints.ts'
+import { removedOptions } from './hints.ts'
 import { typedByDraw } from './mode.ts'
 import type { AnswerOutcome, HintLevel, MatchStep, Response, Round, RoundSummary, SingleStep, SortStep, Step } from './types.ts'
+import { answerXp, comboMultiplier } from './xp.ts'
+import type { Multiplier } from './xp.ts'
 
 /** A first-answer mistake comes back this many steps later. */
 export const REQUEUE_DISTANCE = 3
@@ -25,9 +27,10 @@ export interface AnswerResult {
   records: AnswerRecord[]
 }
 
-/** XP of one answer: round(baseXp x outcome factor x interaction weight x tip factor). */
-export function answerXp(baseXp: number, kind: OutcomeKind, interaction: ScoredInteraction, hints: HintLevel = 0): number {
-  return Math.round(baseXp * OUTCOME_POLICY[kind].xpFactor * INTERACTION_XP[interaction] * HINT_XP_FACTOR[hints])
+/** The round's streak after a step whose answers are all right (`correct`) or not, and the combo it earns. */
+function nextStreak(round: Round, correct: boolean): { streak: number; combo: Multiplier } {
+  const streak = correct ? round.streak + 1 : 0
+  return { streak, combo: correct ? comboMultiplier(streak) : 1 }
 }
 
 /**
@@ -76,7 +79,8 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
     }
   }
 
-  const { outcome, record } = conclude(round, item, interaction, judged, baseXp, round.hints)
+  const { streak, combo } = nextStreak(round, !OUTCOME_POLICY[judged.kind].countsAsMistake)
+  const { outcome, record } = conclude(round, item, interaction, judged, { baseXp, hints: round.hints, combo })
   const requeued = requeue(round, [{ outcome, step }])
   const attempted = new Set([...round.attempted, item.key])
   let { steps } = requeued
@@ -93,6 +97,7 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
     outcomes: [...round.outcomes, outcome],
     attempted,
     typedHistory,
+    streak,
   }
   return { round: next, outcomes: [outcome], records: [record] }
 }
@@ -139,7 +144,7 @@ function answerGroups(round: Round, step: SortStep, response: Response, baseXp: 
 
 /**
  * Concludes every item of a match or sort step at once, in the order of its items, and moves to `feedback`. Such a
- * step offers no tips.
+ * step offers no tips, and it is one step of the streak: correct only when every pair or card is right.
  */
 function concludeAll(
   round: Round,
@@ -148,8 +153,9 @@ function concludeAll(
   judged: readonly Judged[],
   baseXp: number,
 ): AnswerResult {
+  const { streak, combo } = nextStreak(round, judged.every((one) => one.kind === 'exact'))
   const concluded = step.items.map((item, index) => ({
-    ...conclude(round, item, interaction, judged[index], baseXp, 0),
+    ...conclude(round, item, interaction, judged[index], { baseXp, hints: 0, combo }),
     step: step.retries[index],
   }))
   const outcomes = concluded.map((c) => c.outcome)
@@ -159,6 +165,7 @@ function concludeAll(
     phase: 'feedback',
     outcomes: [...round.outcomes, ...outcomes],
     attempted: new Set([...round.attempted, ...step.items.map((item) => item.key)]),
+    streak,
   }
   return { round: next, outcomes, records: concluded.map((c) => c.record) }
 }
@@ -210,15 +217,17 @@ function conclude(
   item: Item,
   interaction: ScoredInteraction,
   judged: Judged,
-  baseXp: number,
-  hints: HintLevel,
+  { baseXp, hints, combo }: { baseXp: number; hints: HintLevel; combo: Multiplier },
 ): { outcome: AnswerOutcome; record: AnswerRecord } {
   const firstAttempt = !round.attempted.has(item.key)
+  const { xp, bonus } = answerXp({ baseXp, kind: judged.kind, interaction, hints, combo, discovery: round.discovery })
   const outcome: AnswerOutcome = {
     itemKey: item.key,
     interaction,
     ...judged,
-    xp: answerXp(baseXp, judged.kind, interaction, hints),
+    xp,
+    bonus,
+    combo,
     firstAttempt,
     hints,
   }
@@ -264,7 +273,10 @@ export function currentStep(round: Round): Step {
   return step
 }
 
-/** Correct first answers, items answered, XP earned and spent on tips, and the rules broken in the round so far. */
+/**
+ * Correct first answers, items answered, XP earned (and the part of it from bonuses) and spent on tips, and the
+ * rules broken in the round so far.
+ */
 export function summary(round: Round): RoundSummary {
   const first = round.outcomes.filter((outcome) => outcome.firstAttempt)
   const weakRules = new Set<string>()
@@ -273,6 +285,7 @@ export function summary(round: Round): RoundSummary {
     correct: first.filter((outcome) => !OUTCOME_POLICY[outcome.kind].countsAsMistake).length,
     total: new Set<ItemKey>(first.map((outcome) => outcome.itemKey)).size,
     xp: round.outcomes.reduce((sum, outcome) => sum + outcome.xp, 0),
+    bonus: round.outcomes.reduce((sum, outcome) => sum + outcome.bonus, 0),
     spent: round.spent,
     weakRules: [...weakRules],
   }

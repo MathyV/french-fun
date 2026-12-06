@@ -15,7 +15,6 @@ import {
   summary,
 } from '../src/core/session/index.ts'
 import type { Round, SingleStep } from '../src/core/session/index.ts'
-import { stepResult, nextStreak } from '../src/ui/audio/sounds.ts'
 import { EMPTY_PROGRESS, genderItem, leverItem, prepared, seedsOf, vocabItem } from './support/session-items.ts'
 
 const BASE_XP = 10
@@ -116,10 +115,10 @@ describe('buying tips', () => {
 
   it('keeps the streak on a correct answer after the second tip, without asking the item again', () => {
     const items = ['a', 'b', 'c', 'd'].map((id) => vocabItem(id, `le ${id}${id}${id}`, id, ['type']))
-    let round = buyHint(buyHint(roundOf(items, ['type']), BASE_XP).round, BASE_XP).round
+    let round = buyHint(buyHint({ ...roundOf(items, ['type']), streak: 2 }, BASE_XP).round, BASE_XP).round
     const item = single(round).item
     const result = answer(round, { kind: 'text', text: item.check.expected }, BASE_XP)
-    expect(nextStreak(2, stepResult(result.outcomes))).toBe(3)
+    expect(result.round.streak).toBe(3)
     round = result.round
     expect(round.steps).toHaveLength(4)
     expect(summary(round)).toMatchObject({ correct: 1, spent: 15, xp: 0 })

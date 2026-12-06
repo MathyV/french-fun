@@ -140,6 +140,23 @@ test('the first finished round earns a badge, announced in the summary and shown
   await expect(page.locator('.overall-button')).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('a never played exercise shows the x2 Ontdekbonus on its tile and in the round, until it is played', async ({ page }) => {
+  const key = await keyOf('theorie')
+  await seedChoiceOnly(page, 'theorie', choiceItems(key))
+  await open(page, homeHash)
+  const tile = page.getByRole('link', { name: /Theorie-quiz/ })
+  await expect(tile).toHaveAccessibleName(/Ontdekbonus: dubbele XP/)
+  await expect(tile.locator('.discovery [aria-hidden="true"]')).toHaveText('×2')
+
+  await tile.click()
+  await expect(page.locator('.pills').getByText('Ontdekbonus: dubbele XP')).toBeAttached()
+  await playCorrectly(page, key)
+  await expect(page.getByText(/waarvan \d+ XP bonus/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
+  await expect(tile).not.toHaveAccessibleName(/Ontdekbonus/)
+})
+
 test('an answer without its accent is bijna goed and is retyped with the accent bar', async ({ page }) => {
   const key = await keyOf('landen-talen')
   await seedOnlyTyping(page, accentedTypedItems(key))

@@ -5,6 +5,7 @@
   import { speaker } from './audio/speaker.svelte.ts'
   import BadgeGrid from './BadgeGrid.svelte'
   import DailyGoal from './DailyGoal.svelte'
+  import { discoveryOf, exerciseDiscovery } from './bonus.ts'
   import ExerciseTile from './ExerciseTile.svelte'
   import { mistakeRows, overallProgress, tiles, topicBoxes } from './home.ts'
   import MistakeList from './MistakeList.svelte'
@@ -28,6 +29,7 @@
   const overall = $derived(overallProgress(loaded.exercises, stored))
   const shown = $derived(tiles(loaded.exercises, selected, stored))
   const daily = $derived(dailyStatus(progress.global, localDay(new Date())))
+  const discovery = $derived(exerciseDiscovery(loaded.exercises, stored, localDay(new Date())))
   const badges = $derived(badgeViews(progress.global.badges.earned, loaded.pwKey))
   const mistakes = $derived(mistakeRows(loaded.content.rules, loaded.exercises, stored, localDay(new Date())))
   /** Coco greets once per proefwerk shown: later progress changes (another tab) do not make it change its words. */
@@ -124,7 +126,14 @@
     {:else}
       <ul class="tiles">
         {#each shown as tile (tile.exercise.id)}
-          <li><ExerciseTile exercise={tile.exercise} progress={tile.progress} href={roundHref(tile.exercise.id)} /></li>
+          <li>
+            <ExerciseTile
+              exercise={tile.exercise}
+              progress={tile.progress}
+              href={roundHref(tile.exercise.id)}
+              discovery={discoveryOf(discovery, tile.exercise.id)}
+            />
+          </li>
         {/each}
       </ul>
     {/if}

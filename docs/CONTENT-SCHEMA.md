@@ -395,7 +395,7 @@ The exercise types the student can pick, as in [EXERCISE-SYSTEM.md](EXERCISE-SYS
 | `generator` | `vocab`, `conjugation`, `preposition`, `template`, `theory`, `theory-auto`, `mapping`, `reading`, `phrases` | Item source. |
 | `interactions` | list, at least one, unique | `choice`, `truefalse`, `match`, `tiles`, `type`, `sort`, `chat`, `listen`. |
 | `config` | object | Generator settings. |
-| `baseXp` | integer from 1 | XP of a correct choice answer; an answer earns `round(baseXp × outcome factor × interaction weight)` (see [SESSION.md](SESSION.md#answering)). |
+| `baseXp` | integer from 1 | XP of a correct choice answer; an answer earns `round(baseXp × outcome factor × interaction weight)`, before tips and bonuses (see [SESSION.md](SESSION.md#xp-and-bonuses)). |
 
 A visible proefwerk needs at least one exercise.
 

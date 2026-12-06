@@ -235,8 +235,10 @@ and one per question with answers (`choice`), with the slots filled from vocab e
   see [PROGRESS.md](PROGRESS.md#progress-and-mastery)), so every correct answer is visible. The round header also
   shows the total XP.
 - TODO: a "Mix" button that gives a varied session for students who don't want to choose.
-- TODO: a **discovery bonus** badge (×1.5 / ×2 XP) on types the student has played least (milestone 5, see
-  PLAN.md §7).
+- A tile shows the exercise's **discovery bonus** (*Ontdekbonus*) as a small badge in its top right corner: *×2* for
+  an exercise never finished, *×1,5* for the least recently played third of the played ones when not played for 3
+  days or more (`discoveryMultipliers`, see [SESSION.md](SESSION.md#xp-and-bonuses) and PLAN.md §7). The badge
+  names the bonus for screen readers (*Ontdekbonus: dubbele XP*).
 
 ## 6. Rounds
 

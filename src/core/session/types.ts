@@ -2,6 +2,7 @@
 // Node-runnable (see src/core/content/schema.ts). See docs/SESSION.md.
 import type { CheckResult, OutcomeKind, ScoredInteraction } from '../checker/index.ts'
 import type { DiagnosedCandidate, Distractor, Item, ItemKey, SortGroup } from '../generators/index.ts'
+import type { Multiplier } from './xp.ts'
 
 /** Interactions of a step with one item. */
 export type SingleInteraction = Exclude<ScoredInteraction, 'match' | 'sort'>
@@ -99,7 +100,12 @@ export interface AnswerOutcome {
    */
   given: string
   kind: OutcomeKind
+  /** XP earned, bonuses included (answerXp). */
   xp: number
+  /** The part of `xp` the combo and discovery bonus added. */
+  bonus: number
+  /** The combo factor the answer earned: that of the round's streak after a correct step, 1 otherwise. */
+  combo: Multiplier
   /** Rules the answer broke: the checker's rules, those of the chosen distractor or those of the wrong group. */
   diagnosedRules: readonly string[]
   /** The checker's result, for typed answers. */
@@ -140,6 +146,10 @@ export interface Round {
   hints: HintLevel
   /** XP spent on tips in this round. */
   spent: number
+  /** Correct steps in a row, the last answered step included: a step with a mistake or "bijna goed" resets it. */
+  streak: number
+  /** The exercise's discovery bonus, fixed when the round was built. */
+  discovery: Multiplier
 }
 
 /** End-of-round figures. */
@@ -150,6 +160,8 @@ export interface RoundSummary {
   total: number
   /** XP of every answer, repeats included. */
   xp: number
+  /** The part of `xp` the combo and discovery bonus added. */
+  bonus: number
   /** XP spent on tips. */
   spent: number
   /** Rules broken in this round, in the order they were first broken. */

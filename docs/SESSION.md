@@ -15,7 +15,8 @@ classified is in [CHECKER.md](CHECKER.md); what an explanation contains is in
 import { answer, buildRound, buyHint, hintOffer, next, retype, summary } from '../core/session/index.ts'
 import { buildFeedback, hintExplanation } from '../core/feedback/index.ts'
 
-let round = buildRound(prepared, seeds, progress, rng, { onlyTyping: settings.onlyTyping })
+const bonus = discoveryMultipliers(exerciseIds, progress.exercises, today)   // Map: exercise id -> 1, 1.5 or 2
+let round = buildRound(prepared, seeds, progress, rng, { onlyTyping: settings.onlyTyping, discovery: bonus.get(id) })
 hintOffer(round, exercise.baseXp, totalXp)         // { level: 1, cost: 8, affordable: true }, or null
 const tip = buyHint(round, exercise.baseXp)        // { round, level: 1, cost: 8 }
 store.spendXp(pwKey, tip.cost)
@@ -27,7 +28,7 @@ const feedback = buildFeedback(item, result.outcome, rulesById)
 round = result.round                               // phase 'retype'
 round = retype(round, 'je me lève').round          // phase 'feedback'
 round = next(round)                                // phase 'ask' or 'done'
-summary(round)                                     // { correct, total, xp, spent, weakRules }
+summary(round)                                     // { correct, total, xp, bonus, spent, weakRules }
 ```
 
 `Round` is immutable: every function returns a new one. Invalid calls throw: answering outside `ask`, a response
@@ -136,18 +137,37 @@ over the whole proefwerk. `buildRuleRound({ exercises, ruleId, progress, today, 
 | `match` | `{ kind: 'pairs', pairs: [{ itemKey, right }] }` | All pairs at once, one per item, each right side used once: per item `exact` or `wrong`, one outcome and one record each. |
 | `sort` | `{ kind: 'groups', placements: [{ itemKey, group }] }` | All cards at once, one group id per item: per item `exact` in its own group, otherwise `diagnosis` with the rules the item's sort names for the chosen group (`wrong` if it names none); `given` is the chosen group's label. One outcome and one record each. |
 
-XP of an answer:
+### XP and bonuses
+
+`answerXp` in `src/core/session/xp.ts` is the one place that computes the XP of an answer:
 
 ```
-xp = round(baseXp × OUTCOME_POLICY[kind].xpFactor × INTERACTION_XP[interaction] × HINT_XP_FACTOR[hints])
+xp = round(baseXp × OUTCOME_POLICY[kind].xpFactor × INTERACTION_XP[interaction] × HINT_XP_FACTOR[hints]
+           × combo × discovery)
 ```
 
-with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, sort 0.5 per card, type 1.5 (decision D5, see
-[CHECKER.md](CHECKER.md#xp-per-interaction)) and `HINT_XP_FACTOR` 1 without tips, 0.5 after the first and 0 after
-the second (see [Tips](#tips)). A card is weighted like a pair: one pick among 2 to 4 groups, often two, is closer
-to a true/false guess than to a choice among four options. With `baseXp` 10: a typed exact answer earns 15, a typed
-accent error, missing article or typo 8, a choice 10, a true/false answer, a pair or a card 5, a diagnosis or wrong
-answer 0.
+rounded once at the end, with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, sort 0.5 per card,
+type 1.5 (decision D5, see [CHECKER.md](CHECKER.md#xp-per-interaction)) and `HINT_XP_FACTOR` 1 without tips, 0.5
+after the first and 0 after the second (see [Tips](#tips)). A card is weighted like a pair: one pick among 2 to 4
+groups, often two, is closer to a true/false guess than to a choice among four options. Without bonuses and with
+`baseXp` 10: a typed exact answer earns 15, a typed accent error, missing article or typo 8, a choice 10, a
+true/false answer, a pair or a card 5, a diagnosis or wrong answer 0. The answer's `bonus` is its `xp` minus the XP
+rounded without `combo` and `discovery`; an outcome keeps both, and `combo` too.
+
+- **Combo.** `round.streak` counts the correct steps in a row of the round, the step just answered included. A step
+  is correct when every answer of it is `exact` or `alternative` (also after a tip); a match or sort step is one
+  step, correct only when every pair or card is right. A *bijna goed* or a mistake sets the streak to 0.
+  `comboMultiplier(streak)` is ×1.5 from `COMBO_START` (3) and ×2 from `COMBO_HIGH_START` (6), the cap; every answer
+  of a correct step (each pair or card of a match or sort step) gets the factor of the streak after it, any other
+  answer ×1. The round's sounds and Coco read the same streak.
+- **Discovery bonus** (*Ontdekbonus*). `discoveryMultipliers(exerciseIds, progress.exercises, today)` gives each
+  exercise of the proefwerk ×2 when it has no finished round (`plays` 0), ×1.5 when it is among the least recently
+  played third of the played exercises (at least one; ties on the same day count too) and was last practised 3
+  days or more ago (`DISCOVERY_REST_DAYS`), and ×1 otherwise. The round takes its exercise's bonus when it is built
+  (`RoundSettings.discovery`, `round.discovery`) and keeps it to the end, even when the bonus would change.
+
+With `baseXp` 10 and ×2 discovery, a typed exact answer as the sixth correct step in a row earns
+`round(15 × 2 × 2)` = 60 XP, 45 of it bonus.
 
 **Answer prefix.** An item with `answerPrefix` (such as the subject `je` of a theory question) shows that text in
 front of the input, and the student types only the rest. `typedAnswer` makes the whole answer: the prefix and the
@@ -226,7 +246,8 @@ stateDiagram-v2
 ## Summary
 
 `summary(round)` returns `correct` (first answers that are `exact` or `alternative`, with or without tips), `total`
-(items answered), `xp` (every answer, repeats included), `spent` (XP paid for tips) and `weakRules` (rules broken in the round, in the order they were first
+(items answered), `xp` (every answer, repeats included, bonuses included), `bonus` (the part of `xp` from the combo
+and discovery bonus), `spent` (XP paid for tips) and `weakRules` (rules broken in the round, in the order they were first
 broken).
 
 The stored XP grows by the summary's `xp`: the record of a repeat (including the choice step asked again for a wrong
@@ -262,14 +283,19 @@ the real content through it.
 1. **Start.** `startSourceRound` starts either kind: a rule round with `buildRuleRound`, an exercise round with
    `startRound`, which selects the seeds (`selectSeeds` with `n` = the exercise's `itemsPerRound`, today's local
    day, an rng seeded from the clock, the route's topic as filter) from the progress that `loadPrepared` opened, and
-   builds the round with the global *Alleen typen* setting. A round without steps (no seed fits the topic) shows a
-   Dutch message with *Terug*. The header of a rule round shows *Oefen dit* and the rule card's title.
-2. **Ask.** The header shows the exercise, a progress bar (step x of n; n grows when a mistake comes back) and
+   builds the round with the global *Alleen typen* setting and, for a round of an exercise, the exercise's discovery
+   bonus of that moment (`exerciseDiscovery` in `src/ui/bonus.ts`; a rule round has none). A round without steps (no
+   seed fits the topic) shows a Dutch message with *Terug*. The header of a rule round shows *Oefen dit* and the rule
+   card's title.
+2. **Ask.** The header shows the exercise, the total XP, the discovery bonus as a pill (*🧭 ×2* or *🧭 ×1,5*, for
+   screen readers *Ontdekbonus: dubbele XP*), a progress bar (step x of n; n grows when a mistake comes back), the
+   combo once the streak reaches 3 (*🔥 ×1,5*, then *🔥 ×2*; for screen readers *Combo: anderhalve keer XP*) and
    *Stoppen*, which asks for confirmation inline and goes back to the proefwerk home. `stepView` turns the current
    step into what PromptView and ChoiceInteraction, TypeInteraction or MatchInteraction show.
 3. **Answer.** `playAnswer` calls `answer` with the `baseXp` of the exercise the current step's item comes from
    (`stepBaseXp`; in a rule round the items come from several exercises) and builds the feedback with the
-   proefwerk's rule cards. The screen shows the earned XP briefly and FeedbackPanel; an accent error, missing article or typo asks to
+   proefwerk's rule cards. The screen shows the earned XP briefly, with the combo and discovery factors that raised it
+   (*+23 XP 🔥 ×1,5*), and FeedbackPanel; an accent error, missing article or typo asks to
    retype the answer first (`playRetype`). In a choice or true/false step a tap or key 1 to 4 only selects an option (marked by border and check mark); *Controleer*
    (or Enter, once an option is selected) submits it, and a later tap changes the selection until then. Below the
    answer field of a single step, HintPanel offers the next tip (*Tip kopen (−8 XP)*, then *Nog een tip kopen
@@ -298,12 +324,13 @@ the real content through it.
 4. **Verder.** `playNext` goes to the next step. After the last one the round is `done`: the screen calls
    `recordRoundEnd` with the exercise whose play the round counts (`playedExerciseId`: none for a rule round) and
    `roundEnd(round, exercises)` (whether the round was perfect, and the exercises and seeds of
-   the proefwerk, for the badges) and shows RoundSummary (with *Aan tips besteed* when tips were bought), with
+   the proefwerk, for the badges) and shows RoundSummary (the earned XP with *(waarvan 12 XP bonus)* when bonuses
+   added some, and *Aan tips besteed* when tips were bought), with
    *Nog een ronde* (a new round) and *Terug naar het overzicht*. The summary lists the badges the round earned: `newBadges` compares the earned badges at the start
    of the round with those at its end. The screen keeps them in `earnedBadges`, the signal for the mascot's
    celebrating mood.
 
-**Sounds.** The screen calls `sounds.answered` with the answers of each judged step and `sounds.ended` with the
+**Sounds.** The screen calls `sounds.answered` with the answers of each judged step and `round.streak`, and `sounds.ended` with the
 summary when the round is done (`src/ui/audio/round-sounds.ts`, see [PLAN.md](PLAN.md#motivation-first-avatar--audio)).
 
 **Speech.** Right after a single step is judged the screen calls `speaker.afterAnswer` with the step's `french`
@@ -312,8 +339,8 @@ summary when the round is done (`src/ui/audio/round-sounds.ts`, see [PLAN.md](PL
 see [PLAN.md](PLAN.md#motivation-first-avatar--audio)).
 
 **Coco.** The mascot sits under the question card and reacts with `src/ui/mascot/mascot.ts`: `onAnswer` after each
-judged step (happy, celebrating on a combo, encouraging after a mistake), `onNext` back to idle, `onRoundEnd` above
-the summary. See [PLAN.md](PLAN.md#motivation-first-avatar--audio).
+judged step (happy, celebrating at every 5th step of `round.streak`, encouraging after a mistake), back to idle on
+*Verder*, `onRoundEnd` above the summary. See [PLAN.md](PLAN.md#motivation-first-avatar--audio).
 
 **Where progress is saved.** Every record `answer` returns goes to `progress.store.recordAnswer` the moment the
 answer is judged, so an answer counts even when the student stops halfway or closes the tab. Only a finished round

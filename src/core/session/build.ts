@@ -8,6 +8,7 @@ import type { Item, PreparedExercise, Rng, Seed } from '../generators/index.ts'
 import type { ProefwerkProgress } from '../progress/index.ts'
 import { fittingInteractions, recognitionOf, typedByDraw } from './mode.ts'
 import type { Option, Round, SingleInteraction, SingleStep, Step } from './types.ts'
+import type { Multiplier } from './xp.ts'
 
 /** Pairs in a match step. */
 export const MATCH_PAIRS = 4
@@ -21,6 +22,8 @@ const NEW_BOX = 1
 export interface RoundSettings {
   /** "Alleen typen": every item that fits `type` is typed, and the round has no match or sort step. */
   onlyTyping: boolean
+  /** The exercise's discovery bonus (discoveryMultipliers); none when left out. */
+  discovery?: Multiplier
 }
 
 /**
@@ -70,11 +73,14 @@ export function buildRound(
       steps.push({ kind: 'sort', items, groups: sortOf(items[0]).groups, retries })
     }
   }
-  return startingRound(steps, typedHistory)
+  return startingRound(steps, typedHistory, settings.discovery)
 }
 
-/** A round at its first step with `steps` and the typing history it starts with; `done` without steps. */
-export function startingRound(steps: readonly Step[], typedHistory: readonly boolean[]): Round {
+/**
+ * A round at its first step with `steps`, the typing history it starts with and its discovery bonus (none when left
+ * out); `done` without steps.
+ */
+export function startingRound(steps: readonly Step[], typedHistory: readonly boolean[], discovery: Multiplier = 1): Round {
   return {
     steps,
     index: 0,
@@ -85,6 +91,8 @@ export function startingRound(steps: readonly Step[], typedHistory: readonly boo
     typedHistory,
     hints: 0,
     spent: 0,
+    streak: 0,
+    discovery,
   }
 }
 
