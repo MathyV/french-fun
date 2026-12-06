@@ -183,3 +183,19 @@ An accented letter typed without its accent counts as one edit.
 Only answers wrong in accents or capitals only, and typos, are "bijna goed" (half XP, retype). Every recognised
 grammar mistake (`diagnosis`) earns 0 XP, is not retyped and counts as a mistake; a gentler tone for some diagnoses
 is a UI concern, not a policy difference.
+
+### XP per interaction
+
+`INTERACTION_XP` in `policy.ts` weights the XP by how the item was answered: recalling and typing the answer is
+harder than recognising it, and a true/false guess or one pair of a match step is easier still.
+
+| Interaction | Weight |
+|---|---|
+| `choice` | 1 |
+| `truefalse` | 0.5 |
+| `match` | 0.5 per pair |
+| `type` | 1.5 |
+
+An answer earns `round(baseXp × xpFactor × weight)`, with `baseXp` from the exercise. A choice answer is `exact`,
+`diagnosis` (the chosen distractor names rules) or `wrong`; only typed answers reach the other kinds. The round
+flow is in [SESSION.md](SESSION.md).

@@ -13,5 +13,5 @@ export type {
 export { damerauLevenshtein } from './distance.ts'
 export { accentDiff, normalise, stripAccents } from './normalise.ts'
 export type { AccentDiff, DiffKind } from './normalise.ts'
-export { maxTypoDistance, OUTCOME_KINDS, OUTCOME_POLICY } from './policy.ts'
-export type { OutcomeKind, OutcomePolicy } from './policy.ts'
+export { INTERACTION_XP, maxTypoDistance, OUTCOME_KINDS, OUTCOME_POLICY } from './policy.ts'
+export type { OutcomeKind, OutcomePolicy, ScoredInteraction } from './policy.ts'

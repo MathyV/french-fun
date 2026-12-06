@@ -1,0 +1,86 @@
+// Hand-built items and exercises for round and feedback tests, independent of the real generators.
+import type { Exercise, Interaction } from '../../src/core/content/schema.ts'
+import type { Item, PreparedExercise, Seed } from '../../src/core/generators/index.ts'
+import type { ProefwerkProgress } from '../../src/core/progress/index.ts'
+
+/** A vocab-like item: nl -> fr with three distractors, one of them diagnosing `noun-gender`. */
+export function vocabItem(id: string, fr: string, nl: string, interactions: readonly Interaction[] = ['choice', 'match', 'type']): Item {
+  return {
+    key: `vocab:${id}`,
+    topic: 'kleding',
+    exerciseId: 'woorden',
+    prompt: { kind: 'translate', from: 'nl', text: nl },
+    check: { expected: fr },
+    derivation: [],
+    rules: ['noun-gender'],
+    distractors: [
+      { text: `x-${fr}`, rules: ['noun-gender'] },
+      { text: `y-${fr}`, rules: [], gloss: { fr: `y-${fr}`, nl: `iets anders dan ${nl}` } },
+      { text: `z-${fr}`, rules: [] },
+      { text: `w-${fr}`, rules: [] },
+    ],
+    pair: { left: nl, right: fr },
+    french: fr,
+    interactions,
+  }
+}
+
+/** A conjugation-like typed item: je me lève, with a diagnosed candidate and an accent-rule candidate. */
+export function leverItem(): Item {
+  return {
+    key: 'conj:se-lever:present:je',
+    topic: 'werkwoorden',
+    exerciseId: 'woorden',
+    prompt: { kind: 'question', text: 'se lever, je' },
+    check: {
+      expected: 'je me lève',
+      candidates: [
+        { text: 'je me leve', rules: ['stem-acheter'] },
+        { text: 'je me lèves', rules: ['person-form'], facts: { person: 'tu' } },
+      ],
+    },
+    derivation: [
+      { rule: 'stem-acheter', part: 'verb', input: 'lev', output: 'lèv', applied: true, because: 'boot-person', flipped: false, facts: {} },
+      { rule: 'elision-reflexive', part: 'reflexive', input: 'me', output: 'me', applied: false, because: 'consonant', flipped: false, facts: {} },
+    ],
+    rules: ['stem-acheter', 'person-form'],
+    distractors: [{ text: 'je me lèves', rules: ['person-form'], facts: { person: 'tu' } }],
+    french: 'je me lève',
+    interactions: ['type'],
+  }
+}
+
+export function exercise(interactions: readonly Interaction[]): Exercise {
+  return { id: 'woorden', title: 'Woorden', icon: 'x', generator: 'vocab', interactions: [...interactions], config: {}, baseXp: 10 }
+}
+
+export function prepared(items: readonly Item[], interactions: readonly Interaction[]): PreparedExercise {
+  const byKey = new Map(items.map((item) => [item.key, item]))
+  return {
+    exercise: exercise(interactions),
+    seeds: items.map((item) => ({ key: item.key, topic: item.topic, rules: item.rules })),
+    build(key) {
+      const item = byKey.get(key)
+      if (item === undefined) throw new Error(`unknown key ${key}`)
+      return item
+    },
+  }
+}
+
+export function seedsOf(p: PreparedExercise): Seed[] {
+  return [...p.seeds]
+}
+
+/** Progress with the given items in the given boxes. */
+export function progressWith(boxes: Readonly<Record<string, number>>): ProefwerkProgress {
+  return {
+    xp: 0,
+    items: Object.fromEntries(
+      Object.entries(boxes).map(([key, box]) => [key, { box, due: '2026-12-01', last: '2026-12-01', seen: 1, wrong: 0 }]),
+    ),
+    rules: {},
+    exercises: {},
+  }
+}
+
+export const EMPTY_PROGRESS: ProefwerkProgress = { xp: 0, items: {}, rules: {}, exercises: {} }

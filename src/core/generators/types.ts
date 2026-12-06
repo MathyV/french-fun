@@ -37,6 +37,8 @@ export type Prompt =
 /** A checker candidate with the derivation of the wrong answer, to explain the mistake step by step. */
 export interface DiagnosedCandidate extends Candidate {
   derivation?: readonly DerivationStep[]
+  /** Facts for the explanation, such as `{ person: 'tu' }` for a `person-form` mistake (see docs/CHECKER.md). */
+  facts?: Readonly<Record<string, string>>
 }
 
 /** A wrong option for choice interactions. */
@@ -46,6 +48,8 @@ export interface Distractor {
   rules: readonly string[]
   gloss?: { fr: string; nl: string }
   derivation?: readonly DerivationStep[]
+  /** Facts for the explanation, as on DiagnosedCandidate. */
+  facts?: Readonly<Record<string, string>>
 }
 
 /** One question of a round, ready for any interaction it fits. */

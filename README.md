@@ -12,6 +12,7 @@ browser and is hosted on GitHub Pages. There are no accounts, and progress is st
 - [Exercise system](docs/EXERCISE-SYSTEM.md): exercise types per proefwerk, free choice
 - [Feedback & explanations on mistakes](docs/FEEDBACK-AND-EXPLANATIONS.md)
 - [Answer checker](docs/CHECKER.md): normalisation, outcome kinds, outcome policy
+- [Practice round](docs/SESSION.md): round flow, XP, feedback model
 - [Content pipeline](docs/CONTENT-PIPELINE.md): how to add a new proefwerk
 - [Content schema](docs/CONTENT-SCHEMA.md): every content file and field
 - [Progress storage](docs/PROGRESS.md): stored keys and versions, failure notices, migrations
