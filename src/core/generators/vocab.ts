@@ -87,6 +87,8 @@ interface Entry {
    * Dutch text when both take the same kind (Chinees: un Chinois, the inhabitant, is not le chinois, the language).
    */
   articleKind: ArticleKind | null
+  /** What the word is when that tells it from a word with the same Dutch text: `taal` or `persoon`; `null` otherwise. */
+  sense: 'taal' | 'persoon' | null
   /** The answer: the word with its article or reflexive pronoun where it takes one. */
   fr: string
   /** The word without article, for the missing-article hint; `null` when `fr` has no article. */
@@ -205,10 +207,12 @@ function vocabEntries(item: VocabItem, articles: boolean): Entry[] {
   const nlFeminine = item.pos === 'noun' || item.pos === 'adjective' ? item.nlFeminine : undefined
   const articleKind: ArticleKind | null =
     item.pos === 'noun' ? (item.article ?? 'indefinite') : item.pos === 'country' ? 'definite' : null
+  // A noun with `article: "definite"` is a language, a noun with `feminine` a person (docs/CONTENT-SCHEMA.md "vocab").
+  const sense: Entry['sense'] = item.pos === 'noun' ? (item.article === 'definite' ? 'taal' : item.feminine !== undefined ? 'persoon' : null) : null
   return forms.map((form) => {
     const nl = form === 'f' ? (nlFeminine ?? item.nl) : item.nl
     const cue = form !== null && nlFeminine === undefined
-    const base = { id: item.id, source: 'vocab' as const, pos: item.pos, topic: item.topic, form, nl, cue, articleKind }
+    const base = { id: item.id, source: 'vocab' as const, pos: item.pos, topic: item.topic, form, nl, cue, articleKind, sense }
     return entry(base, () => {
       const word = form === 'f' && (item.pos === 'noun' || item.pos === 'adjective') ? (item.feminine ?? item.fr) : item.fr
       if (!articles || (item.pos !== 'noun' && item.pos !== 'country')) {
@@ -230,7 +234,7 @@ function vocabEntries(item: VocabItem, articles: boolean): Entry[] {
 /** A verb as its infinitive; a pronominal verb with se, elided to s' before a vowel or mute h. */
 function verbEntry(verb: Verb): Entry {
   const base = { id: verb.id, source: 'verbs' as const, pos: 'verb' as const, topic: verb.topic, form: null, nl: verb.nl }
-  return entry({ ...base, cue: false, articleKind: null }, () => {
+  return entry({ ...base, cue: false, articleKind: null, sense: null }, () => {
     if (!verb.pronominal) return { fr: verb.infinitive, bare: null, derivation: [], variants: [], rules: [] }
     const R = CONJUGATION_RULES
     const sound = initialSound(verb.infinitive, verb.aspiratedH === true)
@@ -266,12 +270,36 @@ function fitsForm(other: Entry, entry: Entry): boolean {
 }
 
 /**
- * The Dutch text, with the form in brackets when the exercise asks both forms or only the feminine one and Dutch
- * has one word for both (Duitser / Duitse need none).
+ * The Dutch text of an entry, with a cue in brackets where needed: the form when the exercise asks both forms or only
+ * the feminine one and Dutch has one word for both (Duitser / Duitse need none), and what the word is when another
+ * word has the same Dutch text and is no accepted alternative (Chinees: taal or persoon). Cues share one bracket.
  */
-function dutch(entry: Entry, config: VocabConfig): string {
-  if (!entry.cue || !config.forms.includes('f')) return entry.nl
-  return `${entry.nl} (${entry.form === 'f' ? 'vrouwelijk' : 'mannelijk'})`
+function dutch(pool: Pool, entry: Entry, config: VocabConfig): string {
+  const cues: string[] = []
+  const sense = senseCue(pool, entry)
+  if (sense !== null) cues.push(sense)
+  if (entry.cue && config.forms.includes('f')) cues.push(entry.form === 'f' ? 'vrouwelijk' : 'mannelijk')
+  return cues.length === 0 ? entry.nl : `${entry.nl} (${cues.join(', ')})`
+}
+
+/**
+ * The cue that tells an entry from the words it must not be mistaken for: the other words of the content with the
+ * same Dutch text, in the same form, that are not accepted for it. `null` when there are none, or when nothing
+ * tells them apart. First the sense of the word (`taal` for a noun with `article: "definite"`, `persoon` for a noun
+ * with `feminine`), else the kind of French article (`le/la`, `un/une`), each only when it differs from every clash.
+ */
+function senseCue(pool: Pool, entry: Entry): string | null {
+  const accepted = new Set(synonyms(pool, entry))
+  const clashes = pool.all.filter(
+    (other) =>
+      other.id !== entry.id && other.error === null && other.nl === entry.nl && sameForm(other, entry) && !accepted.has(other),
+  )
+  if (clashes.length === 0) return null
+  if (entry.sense !== null && clashes.every((other) => other.sense !== entry.sense)) return entry.sense
+  if (entry.articleKind !== null && clashes.every((other) => other.articleKind !== entry.articleKind)) {
+    return entry.articleKind === 'definite' ? 'le/la' : 'un/une'
+  }
+  return null
 }
 
 /** Other words of the same kind with the same Dutch text, in the same form and with the same kind of article. */
@@ -320,7 +348,7 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
   if (found === undefined) throw new Error(`unknown item key "${key}"`)
   const { seed, entry, direction } = found
   if (entry.error !== null) throw new Error(entry.error)
-  const nl = dutch(entry, config)
+  const nl = dutch(pool, entry, config)
   const form = entry.form === null ? {} : { form: entry.form }
   const shared = {
     key,
@@ -347,7 +375,7 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
   }
 
   const answers = answersOf(pool, entry)
-  const offer = (other: Entry): Distractor => ({ text: other.fr, rules: [], gloss: { fr: other.fr, nl: dutch(other, config) } })
+  const offer = (other: Entry): Distractor => ({ text: other.fr, rules: [], gloss: { fr: other.fr, nl: dutch(pool, other, config) } })
   const otherForms = pool.all
     .filter((other) => other.error === null && other.source === entry.source && other.id === entry.id && other.form !== entry.form)
     .map(offer)

@@ -287,6 +287,52 @@ describe('vocab generator on the fixture', () => {
     expect(inwoner.hints).toEqual([{ answers: ['Chinois'], text: MISSING_ARTICLE_HINT }])
   })
 
+  it('tells words with the same Dutch text apart by a cue, and adds none without a clash', () => {
+    const content = {
+      ...clothing,
+      vocab: [
+        ...clothing.vocab,
+        noun('chinois-inwoner', 'Chinois', 'Chinees', 'm', { feminine: 'Chinoise', topic: 'landen' }),
+        noun('chinois-taal', 'chinois', 'Chinees', 'm', { article: 'definite', topic: 'landen' }),
+        noun('anglais-taal', 'anglais', 'Engels', 'm', { article: 'definite', topic: 'landen' }),
+      ],
+    }
+    const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
+    const taal = build(content, ex, 'vocab:chinois-taal:nl-fr')
+    expect(taal.prompt).toMatchObject({ text: 'Chinees (taal)' })
+    expect(taal.pair).toEqual({ left: 'Chinees (taal)', right: 'le chinois' })
+    const inwoner = build(content, ex, 'vocab:chinois-inwoner:nl-fr:m')
+    expect(inwoner.prompt).toMatchObject({ text: 'Chinees (persoon)' })
+    expect(inwoner.pair?.left).toBe('Chinees (persoon)')
+    const both = exercise({ pos: ['noun'], forms: ['m', 'f'] }, { topic: 'landen' })
+    expect(build(content, both, 'vocab:chinois-inwoner:nl-fr:m').prompt).toMatchObject({ text: 'Chinees (persoon, mannelijk)' })
+    expect(build(content, both, 'vocab:chinois-inwoner:nl-fr:f').prompt).toMatchObject({ text: 'Chinees (vrouwelijk)' })
+    // Without a clash: no cue, also for a word that is a language or a person.
+    expect(build(content, ex, 'vocab:anglais-taal:nl-fr').prompt).toMatchObject({ text: 'Engels' })
+    expect(build(content, ex, 'vocab:belge-inwoner:nl-fr:m').prompt).toMatchObject({ text: 'Belg' })
+    // Accepted alternatives clash with nothing.
+    const meteo = build(clothing, exercise({ pos: ['noun'] }, { topic: 'kleding' }), 'vocab:meteo:nl-fr')
+    expect(meteo.prompt).toMatchObject({ text: 'weerbericht' })
+    expect(meteo.pair?.left).toBe('weerbericht')
+    // The cue is also in the gloss of an option.
+    expect(build(content, ex, 'vocab:anglais-taal:nl-fr').distractors.map((d) => d.gloss?.nl)).toContain('Chinees (taal)')
+  })
+
+  it('falls back to the kind of French article when the sense does not tell two words apart', () => {
+    const content = {
+      ...clothing,
+      vocab: [
+        ...clothing.vocab,
+        noun('a', 'chinois', 'Chinees', 'm', { article: 'definite', topic: 'landen' }),
+        noun('b', 'chinois', 'Chinees', 'm', { article: 'definite', topic: 'landen' }),
+        noun('c', 'Chinois', 'Chinees', 'm', { topic: 'landen' }),
+      ],
+    }
+    const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
+    expect(build(content, ex, 'vocab:c:nl-fr').prompt).toMatchObject({ text: 'Chinees (un/une)' })
+    expect(build(content, ex, 'vocab:a:nl-fr').prompt).toMatchObject({ text: 'Chinees (taal)' })
+  })
+
   it('uses nlFeminine as the Dutch text of the feminine form, without the form in brackets', () => {
     const content = {
       ...clothing,

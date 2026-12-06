@@ -485,6 +485,15 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
 - **Dutch text**: the `nl` value as written, also when it holds two meanings (*vest, jasje*); for the feminine form
   `nlFeminine` where the word has it (*Duitse*). When `forms` contains `f`, a word with two forms and no
   `nlFeminine` gets its form in brackets: *Belg (vrouwelijk)*, *Belg (mannelijk)*.
+- **Dutch cue**: when another selected word has the same Dutch text, in the same form, and is not an accepted
+  alternative (see below), the Dutch text gets a cue in brackets, in the prompt, on the left of a match pair and in
+  the Dutch gloss of an option: *Chinees (taal)* for *le chinois*, *Chinees (persoon)* for *un Chinois*. The cue is
+  `taal` for a noun with `article: "definite"` (so that field is only for languages) and `persoon` for a noun with
+  `feminine`, whichever does not occur among the clashing words. When that does not tell them apart, the kind of
+  French article is the cue (*le/la* for `article: "definite"`, *un/une* otherwise), again only when it differs from
+  that of every clashing word. A word without a clash gets no cue (the feminine form is not in clash with a word
+  that has one form, as the form cue already tells it apart). Together with the form cue they share one bracket:
+  *Chinees (persoon, mannelijk)*.
 - **French text**: the word with its article (see `articles`); a pronominal verb with *se*, elided to *s'* before a
   vowel or mute h (*se lever*, *s'habiller*); other verbs as the infinitive.
 - **Interactions**: Dutch to French is `choice`, `match` or `type`; French to Dutch is `choice` or `match`. A match
