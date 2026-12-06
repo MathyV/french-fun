@@ -53,7 +53,7 @@ the first of them. Its right sides are shuffled with `rng`. With fewer than 4 su
 
 | Step | Response | Outcome |
 |---|---|---|
-| `type` | `{ kind: 'text', text }` | `checkAnswer(item.check, text)`: any of the six kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. |
+| `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, text)`: any of the six kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer listed in one of the item's hints (a noun without its article) is `wrong` and the outcome carries the hint. |
 | `choice`, `truefalse` | `{ kind: 'option', index }` | `exact` for a correct option; `diagnosis` for a distractor with rules (those are the broken rules); `wrong` otherwise. |
 | `match` | `{ kind: 'pair', itemKey, right }` | One pair: `exact` or `wrong`. |
 
@@ -113,7 +113,7 @@ proefwerk's rule cards by id.
 | `given` | The typed answer as the checker normalised it, the chosen option or the chosen right side. |
 | `correct` | The accepted answer it was compared with as written in the content: the matched alternative, the right side of a pair, otherwise the expected answer. |
 | `highlight` | `given` and `correct` as spans `{ text, mark }` that join to the full text. Nothing is marked for `goed`. For an accent error the characters with the wrong accent are marked (from the checker's `accents`); for everything else the words that the two texts do not share, compared normalised, with an elided word (*j'*, *m'*) a word of its own. |
-| `explanation` | Dutch sentences: the summary of each broken rule's card; for `person-form` the person whose form the student used (*Dit is de vorm van tu.*, from the candidate's or distractor's `facts.person`); for a distractor with a gloss its meaning (*un bonnet = een muts.*); the item's own `why`. |
+| `explanation` | Dutch sentences: the outcome's hint (*Vergeet het lidwoord niet*); the summary of each broken rule's card; for `person-form` the person whose form the student used (*Dit is de vorm van tu.*, from the candidate's or distractor's `facts.person`); for a distractor with a gloss its meaning (*un bonnet = een muts.*); the item's own `why`. |
 | `steps` | "Zo kom je eraan": the item's derivation steps whose rule has a card, `{ ruleId, title, from, to }`. |
 | `cards` | Rule cards for "Meer uitleg": the broken rules first, then the other rules the item practises that have a card. |
 | `note` | Accent error: *Op het proefwerk telt dit als fout. Let goed op de accenten!* Typo: *Op het proefwerk telt dit als fout. Let goed op de spelling!* |

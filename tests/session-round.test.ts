@@ -119,6 +119,14 @@ describe('answer: XP per outcome kind', () => {
     expect(answer(round, { kind: 'option', index: 0 }, BASE_XP).outcome).toMatchObject({ kind: 'exact', xp: 5, interaction: 'truefalse' })
   })
 
+  it("judges a typed answer with the item's hints: a bare noun is wrong with the hint, not a typo", () => {
+    const hinted: Item = { ...echarpe, hints: [{ answers: ['echarpe'], text: 'Vergeet het lidwoord niet' }] }
+    const outcome = answer(typedRound(hinted), { kind: 'text', text: 'Écharpe' }, BASE_XP).outcome
+    expect(outcome).toMatchObject({ kind: 'wrong', xp: 0, diagnosedRules: [], hint: 'Vergeet het lidwoord niet' })
+    expect(answer(typedRound(hinted), { kind: 'text', text: 'une echarpe' }, BASE_XP).outcome).toMatchObject({ kind: 'accent' })
+    expect(answer(typedRound(hinted), { kind: 'text', text: 'une echarpe' }, BASE_XP).outcome.hint).toBeUndefined()
+  })
+
   it('records the first answer with the item rules and the broken rules', () => {
     const { records } = answer(typedRound(), { kind: 'text', text: 'un écharpe' }, BASE_XP)
     expect(records).toEqual([{ itemKey: 'vocab:echarpe', outcome: 'diagnosis', xp: 0, rules: ['noun-gender'], brokenRules: ['noun-gender'] }])

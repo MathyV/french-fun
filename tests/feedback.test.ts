@@ -105,6 +105,17 @@ describe('buildFeedback: typed answers', () => {
     expect(feedback.highlight.given).toEqual([{ text: 'il dort', mark: true }])
   })
 
+  it("puts the item's hint for the answer first in the explanation", () => {
+    const item: Item = {
+      ...vocabItem('echarpe', 'une écharpe', 'sjaal', ['type']),
+      hints: [{ answers: ['écharpe'], text: 'Vergeet het lidwoord niet' }],
+      why: 'Een sjaal is une écharpe.',
+    }
+    const feedback = buildFeedback(item, typed(item, 'echarpe'), CARDS)
+    expect(feedback.verdict).toBe('fout')
+    expect(feedback.explanation).toEqual(['Vergeet het lidwoord niet', 'Een sjaal is une écharpe.'])
+  })
+
   it('shows the matched alternative as written in the content', () => {
     const item: Item = { ...vocabItem('foulard', 'une écharpe', 'sjaal', ['type']), check: { expected: 'une écharpe', alternatives: ['un foulard'] } }
     expect(buildFeedback(item, typed(item, 'Un foulard'), CARDS)).toMatchObject({ verdict: 'goed', correct: 'un foulard' })

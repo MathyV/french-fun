@@ -1,6 +1,7 @@
 // The round reducer: answering a step, retyping an almost-right answer, going on, and the end-of-round summary.
 // Pure functions on an immutable Round. Node-runnable. See docs/SESSION.md.
 import { checkAnswer, INTERACTION_XP, OUTCOME_POLICY } from '../checker/index.ts'
+import { checkItemAnswer } from '../generators/answer.ts'
 import type { OutcomeKind, ScoredInteraction } from '../checker/index.ts'
 import type { Item, ItemKey } from '../generators/index.ts'
 import type { AnswerRecord } from '../progress/index.ts'
@@ -8,6 +9,9 @@ import type { AnswerOutcome, Response, Round, RoundSummary, Step } from './types
 
 /** A first-answer mistake comes back this many steps later. */
 export const REQUEUE_DISTANCE = 3
+
+/** What judging a response yields, before XP and first-attempt bookkeeping. */
+type Judged = Pick<AnswerOutcome, 'given' | 'kind' | 'diagnosedRules' | 'check' | 'chosen' | 'hint'>
 
 export interface AnswerResult {
   round: Round
@@ -36,12 +40,12 @@ export function answer(round: Round, response: Response, baseXp: number): Answer
 
 function answerSingle(round: Round, step: Extract<Step, { kind: 'single' }>, response: Response, baseXp: number): AnswerResult {
   const { item, interaction } = step
-  let judged: Pick<AnswerOutcome, 'given' | 'kind' | 'diagnosedRules' | 'check' | 'chosen'>
+  let judged: Judged
   if (interaction === 'type') {
     if (response.kind !== 'text') throw new Error(`a typed step needs a text response, got "${response.kind}"`)
-    const check = checkAnswer(item.check, response.text)
+    const { result: check, hint } = checkItemAnswer(item, response.text)
     const diagnosedRules = check.kind === 'diagnosis' || check.kind === 'accent' ? check.rules : []
-    judged = { given: response.text, kind: check.kind, diagnosedRules, check }
+    judged = { given: response.text, kind: check.kind, diagnosedRules, check, ...(hint === null ? {} : { hint }) }
   } else {
     if (response.kind !== 'option') throw new Error(`a ${interaction} step needs an option response, got "${response.kind}"`)
     const option = step.options?.[response.index]
@@ -102,7 +106,7 @@ function conclude(
   round: Round,
   item: Item,
   interaction: ScoredInteraction,
-  judged: Pick<AnswerOutcome, 'given' | 'kind' | 'diagnosedRules' | 'check' | 'chosen'>,
+  judged: Judged,
   baseXp: number,
 ): { outcome: AnswerOutcome; records: AnswerRecord[] } {
   const firstAttempt = !round.attempted.has(item.key)

@@ -31,7 +31,7 @@ export interface Feedback {
   /** The accepted answer the student's answer is compared with. */
   correct: string
   highlight: { given: Span[]; correct: Span[] }
-  /** Dutch sentences: what the broken rules say, facts about the mistake, the item's own explanation. */
+  /** Dutch sentences: the item's hint for the answer, what the broken rules say, facts about the mistake, the item's own explanation. */
   explanation: string[]
   /** How the correct answer is derived, the steps whose rule has a card. */
   steps: FeedbackStep[]
@@ -68,7 +68,7 @@ export function buildFeedback(item: Item, outcome: AnswerOutcome, rules: Readonl
     return card
   })
 
-  const explanation: string[] = []
+  const explanation: string[] = outcome.hint === undefined ? [] : [outcome.hint]
   const facts = outcome.check !== undefined && 'candidate' in outcome.check ? outcome.check.candidate?.facts : outcome.chosen?.facts
   for (const card of broken) {
     explanation.push(card.summary)
