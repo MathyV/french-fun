@@ -1,8 +1,8 @@
 # Answer checker
 
-`src/core/checker/` classifies a typed answer: correct, an accepted alternative, an accent-only error, a known
-grammar mistake (with the rules behind it), a typo, or wrong. What the feedback screen does with each outcome is in
-[FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md).
+`src/core/checker/` classifies a typed answer: correct, an accepted alternative, an error in accents or capitals
+only, a known grammar mistake (with the rules behind it), a typo, or wrong. What the feedback screen does with each
+outcome is in [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md).
 
 The checker has two layers:
 
@@ -24,7 +24,7 @@ import { checkConjugation, checkAnswer, OUTCOME_POLICY } from '../core/checker/i
 
 const result = checkConjugation(content.verbs, { verb: seLever, tense: 'present', subject: { pronoun: 'je' } }, 'Je me leve')
 result.kind                  // 'accent'
-result.accents               // [{ position: 7, expected: 'è', actual: 'e' }]
+result.accents               // [{ position: 7, expected: 'è', actual: 'e', kind: 'accent' }]
 result.rules                 // ['stem-acheter']
 result.correct.steps         // derivation of "je me lève"
 OUTCOME_POLICY[result.kind]  // { xpFactor: 0.5, retype: true, countsAsMistake: true }
@@ -49,14 +49,33 @@ Every result has `kind`, `answer` (the student's answer, normalised) and `expect
 |---|---|---|
 | `exact` | | The answer equals the expected answer. |
 | `alternative` | `matched` | The answer equals an alternative. |
-| `accent` | `matched`, `accents`, `candidate`, `rules` | The answer equals the expected answer or an alternative (`matched`) except for accents. If a candidate equals the answer exactly, it is `candidate` and its rules are in `rules`; otherwise `candidate` is `null` and `rules` is empty. |
-| `diagnosis` | `candidate`, `rules`, `accents` | The answer equals a candidate, or equals one except for accents; `accents` lists those accent errors (empty for an exact match). |
+| `accent` | `matched`, `accents`, `candidate`, `rules` | The answer equals the expected answer or an alternative (`matched`) except for accents and letter case. If a candidate equals the answer exactly, it is `candidate` and its rules are in `rules`; otherwise `candidate` is `null` and `rules` is empty. |
+| `diagnosis` | `candidate`, `rules`, `accents` | The answer equals a candidate, or equals one except for accents and letter case; `accents` lists those errors (empty for an exact match). |
 | `typo` | `matched`, `distance` | The answer is within the typo distance of the expected answer or an alternative. |
 | `wrong` | | Nothing matched. |
 
-`accents` is a list of `{ position, expected, actual }`: the characters whose accents differ, with their position in
-both normalised texts (a letter with its accents counts as one character), so the UI can highlight the *è* in
-*lève*.
+`accents` is a list of `{ position, expected, actual, kind }`: the characters whose accents or letter case differ,
+with their position in both normalised texts (a letter with its accents counts as one character), so the UI can
+highlight the *è* in *lève* or the *B* in *Belge*. `kind` says what differs, so the feedback can name it ("Let goed
+op de accenten" or "Let op de hoofdletter"):
+
+| `kind` | Example (typed for expected) |
+|---|---|
+| `accent` | *e* for *è* |
+| `case` | *b* for *B*, *F* for *f* |
+| `both` | *e* for *É* |
+
+### Letter case
+
+A wrong capital counts like a wrong accent: *un belge* for *un Belge* and *le Français* for *le français* are
+`accent` results with a `case` entry, so "bijna goed" (half XP, retype, a mistake). The course teaches the
+difference (rule card `hoofdletters-landen-talen`: *un Belge*, *une Brésilienne* against *belge*, *le français*).
+The first letter of the answer is the exception: normalisation lowercases it, so a sentence start or a phone's
+auto-capitalisation is never an error (*Un Belge* for *un Belge* and *je mange* for *Je mange.* are `exact`).
+
+Case errors reuse the `accent` outcome rather than adding an outcome kind of their own: the policy is the same, an
+answer with accent and case errors together needs no rule for which kind wins, and the per-entry `kind` already tells
+the UI what to say.
 
 When several candidates match, the one with the fewest rules wins, and on a tie the first in the list. An exact
 candidate match beats a match up to accents.
@@ -112,18 +131,19 @@ form's derivation with the flipped step marked.
 | Step | Example | Why |
 |---|---|---|
 | Unicode NFC | `e` + combining grave → `è` | Keyboards and phones may send decomposed accents. |
-| Lower case | `Je` → `je` | Capitals are not practised; a sentence start would otherwise be an error. |
-| Ligatures written out | `œuf` → `oeuf`, `æ` → `ae` | *oe* is accepted as fully correct: the ligature is a typographic convention, not an accent, and neither Dutch nor French keyboards have a key for it. The owner decided that *oe* stays fully correct. |
+| Ligatures written out | `œuf` → `oeuf`, `æ` → `ae`, `Œ` → `Oe` | *oe* is accepted as fully correct: the ligature is a typographic convention, not an accent, and neither Dutch nor French keyboards have a key for it. The owner decided that *oe* stays fully correct. |
 | Apostrophes | `’ ‘ ʼ ′ ´ \`` → `'` | Phones type curly apostrophes; dead-key layouts produce ´ or \`. |
 | Whitespace | runs of spaces, tabs, non-breaking spaces → one space; trimmed | |
 | Space after an apostrophe dropped | `j' achète` → `j'achète` | The elision is right; the space is a typing habit. |
 | Final punctuation dropped | `levée.`, `France !` → no punctuation | Answers are words, not sentences. Punctuation inside the answer stays. |
+| First character lowercased | `Un Belge` → `un Belge` | A sentence start or a phone's auto-capitalisation. Every other capital stays (see [Letter case](#letter-case)). |
 
-Accents are never normalised away: they decide between `exact` and `accent`.
+Accents and capitals after the first character are never normalised away: they decide between `exact` and
+`accent`.
 
 ## Order of the checks
 
-normalise → exact → alternative → accent-only → diagnosis → typo → wrong
+normalise → exact → alternative → accent or case only → diagnosis → typo → wrong
 (as in [PLAN.md](PLAN.md#6-answer-checking)).
 
 **Accent-only wins over a diagnosis.** *Je me leve* for *je me lève* is both accent-only and the `stem-acheter`
@@ -136,7 +156,8 @@ and still sees the rule.
 **Typo** is the Damerau-Levenshtein distance (`damerauLevenshtein`, unrestricted: insertions, deletions,
 substitutions and transpositions of adjacent characters each cost 1) to the expected answer or an alternative,
 within `maxTypoDistance(length)` of that text: 0 up to 4 characters (one letter turns *au* into *aux*), 1 up to 12,
-2 above. An accented letter typed without its accent counts as one edit.
+2 above. An accented letter typed without its accent counts as one edit. Letter case is ignored: a typo with a wrong
+capital on top is still a typo of the same distance.
 
 ## Outcome policy
 
@@ -151,6 +172,6 @@ within `maxTypoDistance(length)` of that text: 0 up to 4 characters (one letter 
 | `typo` | 0.5 | yes | yes |
 | `wrong` | 0 | no | yes |
 
-Only accent-only answers and typos are "bijna goed" (half XP, retype). Every recognised grammar mistake
-(`diagnosis`) earns 0 XP, is not retyped and counts as a mistake; a gentler tone for some diagnoses is a UI
-concern, not a policy difference.
+Only answers wrong in accents or capitals only, and typos, are "bijna goed" (half XP, retype). Every recognised
+grammar mistake (`diagnosis`) earns 0 XP, is not retyped and counts as a mistake; a gentler tone for some diagnoses
+is a UI concern, not a policy difference.

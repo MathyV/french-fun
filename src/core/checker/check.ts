@@ -32,11 +32,12 @@ interface ResultBase {
 /**
  * - `exact`: the answer equals the expected answer.
  * - `alternative`: the answer equals an alternative; `matched` is that alternative, normalised.
- * - `accent`: the answer equals the expected answer or an alternative (`matched`, normalised) except for accents.
- *   When a candidate equals the answer exactly, it is `candidate` and its rules are in `rules`, so the rule behind
- *   the accent (stem-acheter: e to è) can be explained.
+ * - `accent`: the answer equals the expected answer or an alternative (`matched`, normalised) except for accents
+ *   and letter case; `accents` lists those characters, each with the `kind` of difference. When a candidate equals
+ *   the answer exactly, it is `candidate` and its rules are in `rules`, so the rule behind the accent
+ *   (stem-acheter: e to è) can be explained.
  * - `diagnosis`: the answer matches a candidate; `rules` are the rules the student got wrong. `accents` lists accent
- *   errors on top of the candidate (empty when the answer equals it exactly).
+ *   and case errors on top of the candidate (empty when the answer equals it exactly).
  * - `typo`: the answer is within the typo distance of the expected answer or an alternative (`matched`).
  * - `wrong`: nothing matched.
  */
@@ -55,9 +56,10 @@ export type CheckResult<C extends Candidate = Candidate> =
   | (ResultBase & { kind: 'wrong' })
 
 /**
- * Classifies a typed answer. Order: normalise, exact, alternative, accent-only, diagnosis (a candidate exactly,
- * then a candidate up to accents), typo, wrong. Throws on invalid input: an empty expected answer or alternative,
- * a candidate without text or rules, or a candidate that is itself an accepted answer.
+ * Classifies a typed answer. Order: normalise, exact, alternative, accent or case only, diagnosis (a candidate
+ * exactly, then a candidate up to accents and case), typo (ignoring case), wrong. Throws on invalid input: an
+ * empty expected answer or alternative, a candidate without text or rules, or a candidate that is itself an
+ * accepted answer.
  */
 export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answer: string): CheckResult<C> {
   const expected = normaliseRequired(request.expected, 'expected answer')
@@ -103,9 +105,10 @@ export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answe
     return { ...base, kind: 'diagnosis', candidate, rules: candidate.rules, accents }
   }
 
+  // A wrong capital on top of a typo costs no extra edit: the answer is "bijna goed" either way.
   let typo: { matched: string; distance: number } | undefined
   for (const text of accepted) {
-    const distance = damerauLevenshtein(normalised, text)
+    const distance = damerauLevenshtein(normalised.toLowerCase(), text.toLowerCase())
     if (distance > maxTypoDistance(Array.from(text).length)) continue
     if (typo === undefined || distance < typo.distance) typo = { matched: text, distance }
   }

@@ -15,7 +15,15 @@ import {
 import type { Candidate } from '../src/core/checker/index.ts'
 
 describe('normalise', () => {
-  it('trims, collapses whitespace and lowercases', () => {
+  it('lowercases the first letter only', () => {
+    expect(normalise('Je mange')).toBe('je mange')
+    expect(normalise('  Un Belge ')).toBe('un Belge')
+    expect(normalise('Belgique')).toBe('belgique')
+    expect(normalise('Élève')).toBe('élève')
+    expect(normalise('LE FRANÇAIS')).toBe('lE FRANÇAIS')
+  })
+
+  it('trims, collapses whitespace and lowercases the first letter', () => {
     expect(normalise('  Je   me\tlève   ')).toBe('je me lève')
   })
 
@@ -36,7 +44,7 @@ describe('normalise', () => {
 
   it('ignores final punctuation, also after a space', () => {
     expect(normalise('Elle s’est levée.')).toBe("elle s'est levée")
-    expect(normalise('Je vais en France !')).toBe('je vais en france')
+    expect(normalise('Je vais en France !')).toBe('je vais en France')
     expect(normalise('Tu viens?!…')).toBe('tu viens')
   })
 
@@ -45,7 +53,9 @@ describe('normalise', () => {
   })
 
   it('writes the ligatures œ and æ out', () => {
-    expect(normalise('Un Œuf')).toBe('un oeuf')
+    expect(normalise('un œuf')).toBe('un oeuf')
+    expect(normalise('Un Œuf')).toBe('un Oeuf')
+    expect(normalise('Œuf')).toBe('oeuf')
     expect(normalise('ex æquo')).toBe('ex aequo')
   })
 
@@ -60,9 +70,22 @@ describe('accents', () => {
   })
 
   it('finds the characters whose accents differ', () => {
-    expect(accentDiff('je me leve', 'je me lève')).toEqual([{ position: 7, expected: 'è', actual: 'e' }])
-    expect(accentDiff('je séche', 'je sèche')).toEqual([{ position: 4, expected: 'è', actual: 'é' }])
-    expect(accentDiff('je mangé', 'je mange')).toEqual([{ position: 7, expected: 'e', actual: 'é' }])
+    expect(accentDiff('je me leve', 'je me lève')).toEqual([
+      { position: 7, expected: 'è', actual: 'e', kind: 'accent' },
+    ])
+    expect(accentDiff('je séche', 'je sèche')).toEqual([{ position: 4, expected: 'è', actual: 'é', kind: 'accent' }])
+    expect(accentDiff('je mangé', 'je mange')).toEqual([{ position: 7, expected: 'e', actual: 'é', kind: 'accent' }])
+  })
+
+  it('finds the characters whose letter case differs, alone or with the accents', () => {
+    expect(accentDiff('un belge', 'un Belge')).toEqual([{ position: 3, expected: 'B', actual: 'b', kind: 'case' }])
+    expect(accentDiff('le Français', 'le français')).toEqual([
+      { position: 3, expected: 'f', actual: 'F', kind: 'case' },
+    ])
+    expect(accentDiff('un eleve', 'un Élève')).toEqual([
+      { position: 3, expected: 'É', actual: 'e', kind: 'both' },
+      { position: 5, expected: 'è', actual: 'e', kind: 'accent' },
+    ])
   })
 
   it('returns an empty list for equal texts and null for other differences', () => {
@@ -116,16 +139,16 @@ describe('checkAnswer', () => {
   const belgique = {
     expected: "J'habite en Belgique",
     candidates: [
-      { text: "j'habite au belgique", rules: ['country-gender-e'] },
-      { text: "j'habite à belgique", rules: ['prep-country-vs-city'] },
+      { text: "j'habite au Belgique", rules: ['country-gender-e'] },
+      { text: "j'habite à Belgique", rules: ['prep-country-vs-city'] },
     ],
   }
 
   it('accepts the expected answer after normalisation', () => {
-    expect(checkAnswer(belgique, '  j’habite en belgique. ')).toEqual({
+    expect(checkAnswer(belgique, '  j’habite en Belgique. ')).toEqual({
       kind: 'exact',
-      answer: "j'habite en belgique",
-      expected: "j'habite en belgique",
+      answer: "j'habite en Belgique",
+      expected: "j'habite en Belgique",
     })
   })
 
@@ -135,11 +158,11 @@ describe('checkAnswer', () => {
   })
 
   it('reports accent-only errors against the expected answer', () => {
-    const result = checkAnswer({ expected: 'à Paris' }, 'a paris')
+    const result = checkAnswer({ expected: 'à Paris' }, 'a Paris')
     expect(result).toMatchObject({
       kind: 'accent',
-      matched: 'à paris',
-      accents: [{ position: 0, expected: 'à', actual: 'a' }],
+      matched: 'à Paris',
+      accents: [{ position: 0, expected: 'à', actual: 'a', kind: 'accent' }],
       candidate: null,
       rules: [],
     })
@@ -148,6 +171,72 @@ describe('checkAnswer', () => {
   it('reports accent-only errors against an alternative', () => {
     const result = checkAnswer({ expected: 'il fait chaud', alternatives: ["c'est l'été"] }, "C'est l'ete")
     expect(result).toMatchObject({ kind: 'accent', matched: "c'est l'été" })
+  })
+
+  // Card hoofdletters-landen-talen: an inhabitant takes a capital, an adjective or a language does not.
+  it('reports a wrong capital as bijna goed, with its position', () => {
+    expect(checkAnswer({ expected: 'un Belge' }, 'un belge')).toEqual({
+      kind: 'accent',
+      answer: 'un belge',
+      expected: 'un Belge',
+      matched: 'un Belge',
+      accents: [{ position: 3, expected: 'B', actual: 'b', kind: 'case' }],
+      candidate: null,
+      rules: [],
+    })
+    expect(checkAnswer({ expected: 'Elle est une Brésilienne.' }, 'elle est une brésilienne')).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 13, expected: 'B', actual: 'b', kind: 'case' }],
+    })
+    expect(checkAnswer({ expected: 'le français' }, 'le Français')).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 3, expected: 'f', actual: 'F', kind: 'case' }],
+    })
+  })
+
+  it('ignores the case of the first letter of the answer', () => {
+    expect(checkAnswer({ expected: 'un Belge' }, 'Un Belge').kind).toBe('exact')
+    expect(checkAnswer({ expected: 'Je mange.' }, 'je mange').kind).toBe('exact')
+    expect(checkAnswer({ expected: 'je mange' }, 'Je mange').kind).toBe('exact')
+    expect(checkAnswer({ expected: 'Belgique' }, 'belgique').kind).toBe('exact')
+  })
+
+  it('reports accent and case errors together as bijna goed', () => {
+    const result = checkAnswer({ expected: 'elle est une Brésilienne' }, 'Elle est une bresilienne')
+    expect(result).toMatchObject({
+      kind: 'accent',
+      accents: [
+        { position: 13, expected: 'B', actual: 'b', kind: 'case' },
+        { position: 15, expected: 'é', actual: 'e', kind: 'accent' },
+      ],
+    })
+    expect(checkAnswer({ expected: 'un Élève' }, 'un eleve')).toMatchObject({
+      kind: 'accent',
+      accents: [
+        { position: 3, expected: 'É', actual: 'e', kind: 'both' },
+        { position: 5, expected: 'è', actual: 'e', kind: 'accent' },
+      ],
+    })
+  })
+
+  it('diagnoses a candidate up to case and reports the case error', () => {
+    const request = {
+      expected: 'je vais au Mexique',
+      candidates: [{ text: 'je vais en Mexique', rules: ['country-gender-exceptions'] }],
+    }
+    expect(checkAnswer(request, 'je vais en mexique')).toMatchObject({
+      kind: 'diagnosis',
+      rules: ['country-gender-exceptions'],
+      accents: [{ position: 11, expected: 'M', actual: 'm', kind: 'case' }],
+    })
+  })
+
+  it('compares case-insensitively for typos', () => {
+    expect(checkAnswer({ expected: "j'habite en Belgique" }, "j'habite en belgqiue")).toMatchObject({
+      kind: 'typo',
+      matched: "j'habite en Belgique",
+      distance: 1,
+    })
   })
 
   // FEEDBACK table: "J'habite au Belgique": the country treated as masculine.
@@ -165,8 +254,8 @@ describe('checkAnswer', () => {
     const request = {
       expected: 'je vais au Mexique',
       candidates: [
-        { text: 'je vais en mexique', rules: ['country-gender-exceptions'] },
-        { text: 'je vais à mexique', rules: ['prep-country-vs-city'] },
+        { text: 'je vais en Mexique', rules: ['country-gender-exceptions'] },
+        { text: 'je vais à Mexique', rules: ['prep-country-vs-city'] },
       ],
     }
     expect(checkAnswer(request, 'Je vais en Mexique')).toMatchObject({
@@ -180,8 +269,8 @@ describe('checkAnswer', () => {
     const request = {
       expected: 'je vais au Portugal',
       candidates: [
-        { text: 'je vais en portugal', rules: ['country-gender-e'] },
-        { text: 'je vais à portugal', rules: ['prep-country-vs-city'] },
+        { text: 'je vais en Portugal', rules: ['country-gender-e'] },
+        { text: 'je vais à Portugal', rules: ['prep-country-vs-city'] },
       ],
     }
     expect(checkAnswer(request, 'Je vais à Portugal')).toMatchObject({
@@ -200,7 +289,7 @@ describe('checkAnswer', () => {
   it('diagnoses "Il vient de Brésil"', () => {
     const request = {
       expected: 'il vient du Brésil',
-      candidates: [{ text: 'il vient de brésil', rules: ['prep-du-masculine'] }],
+      candidates: [{ text: 'il vient de Brésil', rules: ['prep-du-masculine'] }],
     }
     expect(checkAnswer(request, 'Il vient de Brésil')).toMatchObject({ kind: 'diagnosis', rules: ['prep-du-masculine'] })
   })
@@ -234,14 +323,14 @@ describe('checkAnswer', () => {
 
   it('reports a typo within the distance of the expected answer', () => {
     const result = checkAnswer({ expected: "j'habite en Belgique" }, "j'habite en Belgqiue")
-    expect(result).toMatchObject({ kind: 'typo', matched: "j'habite en belgique", distance: 1 })
+    expect(result).toMatchObject({ kind: 'typo', matched: "j'habite en Belgique", distance: 1 })
   })
 
   it('falls back to wrong', () => {
     expect(checkAnswer(belgique, 'je ne sais pas')).toEqual({
       kind: 'wrong',
       answer: 'je ne sais pas',
-      expected: "j'habite en belgique",
+      expected: "j'habite en Belgique",
     })
     expect(checkAnswer(belgique, '').kind).toBe('wrong')
   })

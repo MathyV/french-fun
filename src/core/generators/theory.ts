@@ -74,8 +74,8 @@ function build(content: ProefwerkContent, exercise: Exercise, config: Config, ke
     topic,
     exerciseId: exercise.id,
     prompt: { kind: 'question', text: question.q },
-    // Choice and true/false items are judged by the option chosen: some options differ only in capitals, which the
-    // checker ignores. The checker serves typed answers only, and a type question has no known wrong answers.
+    // Choice and true/false items are judged by the option chosen, so options that differ only in capitals are
+    // told apart by the tap. The checker serves typed answers only, and a type question has no known wrong answers.
     check: { expected },
     derivation: [],
     rules,

@@ -19,7 +19,8 @@ export const OUTCOME_POLICY: Readonly<Record<OutcomeKind, Readonly<OutcomePolicy
   accent: { xpFactor: 0.5, retype: true, countsAsMistake: true },
   // A recognised grammar mistake earns nothing and is not retyped: the feedback explains the rule instead.
   diagnosis: { xpFactor: 0, retype: false, countsAsMistake: true },
-  // Only an accent-only answer or a typo is "bijna goed": half XP, and the student retypes it.
+  // Only an answer wrong in accents or letter case only, or a typo, is "bijna goed": half XP, and the student
+  // retypes it.
   typo: { xpFactor: 0.5, retype: true, countsAsMistake: true },
   wrong: { xpFactor: 0, retype: false, countsAsMistake: true },
 }

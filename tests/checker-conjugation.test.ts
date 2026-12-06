@@ -74,7 +74,7 @@ describe('diagnosis table (FEEDBACK-AND-EXPLANATIONS.md section 2)', () => {
     expect(result.kind).toBe('accent')
     if (result.kind !== 'accent') return
     expect(result.matched).toBe('je me lève')
-    expect(result.accents).toEqual([{ position: 7, expected: 'è', actual: 'e' }])
+    expect(result.accents).toEqual([{ position: 7, expected: 'è', actual: 'e', kind: 'accent' }])
     expect(result.rules).toEqual([R.stemAcheter])
     expect(result.candidate?.conjugation.flipped).toEqual([R.stemAcheter])
   })

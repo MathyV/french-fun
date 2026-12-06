@@ -51,6 +51,11 @@ An answer that is correct except for accents gets **"Bijna goed!"** with the acc
 for spaced repetition. Message: *"Op het proefwerk telt dit als fout. Let goed op de accenten!"*
 Where an accent rule exists (e.g. *se lever* → type *acheter*: e → è), the rule is explained as well.
 
+A wrong capital is treated the same way (*un belge* for *un Belge*, *le Français* for *le français*), with the
+letter highlighted and the message *"Op het proefwerk telt dit als fout. Let op de hoofdletter!"*; with accent and
+capital errors together, both are named. The first letter of the answer is free: a sentence start or a phone's
+auto-capitalisation is never an error.
+
 ## 3. What the feedback screen shows
 
 1. **Your answer vs. the correct answer**, with the differing part highlighted.
