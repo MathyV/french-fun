@@ -106,6 +106,7 @@ flowchart LR
     /interactions         ← choice (also true/false), match, type with accent bar, prompt view
     /feedback             ← feedback panel, answer diff, rule card, round summary, Dutch messages
     /audio                ← sound cues (pure), Web Audio synthesis, the round's sound hook
+    /mascot               ← Coco the mascot: SVG drawing, moods and speech-bubble phrases
     /state                ← loaded content and the progress store as Svelte state
   App.svelte, main.ts     ← app shell: header, routing to the screens
 /plugins                  ← Vite plugin providing `virtual:content`
@@ -229,16 +230,32 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
 The app is meant **first of all as a motivational tool**. Feedback should always feel encouraging.
 
 **Avatar / mascot**
-- An **original** mascot drawn as SVG and animated with CSS. It is designed for this app and not based on any
-  existing app's mascot.
-- **Moods** that react to the student:
-  - *idle*: waiting, blinks and looks around
-  - *happy*: a correct answer, with a small jump
-  - *celebrating*: a combo, the end of a round, a new badge (dance + confetti)
-  - *encouraging*: a mistake. It is **never** sad, angry or mocking. It says something like "Bijna! Kijk even naar de uitleg 👇"
-  - *proud*: daily goal reached / streak extended
-  - *sleepy*: the student hasn't played for a few days ("Ik heb je gemist!")
-- Short Dutch speech bubbles with varied phrases so it doesn't get repetitive.
+- **Coco**, an original little rooster (le coq, the French national symbol): round, cream-coloured, with a red comb
+  and wattle and a blue-white-red tail. It is designed for this app and not based on any existing app's mascot. It is
+  inline SVG in `src/ui/mascot/Mascot.svelte`, animated with CSS; the drawing is decorative (`aria-hidden`) and the
+  speech bubble next to it carries what Coco says. With `prefers-reduced-motion` every animation stops and each mood
+  keeps a still pose.
+- **Moods** (`src/ui/mascot/mascot.ts`, unit tested in `tests/ui-mascot.test.ts`):
+  - *idle*: waiting, blinks and looks around. Shown during a question, without a bubble.
+  - *happy*: a correct answer, with a small jump and closed, smiling eyes.
+  - *celebrating*: every 5 correct steps in a row (`COMBO_STEP`) and the end of a good round (at least 80% of the
+    first answers right, the bar of the summary's "Heel goed!"): a dance with light confetti.
+  - *encouraging*: a mistake or "bijna goed", and the end of any other round. Raised eyebrows and a waving wing: it
+    is **never** sad, angry or mocking.
+  - *proud*: puffed chest and a little bob, with its own phrases: at the end of the round that reaches the daily goal
+    (and so extends the streak).
+  - *sleepy*: on the proefwerk home when nothing of that proefwerk was practised for 3 days or more
+    (`SLEEPY_AFTER_DAYS`; the last day is the latest `last` of its items and exercises): eyes closed, slow breathing
+    and floating z's, with "Ik heb je gemist!"-like phrases.
+- Short Dutch speech bubbles, with a French word now and then. Every cue (welcome, greeting, missed, correct,
+  mistake, combo, good round, other round, goal) has its own list of phrases; one picker for the whole app draws at
+  random and never repeats the previous phrase of a cue.
+- **Placement.** On the proefwerk home Coco greets under the title: a welcome the first time, a greeting, or sleepy
+  after some days away. On the round screen it sits under the question card, so it never pushes the question down
+  or covers an input or button, and reacts there when an answer is checked; the feedback panel follows below it. On
+  the round summary it sits above the summary card.
+- **Accessories** are layered later into the empty anchor groups of the drawing: `head` (beret), `eyes`
+  (sunglasses) and `neck` (scarf), each with its origin on that spot.
 - **Unlockables:** XP milestones and badges unlock accessories (beret, sunglasses, scarf, …), colours,
   backgrounds and celebration moves. Some are tied to specific badges (e.g. "Alle oefentypes geprobeerd").
   Everything is earned, with no real money and no ads. The avatar and its unlocks are **global** and carry over to every

@@ -1,11 +1,15 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import type { LoadedEntry } from '../core/content/loader.ts'
   import { dailyStatus, localDay } from '../core/progress/index.ts'
   import DailyGoal from './DailyGoal.svelte'
   import ExerciseTile from './ExerciseTile.svelte'
   import { overallProgress, tiles, topicBoxes } from './home.ts'
   import ProgressBar from './ProgressBar.svelte'
+  import Mascot from './mascot/Mascot.svelte'
+  import { homeCue, react } from './mascot/mascot.ts'
   import { href } from './route.ts'
+  import { pickPhrase } from './state/mascot.ts'
   import type { LoadedProefwerk } from './state/content.ts'
   import { progress } from './state/progress.svelte.ts'
   import TopicGrid from './TopicGrid.svelte'
@@ -21,6 +25,11 @@
   const overall = $derived(overallProgress(loaded.exercises, stored))
   const shown = $derived(tiles(loaded.exercises, selected, stored))
   const daily = $derived(dailyStatus(progress.global, localDay(new Date())))
+  /** Coco greets once per proefwerk shown: later progress changes (another tab) do not make it change its words. */
+  const greeting = $derived.by(() => {
+    const pwKey = loaded.pwKey
+    return untrack(() => react(homeCue(progress.proefwerk(pwKey), localDay(new Date())), pickPhrase))
+  })
 
   function setOnlyTyping(event: Event & { currentTarget: HTMLInputElement }): void {
     progress.store.updateSettings({ onlyTyping: event.currentTarget.checked })
@@ -38,6 +47,7 @@
   {#if entry.preview}<span class="badge">Voorbeeld</span>{/if}
 </h1>
 <p class="muted">Schooljaar {entry.schoolyear}</p>
+<div class="greeting"><Mascot mood={greeting.mood} phrase={greeting.phrase} size="large" /></div>
 
 {#if loaded.exercises.length === 0}
   <p class="card">Hier komen binnenkort oefeningen.</p>
@@ -105,6 +115,10 @@
 
   section {
     margin-top: 1.25rem;
+  }
+
+  .greeting {
+    margin-bottom: 1rem;
   }
 
   .overall {

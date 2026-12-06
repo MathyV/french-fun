@@ -29,6 +29,9 @@
     type Play,
   } from './round-view.ts'
   import type { MatchPair } from './interactions/match.ts'
+  import Mascot from './mascot/Mascot.svelte'
+  import { onAnswer, onNext, onRoundEnd, ROUND_START } from './mascot/mascot.ts'
+  import { pickPhrase } from './state/mascot.ts'
   import type { LoadedProefwerk } from './state/content.ts'
   import { progress } from './state/progress.svelte.ts'
   import XpTotal from './XpTotal.svelte'
@@ -53,6 +56,7 @@
   let confirmingStop = $state(false)
   let stayButton: HTMLButtonElement | undefined = $state()
   let sounds = createRoundSounds()
+  let mascot = $state.raw(ROUND_START)
 
   const rules = $derived(rulesById(loaded.content.rules))
   const round = $derived(play?.round)
@@ -91,6 +95,7 @@
       )
       sounds = createRoundSounds()
       confirmingStop = false
+      mascot = ROUND_START
     })
   }
 
@@ -107,6 +112,7 @@
       play = result.play
       save(result.records)
       sounds.answered(play.round.outcomes.slice(play.stepStart))
+      mascot = onAnswer(mascot, play, pickPhrase)
     })
   }
 
@@ -124,6 +130,15 @@
         progress.store.recordRoundEnd(loaded.pwKey, exercise.id)
         sounds.ended(summary(play.round))
       }
+      mascot =
+        play.round.phase === 'done'
+          ? onRoundEnd(
+              mascot,
+              summary(play.round),
+              pickPhrase,
+              roundDaily(startGlobal, progress.global, localDay(new Date())).goalReachedThisRound,
+            )
+          : onNext(mascot)
     })
   }
 
@@ -156,6 +171,7 @@
       <button type="button" class="button" onclick={onBack}>Terug</button>
     </div>
   {:else if round.phase === 'done'}
+    <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} /></div>
     <RoundSummary summary={summary(round)} {daily} {rules} onagain={newRound} onhome={onBack} />
   {:else if view !== null}
     <div class="top">
@@ -225,6 +241,8 @@
           />
         {/if}
       </section>
+
+      <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} /></div>
 
       {#if view.answered}
         {@const xp = stepXp(play)}
@@ -339,6 +357,10 @@
 
   .question {
     margin-bottom: 1rem;
+  }
+
+  .mascot-row {
+    margin-bottom: 0.75rem;
   }
 
   .instruction {
