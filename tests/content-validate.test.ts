@@ -76,6 +76,13 @@ describe('validateContentTree', () => {
       expectIssue(files, 'index.json', '$.proefwerken[1].current', /only one proefwerk can be current/)
     })
 
+    it('reports a hidden proefwerk that is current', () => {
+      const files = withJson('index.json', (json) => {
+        ;(json.proefwerken as Record<string, unknown>[])[0].visible = false
+      })
+      expectIssue(files, 'index.json', '$.proefwerken[0].current', /hidden proefwerk cannot be current/)
+    })
+
     it('reports an invalid schoolyear', () => {
       const files = withJson('index.json', (json) => {
         ;(json.proefwerken as Record<string, unknown>[])[0].schoolyear = '2026-2028'

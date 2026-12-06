@@ -51,7 +51,7 @@ Lists every proefwerk. The folder of an entry is `content/<schoolyear>/<id>`.
 ```json
 {
   "proefwerken": [
-    { "id": "proefwerk-1", "title": "Proefwerk 1", "schoolyear": "2026-2027", "visible": false, "current": true }
+    { "id": "proefwerk-1", "title": "Proefwerk 1", "schoolyear": "2026-2027", "visible": true, "current": true }
   ]
 }
 ```
@@ -62,7 +62,7 @@ Lists every proefwerk. The folder of an entry is `content/<schoolyear>/<id>`.
 | `title` | text | Short Dutch label in the proefwerk menu. |
 | `schoolyear` | `"YYYY-YYYY"` | Consecutive years, e.g. `2026-2027`. |
 | `visible` | boolean | `false` hides the proefwerk while it is being prepared: it is not deployed, see below. |
-| `current` | boolean | Shown on top of the menu. At most one proefwerk is current. |
+| `current` | boolean | Shown on top of the menu. At most one proefwerk is current, and only a visible one. |
 
 Every registered folder must exist and contain `meta.json`. A file under `/content` that belongs to no
 registered proefwerk is an error, so a new proefwerk is registered with `visible: false` before validation.

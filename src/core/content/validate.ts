@@ -158,6 +158,10 @@ function collectIndex(text: string, filePaths: ReadonlySet<string>, issues: Issu
       } else {
         current = i
       }
+      if (!entry.visible) {
+        // The production build drops hidden proefwerken, so the start screen would have no current one.
+        issues.add(INDEX_FILE, ['proefwerken', i, 'current'], 'a hidden proefwerk cannot be current; move current when publishing it')
+      }
     }
     if (!filePaths.has(`${dir}/meta.json`)) {
       issues.add(INDEX_FILE, ['proefwerken', i], `folder ${dir} does not exist or has no meta.json`)

@@ -30,8 +30,8 @@ mechanic needs a generator module (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#3
    `meta.json` (see [index.json](CONTENT-SCHEMA.md#indexjson)). The validator rejects a content folder that is not
    registered and an entry without `meta.json`, so this comes before extraction and validation. A hidden proefwerk
    is not deployed: `npm run build` leaves it out of the app, title included. Leave `current` on the published
-   proefwerk for now: the production build drops a hidden entry, so a hidden `current` one would leave the start
-   screen without "Nu aan de beurt" (`src/ui/StartScreen.svelte`).
+   proefwerk for now: the validator rejects a hidden `current` proefwerk, because the production build drops it and
+   the start screen would have no "Nu aan de beurt" (`src/ui/StartScreen.svelte`).
 4. **Topics** in `meta.json`: one topic per "Ik kan …" row, with the row as Dutch `label`. Topic ids name the
    dossier and En route (`d1-er2-kleding-weer`). Give every topic its own `icon` (see
    [Rules that commonly bite](#rules-that-commonly-bite)).
