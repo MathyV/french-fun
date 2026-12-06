@@ -8,6 +8,7 @@ import type { DerivationStep, Part, PartRole, StepReason } from './derivation.ts
 import { presentForm } from './present.ts'
 import { CONJUGATION_RULES, FLIPPABLE_RULES } from './rules.ts'
 import type { ConjugationRuleId } from './rules.ts'
+import { allowsElision, initialSound } from './sound.ts'
 import { checkSubject, personOf, subjectAgreement } from './subject.ts'
 import type { Subject, SubjectAgreement } from './subject.ts'
 
@@ -43,7 +44,7 @@ export interface Conjugation {
   /** The words of `text` in order, each with its role. */
   parts: readonly Part[]
   /** The rule applications that produced the answer, in order. */
-  steps: readonly DerivationStep[]
+  steps: readonly DerivationStep<ConjugationRuleId>[]
   /**
    * The verb is a pronominal verb with a direct object in the passé composé, where the participle does not agree
    * (elle s'est brossé les dents). Generators can leave these items out.
@@ -132,7 +133,7 @@ function build(verbs: readonly Verb[], request: ConjugationRequest): Conjugation
     )
   }
 
-  const steps: DerivationStep[] = []
+  const steps: DerivationStep<ConjugationRuleId>[] = []
   const person = personOf(subject.pronoun)
   // The passé composé needs the subject's gender and number, whatever the auxiliary, so a missing one fails early.
   const agreement = tense === 'passe-compose' ? subjectAgreement(subject) : undefined
@@ -261,7 +262,7 @@ function passeCompose(
   person: Person,
   agreement: SubjectAgreement,
   flip: ReadonlySet<ConjugationRuleId>,
-  steps: DerivationStep[],
+  steps: DerivationStep<ConjugationRuleId>[],
 ): { auxiliary: Token; participle: Token } {
   const auxRule = verb.pronominal
     ? CONJUGATION_RULES.auxiliaryPronominal
@@ -342,27 +343,19 @@ const ELISION: Partial<Record<PartRole, { words: ReadonlySet<string>; rule: Conj
 }
 
 /** Elides je, ne, me/te/se and de before a vowel or mute h, right to left so each word sees its final neighbour. */
-function elide(tokens: Token[], flip: ReadonlySet<ConjugationRuleId>): DerivationStep[] {
-  const steps: DerivationStep[] = []
+function elide(tokens: Token[], flip: ReadonlySet<ConjugationRuleId>): DerivationStep<ConjugationRuleId>[] {
+  const steps: DerivationStep<ConjugationRuleId>[] = []
   for (let i = tokens.length - 2; i >= 0; i--) {
     const token = tokens[i]
     const elision = ELISION[token.role]
     if (elision === undefined || !elision.words.has(token.text)) continue
     const next = tokens[i + 1]
-    const sound = initialSound(next)
+    const sound = initialSound(next.text, next.aspiratedH)
     const flipped = flip.has(elision.rule)
-    const applied = (sound === 'vowel' || sound === 'mute-h') !== flipped
+    const applied = allowsElision(sound) !== flipped
     const output = applied ? `${token.text[0]}'` : token.text
     steps.unshift(step(elision.rule, token.role, token.text, output, applied, sound, flipped, { next: next.text }))
     tokens[i] = { ...token, text: output }
   }
   return steps
-}
-
-function initialSound(token: Token): 'vowel' | 'mute-h' | 'aspirated-h' | 'consonant' {
-  const first = token.text.charAt(0).toLowerCase()
-  if (/[aàâäeéèêëiîïoôöuùûüæœ]/.test(first)) return 'vowel'
-  if (first === 'h') return token.aspiratedH ? 'aspirated-h' : 'mute-h'
-  if (first === 'y') throw new Error(`cannot decide elision before "${token.text}": words in y- differ`)
-  return 'consonant'
 }

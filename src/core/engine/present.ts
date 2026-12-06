@@ -51,7 +51,7 @@ export function presentForm(
   verb: Verb,
   person: Person,
   flip: ReadonlySet<ConjugationRuleId>,
-  steps: DerivationStep[],
+  steps: DerivationStep<ConjugationRuleId>[],
 ): string {
   const part = 'verb'
   if (verb.group === 'irregular') {

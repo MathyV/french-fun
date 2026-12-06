@@ -95,6 +95,7 @@ export const CountrySchema = v.strictObject({
 export const CitySchema = v.strictObject({
   ...vocabBase,
   pos: v.literal('city'),
+  aspiratedH: v.optional(v.literal(true)),
 })
 
 export const OtherWordSchema = v.strictObject({

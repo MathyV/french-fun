@@ -3,6 +3,17 @@ export { conjugate, HELPER_VERBS, NEGATION_WORDS, ruleVariants } from './conjuga
 export type { Conjugation, ConjugationRequest, HelperVerbId, NegationWord, RuleVariant } from './conjugate.ts'
 export { joinParts } from './derivation.ts'
 export type { DerivationStep, Part, PartRole, StepReason } from './derivation.ts'
+export { ENGINE_RULE_IDS } from './engine-rules.ts'
+export type { EngineRuleId } from './engine-rules.ts'
+export { PLACE_DIRECTIONS, placePreposition, placePrepositionVariants } from './preposition.ts'
+export type {
+  PlaceDirection,
+  PlacePreposition,
+  PlacePrepositionRequest,
+  PlacePrepositionVariant,
+} from './preposition.ts'
+export { PREPOSITION_FLIPPABLE_RULES, PREPOSITION_RULE_IDS, PREPOSITION_RULES } from './preposition-rules.ts'
+export type { PrepositionRuleId } from './preposition-rules.ts'
 export { CONJUGATION_RULE_IDS, CONJUGATION_RULES, FLIPPABLE_RULES } from './rules.ts'
 export type { ConjugationRuleId } from './rules.ts'
 export { personOf, SUBJECT_PRONOUNS, subjectAgreement } from './subject.ts'

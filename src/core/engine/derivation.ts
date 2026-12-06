@@ -1,10 +1,11 @@
 // Types shared by the engine modules: the structured parts of an answer and the derivation steps behind it.
-import type { ConjugationRuleId } from './rules.ts'
+import type { EngineRuleId } from './engine-rules.ts'
 
 /**
  * Role of a word in the answer.
  * `verb` is the conjugated verb in the présent, `auxiliary` the avoir/être form of the passé composé,
  * `helper` the aller/venir form of the futur proche or passé récent.
+ * The preposition engine uses `preposition` and `place` (the country or city name).
  */
 export type PartRole =
   | 'subject'
@@ -18,6 +19,8 @@ export type PartRole =
   | 'infinitive'
   | 'participle'
   | 'directObject'
+  | 'preposition'
+  | 'place'
 
 /** One word of the answer. An elided word ends in an apostrophe (j', m', n') and joins the next word without a space. */
 export interface Part {
@@ -55,10 +58,24 @@ export type StepReason =
   | 'aspirated-h'
   /** No elision: the next word starts with a consonant. */
   | 'consonant'
+  /** A fact from vocab.json: country or city, stored gender and number of a country. */
+  | 'vocab-data'
+  /** The country name ends in -e. */
+  | 'ending-e'
+  /** The country name does not end in -e. */
+  | 'other-ending'
+  /** The country is feminine singular. */
+  | 'feminine'
+  /** The country is masculine singular. */
+  | 'masculine'
+  /** The country is plural. */
+  | 'plural'
+  /** The place is a city or village. */
+  | 'city'
 
-/** One rule application in a derivation. */
-export interface DerivationStep {
-  rule: ConjugationRuleId
+/** One rule application in a derivation. `Rule` narrows the rule ids to those of one engine. */
+export interface DerivationStep<Rule extends EngineRuleId = EngineRuleId> {
+  rule: Rule
   /** The part of the answer the rule produced or changed. */
   part: PartRole
   /** What the rule looked at, e.g. the stem `lev`, the infinitive `amuser`, the pronoun `me`. */
@@ -85,8 +102,8 @@ export function joinParts(parts: readonly Part[]): string {
 }
 
 /** Builds a derivation step; arguments follow the field order of DerivationStep. */
-export function step(
-  rule: ConjugationRuleId,
+export function step<Rule extends EngineRuleId>(
+  rule: Rule,
   part: PartRole,
   input: string,
   output: string,
@@ -94,6 +111,6 @@ export function step(
   because: StepReason,
   flipped: boolean,
   facts: Readonly<Record<string, string>> = {},
-): DerivationStep {
+): DerivationStep<Rule> {
   return { rule, part, input, output, applied, because, flipped, facts }
 }

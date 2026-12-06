@@ -1,16 +1,38 @@
-# Conjugation engine
+# Engines
 
-`src/core/engine/` conjugates the verbs of a proefwerk and returns every answer **with its derivation**: the
-ordered rule steps that produced it. The feedback screen explains a mistake from these steps, and the answer
-checker builds plausible wrong answers by reversing one step at a time
-(see [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md)).
+`src/core/engine/` holds two engines that return every answer **with its derivation**: the ordered rule steps that
+produced it. The feedback screen explains a mistake from these steps, and the answer checker builds plausible
+wrong answers by reversing one step at a time (see [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md)).
 
-The engine is plain TypeScript that runs in the browser and in Node 24 with type stripping. It has no verb
-hardcoded: forms of irregular verbs, participles and auxiliaries come from `verbs.json`
-(see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#verbsjson)). Invalid input throws an `Error` with a clear message; the
-engine never guesses.
+- [Conjugation engine](#conjugation-engine): verb forms in four tenses.
+- [Preposition engine](#preposition-engine): *à / en / au / aux* and *de / d' / du / des* before countries and
+  cities.
 
-## Scope
+Both are plain TypeScript that runs in the browser and in Node 24 with type stripping. They hardcode no word: verb
+forms come from `verbs.json`, the gender and number of countries from `vocab.json`
+(see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md)). Invalid input throws an `Error` with a clear message; the engines
+never guess. All exports come from `src/core/engine/index.ts`.
+
+Both engines share the result pattern: `text`, `parts` (each `{ role, text }`), `steps` (`DerivationStep`, see
+[Derivation steps](#derivation-steps)), `alternatives`, `flipped`, and an echo of the request. Both have a variants
+function that returns `{ rule, <result> }` per flippable rule, so the answer checker turns either into
+`{ expected: text, alternatives, candidates: [{ text, rules: [rule] }] }` with the same adapter pattern
+(see [CHECKER.md](CHECKER.md)).
+
+## Rule ids
+
+Rule ids are one global namespace shared by all engines: an id names a grammar rule, whichever engine applies it.
+Rule cards in `rules.json` use the same ids, and mistakes are counted per rule id, so ids stay stable once
+published. `ENGINE_RULE_IDS` lists every id of every engine once (type `EngineRuleId`), for checking rule card
+ids (see the TODO in [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#rulesjson)). Each engine also exports its own list: `CONJUGATION_RULE_IDS` and
+`PREPOSITION_RULE_IDS`. An id used by both engines (`elision-de`) is in both lists.
+
+## Conjugation engine
+
+The conjugation engine conjugates the verbs of a proefwerk. Forms of irregular verbs, participles and auxiliaries
+come from `verbs.json` (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#verbsjson)).
+
+### Scope
 
 | | |
 |---|---|
@@ -23,9 +45,7 @@ engine never guesses.
 | Elision | je → j', ne → n', me/te/se → m'/t'/s', de → d' before a vowel or mute h; `aspiratedH` blocks it |
 | Negation | ne ... pas / jamais / plus |
 
-## API
-
-All exports come from `src/core/engine/index.ts`.
+### API
 
 ```ts
 import { conjugate, ruleVariants, CONJUGATION_RULES } from '../core/engine/index.ts'
@@ -39,7 +59,7 @@ const result = conjugate(content.verbs, {
 result.text   // "elle ne s'est pas levée"
 ```
 
-### `conjugate(verbs, request): Conjugation`
+#### `conjugate(verbs, request): Conjugation`
 
 `verbs` is the proefwerk's verb list. It must hold the helper verbs the tense needs, by their fixed ids:
 `aller` (futur proche), `venir` (passé récent), `avoir` and `etre` (passé composé). Each must have its `present`
@@ -78,7 +98,7 @@ Part roles, by tense:
 
 Parts that do not apply are left out. `joinParts(parts)` joins parts into text the same way `text` is built.
 
-### `ruleVariants(verbs, request): RuleVariant[]`
+#### `ruleVariants(verbs, request): RuleVariant[]`
 
 For each flippable rule in the derivation of the correct answer, the answer with only that rule reversed:
 `{ rule, conjugation }`. Variants equal to the correct answer or to one of its `alternatives` are left out (for
@@ -90,9 +110,10 @@ For combined mistakes it calls `conjugate` with several rules in `flip`.
 `ruleVariants` builds the auxiliary variant from the other helper verb, so a proefwerk that uses the passé composé
 needs both `avoir` and `etre` in `verbs.json` for it; otherwise it throws.
 
-## Derivation steps
+### Derivation steps
 
-Each step (`DerivationStep`):
+Each step (`DerivationStep`, shared by both engines; `DerivationStep<ConjugationRuleId>` in a conjugation,
+`DerivationStep<PrepositionRuleId>` in a preposition result):
 
 | Field | Meaning |
 |---|---|
@@ -108,7 +129,8 @@ Each step (`DerivationStep`):
 Reason codes: `subject` (the subject decided: person, agreement), `group` (regular endings), `verb-data` (from
 verbs.json: irregular form, participle, auxiliary), `boot-person` / `nous-vous` (stem change applies / does not),
 `before-o` (ge / ç before -ons), `pronominal`, `tense` (structure of the tense, place of the negation), `avoir` and
-`direct-object` (why there is no agreement), `vowel`, `mute-h`, `aspirated-h`, `consonant` (elision).
+`direct-object` (why there is no agreement), `vowel`, `mute-h`, `aspirated-h`, `consonant` (elision). The
+preposition engine adds its own, see [Preposition derivation](#preposition-derivation).
 
 Steps come in this order: subject person; the tense (présent stem and ending, or helper form, auxiliary choice,
 participle and agreement); reflexive pronoun; negation; elisions from left to right. Every elidable word gets a
@@ -129,11 +151,10 @@ Example, *elle ne s'est pas levée*:
 | `elision-ne` | ne | ne → ne (not applied) | consonant | next: s' |
 | `elision-reflexive` | reflexive | se → s' | vowel | next: est |
 
-## Rule ids
+### Conjugation rule ids
 
-Rule ids are global constants, exported as `CONJUGATION_RULES` (keys in camelCase, values are the ids) and as the
-list `CONJUGATION_RULE_IDS`. Rule cards in `rules.json` use the same ids. They stay stable once published, because
-mistakes are counted per rule id.
+The conjugation rules are exported as `CONJUGATION_RULES` (keys in camelCase, values are the ids) and as the list
+`CONJUGATION_RULE_IDS`; `FLIPPABLE_RULES` holds the ones that can be flipped.
 
 | Id | Rule | Flip gives |
 |---|---|---|
@@ -166,9 +187,9 @@ mistakes are counted per rule id.
 | `elision-je` | je → j' | toggled: *je achète* |
 | `elision-ne` | ne → n' | toggled: *je ne achète pas* |
 | `elision-reflexive` | me/te/se → m'/t'/s' | toggled: *je me amuse* |
-| `elision-de` | de → d' | toggled: *je viens de habiter* |
+| `elision-de` | de → d' (shared with the preposition engine) | toggled: *je viens de habiter* |
 
-### Flipping rules
+#### Flipping rules
 
 `flip` reverses the decision of the listed rules, everywhere they occur in the derivation; the other rules still
 apply to the changed form (flipping the auxiliary of *se lever* gives *je m'ai levé*: the reflexive still elides
@@ -176,7 +197,7 @@ before *ai*). Only the rules in `FLIPPABLE_RULES` (the ones with an entry in the
 flipped, and each flipped rule must occur in the derivation; otherwise `conjugate` throws. Elision flips toggle:
 an elided word is written in full, a word before a consonant is elided.
 
-## Agreement
+### Agreement
 
 The participle agrees in the passé composé with être: `e` for feminine, `s` for plural, `es` for both. A
 masculine participle in -s or -x stays unchanged in the plural (*ils se sont assis*).
@@ -201,7 +222,7 @@ stands for *nous*, agreement with the people meant is also correct and common (*
 girls); pass the gender and number to get it: `{ pronoun: 'on', gender: 'f', number: 'pl' }`. The agreement step's
 `facts.genderSource` / `numberSource` say whether a value came from the pronoun, the request or the `on` default.
 
-### Agreement exception
+#### Agreement exception
 
 A pronominal verb with a `directObject` (*se brosser les dents*) has an indirect reflexive pronoun: the direct
 object is *les dents*, placed after the verb, so the participle does not agree (*elle s'est brossé les dents*). The
@@ -213,7 +234,7 @@ Not modelled: pronominal verbs whose reflexive pronoun is always indirect withou
 (*elles se sont parlé*, *se téléphoner*, *se plaire*). `verbs.json` has no field for them; the engine would make
 them agree. The content validator rejects such verbs (see CONTENT-SCHEMA.md, verbs.json).
 
-## Sources
+### Conjugation sources
 
 Expected forms in `tests/engine-conjugate.test.ts` were written by hand and checked against:
 
@@ -225,3 +246,136 @@ Expected forms in `tests/engine-conjugate.test.ts` were written by hand and chec
   indirect object.
 - Agreement with *on*: masculine singular when indefinite, agreement by meaning admitted when *on* means *nous*
   (summarised from several French grammar sites; no single normative page).
+
+## Preposition engine
+
+The preposition engine gives the preposition before a country, city or village, for going to or being in a place
+(*je vais en Belgique*, *j'habite à Paris*) and for coming from it (*il vient du Brésil*). Gender and number of a
+country come from `vocab.json` (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#country)).
+
+### Preposition scope
+
+| Place | Going to / being in | Coming from |
+|---|---|---|
+| Feminine country | *en Belgique*, *en Italie*, *en Hongrie* | *de Belgique*, *d'Italie*, *de Hongrie* |
+| Masculine country | *au Portugal*, *au Honduras* | *du Portugal*, *du Honduras* |
+| Masculine country, vowel or mute h | *en Iran*, *en Équateur* | *d'Iran*, *d'Équateur* |
+| Plural country (any gender) | *aux Pays-Bas*, *aux États-Unis* | *des Pays-Bas*, *des États-Unis* |
+| City or village | *à Paris*, *à Amsterdam* | *de Paris*, *d'Amsterdam*, *de Hambourg* |
+
+The gender is explained with the -e rule: a country ending in -e is feminine, other countries are masculine. A
+country whose stored gender differs from that prediction is an exception (*le Mexique*, *le Cambodge*,
+*le Mozambique*, *le Zimbabwe*, *le Bengale*). `aspiratedH` on a country or city blocks elision and makes a
+masculine country take *au* / *du* (*au Honduras*).
+
+Not modelled, and rejected or left to the content: islands (*à Cuba*, *en Corse*), US states and regions, place
+names with an article (*Le Havre*, *La Haye*: throws), and names in y- (*le Yémen*: throws, as the y can be a vowel
+or a consonant).
+
+### Preposition API
+
+```ts
+import { placePreposition, placePrepositionVariants } from '../core/engine/index.ts'
+
+const result = placePreposition({ place: italie, direction: 'from' })  // a country or city item from vocab.json
+result.text    // "d'"
+result.phrase  // "d'Italie"
+```
+
+#### `placePreposition(request): PlacePreposition`
+
+`request`:
+
+| Field | Meaning |
+|---|---|
+| `place` | A `VocabItem`; anything other than a `country` or `city` throws. |
+| `direction` | `to` (going to or being in) or `from` (coming from), listed in `PLACE_DIRECTIONS`. |
+| `flip` | Optional list of rule ids whose decision is reversed, as in the conjugation engine. |
+
+Result (`PlacePreposition`):
+
+| Field | Meaning |
+|---|---|
+| `text` | The preposition alone, as it fills a gap before the place name: `en`, `au`, `aux`, `à`, `de`, `d'`, `du`, `des`. This is what the checker compares for a gap exercise and what a choice exercise offers. |
+| `phrase` | Preposition and place name, as written: `d'Italie`, `aux Pays-Bas`. For display and for exercises that ask for the whole phrase. |
+| `parts` | `[{ role: 'preposition' }, { role: 'place' }]`; `joinParts(parts)` gives `phrase` (no space after `d'`). |
+| `steps` | The derivation, see [below](#preposition-derivation). |
+| `alternatives` | Other correct prepositions; empty for every place modelled. |
+| `flipped` | The rule ids flipped on request. |
+| `placeId`, `pos`, `direction` | Echo of the request (`pos` is `country` or `city`). |
+
+The place name keeps the capital of `vocab.json`.
+
+#### `placePrepositionVariants(request): PlacePrepositionVariant[]`
+
+For each flippable rule in the derivation of the correct answer, the answer with only that rule reversed:
+`{ rule, preposition }`, in derivation order. Variants equal to the correct answer are left out. Several rules can
+give the same wrong preposition; then only the rule whose step comes last in the derivation is kept, as the most
+specific diagnosis: for *de Brésil* that is the missing contraction `prep-du-masculine`, not the country taken for
+a city. The request must not contain `flip`.
+
+### Preposition derivation
+
+Steps come in this order: country or city; for a plural country the number; for a singular country the -e rule
+and the exception check; the preposition rule; `elision-de` when the preposition is *de*. Gender steps are left
+out for a plural country, because its preposition does not depend on the gender.
+
+Parts are `preposition` (the preposition rules) and `place` (facts about the place). Reason codes: `vocab-data`
+(country or city, stored gender, number), `ending-e` / `other-ending` (-e rule), `feminine`, `masculine`,
+`plural`, `city`, and `vowel`, `mute-h`, `aspirated-h`, `consonant` (elision, en before a masculine country).
+
+Example, *en Belgique* (the derivation of [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md#1-how-it-works-answers-come-with-their-reasoning)):
+
+| rule | part | input → output | because | facts |
+|---|---|---|---|---|
+| `prep-country-vs-city` | place | Belgique → country | vocab-data | pos: country |
+| `country-gender-e` | place | Belgique → f | ending-e | ending: e |
+| `country-gender-exceptions` | place | f → f (not applied) | vocab-data | gender: f |
+| `prep-en-feminine` | preposition | Belgique → en | feminine | gender: f |
+
+Example, *au Mexique*: `country-gender-e` predicts f, `country-gender-exceptions` is applied (f → m, gender: m),
+then `prep-au-masculine` gives au.
+
+### Preposition rule ids
+
+Exported as `PREPOSITION_RULES` and `PREPOSITION_RULE_IDS`; `PREPOSITION_FLIPPABLE_RULES` holds the ones that can
+be flipped. Flipping works as in the conjugation engine: the other rules still apply to the changed form
+(*d'Iran* with `prep-masculine-vowel` and `prep-du-masculine` flipped is still *d'Iran*, because the plain *de*
+elides).
+
+| Id | Rule | Flip gives |
+|---|---|---|
+| `prep-country-vs-city` | countries take an article, cities and villages do not | the country taken for a city: *à Portugal*, *à Belgique*, *de Brésil* |
+| `country-gender-e` | a country ending in -e is feminine, others masculine | prediction reversed: *au Belgique*, *en Portugal*, *du Belgique*. For an exception the stored gender still wins (*au Mexique*) |
+| `country-gender-exceptions` | stored gender differs from the -e rule (le Mexique) | the exception missed: *en Mexique*, *de Mexique*. Only for a country that is an exception; otherwise throws |
+| `country-plural` | the country is plural (les Pays-Bas) | taken as singular: *au Pays-Bas*, *du Pays-Bas*, *en États-Unis* |
+| `prep-en-feminine` | feminine country: en | (fact) |
+| `prep-masculine-vowel` | masculine country before a vowel or mute h: en / de (elided to d'), like a feminine one | toggled: *au Iran*, *du Iran*, *en Honduras* |
+| `prep-au-masculine` | masculine country: à + le = au | (fact) |
+| `prep-aux-plural` | plural country: à + les = aux | (fact) |
+| `prep-de-feminine` | from a feminine country: de, without article | (fact) |
+| `prep-du-masculine` | from a masculine country: de + le = du | contraction missed: *de Brésil* |
+| `prep-des-plural` | from a plural country: de + les = des | contraction missed: *de Pays-Bas*, *d'États-Unis* |
+| `prep-a-city` | city or village: à | (fact) |
+| `prep-de-city` | from a city or village: de | (fact) |
+| `elision-de` | de → d' before a vowel or mute h | toggled: *de Italie*, *de Amsterdam*, *d'Hongrie* |
+
+`prep-au-masculine` and `prep-aux-plural` are facts: *à* without the article is the city rule, so that mistake is
+diagnosed as `prep-country-vs-city`, as in the feedback table.
+
+`elision-de` is the conjugation engine's rule id: *je viens d'arriver* and *je viens d'Italie* are the same
+spelling rule, explained by one rule card and counted as one weak point.
+
+### Preposition sources
+
+Expected forms in `tests/engine-preposition.test.ts` were written by hand and checked against:
+
+- Office québécois de la langue française, Banque de dépannage linguistique, "Les prépositions devant un nom de
+  pays": *en* before feminine names and before names starting with a vowel or mute h (*en Iran*, *en Équateur*,
+  *en Hongrie*); *au* (à + le) before masculine names starting with a consonant or aspirated h (*au Honduras*,
+  *au Mexique*).
+- Same source, "Élision avec un nom propre" and "Élision interdite": no elision before an aspirated h
+  (*de Hongrie*, *de Hambourg*).
+- *aux* / *des* before plural names and *de* / *d'* / *du* for coming from (*de France*, *d'Iran*, *du Japon*,
+  *des États-Unis*): summarised from several French grammar sites (Gymglish Frantastique, Francorium, IFprofs); the
+  OQLF page does not cover them.

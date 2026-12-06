@@ -155,15 +155,20 @@ predicts is an exception (*le Mexique*).
 | `fr` | text | Name without article. |
 | `gender` | `m`, `f` | Grammatical gender. |
 | `number` | `sg`, `pl` | Required. |
-| `aspiratedH` | `true`, optional | As for nouns (*la Hongrie*, *en Hongrie*). |
+| `aspiratedH` | `true`, optional | As for nouns: no elision (*de Hongrie*), and a masculine country takes *au* / *du* (*au Honduras*). |
 
 ### city
 
-Cities and villages take *à* / *de*.
+Cities and villages take *à* / *de*, *d'* before a vowel or mute h. `fr` is the name without article; the
+preposition engine rejects names with an article (*Le Havre*, *La Haye*).
 
 ```json
 { "id": "paris", "pos": "city", "fr": "Paris", "nl": "Parijs", "topic": "d1-er1-voorzetsels", "page": 30 }
 ```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `aspiratedH` | `true`, optional | As for nouns: no elision (*de Hambourg*). |
 
 ### other
 
@@ -292,7 +297,7 @@ rule id, which links a mistake to its card.
 The engines tag their derivation steps with global rule ids, listed in [ENGINE.md](ENGINE.md#rule-ids). A rule card
 explains such a step when its `id` is that rule id.
 
-TODO: the validator checks rule card ids against the engine's rule ids (`CONJUGATION_RULE_IDS`), so a typo in a
+TODO: the validator checks rule card ids against the engines' rule ids (`ENGINE_RULE_IDS`), so a typo in a
 card id is reported instead of leaving a mistake unexplained. To decide: how a card that explains no engine step
 (a theory-only card) is told apart from a misspelled engine rule id.
 

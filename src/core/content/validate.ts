@@ -224,7 +224,7 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
     claimItem('vocab.json', i, item.id)
     vocabIds.add(item.id)
     checkTopic('vocab.json', i, item.topic)
-    if ((item.pos === 'noun' || item.pos === 'country') && item.aspiratedH && !startsWithH(item.fr)) {
+    if ((item.pos === 'noun' || item.pos === 'country' || item.pos === 'city') && item.aspiratedH && !startsWithH(item.fr)) {
       issues.add(file('vocab.json'), [i, 'aspiratedH'], 'only words starting with h can have an aspirated h')
     }
     if (item.pos === 'noun') {

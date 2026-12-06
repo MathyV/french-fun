@@ -1,4 +1,7 @@
 {
-  "title": "Testdata voor de vervoegingsmotor",
-  "topics": [{ "id": "werkwoorden", "label": "Ik kan werkwoorden vervoegen." }]
+  "title": "Testdata voor de motoren",
+  "topics": [
+    { "id": "werkwoorden", "label": "Ik kan werkwoorden vervoegen." },
+    { "id": "landen", "label": "Ik kan zeggen waar ik naartoe ga en waar ik vandaan kom." }
+  ]
 }
