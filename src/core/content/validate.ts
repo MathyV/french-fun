@@ -4,6 +4,7 @@
 import * as v from 'valibot'
 import { IssueCollector } from './issues.ts'
 import { checkExercise, GENERATOR_MODULES } from '../generators/registry.ts'
+import { joinsDirectly, startsWithPrefix } from '../generators/answer.ts'
 import type { GeneratorRegistry } from '../generators/types.ts'
 import {
   ContentIndexSchema,
@@ -357,6 +358,10 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
       else if (!ruleIds.has(id)) issues.add(file('rules.json'), [i, 'related', j], `unknown rule id "${id}"`)
     })
     rule.questions?.forEach((question, j) => {
+      if (question.kind === 'type' && question.prefix !== undefined && !startsWithPrefix(question.a, question.prefix)) {
+        const join = joinsDirectly(question.prefix) ? '' : ' and a space'
+        issues.add(file('rules.json'), [i, 'questions', j, 'a'], `must start with the prefix "${question.prefix}"${join}, followed by more text`)
+      }
       if (question.kind !== 'choice') return
       if (!question.options.includes(question.a)) {
         issues.add(file('rules.json'), [i, 'questions', j, 'options'], `options must include the answer "${question.a}"`)

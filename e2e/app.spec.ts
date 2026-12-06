@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, GLOBAL_KEY, open, test } from './fixtures.ts'
-import { controls, homeHash, roundHash, typeWithAccentBar } from './round.ts'
+import { VERDICT_PHRASES } from '../src/ui/feedback/messages.ts'
+import { controls, expectedAnswer, homeHash, roundHash, typeWithAccentBar } from './round.ts'
 import {
   accentedTypedItems,
   accentStep,
@@ -9,6 +10,7 @@ import {
   keyOf,
   playCorrectly,
   playUntil,
+  prefixedTypedItems,
   seedChoiceOnly,
   seedOnlyTyping,
 } from './scenarios.ts'
@@ -109,6 +111,27 @@ test('an answer without its accent is bijna goed and is retyped with the accent 
   await page.locator('.retype').getByRole('button', { name: 'Controleer' }).click()
   await c.feedback.click()
   await expect(page.locator('.feedback')).toBeHidden()
+})
+
+test('a typed question with a fixed subject takes only the rest of the answer', async ({ page }) => {
+  const key = await keyOf('theorie')
+  const due = prefixedTypedItems(key)
+  expect(due.length).toBeGreaterThan(0)
+  await seedOnlyTyping(page, due)
+  await open(page, roundHash('theorie'))
+  const prefix = page.locator('.question .type .prefix')
+  await playUntil(page, key, async (state) => state === 'type' && (await prefix.isVisible()))
+
+  const answer = await expectedAnswer(page, key)
+  const shown = (await prefix.innerText()).trim()
+  expect(answer.startsWith(`${shown} `)).toBe(true)
+  const c = controls(page)
+  await expect(prefix).toHaveAttribute('lang', 'fr')
+  await expect(c.type).toHaveAccessibleDescription(`Begint met ${shown}`)
+  await c.type.fill(answer.slice(shown.length + 1))
+  await c.type.press('Enter')
+  await expect(page.locator('.feedback.goed')).toBeVisible()
+  await expect(page.locator('.feedback .verdict')).toContainText(new RegExp(VERDICT_PHRASES.goed.map(escape).join('|')))
 })
 
 test('a match step takes pairs by drag and drop and by tapping', async ({ page }, testInfo) => {

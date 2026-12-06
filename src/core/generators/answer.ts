@@ -1,6 +1,6 @@
 // Checks a typed answer to an item: the checker's classification, with a missing article recognised on top.
 // Node-runnable (see src/core/content/schema.ts). See docs/EXERCISE-SYSTEM.md.
-import { checkAnswer, normalise, significantAccentDiff, stripAccents } from '../checker/index.ts'
+import { checkAnswer, normalise, OUTCOME_POLICY, significantAccentDiff, stripAccents } from '../checker/index.ts'
 import type { CheckResult, OutcomeKind } from '../checker/index.ts'
 import type { AccentDiff } from '../checker/normalise.ts'
 import type { DiagnosedCandidate, Item } from './types.ts'
@@ -41,4 +41,37 @@ export function checkItemAnswer(item: Item, answer: string): ItemAnswer {
   if (result.kind === 'exact' || result.kind === 'alternative' || result.kind === 'accent') return { result, kind: result.kind }
   if (missingArticleMatch(item, answer) === null) return { result, kind: result.kind }
   return { result: { kind: 'wrong', answer: result.answer, expected: result.expected }, kind: 'article' }
+}
+
+/** Whether the answer goes on right after `prefix`, without a space: when the prefix ends in an apostrophe (j'). */
+export function joinsDirectly(prefix: string): boolean {
+  return normalise(prefix).endsWith("'")
+}
+
+/**
+ * Whether `answer` is `prefix` followed by more text: a space after the prefix, or none when it ends in an
+ * apostrophe. Compared exactly, as content is written.
+ */
+export function startsWithPrefix(answer: string, prefix: string): boolean {
+  const start = joinsDirectly(prefix) ? prefix : `${prefix} `
+  return answer.length > start.length && answer.startsWith(start)
+}
+
+/**
+ * The whole answer a typed `text` stands for when `item` shows a fixed prefix in front of the input
+ * (Item.answerPrefix): the prefix and the text, joined by a space unless the prefix ends in an apostrophe. A student
+ * may type the prefix too; a text that starts with the prefix, up to letter case, apostrophe style and spacing, is
+ * then also read as the whole answer, and the reading the checker rates higher is taken (the joined one on a tie).
+ * Both readings are needed: for nous nous reposons after the prefix nous, the typed text nous reposons is the rest.
+ */
+export function typedAnswer(item: Item, text: string): string {
+  const prefix = item.answerPrefix
+  if (prefix === undefined) return text
+  const direct = joinsDirectly(prefix)
+  const joined = direct ? `${prefix}${text.trimStart()}` : `${prefix} ${text.trimStart()}`
+  const typed = normalise(text).toLowerCase()
+  const start = normalise(prefix).toLowerCase()
+  if (!(direct ? typed.startsWith(start) : typed.startsWith(`${start} `))) return joined
+  const factor = (answer: string): number => OUTCOME_POLICY[checkItemAnswer(item, answer).kind].xpFactor
+  return factor(text) > factor(joined) ? text : joined
 }

@@ -99,7 +99,7 @@ round with "Alleen typen" has no match step.
 
 | Step | Response | Outcome |
 |---|---|---|
-| `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, text)`: any of the seven kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer equal to a bare word in the item's `withoutArticle` (a noun without its article, up to accents and letter case) is `article`, even when the checker finds a typo. |
+| `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, typedAnswer(item, text))`: any of the seven kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer equal to a bare word in the item's `withoutArticle` (a noun without its article, up to accents and letter case) is `article`, even when the checker finds a typo. |
 | `choice`, `truefalse` | `{ kind: 'option', index }` | `exact` for a correct option; `diagnosis` for a distractor with rules (those are the broken rules); `wrong` otherwise. |
 | `match` | `{ kind: 'pairs', pairs: [{ itemKey, right }] }` | All pairs at once, one per item, each right side used once: per item `exact` or `wrong`, one outcome and one record each. |
 
@@ -113,6 +113,13 @@ with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, type 1.5 (dec
 [CHECKER.md](CHECKER.md#xp-per-interaction)). With `baseXp` 10: a typed exact answer earns 15, a typed accent error,
 missing article or typo 8, a choice 10, a true/false answer or a pair 5, a diagnosis or wrong answer 0.
 
+**Answer prefix.** An item with `answerPrefix` (such as the subject `je` of a theory question) shows that text in
+front of the input, and the student types only the rest. `typedAnswer` makes the whole answer: the prefix and the
+typed text, joined by a space unless the prefix ends in an apostrophe (`j'` + `ai`). A typed text that already starts
+with the prefix (up to letter case, apostrophe style and spacing) is also read as the whole answer, and the reading
+the checker rates higher counts, the joined one on a tie: after `nous`, `nous reposons` is the rest of
+*nous nous reposons*. The outcome's `given`, the feedback and the retype all work on the whole answer.
+
 **Records.** Every answer returns an `AnswerRecord` (`{ itemKey, outcome, xp, rules: item.rules, brokenRules }`)
 for the progress store. An item's first answer in the round that was typed also carries
 `typed: { exerciseId, correct }` (correct for `exact` and `alternative`), which the store appends to the exercise's
@@ -125,7 +132,7 @@ step; for each wrong pair of a match step that item's choice step (the interacti
 match step took it), in the order of the match step's items. Its answer is a repeat.
 
 **Retyping.** When the outcome's policy asks for it (accent errors, missing articles and typos), the round goes to `retype`.
-`retype(round, text)` accepts only an exact answer or an accepted alternative and then moves to `feedback`;
+`retype(round, text)` reads the text after the answer prefix as `answer` does and accepts only an exact answer or an accepted alternative and then moves to `feedback`;
 anything else leaves the round in `retype`. Retyping earns no XP.
 
 ## Phases

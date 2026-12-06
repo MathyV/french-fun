@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { checkAnswer } from '../src/core/checker/index.ts'
 import { validateContentTree } from '../src/core/content/validate.ts'
 import type { Exercise, Interaction, ProefwerkContent } from '../src/core/content/schema.ts'
-import { checkExercise, GENERATOR_MODULES, mulberry32, NO_TOPIC, prepareExercise } from '../src/core/generators/index.ts'
+import { checkExercise, checkItemAnswer, GENERATOR_MODULES, mulberry32, NO_TOPIC, prepareExercise, typedAnswer } from '../src/core/generators/index.ts'
 import { TEST_GENERATORS } from './support/test-generator.ts'
 
 function load(glob: Record<string, string>, prefix: string): ProefwerkContent {
@@ -126,6 +126,20 @@ describe('theory generator on the fixture', () => {
     expect(checkAnswer(item.check, 'mannelijk').kind).toBe('wrong')
   })
 
+  it('carries the prefix of a type question as the answer prefix, and none without one', () => {
+    const content = {
+      ...fixture,
+      rules: fixture.rules.map((rule, i) =>
+        i === 1
+          ? { ...rule, questions: [{ id: 'en-belgique', kind: 'type' as const, q: 'Vul in: … habite en Belgique.', a: "j'habite", prefix: "j'" }] }
+          : rule,
+      ),
+    }
+    const item = prepareExercise(content, theorie).build('theory:en-belgique', mulberry32(1))
+    expect(item).toMatchObject({ answerPrefix: "j'", check: { expected: "j'habite" } })
+    expect(prepareExercise(fixture, theorie).build('theory:belgique-geslacht', mulberry32(1))).not.toHaveProperty('answerPrefix')
+  })
+
   it('throws for an unknown key', () => {
     expect(() => prepareExercise(fixture, theorie).build('theory:bestaat-niet', mulberry32(1))).toThrow(
       'unknown item key "theory:bestaat-niet"',
@@ -189,6 +203,24 @@ describe('theory generator on the real proefwerk-1 content', () => {
           expect([...item.fixedOptions].sort()).toEqual([item.check.expected, ...texts].sort())
         }
       }
+    }
+  })
+
+  it('gives the typed conjugation questions their subject as answer prefix, which completes the answer', () => {
+    const prepared = prepareExercise(real, ex)
+    const items = prepared.seeds.map((seed) => prepared.build(seed.key, mulberry32(1))).filter((item) => item.answerPrefix !== undefined)
+    expect(items.map((item) => [item.key, item.answerPrefix])).toEqual([
+      ['theory:er2-fp-ils', 'ils'],
+      ['theory:er2-pr-nous', 'nous'],
+      ['theory:er2-lever-ils', 'ils'],
+      ['theory:er2-ennuyer-je', 'je'],
+      ['theory:er2-appeler-tu', 'tu'],
+      ['theory:er2-persoon-elles', 'elles'],
+      ['theory:er3-ger-voyager', 'nous'],
+    ])
+    for (const item of items) {
+      const rest = item.check.expected.slice(`${item.answerPrefix} `.length)
+      expect(checkItemAnswer(item, typedAnswer(item, rest)).kind).toBe('exact')
     }
   })
 

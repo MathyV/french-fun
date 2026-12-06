@@ -15,6 +15,7 @@
     phraseIndex,
     retype,
     retypeRejected = false,
+    answerPrefix,
     onretype,
     oncontinue,
   }: {
@@ -28,6 +29,8 @@
     retype: boolean
     /** The last retyped answer was not accepted. The caller keys the panel per step, so the input starts empty. */
     retypeRejected?: boolean
+    /** Fixed text in front of the retype input, as in front of the answer input. */
+    answerPrefix?: string | undefined
     onretype: (text: string) => void
     oncontinue: () => void
   } = $props()
@@ -97,7 +100,7 @@
   {#if retype}
     <div class="retype">
       <p class="retype-label">Typ het juiste antwoord over om verder te gaan.</p>
-      <TypeInteraction label="Typ het juiste antwoord over" onsubmit={onretype} />
+      <TypeInteraction label="Typ het juiste antwoord over" prefix={answerPrefix} onsubmit={onretype} />
       {#if retypeRejected}
         <p class="rejected" role="alert">Nog niet helemaal. Kijk goed naar het juiste antwoord hierboven.</p>
       {/if}

@@ -133,6 +133,8 @@ export type StepView =
       interaction: SingleInteraction
       /** Options of a choice or true/false step; empty for a typed step. */
       options: OptionView[]
+      /** Fixed text in front of the input of a typed step and of the retype input (Item.answerPrefix). */
+      answerPrefix: string | undefined
       /** Set once the step is answered, to colour the options. */
       selected: number | undefined
       correctIndex: number | undefined
@@ -191,6 +193,7 @@ export function stepView(play: Play): StepView {
     prompt: step.item.prompt,
     interaction: step.interaction,
     options: options.map((option) => (lang === undefined ? { text: option.text } : { text: option.text, lang })),
+    answerPrefix: step.item.answerPrefix,
     selected: answered ? play.selected : undefined,
     correctIndex: answered && options.length > 0 ? options.findIndex((option) => option.correct) : undefined,
     filled: answered && play.feedback !== null ? play.feedback.correct : null,

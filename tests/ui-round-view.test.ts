@@ -107,6 +107,22 @@ describe('stepView and the play functions', () => {
     expect(p).toMatchObject({ retypeRejected: false, round: { phase: 'feedback' } })
   })
 
+  it('shows the answer prefix and judges the whole answer, also when retyped', () => {
+    const lever = leverItem()
+    let p = play([{ ...lever, check: { expected: 'je me lève' }, answerPrefix: 'je' }], ['type'])
+    expect(stepView(p)).toMatchObject({ kind: 'single', interaction: 'type', answerPrefix: 'je' })
+    p = playAnswer(p, { kind: 'text', text: 'me leve' }, 10, RULES).play
+    expect(p.round.outcomes[0].given).toBe('je me leve')
+    expect(p.feedback).toMatchObject({ verdict: 'bijna', correct: 'je me lève' })
+    expect(stepView(p)).toMatchObject({ answerPrefix: 'je' })
+    p = playRetype(p, 'me lève')
+    expect(p).toMatchObject({ retypeRejected: false, round: { phase: 'feedback' } })
+  })
+
+  it('has no answer prefix for an item without one', () => {
+    expect(stepView(play(words.slice(0, 1), ['choice']))).toMatchObject({ answerPrefix: undefined })
+  })
+
   it('checks the pairs of a match step at once and shows each result by left side', () => {
     const p = play(words.slice(0, 4), ['choice', 'match'])
     const view = stepView(p)

@@ -1,7 +1,7 @@
 // The round reducer: answering a step, retyping an almost-right answer, going on, and the end-of-round summary.
 // Pure functions on an immutable Round. Node-runnable. See docs/SESSION.md.
 import { checkAnswer, INTERACTION_XP, OUTCOME_POLICY } from '../checker/index.ts'
-import { checkItemAnswer } from '../generators/answer.ts'
+import { checkItemAnswer, typedAnswer } from '../generators/answer.ts'
 import type { OutcomeKind, ScoredInteraction } from '../checker/index.ts'
 import type { Item, ItemKey } from '../generators/index.ts'
 import { appendTyped } from '../progress/index.ts'
@@ -46,9 +46,10 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
   let judged: Judged
   if (interaction === 'type') {
     if (response.kind !== 'text') throw new Error(`a typed step needs a text response, got "${response.kind}"`)
-    const { result: check, kind } = checkItemAnswer(item, response.text)
+    const given = typedAnswer(item, response.text)
+    const { result: check, kind } = checkItemAnswer(item, given)
     const diagnosedRules = check.kind === 'diagnosis' || check.kind === 'accent' ? check.rules : []
-    judged = { given: response.text, kind, diagnosedRules, check }
+    judged = { given, kind, diagnosedRules, check }
   } else {
     if (response.kind !== 'option') throw new Error(`a ${interaction} step needs an option response, got "${response.kind}"`)
     const option = step.options?.[response.index]
@@ -173,14 +174,14 @@ function conclude(
 }
 
 /**
- * Checks the retyped correct answer in phase `retype`. Only an exact answer or an accepted alternative is
+ * Checks the retyped correct answer in phase `retype`, after the item's answer prefix as when answering. Only an exact answer or an accepted alternative is
  * accepted; then the round moves to `feedback`. Otherwise it stays in `retype`. Retyping earns no XP.
  */
 export function retype(round: Round, text: string): { round: Round; accepted: boolean } {
   if (round.phase !== 'retype') throw new Error(`cannot retype in phase "${round.phase}"`)
   const step = currentStep(round)
   if (step.kind !== 'single') throw new Error('a match step is never retyped')
-  const { kind } = checkAnswer(step.item.check, text)
+  const { kind } = checkAnswer(step.item.check, typedAnswer(step.item, text))
   const accepted = kind === 'exact' || kind === 'alternative'
   return { round: accepted ? { ...round, phase: 'feedback' } : round, accepted }
 }

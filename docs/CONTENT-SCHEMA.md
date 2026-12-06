@@ -323,11 +323,22 @@ Theory questions, by `kind`:
 |---|---|---|---|
 | `choice` | text | text, one of `options` | `options`: 2 to 4 unique texts |
 | `truefalse` | text | boolean | |
-| `type` | text | text | |
+| `type` | text | text, the whole answer | `prefix`: text, optional |
 
 Every question has an `id`, unique across all rules of the proefwerk (not only within its rule). Spaced
 repetition tracks each question by this id, so it stays stable once the proefwerk is published, also when the
 question moves to another rule. Every question may have `why`: a Dutch explanation shown after the answer.
+
+A `type` question may have `prefix`: French text the app shows in front of the input, so the student types only the
+rest. It makes clear what the answer starts with, such as the subject of a form to conjugate:
+
+```json
+{ "id": "ennuyer-je", "kind": "type", "q": "Vervoeg: je (s'ennuyer)", "a": "je m'ennuie", "prefix": "je" }
+```
+
+`a` stays the whole answer and must start with the prefix, followed by a space and more text; a prefix that ends in
+an apostrophe (`j'`) is followed directly by the rest. A student who types the prefix too is still right (see
+[SESSION.md](SESSION.md#answering)).
 
 ## exercises.json
 

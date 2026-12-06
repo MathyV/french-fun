@@ -178,6 +178,51 @@ describe('answer: XP per outcome kind', () => {
   })
 })
 
+describe('answer prefix', () => {
+  /** A typed item whose input shows `prefix` in front of it, with the whole answer `expected`. */
+  function prefixed(prefix: string, expected: string): Item {
+    return { ...vocabItem('vorm', expected, 'vorm', ['type']), check: { expected }, answerPrefix: prefix }
+  }
+
+  function given(item: Item, text: string): { given: string; kind: string } {
+    const { given, kind } = answer(typedRound(item), { kind: 'text', text }, BASE_XP).outcomes[0]
+    return { given, kind }
+  }
+
+  it('checks the prefix and the typed text joined by a space', () => {
+    expect(given(prefixed('je', "je m'ennuie"), "m'ennuie")).toEqual({ given: "je m'ennuie", kind: 'exact' })
+    expect(given(prefixed('je', "je m'ennuie"), "  m'ennuie")).toEqual({ given: "je m'ennuie", kind: 'exact' })
+    expect(given(prefixed('je', "je m'ennuie"), "m'ennuies")).toEqual({ given: "je m'ennuies", kind: 'typo' })
+  })
+
+  it('joins the typed text directly after a prefix that ends in an apostrophe', () => {
+    expect(given(prefixed("j'", "j'habite"), 'habite')).toEqual({ given: "j'habite", kind: 'exact' })
+  })
+
+  it('does not add a prefix the student typed too', () => {
+    expect(given(prefixed('je', "je m'ennuie"), "je m'ennuie")).toEqual({ given: "je m'ennuie", kind: 'exact' })
+    expect(given(prefixed('je', "je m'ennuie"), "Je  m'ennuie.")).toEqual({ given: "Je  m'ennuie.", kind: 'exact' })
+    expect(given(prefixed("j'", "j'habite"), 'J’habite')).toEqual({ given: 'J’habite', kind: 'exact' })
+    expect(given(prefixed('je', "je m'ennuie"), "je m'ennuies")).toEqual({ given: "je m'ennuies", kind: 'typo' })
+  })
+
+  it('reads text that starts like the prefix as the rest when that is right', () => {
+    const item = prefixed('nous', 'nous nous reposons')
+    expect(given(item, 'nous reposons')).toEqual({ given: 'nous nous reposons', kind: 'exact' })
+    expect(given(item, 'nous nous reposons')).toEqual({ given: 'nous nous reposons', kind: 'exact' })
+    // Wrong either way: the joined reading, which the screen shows, is the answer.
+    expect(given(item, 'nous lavons')).toEqual({ given: 'nous nous lavons', kind: 'wrong' })
+  })
+
+  it('reads the retyped text after the prefix too', () => {
+    const round = answer(typedRound(prefixed('je', 'je me lève')), { kind: 'text', text: 'me leve' }, BASE_XP).round
+    expect(round.phase).toBe('retype')
+    expect(retype(round, 'me leve').accepted).toBe(false)
+    expect(retype(round, 'me lève').accepted).toBe(true)
+    expect(retype(round, 'je me lève').accepted).toBe(true)
+  })
+})
+
 describe('retype', () => {
   it('asks to retype an almost-right answer and accepts only an exact answer or an alternative', () => {
     let round = answer(typedRound(), { kind: 'text', text: 'une echarpe' }, BASE_XP).round

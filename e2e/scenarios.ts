@@ -51,6 +51,11 @@ export function accentedTypedItems(key: AnswerKey): string[] {
     .map((item) => item.key)
 }
 
+/** Keys of typeable items shown with an answer prefix in front of the input. */
+export function prefixedTypedItems(key: AnswerKey): string[] {
+  return key.items.filter((item) => item.interactions.includes('type') && item.answerPrefix !== undefined).map((item) => item.key)
+}
+
 export function keyOf(exerciseId: string): Promise<AnswerKey> {
   return answerKey(PROEFWERK.id, exerciseId)
 }

@@ -264,6 +264,37 @@ describe('validateContentTree', () => {
       expectIssue(files, `${PW}/rules.json`, '$[0].questions[0].options', /must include the answer "onzijdig"/)
     })
 
+    /** The fixture with the typed question en-belgique given answer `a` and `prefix`. */
+    function withPrefix(a: string, prefix: unknown): Map<string, string> {
+      return withJson(`${PW}/rules.json`, (json) => {
+        const questions = (json[1] as Record<string, unknown>).questions as Record<string, unknown>[]
+        Object.assign(questions[0], { a, prefix })
+      })
+    }
+
+    it('accepts a type question whose answer starts with its prefix and a space, or directly after an apostrophe', () => {
+      expect(() => validate(withPrefix('je m\'ennuie', 'je'))).not.toThrow()
+      expect(() => validate(withPrefix('j\'habite en Belgique', 'j\''))).not.toThrow()
+      expect(() => validate(withPrefix('j’habite en Belgique', 'j’'))).not.toThrow()
+    })
+
+    it.each([
+      ['tu t\'appelles', 'je'],
+      ['jette', 'je'],
+      ['je', 'je'],
+      ['j\'', 'j\''],
+    ])('reports a type question with answer "%s" that does not go on after its prefix "%s"', (a, prefix) => {
+      expectIssue(withPrefix(a, prefix), `${PW}/rules.json`, '$[1].questions[0].a', /must start with the prefix/)
+    })
+
+    it('allows a prefix only on a type question', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        const questions = (json[0] as Record<string, unknown>).questions as Record<string, unknown>[]
+        questions[0].prefix = 'un'
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[0].questions[0].prefix', /Invalid key|prefix/)
+    })
+
     it('requires a question id', () => {
       const files = withJson(`${PW}/rules.json`, (json) => {
         const questions = (json[0] as Record<string, unknown>).questions as Record<string, unknown>[]

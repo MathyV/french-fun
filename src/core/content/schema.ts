@@ -212,6 +212,7 @@ export const TypeQuestionSchema = v.strictObject({
   ...questionBase,
   kind: v.literal('type'),
   a: TextSchema,
+  prefix: v.optional(TextSchema),
 })
 
 export const TheoryQuestionSchema = v.variant('kind', [

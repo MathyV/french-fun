@@ -1138,7 +1138,8 @@
         "id": "er2-fp-ils",
         "kind": "type",
         "q": "Vervoeg in de futur proche: ils (se raser)",
-        "a": "ils vont se raser"
+        "a": "ils vont se raser",
+        "prefix": "ils"
       }
     ],
     "topic": "d1-er2-wederkerende-werkwoorden"
@@ -1175,7 +1176,8 @@
         "id": "er2-pr-nous",
         "kind": "type",
         "q": "Vervoeg in de passé récent: nous (se reposer)",
-        "a": "nous venons de nous reposer"
+        "a": "nous venons de nous reposer",
+        "prefix": "nous"
       },
       {
         "id": "er2-pr-betekenis",
@@ -1338,7 +1340,8 @@
         "id": "er2-lever-ils",
         "kind": "type",
         "q": "Vervoeg: ils (se lever)",
-        "a": "ils se lèvent"
+        "a": "ils se lèvent",
+        "prefix": "ils"
       },
       {
         "id": "er2-lever-vous",
@@ -1401,7 +1404,8 @@
         "id": "er2-ennuyer-je",
         "kind": "type",
         "q": "Vervoeg: je (s'ennuyer)",
-        "a": "je m'ennuie"
+        "a": "je m'ennuie",
+        "prefix": "je"
       },
       {
         "id": "er2-ennuyer-vous",
@@ -1432,7 +1436,8 @@
         "id": "er2-appeler-tu",
         "kind": "type",
         "q": "Vervoeg: tu (s'appeler)",
-        "a": "tu t'appelles"
+        "a": "tu t'appelles",
+        "prefix": "tu"
       },
       {
         "id": "er2-appeler-nous",
@@ -1495,7 +1500,8 @@
         "id": "er2-persoon-elles",
         "kind": "type",
         "q": "Vervoeg: elles (se reposer)",
-        "a": "elles se reposent"
+        "a": "elles se reposent",
+        "prefix": "elles"
       }
     ],
     "topic": "d1-er2-wederkerende-werkwoorden"
@@ -1950,7 +1956,8 @@
         "id": "er3-ger-voyager",
         "kind": "type",
         "q": "Vervoeg: nous (voyager)",
-        "a": "nous voyageons"
+        "a": "nous voyageons",
+        "prefix": "nous"
       },
       {
         "id": "er3-ger-loger",

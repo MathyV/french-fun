@@ -22,7 +22,7 @@ export interface AnswerKey {
   /** The right sides of match pairs by their left side. */
   pairs: ReadonlyMap<string, string>
   /** Every item of the exercise's pool. */
-  items: readonly { key: string; expected: string; interactions: readonly string[] }[]
+  items: readonly { key: string; expected: string; interactions: readonly string[]; answerPrefix?: string }[]
 }
 
 /**
@@ -59,7 +59,12 @@ export async function answerKey(proefwerkId: string, exerciseId: string): Promis
   const items: AnswerKey['items'][number][] = []
   for (const seed of prepared.seeds) {
     const item = prepared.build(seed.key, rng)
-    items.push({ key: item.key, expected: item.check.expected, interactions: item.interactions })
+    items.push({
+      key: item.key,
+      expected: item.check.expected,
+      interactions: item.interactions,
+      ...(item.answerPrefix === undefined ? {} : { answerPrefix: item.answerPrefix }),
+    })
     const id = idOf(item.prompt)
     const candidate = { expected: item.check.expected, options: item.fixedOptions ?? null }
     answers.set(id, [...(answers.get(id) ?? []), candidate])

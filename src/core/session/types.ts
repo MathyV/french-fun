@@ -71,7 +71,10 @@ export type Response =
 export interface AnswerOutcome {
   itemKey: ItemKey
   interaction: ScoredInteraction
-  /** What the student answered: the typed text, the option's text or the chosen right side. */
+  /**
+   * What the student answered: the typed text (the whole answer with the item's answer prefix, see typedAnswer),
+   * the option's text or the chosen right side.
+   */
   given: string
   kind: OutcomeKind
   xp: number

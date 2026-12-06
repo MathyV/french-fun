@@ -187,7 +187,7 @@
           <PromptView prompt={view.prompt} answer={view.filled} />
           {#if view.interaction === 'type'}
             {#if !view.answered}
-              <TypeInteraction onsubmit={(text) => respond({ kind: 'text', text })} />
+              <TypeInteraction prefix={view.answerPrefix} onsubmit={(text) => respond({ kind: 'text', text })} />
             {/if}
           {:else}
             <ChoiceInteraction
@@ -227,6 +227,7 @@
             phraseIndex={round.index}
             retype={round.phase === 'retype'}
             retypeRejected={play.retypeRejected}
+            answerPrefix={view.answerPrefix}
             {onretype}
             {oncontinue}
           />

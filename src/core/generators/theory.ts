@@ -77,6 +77,7 @@ function build(content: ProefwerkContent, exercise: Exercise, config: Config, ke
     // Choice and true/false items are judged by the option chosen, so options that differ only in capitals are
     // told apart by the tap. The checker serves typed answers only, and a type question has no known wrong answers.
     check: { expected },
+    ...(question.kind === 'type' && question.prefix !== undefined ? { answerPrefix: question.prefix } : {}),
     derivation: [],
     rules,
     distractors,

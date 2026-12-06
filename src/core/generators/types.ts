@@ -62,6 +62,11 @@ export interface Item {
   /** Request for the checker for typed answers. */
   check: CheckRequest<DiagnosedCandidate>
   /**
+   * Fixed French text shown in front of the input of a typed answer, such as the subject je: the student types only
+   * the rest. The answers in `check` are whole answers that start with it; typedAnswer joins prefix and typed text.
+   */
+  answerPrefix?: string
+  /**
    * Bare words of a noun answer, without its article; never an accepted answer or a candidate. A typed answer
    * equal to one of them, up to accents and letter case, is an `article` outcome (checkItemAnswer).
    */
