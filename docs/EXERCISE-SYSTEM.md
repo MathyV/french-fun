@@ -176,7 +176,8 @@ in-scope words. They are practised at four levels:
     squares, one per topic with exercise items, each with the topic's `icon` inside a progress ring. The label is the
     square's name and tooltip; the selected topic is named once under the grid, and tapping it again selects all
     topics;
-  - the exercise types as tiles.
+  - the exercise types as tiles, under the switch *Alleen typen* ("Altijd zelf typen, geen keuzes", the global
+    setting `onlyTyping`).
 - The student picks **any** type, optionally filtered by topic: selecting a topic shows only the tiles with at
   least 4 items of that topic and starts their rounds on that topic. There is no fixed path or locked levels.
 - Bars, rings and tiles show progress as a percentage, where every Leitner box counts (box 1 is 0%, box 5 is 100%,
@@ -188,16 +189,21 @@ in-scope words. They are practised at four levels:
 
 ## 6. Rounds
 
-A round is `itemsPerRound` items of the chosen type (default 10, from 4 to 20), picked by spaced repetition. Each
-item's interaction follows its Leitner box: an item in box 1 or 2 is recognised (choice), from box 3 it is
-recalled (type), within the interactions the exercise and the item allow. When the exercise lists `match`, four
-choice items with a pair are joined into one match step, checked as a whole once every pair is built. A first answer
-that counts as a mistake comes back 3 steps later in the round; a wrong pair comes back as the item's choice step. The details are in [SESSION.md](SESSION.md#building-a-round).
+A round is `itemsPerRound` items of the chosen type (default 10, from 4 to 20), picked by spaced repetition. An
+item that can be typed as well as recognised is typed by chance, more often the higher its Leitner box: 20% in box
+1, 40% in box 2, 70% in box 3, 85% in box 4 and always in box 5. While the student's recent first typed answers in
+the exercise go badly (below 60% correct), typing is halved, and below 40% only items from box 4 on are still typed;
+this adapts within the round as well. With *Alleen typen* every item that can be typed is typed and there is no
+match step. Items that fit only one interaction keep it. When the exercise lists `match`, four choice items with a
+pair are joined into one match step, checked as a whole once every pair is built. A first answer that counts as a
+mistake comes back 3 steps later in the round; a wrong pair comes back as the item's choice step. The details are
+in [SESSION.md](SESSION.md#building-a-round).
 
 ```mermaid
 flowchart LR
-  N[new item] --> C["box 1-2: choice"]
-  C -->|correct answers move it up| T["box 3-5: type"]
-  T -->|mistake: back to box 1| C
-  C -->|mistake: back to box 1| C
+  N[new item: box 1] -->|"typed 20%, else choice"| A[answer]
+  A -->|correct: up one box| U["higher box: typed more often (box 5: always)"]
+  A -->|mistake: back to box 1| N
+  U --> A
+  H[typed answers going badly] -.->|less typing| A
 ```

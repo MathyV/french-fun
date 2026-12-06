@@ -30,11 +30,13 @@ const XpSchema = v.pipe(v.number(), v.finite(), v.minValue(0))
 const BoxSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(5))
 const ItemKeySchema = v.pipe(v.string(), v.nonEmpty())
 
-// Global progress, shared by all proefwerken: version 1.
+// Global progress, shared by all proefwerken: version 2.
 
 export const SettingsSchema = v.strictObject({
   muted: v.boolean(),
   autoSpeak: v.boolean(),
+  /** "Alleen typen": every item that can be typed is typed, and a round has no match step. */
+  onlyTyping: v.boolean(),
 })
 
 export const GlobalProgressSchema = v.strictObject({
@@ -45,15 +47,27 @@ export const GlobalProgressSchema = v.strictObject({
 export type Settings = v.InferOutput<typeof SettingsSchema>
 export type GlobalProgress = v.InferOutput<typeof GlobalProgressSchema>
 
+const GlobalProgressV1Schema = v.strictObject({
+  totalXp: XpSchema,
+  settings: v.strictObject({ muted: v.boolean(), autoSpeak: v.boolean() }),
+})
+
+export const GLOBAL_DOC_VERSION = 2
+
 export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
   key: GLOBAL_KEY,
-  version: 1,
+  version: GLOBAL_DOC_VERSION,
   schema: GlobalProgressSchema,
-  migrations: {},
-  empty: () => ({ totalXp: 0, settings: { muted: false, autoSpeak: true } }),
+  migrations: {
+    1: (old) => {
+      const data = v.parse(GlobalProgressV1Schema, old)
+      return { ...data, settings: { ...data.settings, onlyTyping: false } }
+    },
+  },
+  empty: () => ({ totalXp: 0, settings: { muted: false, autoSpeak: true, onlyTyping: false } }),
 }
 
-// Progress of one proefwerk: version 1.
+// Progress of one proefwerk: version 2.
 
 export const ItemProgressSchema = v.strictObject({
   box: BoxSchema,
@@ -71,9 +85,16 @@ export const RuleProgressSchema = v.strictObject({
   right: CountSchema,
 })
 
+/** First typed answers an exercise remembers for adapting the answer mode (docs/SESSION.md). */
+export const TYPED_HISTORY_LENGTH = 10
+
 export const ExerciseProgressSchema = v.strictObject({
+  /** Finished rounds. */
   plays: CountSchema,
+  /** The last day the exercise was practised: a finished round or a first typed answer. */
   last: DaySchema,
+  /** Results of the last first typed answers, oldest first: true for an exact answer or an alternative. */
+  typed: v.pipe(v.array(v.boolean()), v.maxLength(TYPED_HISTORY_LENGTH)),
 })
 
 export const ProefwerkProgressSchema = v.strictObject({
@@ -88,14 +109,32 @@ export type RuleProgress = v.InferOutput<typeof RuleProgressSchema>
 export type ExerciseProgress = v.InferOutput<typeof ExerciseProgressSchema>
 export type ProefwerkProgress = v.InferOutput<typeof ProefwerkProgressSchema>
 
-export const PROEFWERK_DOC_VERSION = 1
+/** `history` with the result of one more first typed answer, keeping the last TYPED_HISTORY_LENGTH. */
+export function appendTyped(history: readonly boolean[], correct: boolean): boolean[] {
+  return [...history, correct].slice(-TYPED_HISTORY_LENGTH)
+}
+
+const ProefwerkProgressV1Schema = v.strictObject({
+  xp: XpSchema,
+  items: v.record(ItemKeySchema, ItemProgressSchema),
+  rules: v.record(IdSchema, RuleProgressSchema),
+  exercises: v.record(IdSchema, v.strictObject({ plays: CountSchema, last: DaySchema })),
+})
+
+export const PROEFWERK_DOC_VERSION = 2
 
 export function proefwerkDoc(pwKey: string): VersionedDoc<ProefwerkProgress> {
   return {
     key: progressKey(pwKey),
     version: PROEFWERK_DOC_VERSION,
     schema: ProefwerkProgressSchema,
-    migrations: {},
+    migrations: {
+      1: (old) => {
+        const data = v.parse(ProefwerkProgressV1Schema, old)
+        const exercises = Object.fromEntries(Object.entries(data.exercises).map(([id, exercise]) => [id, { ...exercise, typed: [] }]))
+        return { ...data, exercises }
+      },
+    },
     empty: () => ({ xp: 0, items: {}, rules: {}, exercises: {} }),
   }
 }

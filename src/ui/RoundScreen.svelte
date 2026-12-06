@@ -79,6 +79,7 @@
           today: localDay(now),
           rng: mulberry32(now.getTime()),
           topic: topic?.id ?? null,
+          onlyTyping: progress.global.settings.onlyTyping,
         }),
       )
       confirmingStop = false

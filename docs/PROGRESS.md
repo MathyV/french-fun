@@ -18,33 +18,42 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 
 | Key | Document | Current version |
 |---|---|---|
-| `french-fun/global` | Global progress, shared by all proefwerken | 1 |
-| `french-fun/progress/<schoolyear>/<id>` | Progress of one proefwerk, e.g. `french-fun/progress/2026-2027/proefwerk-1` | 1 |
+| `french-fun/global` | Global progress, shared by all proefwerken | 2 |
+| `french-fun/progress/<schoolyear>/<id>` | Progress of one proefwerk, e.g. `french-fun/progress/2026-2027/proefwerk-1` | 2 |
 | `french-fun/backup/<key>` | The one backup slot of `<key>`: `{ "savedAt": ISO time, "raw": the unreadable value as it was }` | none |
 
 A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round awards whole numbers (see [SESSION.md](SESSION.md#answering)).
 
-### Global, version 1
+### Global, version 2
 
 ```ts
 {
   totalXp: number
-  settings: { muted: boolean; autoSpeak: boolean }   // empty: muted false, autoSpeak true
+  settings: { muted: boolean; autoSpeak: boolean; onlyTyping: boolean }   // empty: false, true, false
 }
 ```
 
-### Proefwerk, version 1
+`onlyTyping` is the switch *Alleen typen* (see [SESSION.md](SESSION.md#alleen-typen)). Migration from version 1:
+adds `onlyTyping: false`.
+
+### Proefwerk, version 2
 
 ```ts
 {
   xp: number
   items: Record<ItemKey, { box: 1..5; due: Day; last: Day; seen: number; wrong: number }>
   rules: Record<RuleId, { box: 1..5; due: Day; last: Day; wrong: number; right: number }>
-  exercises: Record<ExerciseId, { plays: number; last: Day }>
+  exercises: Record<ExerciseId, { plays: number; last: Day; typed: boolean[] }>
 }
 ```
 
 Item keys are the generator keys (`vocab:echarpe:nl-fr`). Rule and exercise ids are content ids (kebab-case).
+
+An exercise's `plays` counts finished rounds and `last` is the last day it was practised (a finished round or a
+first typed answer). `typed` holds the results of its last first typed answers, at most `TYPED_HISTORY_LENGTH`
+(10), oldest first, `true` for `exact` or `alternative`: the history that adapts how often the exercise asks to
+type (see [SESSION.md](SESSION.md#typing-or-choosing)). Migration from version 1: adds `typed: []` to every
+exercise.
 
 ## Loading and failures
 
@@ -100,7 +109,9 @@ the key as on first use, with the same notices, and emits `changed`.
 `createProgressStore(storage, clock, applyAnswer)` takes the spaced-repetition update as a pure function
 `AnswerUpdate = (state: { items, rules }, record: AnswerRecord, today: Day) => { items, rules }`, implemented by
 the Leitner rules in `leitner.ts`. The store adds `record.xp` to the proefwerk's `xp` and to the global
-`totalXp`, saves both documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId)` counts a play of the
+`totalXp`, appends `record.typed.correct` to the typing history of `record.typed.exerciseId` when the record has
+`typed` (an item's first typed answer in a round; the exercise's entry is created with 0 plays when it has none),
+saves both documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId)` counts a play of the
 exercise. `clock` gives the current time: `today` is its local day.
 
 ## Spaced repetition
@@ -184,7 +195,7 @@ round short. Ties within a tier are broken at random and the chosen seeds are sh
 Change a stored shape only with a version bump. For a document at version `n`:
 
 1. Leave `tests/fixtures/storage/<global|progress>-v<n>.json` as it is: it is what devices hold today.
-2. Change the schema and set `version` to `n + 1` (`GLOBAL_DOC.version` or `PROEFWERK_DOC_VERSION`).
+2. Change the schema and set `version` to `n + 1` (`GLOBAL_DOC_VERSION` or `PROEFWERK_DOC_VERSION`).
 3. Add `migrations[n]`: a function from version `n` data to version `n + 1` data. Validate its input with the old
    shape and throw when it does not match; a throwing migration leads to a `reset` with reason `migration-failed`.
    Keep every older migration: a device may still hold version 1.

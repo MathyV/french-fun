@@ -1,7 +1,7 @@
 // The progress store on top of fake storages: recording answers and rounds, saving, every notice path,
 // reloading a key another tab changed, and subscriptions.
 import { describe, expect, it } from 'vitest'
-import { createProgressStore, GLOBAL_KEY, progressKey } from '../src/core/progress/index.ts'
+import { createProgressStore, GLOBAL_DOC_VERSION, GLOBAL_KEY, PROEFWERK_DOC_VERSION, progressKey } from '../src/core/progress/index.ts'
 import type {
   AnswerRecord,
   AnswerUpdate,
@@ -51,12 +51,12 @@ function record(store: ProgressStore): StoreEvent[] {
 describe('createProgressStore', () => {
   it('starts empty on an empty storage, without notices', () => {
     const store = createProgressStore(new FakeStorage(), clock, fakeUpdate())
-    expect(store.global()).toEqual({ totalXp: 0, settings: { muted: false, autoSpeak: true } })
+    expect(store.global()).toEqual({ totalXp: 0, settings: { muted: false, autoSpeak: true, onlyTyping: false } })
     expect(store.proefwerk(PW)).toEqual({ xp: 0, items: {}, rules: {}, exercises: {} })
     expect(store.notices()).toEqual([])
   })
 
-  it('loads what is stored', () => {
+  it('loads version 1 documents through the migrations', () => {
     const storage = new FakeStorage({
       [GLOBAL_KEY]: envelope(1, { totalXp: 50, settings: { muted: true, autoSpeak: false } }),
       [PW_KEY]: envelope(1, {
@@ -67,8 +67,16 @@ describe('createProgressStore', () => {
       }),
     })
     const store = createProgressStore(storage, clock, fakeUpdate())
-    expect(store.global().totalXp).toBe(50)
-    expect(store.proefwerk(PW).exercises).toEqual({ woordenschat: { plays: 2, last: '2026-10-01' } })
+    expect(store.global()).toEqual({ totalXp: 50, settings: { muted: true, autoSpeak: false, onlyTyping: false } })
+    expect(store.proefwerk(PW).exercises).toEqual({ woordenschat: { plays: 2, last: '2026-10-01', typed: [] } })
+    expect(store.notices()).toEqual([])
+  })
+
+  it('resets a version 1 document that does not match the version 1 shape', () => {
+    const storage = new FakeStorage({ [PW_KEY]: envelope(1, { xp: 1, items: {}, rules: {}, exercises: { a: { plays: 1 } } }) })
+    const store = createProgressStore(storage, clock, fakeUpdate())
+    expect(store.proefwerk(PW).xp).toBe(0)
+    expect(store.notices()).toMatchObject([{ kind: 'reset', key: PW_KEY, reason: 'migration-failed' }])
   })
 
   it('rejects a malformed proefwerk key', () => {
@@ -96,8 +104,8 @@ describe('recordAnswer', () => {
       wrong: 0,
     })
     expect(store.global().totalXp).toBe(15)
-    expect(stored(storage, PW_KEY)).toEqual({ version: 1, data: store.proefwerk(PW) })
-    expect(stored(storage, GLOBAL_KEY)).toEqual({ version: 1, data: store.global() })
+    expect(stored(storage, PW_KEY)).toEqual({ version: PROEFWERK_DOC_VERSION, data: store.proefwerk(PW) })
+    expect(stored(storage, GLOBAL_KEY)).toEqual({ version: GLOBAL_DOC_VERSION, data: store.global() })
     expect(events).toEqual([{ type: 'changed' }, { type: 'changed' }])
   })
 
@@ -122,6 +130,16 @@ describe('recordAnswer', () => {
     expect(storage.data.size).toBe(0)
   })
 
+  it("keeps the last ten first typed answers in the exercise's history, creating the entry without a play", () => {
+    const store = createProgressStore(new FakeStorage(), clock, fakeUpdate())
+    const results = [false, false, true, true, true, true, true, true, true, true, false]
+    for (const correct of results) store.recordAnswer(PW, { ...ANSWER, typed: { exerciseId: 'woordenschat', correct } })
+    store.recordAnswer(PW, ANSWER)
+    expect(store.proefwerk(PW).exercises).toEqual({ woordenschat: { plays: 0, last: '2026-10-12', typed: results.slice(1) } })
+    store.recordRoundEnd(PW, 'woordenschat')
+    expect(store.proefwerk(PW).exercises.woordenschat).toEqual({ plays: 1, last: '2026-10-12', typed: results.slice(1) })
+  })
+
   it('throws on negative XP', () => {
     const store = createProgressStore(new FakeStorage(), clock, fakeUpdate())
     expect(() => store.recordAnswer(PW, { ...ANSWER, xp: -1 })).toThrow(/invalid xp/)
@@ -136,10 +154,10 @@ describe('recordRoundEnd and updateSettings', () => {
     store.recordRoundEnd(PW, 'woordenschat')
     store.recordRoundEnd(PW, 'vervoegen')
     expect(store.proefwerk(PW).exercises).toEqual({
-      woordenschat: { plays: 2, last: '2026-10-12' },
-      vervoegen: { plays: 1, last: '2026-10-12' },
+      woordenschat: { plays: 2, last: '2026-10-12', typed: [] },
+      vervoegen: { plays: 1, last: '2026-10-12', typed: [] },
     })
-    expect(stored(storage, PW_KEY)).toEqual({ version: 1, data: store.proefwerk(PW) })
+    expect(stored(storage, PW_KEY)).toEqual({ version: PROEFWERK_DOC_VERSION, data: store.proefwerk(PW) })
   })
 
   it('changes and saves settings', () => {
@@ -147,9 +165,10 @@ describe('recordRoundEnd and updateSettings', () => {
     const store = createProgressStore(storage, clock, fakeUpdate())
     const events = record(store)
     store.updateSettings({ muted: true })
-    expect(store.global().settings).toEqual({ muted: true, autoSpeak: true })
-    expect(stored(storage, GLOBAL_KEY)).toEqual({ version: 1, data: store.global() })
-    expect(events).toEqual([{ type: 'changed' }])
+    store.updateSettings({ onlyTyping: true })
+    expect(store.global().settings).toEqual({ muted: true, autoSpeak: true, onlyTyping: true })
+    expect(stored(storage, GLOBAL_KEY)).toEqual({ version: GLOBAL_DOC_VERSION, data: store.global() })
+    expect(events).toEqual([{ type: 'changed' }, { type: 'changed' }])
   })
 })
 
@@ -163,7 +182,7 @@ describe('notices', () => {
   })
 
   it('emits a reset of a proefwerk document when it is first used, and then saves over the original', () => {
-    const storage = new FakeStorage({ [PW_KEY]: envelope(2, { xp: 1 }) })
+    const storage = new FakeStorage({ [PW_KEY]: envelope(PROEFWERK_DOC_VERSION + 1, { xp: 1 }) })
     const store = createProgressStore(storage, clock, fakeUpdate())
     const events = record(store)
     expect(store.proefwerk(PW).xp).toBe(0)
@@ -175,8 +194,8 @@ describe('notices', () => {
     }
     expect(events).toEqual([{ type: 'notice', notice }])
     store.recordRoundEnd(PW, 'woordenschat')
-    expect(stored(storage, PW_KEY)).toEqual({ version: 1, data: store.proefwerk(PW) })
-    expect(JSON.parse(storage.data.get(notice.backupKey ?? '') ?? '').raw).toBe(envelope(2, { xp: 1 }))
+    expect(stored(storage, PW_KEY)).toEqual({ version: PROEFWERK_DOC_VERSION, data: store.proefwerk(PW) })
+    expect(JSON.parse(storage.data.get(notice.backupKey ?? '') ?? '').raw).toBe(envelope(PROEFWERK_DOC_VERSION + 1, { xp: 1 }))
   })
 
   it('never overwrites an original that could not be backed up, and reports the skipped save once', () => {
@@ -195,7 +214,7 @@ describe('notices', () => {
     expect(storage.data.get(PW_KEY)).toBe('{broken')
     // The session goes on in memory, and other keys are still saved.
     expect(store.proefwerk(PW).xp).toBe(20)
-    expect(stored(storage, GLOBAL_KEY)).toEqual({ version: 1, data: store.global() })
+    expect(stored(storage, GLOBAL_KEY)).toEqual({ version: GLOBAL_DOC_VERSION, data: store.global() })
   })
 
   it('reports a failing save once until a save succeeds again', () => {
@@ -208,7 +227,7 @@ describe('notices', () => {
 
     storage.failWrites.clear()
     store.recordRoundEnd(PW, 'woordenschat')
-    expect(stored(storage, PW_KEY)).toEqual({ version: 1, data: store.proefwerk(PW) })
+    expect(stored(storage, PW_KEY)).toEqual({ version: PROEFWERK_DOC_VERSION, data: store.proefwerk(PW) })
     storage.failWrites.add(PW_KEY)
     store.recordRoundEnd(PW, 'woordenschat')
     expect(store.notices()).toEqual([
@@ -245,7 +264,7 @@ describe('reload', () => {
     const store = createProgressStore(storage, clock, fakeUpdate())
     store.proefwerk(PW)
     const events = record(store)
-    storage.data.set(PW_KEY, envelope(1, { xp: 99, items: {}, rules: {}, exercises: {} }))
+    storage.data.set(PW_KEY, envelope(PROEFWERK_DOC_VERSION, { xp: 99, items: {}, rules: {}, exercises: {} }))
     store.reload(PW_KEY)
     expect(store.proefwerk(PW).xp).toBe(99)
     expect(events).toEqual([{ type: 'changed' }])
@@ -283,10 +302,10 @@ describe('reload', () => {
     storage.failWrites.add('backup')
     const store = createProgressStore(storage, clock, fakeUpdate())
     store.proefwerk(PW)
-    storage.data.set(PW_KEY, envelope(1, { xp: 3, items: {}, rules: {}, exercises: {} }))
+    storage.data.set(PW_KEY, envelope(PROEFWERK_DOC_VERSION, { xp: 3, items: {}, rules: {}, exercises: {} }))
     store.reload(PW_KEY)
     store.recordRoundEnd(PW, 'woordenschat')
-    expect(stored(storage, PW_KEY)).toEqual({ version: 1, data: store.proefwerk(PW) })
+    expect(stored(storage, PW_KEY)).toEqual({ version: PROEFWERK_DOC_VERSION, data: store.proefwerk(PW) })
     expect(store.proefwerk(PW).xp).toBe(3)
   })
 

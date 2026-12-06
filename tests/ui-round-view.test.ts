@@ -30,7 +30,7 @@ const TODAY = '2026-12-06'
 const words = ['bonnet', 'gant', 'echarpe', 'pull', 'jupe'].map((id, i) => vocabItem(id, `un ${id}`, `woord ${i}`))
 
 function play(items: readonly Item[], interactions: Parameters<typeof prepared>[1], topic: string | null = null): Play {
-  return startPlay(startRound({ prepared: prepared(items, interactions), progress: EMPTY_PROGRESS, today: TODAY, rng: mulberry32(4), topic }))
+  return startPlay(startRound({ prepared: prepared(items, interactions), progress: EMPTY_PROGRESS, today: TODAY, rng: mulberry32(4), topic, onlyTyping: false }))
 }
 
 function correctOption(p: Play): number {
@@ -54,15 +54,20 @@ describe('roundSize and rulesById', () => {
 
 describe('startRound', () => {
   it('selects at most itemsPerRound seeds and builds the round', () => {
-    const round = startRound({ prepared: prepared(words, ['choice']), progress: EMPTY_PROGRESS, today: TODAY, rng: mulberry32(1), topic: null })
+    const round = startRound({ prepared: prepared(words, ['choice']), progress: EMPTY_PROGRESS, today: TODAY, rng: mulberry32(1), topic: null, onlyTyping: false })
     expect(round.steps).toHaveLength(5)
     expect(round.phase).toBe('ask')
   })
 
   it('filters on the topic; no fitting seed gives a round without steps', () => {
-    const round = startRound({ prepared: prepared(words, ['choice']), progress: EMPTY_PROGRESS, today: TODAY, rng: mulberry32(1), topic: 'landen' })
+    const round = startRound({ prepared: prepared(words, ['choice']), progress: EMPTY_PROGRESS, today: TODAY, rng: mulberry32(1), topic: 'landen', onlyTyping: false })
     expect(round.steps).toHaveLength(0)
     expect(round.phase).toBe('done')
+  })
+
+  it('types every item that can be typed with "Alleen typen"', () => {
+    const round = startRound({ prepared: prepared(words, ['choice', 'type']), progress: EMPTY_PROGRESS, today: TODAY, rng: mulberry32(1), topic: null, onlyTyping: true })
+    expect(round.steps.map((step) => (step.kind === 'single' ? step.interaction : step.kind))).toEqual(Array(5).fill('type'))
   })
 })
 
@@ -140,7 +145,7 @@ describe('stepView and the play functions', () => {
 
   it('asks typing for items from box 3 on', () => {
     const progress = progressWith({ 'vocab:bonnet': 3, 'vocab:gant': 3 })
-    const p = startPlay(startRound({ prepared: prepared(words.slice(0, 2), ['choice', 'type']), progress, today: TODAY, rng: mulberry32(4), topic: null }))
+    const p = startPlay(startRound({ prepared: prepared(words.slice(0, 2), ['choice', 'type']), progress, today: TODAY, rng: mulberry32(4), topic: null, onlyTyping: false }))
     expect(stepView(p)).toMatchObject({ kind: 'single', interaction: 'type' })
   })
 

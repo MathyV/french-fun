@@ -63,6 +63,8 @@ interface Student {
   single(step: Extract<ReturnType<typeof currentStep>, { kind: 'single' }>): Response
   /** Puts every right side next to the next item's left side, so every pair is wrong. */
   wrongPairs: boolean
+  /** Plays with the "Alleen typen" setting. */
+  onlyTyping: boolean
 }
 
 function correctOption(options: readonly { correct: boolean }[] | undefined): number {
@@ -76,6 +78,7 @@ const STUDENTS: Student[] = [
     name: 'always correct',
     recall: false,
     wrongPairs: false,
+    onlyTyping: false,
     single: (step) =>
       step.interaction === 'type' ? { kind: 'text', text: step.item.check.expected } : { kind: 'option', index: correctOption(step.options) },
   },
@@ -83,6 +86,7 @@ const STUDENTS: Student[] = [
     name: 'always the first distractor',
     recall: false,
     wrongPairs: true,
+    onlyTyping: false,
     single: (step) => {
       if (step.interaction === 'type') return { kind: 'text', text: step.item.distractors[0]?.text ?? 'je ne sais pas' }
       const index = step.options?.findIndex((option) => !option.correct) ?? -1
@@ -94,10 +98,19 @@ const STUDENTS: Student[] = [
     name: 'typing with an accent error',
     recall: true,
     wrongPairs: false,
+    onlyTyping: false,
     single: (step) =>
       step.interaction === 'type'
         ? { kind: 'text', text: stripAccents(step.item.check.expected) }
         : { kind: 'option', index: correctOption(step.options) },
+  },
+  {
+    name: 'always correct, only typing',
+    recall: false,
+    wrongPairs: false,
+    onlyTyping: true,
+    single: (step) =>
+      step.interaction === 'type' ? { kind: 'text', text: step.item.check.expected } : { kind: 'option', index: correctOption(step.options) },
   },
 ]
 
@@ -124,13 +137,19 @@ function playRound(exercise: Exercise, student: Student, seed: number): { round:
   }
 
   let play: Play = startPlay(
-    startRound({ prepared, progress: store.proefwerk(PW_KEY), today: TODAY, rng: mulberry32(seed), topic: null }),
+    startRound({ prepared, progress: store.proefwerk(PW_KEY), today: TODAY, rng: mulberry32(seed), topic: null, onlyTyping: student.onlyTyping }),
   )
   expect(play.round.steps.length).toBeGreaterThan(0)
   for (let turn = 0; play.round.phase !== 'done'; turn++) {
     if (turn > 200) throw new Error('the round does not end')
     const step = currentStep(play.round)
     stepView(play)
+    if (student.onlyTyping) {
+      expect(step.kind).toBe('single')
+      if (step.kind === 'single' && step.item.interactions.includes('type') && exercise.interactions.includes('type')) {
+        expect(step.interaction).toBe('type')
+      }
+    }
     if (step.kind === 'match') {
       for (const item of step.items) items.set(item.key, item)
       const rights = step.items.map((item) => item.pair?.right ?? '')
@@ -156,6 +175,10 @@ function playRound(exercise: Exercise, student: Student, seed: number): { round:
   }
   store.recordRoundEnd(PW_KEY, exercise.id)
   expect(store.proefwerk(PW_KEY).exercises[exercise.id]?.plays).toBe(1)
+  // The stored typing history is the round's: every first typed answer, the last ten of them.
+  const typed = records.flatMap((record) => (record.typed === undefined ? [] : [record.typed.correct]))
+  expect(store.proefwerk(PW_KEY).exercises[exercise.id]?.typed).toEqual(typed.slice(-10))
+  expect(play.round.typedHistory).toEqual(typed.slice(-10))
   expect(store.notices()).toEqual([])
   for (const record of records) expect(store.proefwerk(PW_KEY).items[record.itemKey]).toBeDefined()
   return { round: play.round, records, items }
@@ -184,7 +207,7 @@ describe('a full round on the real proefwerk-1 content', () => {
           }
 
           const kinds = new Set(records.filter((record) => record.repeat !== true).map((record) => record.outcome))
-          if (student.name === 'always correct') {
+          if (student.name.startsWith('always correct')) {
             expect([...kinds].every((kind) => kind === 'exact')).toBe(true)
             expect(summary(round).correct).toBe(summary(round).total)
           }

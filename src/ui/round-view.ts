@@ -29,6 +29,8 @@ export interface RoundRequest {
   rng: Rng
   /** Topic the round is limited to, null for every topic of the exercise. */
   topic: string | null
+  /** The "Alleen typen" setting. */
+  onlyTyping: boolean
 }
 
 /**
@@ -36,7 +38,7 @@ export interface RoundRequest {
  * was empty: no seed of the exercise fits the topic.
  */
 export function startRound(request: RoundRequest): Round {
-  const { prepared, progress, today, rng, topic } = request
+  const { prepared, progress, today, rng, topic, onlyTyping } = request
   const seeds = selectSeeds({
     seeds: prepared.seeds,
     progress,
@@ -45,7 +47,7 @@ export function startRound(request: RoundRequest): Round {
     n: roundSize(prepared.exercise),
     ...(topic === null ? {} : { filter: { topic } }),
   })
-  return buildRound(prepared, seeds, progress, rng)
+  return buildRound(prepared, seeds, progress, rng, { onlyTyping })
 }
 
 /** What the round screen keeps between answers. Never mutated: the play functions return a new one. */

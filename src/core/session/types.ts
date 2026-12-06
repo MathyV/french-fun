@@ -14,12 +14,27 @@ export interface Option {
   distractor?: Distractor
 }
 
+/**
+ * How a step whose item can be typed as well as recognised decides between them (docs/SESSION.md, "Typing or
+ * choosing"): it is typed while `draw` is below the typing share of `box` for the round's typing history.
+ */
+export interface StepMix {
+  /** Uniform draw in [0, 1), fixed when the round is built. */
+  draw: number
+  /** The item's Leitner box when the round was built. */
+  box: number
+  /** The step asked instead of typing, with its options built up front. */
+  recognise: { interaction: 'choice' | 'truefalse'; options: readonly Option[] }
+}
+
 /** A step with one item; `options` is set for choice and truefalse. */
 export interface SingleStep {
   kind: 'single'
   item: Item
   interaction: SingleInteraction
   options?: readonly Option[]
+  /** Set when the item can be typed or recognised, so the round can re-plan the step until it is shown. */
+  mix?: StepMix
 }
 
 /**
@@ -89,6 +104,11 @@ export interface Round {
   requeued: ReadonlySet<ItemKey>
   /** Items answered at least once, so a later answer is not a first attempt. */
   attempted: ReadonlySet<ItemKey>
+  /**
+   * Results of the exercise's last first typed answers, oldest first, the stored ones followed by those of this
+   * round (true = exact or alternative). Decides the mode of the mixed steps not shown yet.
+   */
+  typedHistory: readonly boolean[]
 }
 
 /** End-of-round figures. */

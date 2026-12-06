@@ -4,7 +4,9 @@ import { checkAnswer, INTERACTION_XP, OUTCOME_POLICY } from '../checker/index.ts
 import { checkItemAnswer } from '../generators/answer.ts'
 import type { OutcomeKind, ScoredInteraction } from '../checker/index.ts'
 import type { Item, ItemKey } from '../generators/index.ts'
+import { appendTyped } from '../progress/index.ts'
 import type { AnswerRecord } from '../progress/index.ts'
+import { typedByDraw } from './mode.ts'
 import type { AnswerOutcome, MatchStep, Response, Round, RoundSummary, SingleStep, Step } from './types.ts'
 
 /** A first-answer mistake comes back this many steps later. */
@@ -60,12 +62,22 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
   }
 
   const { outcome, record } = conclude(round, item, interaction, judged, baseXp)
+  const requeued = requeue(round, [{ outcome, step }])
+  const attempted = new Set([...round.attempted, item.key])
+  let { steps } = requeued
+  let { typedHistory } = round
+  if (record.typed !== undefined) {
+    typedHistory = appendTyped(typedHistory, record.typed.correct)
+    steps = replan(steps, round.index, attempted, typedHistory)
+  }
   const next: Round = {
     ...round,
-    ...requeue(round, [{ outcome, step }]),
+    ...requeued,
+    steps,
     phase: OUTCOME_POLICY[outcome.kind].retype ? 'retype' : 'feedback',
     outcomes: [...round.outcomes, outcome],
-    attempted: new Set([...round.attempted, item.key]),
+    attempted,
+    typedHistory,
   }
   return { round: next, outcomes: [outcome], records: [record] }
 }
@@ -115,6 +127,22 @@ function requeue(round: Round, answered: readonly { outcome: AnswerOutcome; step
   return { steps: [...round.steps.slice(0, at), ...again, ...round.steps.slice(at)], requeued }
 }
 
+/**
+ * Decides again, for the new typing history, the mode of every mixed step after `index` whose item has not been
+ * answered yet; a repeat keeps the mode it was asked with. A step whose mode stays the same is kept as it is.
+ */
+function replan(steps: readonly Step[], index: number, attempted: ReadonlySet<string>, typedHistory: readonly boolean[]): readonly Step[] {
+  return steps.map((step, at) => {
+    if (at <= index || step.kind !== 'single' || step.mix === undefined || attempted.has(step.item.key)) return step
+    const { item, mix } = step
+    const typed = typedByDraw(mix.draw, mix.box, typedHistory)
+    if (typed === (step.interaction === 'type')) return step
+    return typed
+      ? { kind: 'single', item, interaction: 'type', mix }
+      : { kind: 'single', item, interaction: mix.recognise.interaction, options: mix.recognise.options, mix }
+  })
+}
+
 function conclude(
   round: Round,
   item: Item,
@@ -137,6 +165,9 @@ function conclude(
     rules: item.rules,
     brokenRules: outcome.diagnosedRules,
     ...(firstAttempt ? {} : { repeat: true as const }),
+    ...(firstAttempt && interaction === 'type'
+      ? { typed: { exerciseId: item.exerciseId, correct: judged.kind === 'exact' || judged.kind === 'alternative' } }
+      : {}),
   }
   return { outcome, record }
 }

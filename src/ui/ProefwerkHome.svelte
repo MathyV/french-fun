@@ -19,6 +19,10 @@
   const overall = $derived(overallProgress(loaded.exercises, stored))
   const shown = $derived(tiles(loaded.exercises, selected, stored))
 
+  function setOnlyTyping(event: Event & { currentTarget: HTMLInputElement }): void {
+    progress.store.updateSettings({ onlyTyping: event.currentTarget.checked })
+  }
+
   function roundHref(exerciseId: string): string {
     return href({ name: 'round', schoolyear: entry.schoolyear, id: entry.id, exerciseId, topicId: selected })
   }
@@ -59,6 +63,19 @@
 
   <section aria-labelledby="exercises-heading">
     <h2 id="exercises-heading">Oefeningen</h2>
+    <label class="switch">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={progress.global.settings.onlyTyping}
+        onchange={setOnlyTyping}
+        aria-describedby="only-typing-hint"
+      />
+      <span class="switch-text">
+        <span class="switch-label">Alleen typen</span>
+        <span id="only-typing-hint" class="muted">Altijd zelf typen, geen keuzes</span>
+      </span>
+    </label>
     {#if shown.length === 0}
       <p class="muted">Voor dit onderwerp zijn er nog geen oefeningen. Kies een ander onderwerp.</p>
     {:else}
@@ -131,6 +148,70 @@
     padding-left: 1.25rem;
     display: grid;
     gap: 0.5rem;
+  }
+
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    margin-bottom: 0.75rem;
+    cursor: pointer;
+  }
+
+  .switch-text {
+    display: grid;
+  }
+
+  .switch-label {
+    font-weight: 600;
+  }
+
+  /* A track with a knob; the knob's side and the check mark show the state, not the colour alone. */
+  .switch input {
+    appearance: none;
+    flex: none;
+    position: relative;
+    width: 3.25rem;
+    height: 1.875rem;
+    margin: 0;
+    border: 2px solid var(--color-muted);
+    border-radius: 999px;
+    background: var(--color-surface);
+    cursor: pointer;
+  }
+
+  .switch input::before {
+    content: '';
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: var(--color-muted);
+    transition: transform 0.15s ease;
+  }
+
+  .switch input:checked {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+  }
+
+  .switch input:checked::before {
+    content: '\2713';
+    display: grid;
+    place-items: center;
+    font-size: 0.875rem;
+    color: var(--color-primary);
+    background: var(--color-on-primary);
+    transform: translateX(1.375rem);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .switch input::before {
+      transition: none;
+    }
   }
 
   .tiles {

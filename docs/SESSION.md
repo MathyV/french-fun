@@ -15,7 +15,7 @@ classified is in [CHECKER.md](CHECKER.md); what an explanation contains is in
 import { answer, buildRound, next, retype, summary } from '../core/session/index.ts'
 import { buildFeedback } from '../core/feedback/index.ts'
 
-let round = buildRound(prepared, seeds, progress, rng)
+let round = buildRound(prepared, seeds, progress, rng, { onlyTyping: settings.onlyTyping })
 const result = answer(round, { kind: 'text', text: 'je me leve' }, exercise.baseXp)
 result.records.forEach((record) => store.recordAnswer(pwKey, record))
 const feedback = buildFeedback(item, result.outcome, rulesById)
@@ -30,12 +30,14 @@ that does not fit the step, `next` outside `feedback`, `retype` outside `retype`
 
 ## Building a round
 
-`buildRound(prepared, seeds, progress, rng)` builds one item per seed with `rng` and picks its interaction from
-those both the item (`item.interactions`) and the exercise list (decision D1):
+`buildRound(prepared, seeds, progress, rng, settings)` builds one item per seed with `rng` and picks its
+interaction from those both the item (`item.interactions`) and the exercise list (decision D1):
 
-- if only one of `choice`, `truefalse`, `type` fits, that one (theory questions list only their own kind);
-- otherwise by the item's Leitner box (box 1 when it has no progress yet): up to box 2 recognising (choice, then
-  truefalse, then type), from box 3 recalling (type, then choice, then truefalse).
+- if only one of `choice`, `truefalse`, `type` fits, that one (theory questions list only their own kind); with
+  two recognising ones and no `type`, `choice`;
+- with "Alleen typen" (`settings.onlyTyping`, see [below](#alleen-typen)), `type` whenever it fits;
+- otherwise the item can be typed or recognised (`choice`, else `truefalse`), and the mode is drawn as described in
+  [Typing or choosing](#typing-or-choosing).
 
 An item that fits none of the three throws.
 
@@ -45,10 +47,53 @@ with `fixedOptions` (theory, gender questions) uses those: a choice shuffles the
 normalisation; a fixed wrong option takes the rules of the distractor with the same text. A generated choice without
 distractors, a truefalse step without fixed options, or options without a correct one throw.
 
-**Match step.** When the exercise lists `match`, the first 4 items that became `choice`, list `match` and have a
-`pair` whose left and right sides differ from the pairs picked before are joined into one match step, at the place of
-the first of them. Its right sides are shuffled with `rng`, and each item's choice step (with its options) is built
-as well, to be asked again for a wrong pair. With fewer than 4 such items there is no match step.
+**Match step.** When the exercise lists `match` and "Alleen typen" is off, the first 4 items that became `choice`,
+list `match` and have a `pair` whose left and right sides differ from the pairs picked before are joined into one
+match step, at the place of the first of them. Its right sides are shuffled with `rng`, and each item's choice step
+(with its options, without its `mix`) is kept as well, to be asked again for a wrong pair. With fewer than 4 such
+items there is no match step.
+
+### Typing or choosing
+
+An item that can be typed or recognised draws a number `draw` in [0, 1) with the round's `rng` when the round is
+built, and is typed while `draw < typeShare(box, history)` (`src/core/session/mode.ts`). `box` is the item's
+Leitner box (box 1 when it has no progress yet); `history` holds the results of the exercise's last first typed
+answers (`exercises[exerciseId].typed` in the progress, see [PROGRESS.md](PROGRESS.md#proefwerk-version-2)).
+
+```
+typeShare(box, history) = TYPE_SHARE_BY_BOX[box] x typingFactor(history, box)
+```
+
+| Box | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| `TYPE_SHARE_BY_BOX` | 0.2 | 0.4 | 0.7 | 0.85 | 1 |
+
+So a new item is mostly chosen and a mastered one always typed, and typing grows gradually as an item moves up.
+`typingFactor` lowers the share while typing goes badly, by the share of correct answers (`exact` or
+`alternative`) among the last first typed answers:
+
+| History | Factor |
+|---|---|
+| fewer than 4 answers, or at least 60% correct | 1 |
+| 40% up to 60% correct | 0.5 |
+| below 40% correct | 0.5 for items in box 4 or higher, 0 for the others |
+
+Below 40% only the items the student knows well are still typed, at half their share, so the share never rises
+when accuracy falls. Choice answers raise an item's box too, so a struggling student still reaches box 4 and types
+again, which refreshes the history.
+
+Such a step carries its `mix`: the draw, the box and the recognising step with its options, built up front. Every
+first typed answer appends its result to the round's `typedHistory` (the stored history followed by this round's,
+the last 10) and **re-plans** the round: each mixed step after the current one whose item has not been answered
+yet is typed or recognised again by the same rule with the new history, so later steps switch from typing to
+choosing as soon as the student struggles, and back when the typing goes well again. A repeated step and the
+current one keep their mode. The draw stays the same, so the re-planning is pure and reproducible.
+
+### Alleen typen
+
+The global setting `onlyTyping` (default off, switch *Alleen typen* on the proefwerk home) types every item that
+fits `type`, without drawing or adapting; an item that cannot be typed (a French to Dutch word) stays a choice. A
+round with "Alleen typen" has no match step.
 
 ## Answering
 
@@ -69,7 +114,9 @@ with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, type 1.5 (dec
 missing article or typo 8, a choice 10, a true/false answer or a pair 5, a diagnosis or wrong answer 0.
 
 **Records.** Every answer returns an `AnswerRecord` (`{ itemKey, outcome, xp, rules: item.rules, brokenRules }`)
-for the progress store. Only an item's first answer in the round updates the Leitner boxes; a later answer to the
+for the progress store. An item's first answer in the round that was typed also carries
+`typed: { exerciseId, correct }` (correct for `exact` and `alternative`), which the store appends to the exercise's
+typing history. Only an item's first answer in the round updates the Leitner boxes; a later answer to the
 same item is marked `repeat: true`: it earns XP, stored and shown in the summary alike, and changes no box.
 
 **Repetition.** A first answer that counts as a mistake (`OUTCOME_POLICY[kind].countsAsMistake`) on a single step
@@ -133,7 +180,8 @@ the real content through it.
 
 1. **Start.** `startRound` selects the seeds (`selectSeeds` with `n` = the exercise's `itemsPerRound`, today's local
    day, an rng seeded from the clock, the route's topic as filter) from the progress that `loadPrepared` opened, and
-   builds the round. A round without steps (no seed fits the topic) shows a Dutch message with *Terug*.
+   builds the round with the global *Alleen typen* setting. A round without steps (no seed fits the topic) shows a
+   Dutch message with *Terug*.
 2. **Ask.** The header shows the exercise, a progress bar (step x of n; n grows when a mistake comes back) and
    *Stoppen*, which asks for confirmation inline and goes back to the proefwerk home. `stepView` turns the current
    step into what PromptView and ChoiceInteraction, TypeInteraction or MatchInteraction show.

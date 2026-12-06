@@ -2,12 +2,15 @@
 export { addDays, daysBetween, isDay, localDay } from './day.ts'
 export type { Day } from './day.ts'
 export {
+  appendTyped,
   GLOBAL_DOC,
+  GLOBAL_DOC_VERSION,
   GLOBAL_KEY,
   PROEFWERK_DOC_VERSION,
   PROGRESS_PREFIX,
   proefwerkDoc,
   progressKey,
+  TYPED_HISTORY_LENGTH,
 } from './schema.ts'
 export type {
   ExerciseProgress,

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { INTERACTION_XP } from '../src/core/checker/index.ts'
 import { mulberry32 } from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
-import { answer, buildRound, chooseInteraction, currentStep, next, retype, summary } from '../src/core/session/index.ts'
+import { answer, buildRound, currentStep, next, retype, summary } from '../src/core/session/index.ts'
 import type { Round, Step } from '../src/core/session/index.ts'
-import { EMPTY_PROGRESS, leverItem, prepared, progressWith, seedsOf, vocabItem } from './support/session-items.ts'
+import { EMPTY_PROGRESS, leverItem, prepared, progressWith, seedsOf, STRUGGLING, vocabItem } from './support/session-items.ts'
 
 const BASE_XP = 10
 
@@ -40,27 +40,55 @@ describe('INTERACTION_XP', () => {
 
 describe('buildRound: interaction per item', () => {
   const item = vocabItem('bonnet', 'un bonnet', 'muts')
+  /** Draws 0.5 every time: typed from box 3 (share 0.7), recognised below. */
+  const half = () => 0.5
 
-  it('uses choice up to box 2 and type from box 3', () => {
-    expect(chooseInteraction(item, ['choice', 'type'], 1)).toBe('choice')
-    expect(chooseInteraction(item, ['choice', 'type'], 2)).toBe('choice')
-    expect(chooseInteraction(item, ['choice', 'type'], 3)).toBe('type')
+  it('types an item that can be typed or chosen when its draw is below the typing share of its box', () => {
+    const p = prepared([item, vocabItem('gant', 'un gant', 'handschoen'), vocabItem('pull', 'un pull', 'trui')], ['choice', 'type'])
+    const round = buildRound(p, seedsOf(p), progressWith({ 'vocab:gant': 3, 'vocab:pull': 2 }), half)
+    expect(round.steps.map((step) => single(step).interaction)).toEqual(['choice', 'type', 'choice'])
+    expect(round.phase).toBe('ask')
+    const [chosen, typed] = round.steps.map(single)
+    expect(chosen.mix).toMatchObject({ draw: 0.5, box: 1, recognise: { interaction: 'choice' } })
+    expect(chosen.options).toBe(chosen.mix?.recognise.options)
+    expect(typed.options).toBeUndefined()
+    expect(typed.mix?.recognise.options.filter((option) => option.correct)).toEqual([{ text: 'un gant', correct: true }])
   })
 
-  it('uses the only interaction that fits both item and exercise', () => {
-    expect(chooseInteraction(item, ['choice'], 5)).toBe('choice')
-    expect(chooseInteraction(leverItem(), ['choice', 'type'], 1)).toBe('type')
+  it('uses the only interaction that fits both item and exercise, without a mix', () => {
+    const p = prepared([item, leverItem()], ['choice', 'type'])
+    const round = buildRound(p, seedsOf(p), EMPTY_PROGRESS, half)
+    const onlyChoice = buildRound(prepared([item], ['choice']), [seedsOf(p)[0]], progressWith({ 'vocab:bonnet': 5 }), half)
+    expect(single(onlyChoice.steps[0]).interaction).toBe('choice')
+    expect(single(onlyChoice.steps[0]).mix).toBeUndefined()
+    expect(single(round.steps[1]).interaction).toBe('type')
+    expect(single(round.steps[1]).mix).toBeUndefined()
   })
 
   it('throws when nothing fits', () => {
-    expect(() => chooseInteraction(leverItem(), ['choice'], 1)).toThrow(/fits none/)
+    const p = prepared([leverItem()], ['choice'])
+    expect(() => buildRound(p, seedsOf(p), EMPTY_PROGRESS, half)).toThrow(/fits none/)
   })
 
-  it('reads the box from progress; a new item starts as choice', () => {
+  it("lowers the typing share by the exercise's typing history", () => {
     const p = prepared([item, vocabItem('gant', 'un gant', 'handschoen')], ['choice', 'type'])
-    const round = buildRound(p, seedsOf(p), progressWith({ 'vocab:gant': 4 }), mulberry32(1))
-    expect(round.steps.map((step) => single(step).interaction)).toEqual(['choice', 'type'])
-    expect(round.phase).toBe('ask')
+    const boxes = { 'vocab:bonnet': 3, 'vocab:gant': 5 }
+    const interactions = (typed: boolean[], draw = 0.5) =>
+      buildRound(p, seedsOf(p), progressWith(boxes, typed), () => draw).steps.map((s) => single(s).interaction)
+    // Shares by box 3 and 5: 0.7 and 1; at 50% accuracy 0.35 and 0.5; at 0% 0 and 0.5.
+    expect(interactions([])).toEqual(['type', 'type'])
+    expect(interactions([true, false, true, false], 0.3)).toEqual(['type', 'type'])
+    expect(interactions([true, false, true, false], 0.4)).toEqual(['choice', 'type'])
+    expect(interactions([false, false, false, false], 0.4)).toEqual(['choice', 'type'])
+    expect(interactions([false, false, false, false], 0.6)).toEqual(['choice', 'choice'])
+  })
+
+  it('types every item that fits type with "Alleen typen", and keeps the others', () => {
+    const frNl = vocabItem('gant', 'un gant', 'handschoen', ['choice', 'match'])
+    const p = prepared([item, frNl], ['choice', 'match', 'type'])
+    const round = buildRound(p, seedsOf(p), STRUGGLING, () => 0.99, { onlyTyping: true })
+    expect(round.steps.map((step) => single(step).interaction)).toEqual(['type', 'choice'])
+    expect(round.steps.map((step) => single(step).mix)).toEqual([undefined, undefined])
   })
 
   it('builds a choice of the correct answer and three distractors, most plausible first, shuffled', () => {
@@ -130,7 +158,16 @@ describe('answer: XP per outcome kind', () => {
 
   it('records the first answer with the item rules and the broken rules', () => {
     const { records } = answer(typedRound(), { kind: 'text', text: 'un écharpe' }, BASE_XP)
-    expect(records).toEqual([{ itemKey: 'vocab:echarpe', outcome: 'diagnosis', xp: 0, rules: ['noun-gender'], brokenRules: ['noun-gender'] }])
+    expect(records).toEqual([
+      {
+        itemKey: 'vocab:echarpe',
+        outcome: 'diagnosis',
+        xp: 0,
+        rules: ['noun-gender'],
+        brokenRules: ['noun-gender'],
+        typed: { exerciseId: 'woorden', correct: false },
+      },
+    ])
   })
 
   it('rejects a response that does not fit the step or the phase', () => {
@@ -223,7 +260,7 @@ describe('match step', () => {
   const p = prepared(words, ['choice', 'match', 'type'])
 
   it('joins the first four choice items with a pair into one step at the place of the first', () => {
-    const round = buildRound(p, seedsOf(p), EMPTY_PROGRESS, mulberry32(5))
+    const round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5))
     expect(round.steps.map((step) => step.kind)).toEqual(['match', 'single', 'single'])
     const step = round.steps[0]
     if (step.kind !== 'match') throw new Error('expected match')
@@ -234,15 +271,15 @@ describe('match step', () => {
 
   it('builds no match step without match in the exercise, or with fewer than four fitting items', () => {
     const noMatch = prepared(words, ['choice', 'type'])
-    expect(buildRound(noMatch, seedsOf(noMatch), EMPTY_PROGRESS, mulberry32(5)).steps.every((s) => s.kind === 'single')).toBe(true)
-    const recalled = buildRound(p, seedsOf(p), progressWith({ 'vocab:jupe': 3, 'vocab:robe': 3 }), mulberry32(5))
+    expect(buildRound(noMatch, seedsOf(noMatch), STRUGGLING, mulberry32(5)).steps.every((s) => s.kind === 'single')).toBe(true)
+    const recalled = buildRound(p, seedsOf(p), progressWith({ 'vocab:jupe': 5, 'vocab:robe': 5 }), mulberry32(5))
     expect(recalled.steps.every((s) => s.kind === 'single')).toBe(true)
   })
 
   it('skips an item whose side repeats an earlier pair', () => {
     const twin = { ...vocabItem('muts2', 'un bonnet', 'wintermuts'), key: 'vocab:muts2' }
     const p2 = prepared([words[0], twin, words[1], words[3], words[4]], ['choice', 'match'])
-    const step = buildRound(p2, seedsOf(p2), EMPTY_PROGRESS, mulberry32(5)).steps[0]
+    const step = buildRound(p2, seedsOf(p2), STRUGGLING, mulberry32(5)).steps[0]
     if (step.kind !== 'match') throw new Error('expected match')
     expect(step.items.map((item) => item.key)).not.toContain('vocab:muts2')
   })
@@ -255,7 +292,7 @@ describe('match step', () => {
   ]
 
   it('judges all pairs at once, one first answer per item', () => {
-    const round = buildRound(p, seedsOf(p), EMPTY_PROGRESS, mulberry32(5))
+    const round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5))
     const result = answer(round, { kind: 'pairs', pairs: [...rightPairs].reverse() }, BASE_XP)
     expect(result.outcomes.map((outcome) => outcome.itemKey)).toEqual(rightPairs.map((pair) => pair.itemKey))
     for (const outcome of result.outcomes) expect(outcome).toMatchObject({ kind: 'exact', xp: 5, interaction: 'match', firstAttempt: true })
@@ -267,7 +304,7 @@ describe('match step', () => {
   })
 
   it("asks each wrong pair again later as the item's choice step, and marks that answer a repeat", () => {
-    let round = buildRound(p, seedsOf(p), EMPTY_PROGRESS, mulberry32(5))
+    let round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5))
     const swapped = [{ itemKey: 'vocab:bonnet', right: 'un gant' }, { itemKey: 'vocab:gant', right: 'un bonnet' }, ...rightPairs.slice(2)]
     const result = answer(round, { kind: 'pairs', pairs: swapped }, BASE_XP)
     expect(result.outcomes.map((outcome) => [outcome.kind, outcome.xp, outcome.given])).toEqual([
@@ -297,8 +334,19 @@ describe('match step', () => {
     expect(retry.records).toMatchObject([{ xp: 10, repeat: true }])
   })
 
+  it('builds no match step with "Alleen typen"', () => {
+    const round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5), { onlyTyping: true })
+    expect(round.steps.map((step) => (step.kind === 'single' ? step.interaction : step.kind))).toEqual(Array(6).fill('type'))
+  })
+
+  it('gives a retry no mix, so a wrong pair comes back as choice', () => {
+    const step = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5)).steps[0]
+    if (step.kind !== 'match') throw new Error('expected match')
+    expect(step.retries.map((retry) => [retry.interaction, retry.mix])).toEqual(Array(4).fill(['choice', undefined]))
+  })
+
   it('throws for pairs that do not cover every item exactly once', () => {
-    const round = buildRound(p, seedsOf(p), EMPTY_PROGRESS, mulberry32(5))
+    const round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5))
     const pairs = (list: { itemKey: string; right: string }[]) => () => answer(round, { kind: 'pairs', pairs: list }, BASE_XP)
     expect(pairs(rightPairs.slice(1))).toThrow(/has no pair/)
     expect(pairs([...rightPairs, rightPairs[0]])).toThrow(/more than one pair/)
@@ -306,6 +354,46 @@ describe('match step', () => {
     expect(pairs([...rightPairs.slice(1), { itemKey: 'vocab:robe', right: 'une robe' }])).toThrow(/not in this match step/)
     expect(pairs([...rightPairs.slice(1), { itemKey: 'vocab:bonnet', right: 'une robe' }])).toThrow(/not a right side/)
     expect(() => answer(round, { kind: 'option', index: 0 }, BASE_XP)).toThrow(/needs a pairs response/)
+  })
+})
+
+describe('re-planning within the round', () => {
+  const items = ['a', 'b', 'c', 'd'].map((id) => vocabItem(id, `un ${id}`, id, ['choice', 'type']))
+  const p = prepared(items, ['choice', 'type'])
+  const inBox3 = (typed: boolean[]) => progressWith(Object.fromEntries(items.map((item) => [item.key, 3])), typed)
+  const plan = (round: Round) => round.steps.map((step) => (step.kind === 'single' ? `${step.interaction}:${step.item.key}` : step.kind))
+
+  it('switches the steps not shown yet to choice once the typing history turns bad; a repeat keeps its mode', () => {
+    let round = buildRound(p, seedsOf(p), inBox3([false, false, false]), () => 0.5)
+    expect(plan(round)).toEqual(['type:vocab:a', 'type:vocab:b', 'type:vocab:c', 'type:vocab:d'])
+    const result = answer(round, { kind: 'text', text: 'iets' }, BASE_XP)
+    expect(result.records[0].typed).toEqual({ exerciseId: 'woorden', correct: false })
+    round = result.round
+    expect(round.typedHistory).toEqual([false, false, false, false])
+    expect(plan(round)).toEqual(['type:vocab:a', 'choice:vocab:b', 'choice:vocab:c', 'type:vocab:a', 'choice:vocab:d'])
+    const b = single(round.steps[1])
+    expect(b.options).toBe(b.mix?.recognise.options)
+
+    round = answer(next(round), { kind: 'option', index: correctIndex(next(round)) }, BASE_XP).round
+    expect(round.typedHistory).toHaveLength(4)
+  })
+
+  it('keeps the plan after a good typed answer and records it in the history', () => {
+    const round = buildRound(p, seedsOf(p), inBox3([true, true, false]), () => 0.5)
+    const result = answer(round, { kind: 'text', text: 'un a' }, BASE_XP)
+    expect(result.records[0].typed).toEqual({ exerciseId: 'woorden', correct: true })
+    expect(result.round.typedHistory).toEqual([true, true, false, true])
+    expect(result.round.steps).toEqual(round.steps)
+  })
+
+  it('records no typed result for a repeat or a choice', () => {
+    let round = buildRound(p, seedsOf(p), inBox3([]), () => 0.5)
+    round = answer(round, { kind: 'text', text: 'iets' }, BASE_XP).round
+    for (const _ of [1, 2]) round = answer(next(round), { kind: 'text', text: 'iets' }, BASE_XP).round
+    const repeat = answer(next(round), { kind: 'text', text: 'un a' }, BASE_XP)
+    expect(repeat.records[0]).toMatchObject({ repeat: true })
+    expect(repeat.records[0].typed).toBeUndefined()
+    expect(repeat.round.typedHistory).toEqual([false, false, false])
   })
 })
 

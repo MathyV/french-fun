@@ -5,7 +5,7 @@ import * as v from 'valibot'
 import type { OutcomeKind } from '../checker/policy.ts'
 import { localDay } from './day.ts'
 import type { Day } from './day.ts'
-import { GLOBAL_DOC, proefwerkDoc } from './schema.ts'
+import { appendTyped, GLOBAL_DOC, proefwerkDoc } from './schema.ts'
 import type { GlobalProgress, ProefwerkProgress, Settings } from './schema.ts'
 import { loadDoc, saveDoc } from './storage.ts'
 import type { KeyValueStorage, StorageNotice, VersionedDoc } from './storage.ts'
@@ -22,6 +22,11 @@ export interface AnswerRecord {
   brokenRules: readonly string[]
   /** A further answer to an item already answered in the round: it adds XP and changes no Leitner box. */
   repeat?: true
+  /**
+   * Set for an item's first answer in a round when it was typed: the exercise it was asked in and whether it was
+   * exact or an alternative. It goes into the exercise's typing history.
+   */
+  typed?: { exerciseId: string; correct: boolean }
 }
 
 /** The spaced-repetition part of a proefwerk's progress. */
@@ -47,6 +52,19 @@ export interface ProgressStore {
    */
   reload(key: string | null): void
   subscribe(listener: (event: StoreEvent) => void): () => void
+}
+
+/** `exercises` with one more first typed answer in the history of `typed.exerciseId`. */
+function withTyped(
+  exercises: ProefwerkProgress['exercises'],
+  typed: NonNullable<AnswerRecord['typed']>,
+  today: Day,
+): ProefwerkProgress['exercises'] {
+  const stored = exercises[typed.exerciseId]
+  return {
+    ...exercises,
+    [typed.exerciseId]: { plays: stored?.plays ?? 0, last: today, typed: appendTyped(stored?.typed ?? [], typed.correct) },
+  }
 }
 
 interface Entry<T> {
@@ -153,7 +171,8 @@ export function createProgressStore(
       const today = localDay(clock())
       const { items, rules } = applyAnswer({ items: entry.value.items, rules: entry.value.rules }, record, today)
       const nextGlobal = { ...globalEntry.value, totalXp: globalEntry.value.totalXp + record.xp }
-      commit(entry, { ...entry.value, xp: entry.value.xp + record.xp, items, rules })
+      const exercises = record.typed === undefined ? entry.value.exercises : withTyped(entry.value.exercises, record.typed, today)
+      commit(entry, { ...entry.value, xp: entry.value.xp + record.xp, items, rules, exercises })
       commit(globalEntry, nextGlobal)
       save(entry)
       save(globalEntry)
@@ -162,8 +181,11 @@ export function createProgressStore(
 
     recordRoundEnd(pwKey, exerciseId) {
       const entry = proefwerkEntry(pwKey)
-      const plays = (entry.value.exercises[exerciseId]?.plays ?? 0) + 1
-      const exercises = { ...entry.value.exercises, [exerciseId]: { plays, last: localDay(clock()) } }
+      const stored = entry.value.exercises[exerciseId]
+      const exercises = {
+        ...entry.value.exercises,
+        [exerciseId]: { plays: (stored?.plays ?? 0) + 1, last: localDay(clock()), typed: stored?.typed ?? [] },
+      }
       commit(entry, { ...entry.value, exercises })
       save(entry)
       emit({ type: 'changed' })

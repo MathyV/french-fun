@@ -71,16 +71,19 @@ export function seedsOf(p: PreparedExercise): Seed[] {
   return [...p.seeds]
 }
 
-/** Progress with the given items in the given boxes. */
-export function progressWith(boxes: Readonly<Record<string, number>>): ProefwerkProgress {
+/** Progress with the given items in the given boxes, and the given typing history of the exercise `woorden`. */
+export function progressWith(boxes: Readonly<Record<string, number>>, typed?: readonly boolean[]): ProefwerkProgress {
   return {
     xp: 0,
     items: Object.fromEntries(
       Object.entries(boxes).map(([key, box]) => [key, { box, due: '2026-12-01', last: '2026-12-01', seen: 1, wrong: 0 }]),
     ),
     rules: {},
-    exercises: {},
+    exercises: typed === undefined ? {} : { woorden: { plays: 1, last: '2026-12-01', typed: [...typed] } },
   }
 }
+
+/** Progress whose typing history makes every item below box 4 recognised: four wrong first typed answers. */
+export const STRUGGLING: ProefwerkProgress = progressWith({}, [false, false, false, false])
 
 export const EMPTY_PROGRESS: ProefwerkProgress = { xp: 0, items: {}, rules: {}, exercises: {} }
