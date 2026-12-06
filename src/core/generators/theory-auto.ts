@@ -110,7 +110,7 @@ function stepOf<S extends DerivationStep>(steps: readonly S[], rule: string): S 
 const SOUND_NL: Partial<Record<StepReason, string>> = {
   vowel: 'een klinker',
   'mute-h': 'een stomme h',
-  'aspirated-h': 'een h aspiré',
+  'aspirated-h': 'een aangeblazen h',
   consonant: 'een medeklinker',
 }
 

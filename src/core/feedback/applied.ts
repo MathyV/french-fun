@@ -51,7 +51,7 @@ const NUMBER: Readonly<Record<string, string>> = { sg: 'enkelvoud', pl: 'meervou
 const SOUND: Readonly<Record<string, string>> = {
   vowel: 'een klinker',
   'mute-h': 'een stomme h',
-  'aspirated-h': 'een h aspiré',
+  'aspirated-h': 'een aangeblazen h',
   consonant: 'een medeklinker',
 }
 

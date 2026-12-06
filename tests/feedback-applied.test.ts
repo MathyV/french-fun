@@ -61,7 +61,7 @@ const EXAMPLES: readonly [string, string, () => readonly DerivationStep[], strin
     'prep-masculine-vowel',
     'Honduras (aspirated h)',
     () => placePreposition({ place: honduras, direction: 'to' }).steps,
-    'Honduras begint met een h aspiré, en die telt als medeklinker: au Honduras.',
+    'Honduras begint met een aangeblazen h, en die telt als medeklinker: au Honduras.',
   ],
   ['prep-du-masculine', 'Portugal (from)', () => prep('portugal', 'from'), 'Portugal is mannelijk: de + le wordt du, dus du Portugal.'],
   ['prep-des-plural', 'Pays-Bas (from)', () => prep('pays-bas', 'from'), 'Pays-Bas is meervoud: de + les wordt des, dus des Pays-Bas.'],

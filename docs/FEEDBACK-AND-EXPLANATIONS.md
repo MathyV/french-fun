@@ -116,9 +116,6 @@ de hoofdletter* (or both) when the bare word has such errors (`articleNote` in `
 
 The fields behind each part are in [SESSION.md](SESSION.md#feedback-model).
 
-TODO: a **contrast example** showing the other case, e.g. *en Belgique* (f) ↔ *au Portugal* (m) ↔ *aux Pays-Bas*
-(mv), and an *Opnieuw proberen* button that generates a similar new item.
-
 ## 3b. Tips
 
 Before answering, a student can buy two tips with XP (costs and XP in [SESSION.md](SESSION.md#tips)). The first
@@ -177,9 +174,6 @@ can add their own:
 }
 ```
 
-TODO: a **"Spiekbriefje"** (cheat sheet) section per proefwerk where rule cards can be browsed outside of
-exercises, as a study aid.
-
 ## 5. Learning from mistakes over time
 
 - Every mistake is logged **per rule** (not just per word), with its own Leitner box and `wrong` count (see
@@ -187,10 +181,9 @@ exercises, as a study aid.
 - The round summary lists the rules broken in that round under *Hier kun je nog op oefenen*.
 - The session builder brings back items that exercise weak rules sooner (spaced repetition per rule
   *and* per item, see [PROGRESS.md](PROGRESS.md)).
-- TODO: a **"Mijn fouten"** screen that lists the rules you get wrong most often ("3× verkeerd: vrouwelijk land →
-  en"), each with its rule card and a "Oefen dit" button that starts a short session targeting only that rule
-  (milestone 5).
-- TODO: badge *"Foutenjager"* for turning a weak rule into a mastered one (milestone 5).
+- The *Mijn fouten* screen lists the rules you get wrong most often, each with its rule card and an *Oefen dit*
+  button that starts a rule round (see [PROGRESS.md](PROGRESS.md#mijn-fouten) and
+  [SESSION.md](SESSION.md#rule-round)).
 
 ## 6. Testing
 
