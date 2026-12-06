@@ -195,6 +195,33 @@ describe('conjugation generator', () => {
       }
     })
 
+    it('with a rule, draws only subjects and negations that practise it', () => {
+      const present = prepareExercise(fixture, exercise({ tenses: ['present'] }))
+      const pcNegated = prepareExercise(
+        fixture,
+        exercise({ tenses: ['passe-compose'], verbs: { ids: ['s-habiller'] }, negation: { share: 0.01, words: ['pas', 'jamais'] } }),
+      )
+      const words = new Set<string | null>()
+      for (let seed = 1; seed <= 30; seed++) {
+        const elided = present.build('conj:aller:present', mulberry32(seed), { rule: 'elision-je' })
+        expect(elided.prompt).toMatchObject({ subject: { pronoun: 'je' } })
+        expect(elided.rules).toContain('elision-je')
+        const negated = pcNegated.build('conj:s-habiller:passe-compose', mulberry32(seed), { rule: 'negation-compound' })
+        expect(negated.rules).toContain('negation-compound')
+        if (negated.prompt.kind === 'conjugate') words.add(negated.prompt.negation)
+      }
+      expect(words).toEqual(new Set(['pas', 'jamais']))
+    })
+
+    it('with a rule, builds the same item for the same rng and throws for a rule the item cannot practise', () => {
+      const prepared = prepareExercise(fixture, exercise({ tenses: ['present'] }))
+      const build = (seed: number) => prepared.build('conj:aller:present', mulberry32(seed), { rule: 'elision-je' })
+      expect(build(5)).toEqual(build(5))
+      expect(() => prepared.build('conj:aller:present', mulberry32(1), { rule: 'pc-agreement-etre' })).toThrow(
+        /item "conj:aller:present" cannot practise rule "pc-agreement-etre"/,
+      )
+    })
+
     it('builds the prompt, the check request and the distractors from the engine and the checker', () => {
       const ex = exercise({ tenses: ['passe-compose'], pronouns: ['elle'] })
       const item = build(fixture, ex, 'conj:se-lever:passe-compose')

@@ -48,6 +48,16 @@ describe('proefwerk-1 exercises', () => {
           expect(round.phase).toBe('ask')
         }
       })
+
+      it(`builds every item of ${exercise.generator} with each rule it lists so that it practises the rule`, () => {
+        for (const seed of prepared.seeds) {
+          for (const rule of seed.rules) {
+            for (const rngSeed of RNG_SEEDS) {
+              expect(prepared.build(seed.key, mulberry32(rngSeed), { rule }).rules, `${seed.key}: ${rule}`).toContain(rule)
+            }
+          }
+        }
+      })
     })
   }
 })

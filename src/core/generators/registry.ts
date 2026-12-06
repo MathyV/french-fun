@@ -52,13 +52,14 @@ export function prepareExercise(
     throw new Error(`exercise "${exercise.id}" has an invalid config: ${details}`)
   }
   const { generator } = bound
-  return { exercise, seeds: generator.seeds(), build: (key, rng) => generator.build(key, rng) }
+  return { exercise, seeds: generator.seeds(), build: (key, rng, options) => generator.build(key, rng, options) }
 }
 
 /**
  * Checks one exercise against its generator: the generator exists, the config fits its schema and its own
  * check, the generator supports every interaction, there are enough seeds overall and per topic, every seed
- * builds, and every rule the exercise can diagnose has a rule card. An exercise that lists `sort` needs sound sort
+ * builds, also for every rule it lists so that the item practises that rule, and every rule the exercise can
+ * diagnose has a rule card. An exercise that lists `sort` needs sound sort
  * data on every item that fits it, and SORT_MIN_CARDS items with different cards that share their groups, so a
  * round can build a sort step. Paths are relative to the exercise.
  * `registry` is replaceable for tests.
@@ -108,6 +109,14 @@ export function checkExercise(
         `generator "${module.name}" built item "${item.key}" (topic "${item.topic}", exercise "${item.exerciseId}") ` +
           `for seed "${seed.key}" (topic "${seed.topic}", exercise "${exercise.id}")`,
       )
+    }
+    for (const rule of seed.rules) {
+      try {
+        generator.build(seed.key, mulberry32(CHECK_RNG_SEED), { rule })
+      } catch (error) {
+        if (!(error instanceof Error)) throw error
+        issues.push({ path: [], message: `item "${seed.key}" lists rule "${rule}" but no build practises it: ${error.message}` })
+      }
     }
     if (!sorting || !item.interactions.includes('sort')) continue
     if (item.sort === undefined) {

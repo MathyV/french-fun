@@ -156,6 +156,19 @@ describe('checkExercise', () => {
     })
   })
 
+  it('reports every item that lists a rule no build practises', () => {
+    const seeds = prepareExercise(content, landen, registry).seeds
+    const issues = checkExercise(content, withConfig(landen, { unpractised: ['country-gender-e'] }), registry)
+    expect(issues).toEqual(
+      seeds.map((seed) => ({
+        path: [],
+        message:
+          `item "${seed.key}" lists rule "country-gender-e" but no build practises it: ` +
+          `generator "preposition" built item "${seed.key}" without rule "country-gender-e"`,
+      })),
+    )
+  })
+
   it('reports duplicate seed keys', () => {
     const base = testGenerator('preposition')
     const duplicating: GeneratorRegistry = {

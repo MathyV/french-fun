@@ -30,7 +30,7 @@ export {
 export type { HintOffer } from './hints.ts'
 export type { MixMode, MixModes } from './mode.ts'
 export type { AnswerResult } from './round.ts'
-export { buildRuleRound, RULE_BUILD_ATTEMPTS, RULE_ROUND_SIZE, ruleItemCount, ruleSeeds } from './rule-round.ts'
+export { buildRuleRound, RULE_ROUND_SIZE, ruleItemCount, ruleSeeds } from './rule-round.ts'
 export type { RuleRoundRequest } from './rule-round.ts'
 export { buildMixRound, buildMultiRound, MIX_ROUND_SIZE, mixPools } from './multi-round.ts'
 export type { ExercisePool, MixRoundRequest, MultiRoundRequest } from './multi-round.ts'

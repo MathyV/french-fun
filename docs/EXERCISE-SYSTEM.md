@@ -115,6 +115,17 @@ The generators that exist are `vocab`, `conjugation`, `preposition`, `theory`, `
 `GENERATOR_MODULES` (`src/core/generators/registry.ts`); their configs and items are in
 [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config). TODO: `template`, `mapping` and `reading` (milestone 4).
 
+A generator module (`GeneratorModule` in `src/core/generators/types.ts`) lists an exercise's **seeds**, its finite
+item pool without randomness: each seed has the item key, its topic and every rule its items can practise. `build`
+turns a seed key into an item with an `rng`; that is where the random choices are (a subject, a negation, a frame,
+the words of a phrase), so one built item may practise fewer rules than its seed lists (a conjugation item with
+subject *tu* does not practise `elision-je`). `build(key, rng, { rule })` asks for an item that practises `rule`, one
+of the seed's rules: a generator whose items may practise fewer rules than their seed restricts its random choices
+to those that practise it (the conjugation generator draws only subjects and negations whose form practises the
+rule); a generator whose items always practise every rule of their seed ignores the option. A build with a rule the
+item does not practise throws (`defineGenerator` checks the item), and content validation builds every seed with each
+rule it lists, so a seed lists only rules some item of it practises. The rule round builds its items this way.
+
 **Distractors** are generated smartly: same category and plausible mistakes (e.g. `au` vs `en`,
 `levé` vs `levée`, a word of the same topic). Random noise is avoided.
 

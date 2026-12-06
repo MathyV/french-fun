@@ -24,7 +24,14 @@ export function defineGenerator<C>(module: GeneratorModule<C>): RegisteredGenera
         ok: true,
         generator: {
           seeds: () => module.seeds(content, exercise, config),
-          build: (key, rng) => module.build(content, exercise, config, key, rng),
+          build: (key, rng, options) => {
+            const item = module.build(content, exercise, config, key, rng, options)
+            const rule = options?.rule
+            if (rule !== undefined && !item.rules.includes(rule)) {
+              throw new Error(`generator "${module.name}" built item "${key}" without rule "${rule}"`)
+            }
+            return item
+          },
           check: () => module.check?.(content, config) ?? [],
           diagnosableRules: () => module.diagnosableRules?.(content, exercise, config) ?? [],
         },

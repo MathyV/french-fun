@@ -415,7 +415,8 @@ problem is reported in `exercises.json` at the exercise:
 - The exercise must have at least 4 items, and so must every topic its items belong to. Items without a topic
   (such as questions on a rule card without `topic`) appear only in a round over all topics and need no minimum
   of their own.
-- Every item must build.
+- Every item must build, also with each rule its seed lists, and then practise that rule (see
+  [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#2-generators-item-sources)): a seed lists only rules some item of it practises.
 - Every rule id the exercise can diagnose needs a rule card in `rules.json` with that id, so that every diagnosed
   mistake can be explained.
 - An exercise that lists `sort` needs a sound [sort card](#sort-cards) on every item that fits `sort`, at least 4
@@ -618,6 +619,9 @@ Asks for a verb form in a tense, as the whole form with its subject (*elle s'est
   also get a gender and vous a number (singular for the polite form), which the prompt shows. The negation is
   added with probability `negation.share`. The passé récent is only negated with `pas`; a config whose `words`
   lack `pas` leaves the passé récent without negation. Other tenses use all `words`.
+- **Built for a rule** (the rule round): the pronoun, the subject and the negation are drawn only among those whose
+  form practises the rule (`elision-je` gives subject *je*). The negation is drawn with `negation.share` only when
+  the form practises the rule both with and without it; otherwise it is set to the one that does.
 - **Answer**: the whole form with its subject (*je me lève*, not *me lève*); the prompt says so under the subject,
   tense and negation (*Met het onderwerp erbij.*).
 - **Choice** options: the forms with one rule reversed first (*elle s'a levé*, *elle s'est levé*), then the forms

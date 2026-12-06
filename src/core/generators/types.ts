@@ -10,6 +10,15 @@ import type { TileSet } from './tiles.ts'
 export type Rng = () => number
 
 /**
+ * What a build must give the item besides its key. `rule`: the item practises this rule (its `rules` contain it).
+ * The rule is one of the seed's `rules`. A generator whose items may practise fewer rules than their seed restricts
+ * its random choices to those that practise it; one whose items always practise every rule of their seed ignores it.
+ */
+export interface BuildOptions {
+  rule?: string
+}
+
+/**
  * Stable id of an item, used to store its progress: `vocab:echarpe:nl-fr`, `conj:se-lever:passe-compose`,
  * `prep:belgique:to`, `theory:<question id>`.
  */
@@ -135,8 +144,11 @@ export interface GeneratorModule<C> {
   interactions: readonly Interaction[]
   /** The finite item pool of the exercise. No randomness. */
   seeds(content: ProefwerkContent, exercise: Exercise, config: C): Seed[]
-  /** Builds the item for a seed key. Throws for an unknown key. */
-  build(content: ProefwerkContent, exercise: Exercise, config: C, key: ItemKey, rng: Rng): Item
+  /**
+   * Builds the item for a seed key. Throws for an unknown key, and when `options.rule` is given and the seed cannot
+   * practise it.
+   */
+  build(content: ProefwerkContent, exercise: Exercise, config: C, key: ItemKey, rng: Rng, options?: BuildOptions): Item
   /** Checks of the config against the content that the schema cannot express, such as ids that must exist. */
   check?(content: ProefwerkContent, config: C): ExerciseIssue[]
   /** Rule ids this exercise can diagnose; each needs a rule card in rules.json. */
@@ -146,7 +158,8 @@ export interface GeneratorModule<C> {
 /** A generator applied to one exercise with its parsed config. */
 export interface BoundGenerator {
   seeds(): Seed[]
-  build(key: ItemKey, rng: Rng): Item
+  /** The module's build; throws when the item does not practise `options.rule`. */
+  build(key: ItemKey, rng: Rng, options?: BuildOptions): Item
   check(): ExerciseIssue[]
   diagnosableRules(): readonly string[]
 }
@@ -169,5 +182,6 @@ export type GeneratorRegistry = Readonly<Partial<Record<Generator, RegisteredGen
 export interface PreparedExercise {
   exercise: Exercise
   seeds: readonly Seed[]
-  build(key: ItemKey, rng: Rng): Item
+  /** Builds the item of a seed; with `options.rule`, one that practises the rule (see BuildOptions). */
+  build(key: ItemKey, rng: Rng, options?: BuildOptions): Item
 }

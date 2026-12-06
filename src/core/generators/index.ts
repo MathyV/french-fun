@@ -10,6 +10,7 @@ export { joinTiles, MAX_DISTRACTOR_TILES, MIN_TILES, tileSet, tokenise } from '.
 export type { TileSet } from './tiles.ts'
 export type {
   BoundGenerator,
+  BuildOptions,
   DiagnosedCandidate,
   Distractor,
   ExerciseIssue,

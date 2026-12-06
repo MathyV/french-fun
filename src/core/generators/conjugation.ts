@@ -15,7 +15,7 @@ import { ItemsPerRoundSchema } from './common.ts'
 import { defineGenerator } from './define.ts'
 import { pick } from './rng.ts'
 import { tileSet, tilesOf } from './tiles.ts'
-import type { DiagnosedCandidate, Distractor, ExerciseIssue, Item, ItemKey, Rng } from './types.ts'
+import type { BuildOptions, DiagnosedCandidate, Distractor, ExerciseIssue, Item, ItemKey, Rng } from './types.ts'
 
 const ConjugationConfigSchema = v.strictObject({
   itemsPerRound: ItemsPerRoundSchema,
@@ -158,12 +158,65 @@ function practisedRules(verbs: readonly Verb[], verb: Verb, tense: Tense, config
   for (const pronoun of config.pronouns) {
     for (const subject of subjectVariants(pronoun, tense)) {
       for (const negation of negationVariants(config, tense)) {
-        const correct = conjugate(verbs, { verb, tense, subject, negation })
-        for (const s of correct.steps) if (FLIPPABLE_RULES.has(s.rule)) rules.add(s.rule)
+        for (const rule of flippableRules(conjugate(verbs, { verb, tense, subject, negation }))) rules.add(rule)
       }
     }
   }
   return [...rules]
+}
+
+/** A subject and negation an item can be asked with, as drawn when it is built. */
+interface Variant {
+  pronoun: SubjectPronoun
+  subject: Subject
+  negation: NegationWord | undefined
+}
+
+/**
+ * The variants of a verb and tense that practise `rule`: every configured subject and negation whose correct form
+ * has the rule among its flippable rules. Subjects are the objects of one subjectVariants call per pronoun, so a
+ * subject is told by identity.
+ */
+function variantsPractising(verbs: readonly Verb[], verb: Verb, tense: Tense, config: ConjugationConfig, rule: string): Variant[] {
+  return config.pronouns.flatMap((pronoun) =>
+    subjectVariants(pronoun, tense).flatMap((subject) =>
+      negationVariants(config, tense)
+        .filter((negation) => flippableRules(conjugate(verbs, { verb, tense, subject, negation })).includes(rule))
+        .map((negation) => ({ pronoun, subject, negation })),
+    ),
+  )
+}
+
+/**
+ * Draws the subject and negation of an item: the pronoun from `pronouns`, then one of its subject variants, then
+ * whether it is negated (probability `negation.share`) and with which word. With `rule`, every draw is among the
+ * choices left that practise it; a negation that is the only way, or no way, to practise it is not drawn but set.
+ * The order of the draws is fixed, so a given rng always builds the same item.
+ */
+function drawVariant(
+  verbs: readonly Verb[],
+  verb: Verb,
+  tense: Tense,
+  config: ConjugationConfig,
+  key: ItemKey,
+  rng: Rng,
+  rule: string | undefined,
+): { subject: Subject; negation: NegationWord | undefined } {
+  const words = negationWords(config, tense)
+  if (rule === undefined) {
+    const subject = pick(subjectVariants(pick(config.pronouns, rng), tense), rng)
+    const negated = rng() < config.negation.share && words.length > 0
+    return { subject, negation: negated ? pick(words, rng) : undefined }
+  }
+  const variants = variantsPractising(verbs, verb, tense, config, rule)
+  if (variants.length === 0) throw new Error(`item "${key}" cannot practise rule "${rule}"`)
+  const pronoun = pick([...new Set(variants.map((variant) => variant.pronoun))], rng)
+  const subject = pick([...new Set(variants.filter((variant) => variant.pronoun === pronoun).map((variant) => variant.subject))], rng)
+  const negations = variants.filter((variant) => variant.subject === subject).map((variant) => variant.negation)
+  const negatedWords = words.filter((word) => negations.includes(word))
+  const draw = rng()
+  const negated = negatedWords.length > 0 && (!negations.includes(undefined) || draw < config.negation.share)
+  return { subject, negation: negated ? pick(negatedWords, rng) : undefined }
 }
 
 function build(
@@ -172,17 +225,13 @@ function build(
   config: ConjugationConfig,
   key: ItemKey,
   rng: Rng,
+  options?: BuildOptions,
 ): Item {
   const entry = pool(content, config).find(({ verb, tense }) => itemKey(verb, tense) === key)
   if (entry === undefined) throw new Error(`unknown item key "${key}" in exercise "${exercise.id}"`)
   const { verb, tense } = entry
 
-  // The order of the draws is fixed, so a given rng always builds the same item.
-  const pronoun = pick(config.pronouns, rng)
-  const subject = pick(subjectVariants(pronoun, tense), rng)
-  const words = negationWords(config, tense)
-  const negated = rng() < config.negation.share && words.length > 0
-  const negation = negated ? pick(words, rng) : undefined
+  const { subject, negation } = drawVariant(content.verbs, verb, tense, config, key, rng, options?.rule)
   const request: ConjugationRequest = { verb, tense, subject, negation }
 
   const correct = conjugate(content.verbs, request)

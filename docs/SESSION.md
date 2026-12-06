@@ -159,8 +159,8 @@ over the whole proefwerk. `buildRuleRound({ exercises, ruleId, progress, today, 
 `src/core/session/rule-round.ts` is `buildMultiRound` over a pool per exercise whose seeds carry the rule
 (`seed.rules`), with those seeds, and `n` = `RULE_ROUND_SIZE` (10) by default. A rule with fewer items gives a
 shorter round, also below 4. A seed lists every rule its items can practise (a conjugation seed those of all its
-subjects), so an item whose rules lack the rule is built again with the next draws of `rng`, up to
-`RULE_BUILD_ATTEMPTS` (50) times.
+subjects), so each item is built with the rule (`build(key, rng, { rule })`, see
+[EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#2-generators-item-sources)) and always practises it.
 
 ### Mix round
 

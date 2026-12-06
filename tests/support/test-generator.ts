@@ -14,6 +14,8 @@ const TestConfigSchema = v.object({
   requires: v.optional(v.array(v.string()), []),
   /** Vocab ids whose item fails to build. */
   broken: v.optional(v.array(v.string()), []),
+  /** Rule ids every seed lists while no item practises them. */
+  unpractised: v.optional(v.array(v.string()), []),
   /**
    * Gives the first `cards` items (all when absent) a sort into `groups` groups (2 when absent), the n-th item in
    * group n modulo groups, each wrong group breaking `rule`.
@@ -28,10 +30,10 @@ export function testGenerator(name: Generator): RegisteredGenerator {
     name,
     configSchema: TestConfigSchema,
     interactions: ['choice', 'sort', 'truefalse', 'type'],
-    seeds: (content, exercise) =>
+    seeds: (content, exercise, config) =>
       content.vocab
         .filter((word) => exercise.topic === undefined || word.topic === exercise.topic)
-        .map((word) => ({ key: `${PREFIX}${word.id}`, topic: word.topic, rules: [] })),
+        .map((word) => ({ key: `${PREFIX}${word.id}`, topic: word.topic, rules: config.unpractised })),
     build: (content, exercise, config, key) => {
       const word = content.vocab.find((item) => `${PREFIX}${item.id}` === key)
       if (word === undefined) throw new Error(`unknown item key "${key}"`)
