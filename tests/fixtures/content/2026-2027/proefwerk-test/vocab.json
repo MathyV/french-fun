@@ -1,0 +1,14 @@
+[
+  { "id": "echarpe", "pos": "noun", "fr": "écharpe", "nl": "sjaal", "gender": "f", "plural": "écharpes", "topic": "kleding", "page": 40 },
+  { "id": "acteur", "pos": "noun", "fr": "acteur", "nl": "acteur", "gender": "m", "feminine": "actrice", "topic": "film", "page": 101 },
+  { "id": "vacances", "pos": "noun", "fr": "vacances", "nl": "vakantie", "gender": "f", "number": "pl", "topic": "landen", "page": 20 },
+  { "id": "belgique", "pos": "country", "fr": "Belgique", "nl": "België", "gender": "f", "number": "sg", "topic": "landen", "page": 20 },
+  { "id": "mexique", "pos": "country", "fr": "Mexique", "nl": "Mexico", "gender": "m", "number": "sg", "topic": "landen", "page": 20 },
+  { "id": "pays-bas", "pos": "country", "fr": "Pays-Bas", "nl": "Nederland", "gender": "m", "number": "pl", "topic": "landen", "page": 20 },
+  { "id": "hongrie", "pos": "country", "fr": "Hongrie", "nl": "Hongarije", "gender": "f", "number": "sg", "aspiratedH": true, "topic": "landen", "page": 21 },
+  { "id": "paris", "pos": "city", "fr": "Paris", "nl": "Parijs", "topic": "landen", "page": 30 },
+  { "id": "belge", "pos": "adjective", "fr": "belge", "nl": "Belgisch", "feminine": "belge", "topic": "landen", "page": 21 },
+  { "id": "drole", "pos": "adjective", "fr": "drôle", "nl": "grappig", "feminine": "drôle", "topic": "film", "page": 102 },
+  { "id": "previsible", "pos": "adjective", "fr": "prévisible", "nl": "voorspelbaar", "feminine": "prévisible", "topic": "film", "page": 102 },
+  { "id": "hier", "pos": "other", "fr": "hier", "nl": "gisteren", "topic": "routine", "page": 75 }
+]

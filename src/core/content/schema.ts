@@ -1,0 +1,285 @@
+// Content file schemas. The TypeScript types are inferred from these schemas so the two cannot drift.
+// This module is loaded by the browser bundle and by `node scripts/validate-content.ts`, so it must stay
+// Node-runnable: explicit `.ts` import extensions, `import type` for types, erasable syntax only.
+import * as v from 'valibot'
+
+const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/** Lowercase kebab-case identifier, stable across content edits (progress is stored per id). */
+export const IdSchema = v.pipe(
+  v.string(),
+  v.regex(ID_PATTERN, 'must be lowercase kebab-case (a-z, 0-9 and single hyphens)'),
+)
+
+/** Non-empty text without leading or trailing whitespace. */
+export const TextSchema = v.pipe(
+  v.string(),
+  v.nonEmpty('must not be empty'),
+  v.check((s) => s.trim() === s, 'must not start or end with whitespace'),
+)
+
+/** Book page number the item was taken from. */
+export const PageSchema = v.pipe(v.number(), v.integer('must be an integer'), v.minValue(1))
+
+const SchoolyearSchema = v.pipe(
+  v.string(),
+  v.regex(/^\d{4}-\d{4}$/, 'must look like 2026-2027'),
+  v.check((s) => Number(s.slice(5)) === Number(s.slice(0, 4)) + 1, 'second year must follow the first'),
+)
+
+const GenderSchema = v.picklist(['m', 'f'])
+const NumberSchema = v.picklist(['sg', 'pl'])
+
+// content/index.json
+
+export const ProefwerkEntrySchema = v.strictObject({
+  id: IdSchema,
+  title: TextSchema,
+  schoolyear: SchoolyearSchema,
+  visible: v.boolean(),
+  current: v.boolean(),
+})
+
+export const ContentIndexSchema = v.strictObject({
+  proefwerken: v.array(ProefwerkEntrySchema),
+})
+
+// meta.json
+
+export const TopicSchema = v.strictObject({
+  id: IdSchema,
+  label: TextSchema,
+})
+
+export const MetaSchema = v.strictObject({
+  title: TextSchema,
+  topics: v.pipe(v.array(TopicSchema), v.minLength(1, 'must list at least one topic')),
+})
+
+// vocab.json
+
+const vocabBase = {
+  id: IdSchema,
+  fr: TextSchema,
+  nl: TextSchema,
+  topic: IdSchema,
+  page: PageSchema,
+}
+
+export const NounSchema = v.strictObject({
+  ...vocabBase,
+  pos: v.literal('noun'),
+  gender: GenderSchema,
+  number: v.optional(NumberSchema, 'sg'),
+  plural: v.optional(TextSchema),
+  feminine: v.optional(TextSchema),
+  aspiratedH: v.optional(v.literal(true)),
+})
+
+export const AdjectiveSchema = v.strictObject({
+  ...vocabBase,
+  pos: v.literal('adjective'),
+  feminine: TextSchema,
+  plural: v.optional(TextSchema),
+  femininePlural: v.optional(TextSchema),
+})
+
+export const CountrySchema = v.strictObject({
+  ...vocabBase,
+  pos: v.literal('country'),
+  gender: GenderSchema,
+  number: NumberSchema,
+  aspiratedH: v.optional(v.literal(true)),
+})
+
+export const CitySchema = v.strictObject({
+  ...vocabBase,
+  pos: v.literal('city'),
+})
+
+export const OtherWordSchema = v.strictObject({
+  ...vocabBase,
+  pos: v.literal('other'),
+})
+
+export const VocabItemSchema = v.variant('pos', [
+  NounSchema,
+  AdjectiveSchema,
+  CountrySchema,
+  CitySchema,
+  OtherWordSchema,
+])
+
+export const VocabSchema = v.array(VocabItemSchema)
+
+// verbs.json
+
+export const PERSONS = ['je', 'tu', 'il', 'nous', 'vous', 'ils'] as const
+export const TENSES = ['present', 'futur-proche', 'passe-recent', 'passe-compose'] as const
+export const STEM_CHANGES = ['acheter', 'repeter', 'payer', 'appeler'] as const
+
+/** Conjugated forms without subject and reflexive pronoun, e.g. avoir: { je: "ai", ... }. */
+export const PresentFormsSchema = v.strictObject({
+  je: TextSchema,
+  tu: TextSchema,
+  il: TextSchema,
+  nous: TextSchema,
+  vous: TextSchema,
+  ils: TextSchema,
+})
+
+export const VerbSchema = v.strictObject({
+  id: IdSchema,
+  infinitive: TextSchema,
+  nl: TextSchema,
+  pronominal: v.boolean(),
+  group: v.picklist(['er', 'ir', 're', 'irregular']),
+  stemChange: v.optional(v.picklist(STEM_CHANGES)),
+  auxiliary: v.picklist(['avoir', 'etre']),
+  participle: TextSchema,
+  present: v.optional(PresentFormsSchema),
+  tenses: v.pipe(v.array(v.picklist(TENSES)), v.minLength(1, 'must list at least one tense')),
+  aspiratedH: v.optional(v.literal(true)),
+  topic: IdSchema,
+  page: PageSchema,
+})
+
+export const VerbsSchema = v.array(VerbSchema)
+
+// phrases.json
+
+export const SlotSchema = v.strictObject({
+  vocab: v.pipe(v.array(IdSchema), v.minLength(1, 'must list at least one vocab id')),
+})
+
+export const PhraseSchema = v.strictObject({
+  id: IdSchema,
+  fr: TextSchema,
+  nl: TextSchema,
+  situation: TextSchema,
+  slots: v.optional(
+    v.record(v.pipe(v.string(), v.regex(/^[a-z][a-zA-Z0-9]*$/, 'slot names must be camelCase')), SlotSchema),
+  ),
+  answers: v.optional(v.pipe(v.array(IdSchema), v.minLength(1))),
+  topic: IdSchema,
+  page: PageSchema,
+})
+
+export const PhrasesSchema = v.array(PhraseSchema)
+
+// rules.json
+
+const questionBase = {
+  q: TextSchema,
+  why: v.optional(TextSchema),
+}
+
+export const ChoiceQuestionSchema = v.strictObject({
+  ...questionBase,
+  kind: v.literal('choice'),
+  a: TextSchema,
+  options: v.pipe(
+    v.array(TextSchema),
+    v.minLength(2, 'must have 2 to 4 options'),
+    v.maxLength(4, 'must have 2 to 4 options'),
+  ),
+})
+
+export const TrueFalseQuestionSchema = v.strictObject({
+  ...questionBase,
+  kind: v.literal('truefalse'),
+  a: v.boolean(),
+})
+
+export const TypeQuestionSchema = v.strictObject({
+  ...questionBase,
+  kind: v.literal('type'),
+  a: TextSchema,
+})
+
+export const TheoryQuestionSchema = v.variant('kind', [
+  ChoiceQuestionSchema,
+  TrueFalseQuestionSchema,
+  TypeQuestionSchema,
+])
+
+export const RuleSchema = v.strictObject({
+  id: IdSchema,
+  title: TextSchema,
+  summary: TextSchema,
+  examples: v.pipe(
+    v.array(v.strictObject({ fr: TextSchema, nl: TextSchema })),
+    v.minLength(1, 'must have at least one example'),
+  ),
+  exceptions: v.optional(v.array(TextSchema)),
+  related: v.optional(v.array(IdSchema)),
+  questions: v.optional(v.array(TheoryQuestionSchema)),
+  topic: v.optional(IdSchema),
+})
+
+export const RulesSchema = v.array(RuleSchema)
+
+// exercises.json
+
+export const GENERATORS = [
+  'vocab',
+  'conjugation',
+  'preposition',
+  'template',
+  'theory',
+  'mapping',
+  'reading',
+  'phrases',
+] as const
+
+export const INTERACTIONS = ['choice', 'truefalse', 'match', 'tiles', 'type', 'sort', 'chat', 'listen'] as const
+
+export const ExerciseSchema = v.strictObject({
+  id: IdSchema,
+  title: TextSchema,
+  icon: TextSchema,
+  topic: v.optional(IdSchema),
+  generator: v.picklist(GENERATORS),
+  interactions: v.pipe(v.array(v.picklist(INTERACTIONS)), v.minLength(1, 'must list at least one interaction')),
+  // TODO: each generator validates its own config once the generators exist.
+  config: v.record(v.string(), v.unknown()),
+  baseXp: v.pipe(v.number(), v.integer('must be an integer'), v.minValue(1)),
+})
+
+export const ExercisesSchema = v.array(ExerciseSchema)
+
+// Types
+
+export type ContentIndex = v.InferOutput<typeof ContentIndexSchema>
+export type ProefwerkEntry = v.InferOutput<typeof ProefwerkEntrySchema>
+export type Meta = v.InferOutput<typeof MetaSchema>
+export type Topic = v.InferOutput<typeof TopicSchema>
+export type VocabItem = v.InferOutput<typeof VocabItemSchema>
+export type Noun = v.InferOutput<typeof NounSchema>
+export type Adjective = v.InferOutput<typeof AdjectiveSchema>
+export type Country = v.InferOutput<typeof CountrySchema>
+export type City = v.InferOutput<typeof CitySchema>
+export type OtherWord = v.InferOutput<typeof OtherWordSchema>
+export type Verb = v.InferOutput<typeof VerbSchema>
+export type Person = (typeof PERSONS)[number]
+export type Tense = (typeof TENSES)[number]
+export type StemChange = (typeof STEM_CHANGES)[number]
+export type PresentForms = v.InferOutput<typeof PresentFormsSchema>
+export type Phrase = v.InferOutput<typeof PhraseSchema>
+export type Slot = v.InferOutput<typeof SlotSchema>
+export type Rule = v.InferOutput<typeof RuleSchema>
+export type TheoryQuestion = v.InferOutput<typeof TheoryQuestionSchema>
+export type Exercise = v.InferOutput<typeof ExerciseSchema>
+export type Generator = (typeof GENERATORS)[number]
+export type Interaction = (typeof INTERACTIONS)[number]
+
+/** All content of one proefwerk, validated as a whole. Missing optional files are empty arrays. */
+export interface ProefwerkContent {
+  entry: ProefwerkEntry
+  meta: Meta
+  vocab: VocabItem[]
+  verbs: Verb[]
+  phrases: Phrase[]
+  rules: Rule[]
+  exercises: Exercise[]
+}

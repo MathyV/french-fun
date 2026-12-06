@@ -1,0 +1,11 @@
+{
+  "proefwerken": [
+    {
+      "id": "proefwerk-1",
+      "title": "Proefwerk 1",
+      "schoolyear": "2026-2027",
+      "visible": false,
+      "current": true
+    }
+  ]
+}

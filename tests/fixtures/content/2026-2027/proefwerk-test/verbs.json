@@ -1,0 +1,52 @@
+[
+  {
+    "id": "avoir", "infinitive": "avoir", "nl": "hebben", "pronominal": false, "group": "irregular",
+    "auxiliary": "avoir", "participle": "eu",
+    "present": { "je": "ai", "tu": "as", "il": "a", "nous": "avons", "vous": "avez", "ils": "ont" },
+    "tenses": ["present"], "topic": "routine", "page": 74
+  },
+  {
+    "id": "etre", "infinitive": "être", "nl": "zijn", "pronominal": false, "group": "irregular",
+    "auxiliary": "avoir", "participle": "été",
+    "present": { "je": "suis", "tu": "es", "il": "est", "nous": "sommes", "vous": "êtes", "ils": "sont" },
+    "tenses": ["present"], "topic": "routine", "page": 74
+  },
+  {
+    "id": "aller", "infinitive": "aller", "nl": "gaan", "pronominal": false, "group": "irregular",
+    "auxiliary": "etre", "participle": "allé",
+    "present": { "je": "vais", "tu": "vas", "il": "va", "nous": "allons", "vous": "allez", "ils": "vont" },
+    "tenses": ["present", "passe-compose"], "topic": "routine", "page": 55
+  },
+  {
+    "id": "venir", "infinitive": "venir", "nl": "komen", "pronominal": false, "group": "irregular",
+    "auxiliary": "etre", "participle": "venu",
+    "present": { "je": "viens", "tu": "viens", "il": "vient", "nous": "venons", "vous": "venez", "ils": "viennent" },
+    "tenses": ["present"], "topic": "routine", "page": 55
+  },
+  {
+    "id": "se-lever", "infinitive": "lever", "nl": "opstaan", "pronominal": true, "group": "er", "stemChange": "acheter",
+    "auxiliary": "etre", "participle": "levé",
+    "tenses": ["present", "futur-proche", "passe-recent", "passe-compose"], "topic": "routine", "page": 52
+  },
+  {
+    "id": "s-habiller", "infinitive": "habiller", "nl": "zich aankleden", "pronominal": true, "group": "er",
+    "auxiliary": "etre", "participle": "habillé",
+    "tenses": ["present", "passe-compose"], "topic": "routine", "page": 52
+  },
+  {
+    "id": "s-appeler", "infinitive": "appeler", "nl": "heten", "pronominal": true, "group": "er", "stemChange": "appeler",
+    "auxiliary": "etre", "participle": "appelé", "tenses": ["present"], "topic": "routine", "page": 53
+  },
+  {
+    "id": "payer", "infinitive": "payer", "nl": "betalen", "pronominal": false, "group": "er", "stemChange": "payer",
+    "auxiliary": "avoir", "participle": "payé", "tenses": ["present", "passe-compose"], "topic": "routine", "page": 53
+  },
+  {
+    "id": "repeter", "infinitive": "répéter", "nl": "herhalen", "pronominal": false, "group": "er", "stemChange": "repeter",
+    "auxiliary": "avoir", "participle": "répété", "tenses": ["present"], "topic": "routine", "page": 53
+  },
+  {
+    "id": "finir", "infinitive": "finir", "nl": "beëindigen", "pronominal": false, "group": "ir",
+    "auxiliary": "avoir", "participle": "fini", "tenses": ["present", "passe-compose"], "topic": "routine", "page": 74
+  }
+]

@@ -1,0 +1,398 @@
+// Parses and validates content files: schema per file plus cross-reference checks per proefwerk.
+// Shared by the browser loader and `node scripts/validate-content.ts`, so it stays Node-runnable
+// (explicit `.ts` imports, `import type`, erasable syntax only) and works on file text, not on the file system.
+import * as v from 'valibot'
+import { IssueCollector } from './issues.ts'
+import {
+  ContentIndexSchema,
+  ExercisesSchema,
+  MetaSchema,
+  PhrasesSchema,
+  RulesSchema,
+  VerbsSchema,
+  VocabSchema,
+} from './schema.ts'
+import type { ContentIndex, ProefwerkContent, ProefwerkEntry, Tense, Verb } from './schema.ts'
+
+export const INDEX_FILE = 'index.json'
+
+export const PROEFWERK_FILES = [
+  'meta.json',
+  'vocab.json',
+  'verbs.json',
+  'phrases.json',
+  'rules.json',
+  'exercises.json',
+] as const
+
+/** Folder of a proefwerk relative to the content root, e.g. `2026-2027/proefwerk-1`. */
+export function proefwerkDir(entry: Pick<ProefwerkEntry, 'schoolyear' | 'id'>): string {
+  return `${entry.schoolyear}/${entry.id}`
+}
+
+/** Parses `index.json`. `filePaths` lists every content file (relative to the content root). */
+export function parseIndex(text: string, filePaths: Iterable<string>): ContentIndex {
+  const issues = new IssueCollector()
+  const index = collectIndex(text, new Set(filePaths), issues)
+  issues.throwIfAny()
+  if (index === undefined) throw new Error('index.json yielded no result without reporting a problem')
+  return index
+}
+
+/** Parses all files of one proefwerk. `files` maps a file name such as `vocab.json` to its text. */
+export function parseProefwerk(entry: ProefwerkEntry, files: ReadonlyMap<string, string>): ProefwerkContent {
+  const issues = new IssueCollector()
+  const content = collectProefwerk(entry, files, issues)
+  issues.throwIfAny()
+  if (content === undefined) throw new Error(`${proefwerkDir(entry)} yielded no result without reporting a problem`)
+  return content
+}
+
+export interface ValidatedContent {
+  index: ContentIndex
+  proefwerken: ProefwerkContent[]
+}
+
+/**
+ * Validates the whole content tree. `files` maps every file path relative to the content root to its text.
+ * Throws a ContentError listing every problem in every file.
+ */
+export function validateContentTree(files: ReadonlyMap<string, string>): ValidatedContent {
+  const issues = new IssueCollector()
+  const indexText = files.get(INDEX_FILE)
+  if (indexText === undefined) {
+    issues.add(INDEX_FILE, [], 'file is missing')
+    issues.throwIfAny()
+  }
+  const index = collectIndex(indexText ?? '', new Set(files.keys()), issues)
+
+  const proefwerken: ProefwerkContent[] = []
+  const claimed = new Set<string>([INDEX_FILE])
+  const seen = new Set<string>()
+  for (const entry of index?.proefwerken ?? []) {
+    const dir = proefwerkDir(entry)
+    const prefix = `${dir}/`
+    const own = new Map<string, string>()
+    for (const [path, text] of files) {
+      if (path.startsWith(prefix)) {
+        own.set(path.slice(prefix.length), text)
+        claimed.add(path)
+      }
+    }
+    // Duplicates and folders without meta.json are already reported against index.json.
+    if (seen.has(dir) || !own.has('meta.json')) continue
+    seen.add(dir)
+    const content = collectProefwerk(entry, own, issues)
+    if (content !== undefined) proefwerken.push(content)
+  }
+  if (index !== undefined) {
+    for (const path of files.keys()) {
+      if (!claimed.has(path)) issues.add(path, [], 'file is not part of a proefwerk registered in index.json')
+    }
+  }
+
+  issues.throwIfAny()
+  if (index === undefined) throw new Error('index.json yielded no result without reporting a problem')
+  return { index, proefwerken }
+}
+
+function parseFile<S extends v.GenericSchema>(
+  schema: S,
+  text: string,
+  file: string,
+  issues: IssueCollector,
+): v.InferOutput<S> | undefined {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch (error) {
+    issues.add(file, [], `invalid JSON: ${error instanceof Error ? error.message : String(error)}`)
+    return undefined
+  }
+  const result = v.safeParse(schema, raw)
+  if (result.success) return result.output
+  for (const issue of result.issues) {
+    issues.add(file, issue.path?.map((item) => pathKey(item.key)) ?? [], issue.message)
+  }
+  return undefined
+}
+
+function pathKey(key: unknown): string | number {
+  return typeof key === 'number' ? key : String(key)
+}
+
+/** Returns the index when its schema is valid, even if cross-checks reported issues, so the proefwerken still get checked. */
+function collectIndex(text: string, filePaths: ReadonlySet<string>, issues: IssueCollector): ContentIndex | undefined {
+  const index = parseFile(ContentIndexSchema, text, INDEX_FILE, issues)
+  if (index === undefined) return undefined
+
+  const dirs = new Map<string, number>()
+  let current: number | undefined
+  index.proefwerken.forEach((entry, i) => {
+    const dir = proefwerkDir(entry)
+    const first = dirs.get(dir)
+    if (first !== undefined) {
+      issues.add(INDEX_FILE, ['proefwerken', i], `duplicate proefwerk ${dir} (also at $.proefwerken[${first}])`)
+    } else {
+      dirs.set(dir, i)
+    }
+    if (entry.current) {
+      if (current !== undefined) {
+        issues.add(INDEX_FILE, ['proefwerken', i, 'current'], `only one proefwerk can be current ($.proefwerken[${current}] is too)`)
+      } else {
+        current = i
+      }
+    }
+    if (!filePaths.has(`${dir}/meta.json`)) {
+      issues.add(INDEX_FILE, ['proefwerken', i], `folder ${dir} does not exist or has no meta.json`)
+    }
+  })
+
+  return index
+}
+
+function collectProefwerk(
+  entry: ProefwerkEntry,
+  files: ReadonlyMap<string, string>,
+  issues: IssueCollector,
+): ProefwerkContent | undefined {
+  const dir = proefwerkDir(entry)
+  const before = issues.issues.length
+  const known: ReadonlySet<string> = new Set(PROEFWERK_FILES)
+  for (const name of files.keys()) {
+    if (!known.has(name)) {
+      issues.add(`${dir}/${name}`, [], `unexpected file; a proefwerk folder holds only ${PROEFWERK_FILES.join(', ')}`)
+    }
+  }
+
+  const metaText = files.get('meta.json')
+  if (metaText === undefined) issues.add(`${dir}/meta.json`, [], 'file is missing')
+  const meta = metaText === undefined ? undefined : parseFile(MetaSchema, metaText, `${dir}/meta.json`, issues)
+  const optional = <S extends v.GenericSchema>(name: string, schema: S): v.InferOutput<S> | [] | undefined => {
+    const text = files.get(name)
+    return text === undefined ? [] : parseFile(schema, text, `${dir}/${name}`, issues)
+  }
+  const vocab = optional('vocab.json', VocabSchema)
+  const verbs = optional('verbs.json', VerbsSchema)
+  const phrases = optional('phrases.json', PhrasesSchema)
+  const rules = optional('rules.json', RulesSchema)
+  const exercises = optional('exercises.json', ExercisesSchema)
+
+  if (
+    meta === undefined ||
+    vocab === undefined ||
+    verbs === undefined ||
+    phrases === undefined ||
+    rules === undefined ||
+    exercises === undefined
+  ) {
+    return undefined
+  }
+  const content: ProefwerkContent = { entry, meta, vocab, verbs, phrases, rules, exercises }
+  checkProefwerk(content, issues)
+  return issues.issues.length === before ? content : undefined
+}
+
+function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void {
+  const dir = proefwerkDir(content.entry)
+  const file = (name: string): string => `${dir}/${name}`
+
+  const topics = new Set<string>()
+  content.meta.topics.forEach((topic, i) => {
+    if (topics.has(topic.id)) issues.add(file('meta.json'), ['topics', i, 'id'], `duplicate topic id "${topic.id}"`)
+    topics.add(topic.id)
+  })
+  const checkTopic = (name: string, i: number, topic: string | undefined): void => {
+    if (topic !== undefined && !topics.has(topic)) {
+      issues.add(file(name), [i, 'topic'], `unknown topic "${topic}"; topics are defined in meta.json`)
+    }
+  }
+
+  // Vocab, verbs and phrases share one id space: progress is stored per item id.
+  const itemIds = new Map<string, string>()
+  const claimItem = (name: string, i: number, id: string): void => {
+    const first = itemIds.get(id)
+    if (first !== undefined) issues.add(file(name), [i, 'id'], `duplicate item id "${id}" (also at ${first})`)
+    else itemIds.set(id, `${name} $[${i}]`)
+  }
+
+  const vocabIds = new Set<string>()
+  content.vocab.forEach((item, i) => {
+    claimItem('vocab.json', i, item.id)
+    vocabIds.add(item.id)
+    checkTopic('vocab.json', i, item.topic)
+    if ((item.pos === 'noun' || item.pos === 'country') && item.aspiratedH && !startsWithH(item.fr)) {
+      issues.add(file('vocab.json'), [i, 'aspiratedH'], 'only words starting with h can have an aspirated h')
+    }
+    if (item.pos === 'noun') {
+      if (item.feminine !== undefined && item.gender !== 'm') {
+        issues.add(file('vocab.json'), [i, 'feminine'], 'a noun with a feminine form is listed by its masculine form (gender "m")')
+      }
+      if (item.number === 'pl' && item.plural !== undefined) {
+        issues.add(file('vocab.json'), [i, 'plural'], 'a plural-only noun has no separate plural form')
+      }
+    }
+  })
+
+  content.verbs.forEach((verb, i) => {
+    claimItem('verbs.json', i, verb.id)
+    checkTopic('verbs.json', i, verb.topic)
+    checkVerb(verb, (segments, message) => issues.add(file('verbs.json'), [i, ...segments], message))
+  })
+  checkHelperVerbs(content.verbs, (segments, message) => issues.add(file('verbs.json'), segments, message))
+
+  const phraseIds = new Set(content.phrases.map((phrase) => phrase.id))
+  content.phrases.forEach((phrase, i) => {
+    claimItem('phrases.json', i, phrase.id)
+    checkTopic('phrases.json', i, phrase.topic)
+    const slots = phrase.slots ?? {}
+    for (const field of ['fr', 'nl'] as const) {
+      const used = placeholders(phrase[field])
+      if (used === undefined) {
+        issues.add(file('phrases.json'), [i, field], 'braces are only allowed around a slot name, e.g. {reason}')
+        continue
+      }
+      for (const name of used) {
+        if (!(name in slots)) issues.add(file('phrases.json'), [i, field], `placeholder {${name}} has no slot`)
+      }
+      for (const name of Object.keys(slots)) {
+        if (!used.has(name)) issues.add(file('phrases.json'), [i, 'slots', name], `slot is not used in ${field}`)
+      }
+    }
+    for (const [name, slot] of Object.entries(slots)) {
+      slot.vocab.forEach((id, j) => {
+        if (!vocabIds.has(id)) issues.add(file('phrases.json'), [i, 'slots', name, 'vocab', j], `unknown vocab id "${id}"`)
+      })
+    }
+    phrase.answers?.forEach((id, j) => {
+      if (id === phrase.id) issues.add(file('phrases.json'), [i, 'answers', j], 'a phrase cannot answer itself')
+      else if (!phraseIds.has(id)) issues.add(file('phrases.json'), [i, 'answers', j], `unknown phrase id "${id}"`)
+    })
+  })
+
+  const ruleIds = new Set<string>()
+  content.rules.forEach((rule, i) => {
+    if (ruleIds.has(rule.id)) issues.add(file('rules.json'), [i, 'id'], `duplicate rule id "${rule.id}"`)
+    ruleIds.add(rule.id)
+  })
+  content.rules.forEach((rule, i) => {
+    checkTopic('rules.json', i, rule.topic)
+    rule.related?.forEach((id, j) => {
+      if (id === rule.id) issues.add(file('rules.json'), [i, 'related', j], 'a rule cannot be related to itself')
+      else if (!ruleIds.has(id)) issues.add(file('rules.json'), [i, 'related', j], `unknown rule id "${id}"`)
+    })
+    rule.questions?.forEach((question, j) => {
+      if (question.kind !== 'choice') return
+      if (!question.options.includes(question.a)) {
+        issues.add(file('rules.json'), [i, 'questions', j, 'options'], `options must include the answer "${question.a}"`)
+      }
+      if (new Set(question.options).size !== question.options.length) {
+        issues.add(file('rules.json'), [i, 'questions', j, 'options'], 'options must be unique')
+      }
+    })
+  })
+
+  const exerciseIds = new Set<string>()
+  content.exercises.forEach((exercise, i) => {
+    if (exerciseIds.has(exercise.id)) issues.add(file('exercises.json'), [i, 'id'], `duplicate exercise id "${exercise.id}"`)
+    exerciseIds.add(exercise.id)
+    checkTopic('exercises.json', i, exercise.topic)
+    if (new Set(exercise.interactions).size !== exercise.interactions.length) {
+      issues.add(file('exercises.json'), [i, 'interactions'], 'interactions must be unique')
+    }
+  })
+  if (content.entry.visible && content.exercises.length === 0) {
+    issues.add(file('exercises.json'), [], 'a visible proefwerk needs at least one exercise')
+  }
+}
+
+type Report = (segments: (string | number)[], message: string) => void
+
+const STEM_CHANGE_PATTERNS: Record<NonNullable<Verb['stemChange']>, { pattern: RegExp; hint: string }> = {
+  acheter: { pattern: /e[^aeiouyéèêë]+er$/, hint: 'e + consonant + -er, like acheter or lever' },
+  repeter: { pattern: /é[^aeiouyéèêë]+er$/, hint: 'é + consonant + -er, like répéter' },
+  payer: { pattern: /yer$/, hint: '-yer, like payer' },
+  appeler: { pattern: /e[lt]er$/, hint: '-eler or -eter, like appeler or jeter' },
+}
+
+function checkVerb(verb: Verb, report: Report): void {
+  if (/^(se\s|s')/i.test(verb.infinitive)) {
+    report(['infinitive'], 'write the infinitive without se/s\' and set pronominal: true')
+  }
+  if (verb.group !== 'irregular' && !verb.infinitive.endsWith(verb.group)) {
+    report(['group'], `a regular -${verb.group} verb must end in -${verb.group}`)
+  }
+  if (verb.stemChange !== undefined) {
+    const { pattern, hint } = STEM_CHANGE_PATTERNS[verb.stemChange]
+    if (verb.group !== 'er') report(['stemChange'], 'only regular -er verbs have a stem change')
+    else if (!pattern.test(verb.infinitive)) report(['stemChange'], `type ${verb.stemChange} needs an infinitive in ${hint}`)
+  }
+  if (verb.pronominal && verb.auxiliary !== 'etre') {
+    report(['auxiliary'], 'pronominal verbs take être in the passé composé')
+  }
+  if (verb.present !== undefined && verb.group !== 'irregular') {
+    report(['present'], 'only irregular verbs list their présent forms; regular forms are derived')
+  }
+  if (verb.group === 'irregular' && verb.tenses.includes('present') && verb.present === undefined) {
+    report(['present'], 'an irregular verb practised in the présent needs its présent forms')
+  }
+  if (new Set(verb.tenses).size !== verb.tenses.length) report(['tenses'], 'tenses must be unique')
+  if (verb.aspiratedH && !startsWithH(verb.infinitive)) {
+    report(['aspiratedH'], 'only verbs starting with h can have an aspirated h')
+  }
+}
+
+/** Verbs the conjugation engine needs as helpers, by verb id. */
+const HELPERS: Record<'aller' | 'venir' | 'avoir' | 'etre', { infinitive: string; purpose: string }> = {
+  aller: { infinitive: 'aller', purpose: 'the futur proche' },
+  venir: { infinitive: 'venir', purpose: 'the passé récent' },
+  avoir: { infinitive: 'avoir', purpose: 'the passé composé with avoir' },
+  etre: { infinitive: 'être', purpose: 'the passé composé with être' },
+}
+
+function helpersFor(verb: Verb, tense: Tense): (keyof typeof HELPERS)[] {
+  if (tense === 'futur-proche') return ['aller']
+  if (tense === 'passe-recent') return ['venir']
+  if (tense === 'passe-compose') return [verb.auxiliary]
+  return []
+}
+
+function checkHelperVerbs(verbs: readonly Verb[], report: Report): void {
+  const needed = new Map<keyof typeof HELPERS, number>()
+  verbs.forEach((verb, i) => {
+    for (const tense of verb.tenses) {
+      for (const helper of helpersFor(verb, tense)) {
+        if (!needed.has(helper)) needed.set(helper, i)
+      }
+    }
+  })
+  for (const [id, usedBy] of needed) {
+    const { infinitive, purpose } = HELPERS[id]
+    const index = verbs.findIndex((verb) => verb.id === id)
+    if (index === -1) {
+      report([], `verb "${id}" (${infinitive}) is required for ${purpose}, used by $[${usedBy}]`)
+      continue
+    }
+    const helper = verbs[index]
+    if (helper.infinitive !== infinitive) {
+      report([index, 'infinitive'], `verb id "${id}" is reserved for ${infinitive}`)
+    }
+    if (helper.present === undefined) {
+      report([index, 'present'], `needs its présent forms: it is the helper verb for ${purpose}`)
+    }
+  }
+}
+
+function startsWithH(word: string): boolean {
+  return /^h/i.test(word)
+}
+
+/** Slot names used as `{name}` in a phrase, or undefined when braces are malformed. */
+function placeholders(text: string): Set<string> | undefined {
+  const names = new Set<string>()
+  const rest = text.replace(/\{([a-z][a-zA-Z0-9]*)\}/g, (_, name: string) => {
+    names.add(name)
+    return ''
+  })
+  return /[{}]/.test(rest) ? undefined : names
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Testproefwerk: landen, routine en films",
+  "topics": [
+    { "id": "landen", "label": "Ik kan landen benoemen en de juiste voorzetsels gebruiken." },
+    { "id": "kleding", "label": "Ik kan kleding benoemen." },
+    { "id": "routine", "label": "Ik kan wederkerende werkwoorden vervoegen." },
+    { "id": "film", "label": "Ik kan een film aanbevelen of afraden." }
+  ]
+}

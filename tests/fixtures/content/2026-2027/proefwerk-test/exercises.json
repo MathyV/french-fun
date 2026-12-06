@@ -1,0 +1,10 @@
+[
+  {
+    "id": "landen-voorzetsels", "title": "Landen & voorzetsels", "icon": "🌍", "topic": "landen",
+    "generator": "preposition", "interactions": ["choice", "type"], "config": { "itemsPerRound": 8 }, "baseXp": 10
+  },
+  {
+    "id": "theorie", "title": "Theorie-quiz", "icon": "📘",
+    "generator": "theory", "interactions": ["choice", "truefalse", "type"], "config": { "rules": "all" }, "baseXp": 8
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "film-aanraden-vraag", "fr": "Tu recommandes ce film ?", "nl": "Raad je deze film aan?",
+    "situation": "Een film aanraden of afraden", "answers": ["film-aanraden", "film-afraden"], "topic": "film", "page": 106
+  },
+  {
+    "id": "film-aanraden", "fr": "Je recommande ce film parce qu'il est {reason}.", "nl": "Ik raad deze film aan omdat hij {reason} is.",
+    "situation": "Een film aanraden of afraden", "slots": { "reason": { "vocab": ["drole"] } }, "topic": "film", "page": 106
+  },
+  {
+    "id": "film-afraden", "fr": "Je ne recommande pas ce film parce qu'il est {reason}.", "nl": "Ik raad deze film niet aan omdat hij {reason} is.",
+    "situation": "Een film aanraden of afraden", "slots": { "reason": { "vocab": ["previsible"] } }, "topic": "film", "page": 106
+  }
+]

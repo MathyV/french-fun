@@ -1,0 +1,335 @@
+import { describe, expect, it } from 'vitest'
+import { ContentError } from '../src/core/content/issues.ts'
+import type { ContentIssue } from '../src/core/content/issues.ts'
+import { parseProefwerk, validateContentTree } from '../src/core/content/validate.ts'
+
+const PREFIX = './fixtures/content/'
+const PW = '2026-2027/proefwerk-test'
+
+const fixture: ReadonlyMap<string, string> = new Map(
+  Object.entries(
+    import.meta.glob<string>('./fixtures/content/**/*.json', { query: '?raw', import: 'default', eager: true }),
+  ).map(([key, text]) => [key.slice(PREFIX.length), text]),
+)
+
+type Json = Record<string, unknown> & unknown[]
+
+/** Returns a copy of the fixture with one JSON file changed by `change`. */
+function withJson(path: string, change: (json: Json) => void, files = fixture): Map<string, string> {
+  const text = files.get(path)
+  if (text === undefined) throw new Error(`fixture has no ${path}`)
+  const json = JSON.parse(text) as Json
+  change(json)
+  return new Map(files).set(path, JSON.stringify(json))
+}
+
+function issuesOf(files: ReadonlyMap<string, string>): readonly ContentIssue[] {
+  try {
+    validateContentTree(files)
+  } catch (error) {
+    if (error instanceof ContentError) return error.issues
+    throw error
+  }
+  throw new Error('expected the content to be invalid')
+}
+
+function expectIssue(files: ReadonlyMap<string, string>, file: string, path: string, message: string | RegExp): void {
+  expect(issuesOf(files)).toContainEqual({ file, path, message: expect.stringMatching(message) })
+}
+
+describe('validateContentTree', () => {
+  it('accepts the valid fixture and applies defaults', () => {
+    const { index, proefwerken } = validateContentTree(fixture)
+    expect(index.proefwerken).toHaveLength(1)
+    expect(proefwerken).toHaveLength(1)
+    const [content] = proefwerken
+    expect(content.vocab.find((item) => item.id === 'echarpe')).toMatchObject({ pos: 'noun', number: 'sg' })
+    expect(content.verbs.map((verb) => verb.id)).toContain('se-lever')
+  })
+
+  describe('index.json', () => {
+    it('reports a registered proefwerk whose folder does not exist', () => {
+      const files = withJson('index.json', (json) => {
+        ;(json.proefwerken as unknown[]).push({
+          id: 'bestaat-niet',
+          title: 'Bestaat niet',
+          schoolyear: '2026-2027',
+          visible: false,
+          current: false,
+        })
+      })
+      expectIssue(files, 'index.json', '$.proefwerken[1]', /2026-2027\/bestaat-niet does not exist/)
+    })
+
+    it('reports duplicate proefwerken and more than one current', () => {
+      const files = withJson('index.json', (json) => {
+        const list = json.proefwerken as Record<string, unknown>[]
+        list.push({ ...list[0] })
+      })
+      expectIssue(files, 'index.json', '$.proefwerken[1]', /duplicate proefwerk/)
+      expectIssue(files, 'index.json', '$.proefwerken[1].current', /only one proefwerk can be current/)
+    })
+
+    it('reports an invalid schoolyear', () => {
+      const files = withJson('index.json', (json) => {
+        ;(json.proefwerken as Record<string, unknown>[])[0].schoolyear = '2026-2028'
+      })
+      expectIssue(files, 'index.json', '$.proefwerken[0].schoolyear', /second year must follow/)
+    })
+
+    it('reports a missing index.json', () => {
+      const files = new Map(fixture)
+      files.delete('index.json')
+      expectIssue(files, 'index.json', '$', /missing/)
+    })
+  })
+
+  describe('files and folders', () => {
+    it('reports files outside a registered proefwerk', () => {
+      const files = new Map(fixture).set('2026-2027/proefwerk-2/meta.json', '{}')
+      expectIssue(files, '2026-2027/proefwerk-2/meta.json', '$', /not part of a proefwerk registered/)
+    })
+
+    it('reports unexpected files in a proefwerk folder', () => {
+      const files = new Map(fixture).set(`${PW}/templates.json`, '[]')
+      expectIssue(files, `${PW}/templates.json`, '$', /unexpected file/)
+    })
+
+    it('reports a missing meta.json', () => {
+      const files = new Map(fixture)
+      files.delete(`${PW}/meta.json`)
+      expect(issuesOf(files)).toEqual([
+        { file: 'index.json', path: '$.proefwerken[0]', message: `folder ${PW} does not exist or has no meta.json` },
+      ])
+      const own = new Map([...files].filter(([path]) => path.startsWith(`${PW}/`)).map(([path, text]) => [path.slice(PW.length + 1), text]))
+      const entry = validateContentTree(fixture).index.proefwerken[0]
+      expect(() => parseProefwerk(entry, own)).toThrow(/proefwerk-test\/meta\.json \$: file is missing/)
+    })
+
+    it('still checks the proefwerken when index.json has cross-reference problems', () => {
+      let files = withJson('index.json', (json) => {
+        const list = json.proefwerken as Record<string, unknown>[]
+        list.push({ ...list[0], id: 'bestaat-niet' })
+      })
+      files = withJson(`${PW}/vocab.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).topic = 'bestaat-niet'
+      }, files)
+      expect(issuesOf(files).map((issue) => `${issue.file} ${issue.path}`)).toEqual([
+        'index.json $.proefwerken[1].current',
+        'index.json $.proefwerken[1]',
+        `${PW}/vocab.json $[0].topic`,
+      ])
+    })
+
+    it('reports invalid JSON', () => {
+      const files = new Map(fixture).set(`${PW}/vocab.json`, '[{')
+      expectIssue(files, `${PW}/vocab.json`, '$', /invalid JSON/)
+    })
+
+    it('treats missing optional files as empty, but a visible proefwerk needs exercises', () => {
+      const files = new Map(fixture)
+      files.delete(`${PW}/exercises.json`)
+      expect(issuesOf(files)).toEqual([
+        { file: `${PW}/exercises.json`, path: '$', message: 'a visible proefwerk needs at least one exercise' },
+      ])
+    })
+
+    it('reports every problem in every file at once', () => {
+      let files = withJson(`${PW}/vocab.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).gender = 'x'
+      })
+      files = withJson(`${PW}/rules.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).titel = 'typo'
+      }, files)
+      const issues = issuesOf(files)
+      expect(issues.map((issue) => `${issue.file} ${issue.path}`)).toEqual([
+        `${PW}/vocab.json $[0].gender`,
+        `${PW}/rules.json $[0].titel`,
+      ])
+    })
+  })
+
+  describe('topic references', () => {
+    it.each(['vocab.json', 'verbs.json', 'phrases.json', 'rules.json', 'exercises.json'])(
+      'reports an unknown topic in %s',
+      (name) => {
+        const files = withJson(`${PW}/${name}`, (json) => {
+          ;(json[0] as Record<string, unknown>).topic = 'bestaat-niet'
+        })
+        expectIssue(files, `${PW}/${name}`, '$[0].topic', /unknown topic "bestaat-niet"/)
+      },
+    )
+
+    it('reports duplicate topic ids', () => {
+      const files = withJson(`${PW}/meta.json`, (json) => {
+        const topics = json.topics as Record<string, unknown>[]
+        topics.push({ ...topics[0] })
+      })
+      expectIssue(files, `${PW}/meta.json`, '$.topics[4].id', /duplicate topic id "landen"/)
+    })
+  })
+
+  describe('unique ids', () => {
+    it('reports an item id used in both vocab and verbs', () => {
+      const files = withJson(`${PW}/verbs.json`, (json) => {
+        ;(json[9] as Record<string, unknown>).id = 'echarpe'
+      })
+      expectIssue(files, `${PW}/verbs.json`, '$[9].id', /duplicate item id "echarpe" \(also at vocab\.json \$\[0\]\)/)
+    })
+
+    it('reports duplicate rule ids', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        ;(json[1] as Record<string, unknown>).id = 'country-gender-e'
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[1].id', /duplicate rule id/)
+    })
+
+    it('reports duplicate exercise ids', () => {
+      const files = withJson(`${PW}/exercises.json`, (json) => {
+        ;(json[1] as Record<string, unknown>).id = 'landen-voorzetsels'
+      })
+      expectIssue(files, `${PW}/exercises.json`, '$[1].id', /duplicate exercise id/)
+    })
+
+    it('reports ids that are not kebab-case', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).id = 'Écharpe'
+      })
+      expectIssue(files, `${PW}/vocab.json`, '$[0].id', /kebab-case/)
+    })
+  })
+
+  describe('rules.json', () => {
+    it('reports an unknown related rule', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).related = ['bestaat-niet']
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[0].related[0]', /unknown rule id "bestaat-niet"/)
+    })
+
+    it('reports a choice question whose answer is not an option', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        const questions = (json[0] as Record<string, unknown>).questions as Record<string, unknown>[]
+        questions[0].a = 'onzijdig'
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[0].questions[0].options', /must include the answer "onzijdig"/)
+    })
+
+    it('reports a truefalse question with a text answer', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        const questions = (json[0] as Record<string, unknown>).questions as Record<string, unknown>[]
+        questions[1].a = 'niet waar'
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[0].questions[1].a', /boolean/)
+    })
+  })
+
+  describe('phrases.json', () => {
+    it('reports a slot that references an unknown vocab id', () => {
+      const files = withJson(`${PW}/phrases.json`, (json) => {
+        ;(json[1] as Record<string, unknown>).slots = { reason: { vocab: ['bestaat-niet'] } }
+      })
+      expectIssue(files, `${PW}/phrases.json`, '$[1].slots.reason.vocab[0]', /unknown vocab id "bestaat-niet"/)
+    })
+
+    it('reports a placeholder without a slot', () => {
+      const files = withJson(`${PW}/phrases.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).fr = 'Tu recommandes {film} ?'
+      })
+      expectIssue(files, `${PW}/phrases.json`, '$[0].fr', /placeholder \{film\} has no slot/)
+    })
+
+    it('reports a slot missing from the Dutch meaning', () => {
+      const files = withJson(`${PW}/phrases.json`, (json) => {
+        ;(json[1] as Record<string, unknown>).nl = 'Ik raad deze film aan.'
+      })
+      expectIssue(files, `${PW}/phrases.json`, '$[1].slots.reason', /not used in nl/)
+    })
+
+    it('reports an unknown answer phrase', () => {
+      const files = withJson(`${PW}/phrases.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).answers = ['bestaat-niet']
+      })
+      expectIssue(files, `${PW}/phrases.json`, '$[0].answers[0]', /unknown phrase id/)
+    })
+  })
+
+  describe('vocab.json', () => {
+    it('reports a wrong gender and unknown fields', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        Object.assign(json[0] as Record<string, unknown>, { gender: 'n', gendre: 'f' })
+      })
+      expectIssue(files, `${PW}/vocab.json`, '$[0].gender', /"m" \| "f"/)
+      expectIssue(files, `${PW}/vocab.json`, '$[0].gendre', /Invalid key/)
+    })
+
+    it('reports an aspirated h on a word without h', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        ;(json[3] as Record<string, unknown>).aspiratedH = true
+      })
+      expectIssue(files, `${PW}/vocab.json`, '$[3].aspiratedH', /starting with h/)
+    })
+
+    it('reports a country without number', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        delete (json[3] as Record<string, unknown>).number
+      })
+      expectIssue(files, `${PW}/vocab.json`, '$[3].number', /Expected "number"/)
+    })
+  })
+
+  describe('verbs.json', () => {
+    const verb = (i: number, change: (verb: Record<string, unknown>) => void): Map<string, string> =>
+      withJson(`${PW}/verbs.json`, (json) => change(json[i] as Record<string, unknown>))
+
+    it('requires the présent forms of an irregular verb practised in the présent', () => {
+      const files = verb(3, (v) => {
+        delete v.present
+      })
+      expectIssue(files, `${PW}/verbs.json`, '$[3].present', /présent forms/)
+    })
+
+    it('rejects présent forms on a regular verb', () => {
+      const files = verb(9, (v) => {
+        v.present = { je: 'finis', tu: 'finis', il: 'finit', nous: 'finissons', vous: 'finissez', ils: 'finissent' }
+      })
+      expectIssue(files, `${PW}/verbs.json`, '$[9].present', /only irregular verbs/)
+    })
+
+    it('requires être for pronominal verbs', () => {
+      const files = verb(4, (v) => {
+        v.auxiliary = 'avoir'
+      })
+      expectIssue(files, `${PW}/verbs.json`, '$[4].auxiliary', /take être/)
+    })
+
+    it('rejects a stem change that does not fit the infinitive', () => {
+      const files = verb(9, (v) => {
+        Object.assign(v, { group: 'er', infinitive: 'finer', stemChange: 'payer' })
+      })
+      expectIssue(files, `${PW}/verbs.json`, '$[9].stemChange', /-yer/)
+    })
+
+    it('rejects an infinitive written with its reflexive pronoun', () => {
+      const files = verb(4, (v) => {
+        v.infinitive = 'se lever'
+      })
+      expectIssue(files, `${PW}/verbs.json`, '$[4].infinitive', /without se/)
+    })
+
+    it('requires the helper verbs of the tenses in use', () => {
+      const files = withJson(`${PW}/verbs.json`, (json) => {
+        json.splice(2, 1)
+      })
+      expectIssue(files, `${PW}/verbs.json`, '$', /verb "aller" \(aller\) is required for the futur proche/)
+    })
+
+    it('requires the présent forms of a helper verb', () => {
+      const files = verb(1, (v) => {
+        delete v.present
+        v.tenses = ['passe-compose']
+      })
+      expectIssue(files, `${PW}/verbs.json`, '$[1].present', /helper verb for the passé composé with être/)
+    })
+  })
+})
