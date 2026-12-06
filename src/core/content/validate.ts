@@ -271,6 +271,15 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
       if (item.number === 'pl' && item.plural !== undefined) {
         issues.add(file('vocab.json'), [i, 'plural'], 'a plural-only noun has no separate plural form')
       }
+      if (item.plural !== undefined && item.nlPlural === undefined) {
+        issues.add(file('vocab.json'), [i, 'nlPlural'], 'a noun with a plural form needs its Dutch plural (nlPlural)')
+      }
+      if (item.nlPlural !== undefined && item.plural === undefined) {
+        issues.add(file('vocab.json'), [i, 'nlPlural'], 'a Dutch plural form needs a French plural form (plural)')
+      }
+      if (item.nlPlural !== undefined && item.nlPlural === item.nl) {
+        issues.add(file('vocab.json'), [i, 'nlPlural'], 'the Dutch plural form must differ from nl')
+      }
     }
   })
 

@@ -15,7 +15,7 @@ import {
   nounArticle,
   PREPOSITION_RULE_IDS,
 } from '../src/core/engine/index.ts'
-import type { ArticleKind, ArticleRuleId, NounArticle, NounForm } from '../src/core/engine/index.ts'
+import type { ArticleKind, ArticleRuleId, GrammaticalNumber, NounArticle, NounForm } from '../src/core/engine/index.ts'
 import realMetaText from '../content/2026-2027/proefwerk-1/meta.json?raw'
 import realVocabText from '../content/2026-2027/proefwerk-1/vocab.json?raw'
 import metaText from './fixtures/engine/meta.json?raw'
@@ -44,16 +44,18 @@ function item(id: string): VocabItem {
   return found
 }
 
-function article(id: string, kind: ArticleKind, options: { form?: NounForm; flip?: readonly ArticleRuleId[] } = {}): NounArticle {
+type Options = { form?: NounForm; number?: GrammaticalNumber; flip?: readonly ArticleRuleId[] }
+
+function article(id: string, kind: ArticleKind, options: Options = {}): NounArticle {
   return nounArticle({ item: item(id), kind, ...options })
 }
 
-function phrase(id: string, kind: ArticleKind, options: { form?: NounForm; flip?: readonly ArticleRuleId[] } = {}): string {
+function phrase(id: string, kind: ArticleKind, options: Options = {}): string {
   return article(id, kind, options).phrase
 }
 
-function variants(id: string, kind: ArticleKind, form?: NounForm): [ArticleRuleId, string][] {
-  return articleVariants({ item: item(id), kind, form }).map((v) => [v.rule, v.article.phrase])
+function variants(id: string, kind: ArticleKind, form?: NounForm, number?: GrammaticalNumber): [ArticleRuleId, string][] {
+  return articleVariants({ item: item(id), kind, form, number }).map((v) => [v.rule, v.article.phrase])
 }
 
 describe('nouns, definite article', () => {
@@ -77,7 +79,6 @@ describe('nouns, definite article', () => {
 
   it('les for a plural-only noun, never elided', () => {
     expect(phrase('lunettes-de-soleil', 'definite')).toBe('les lunettes de soleil')
-    expect(phrase('gants', 'definite')).toBe('les gants')
     expect(phrase('vetements', 'definite')).toBe('les vêtements')
   })
 })
@@ -93,7 +94,44 @@ describe('nouns, indefinite article', () => {
 
   it('des for a plural-only noun', () => {
     expect(phrase('lunettes-de-soleil', 'indefinite')).toBe('des lunettes de soleil')
-    expect(phrase('gants', 'indefinite')).toBe('des gants')
+    expect(phrase('vetements', 'indefinite')).toBe('des vêtements')
+  })
+})
+
+describe('plural form of a noun with plural', () => {
+  it('les / des with the plural form, never elided', () => {
+    expect(phrase('gant', 'indefinite', { number: 'pl' })).toBe('des gants')
+    expect(phrase('gant', 'definite', { number: 'pl' })).toBe('les gants')
+    expect(phrase('accessoire', 'definite', { number: 'pl' })).toBe('les accessoires')
+    expect(phrase('boucle-d-oreille', 'indefinite', { number: 'pl' })).toBe("des boucles d'oreilles")
+    expect(phrase('acteur', 'indefinite', { form: 'm', number: 'pl' })).toBe('des acteurs')
+  })
+
+  it('the listed form for sg or no number', () => {
+    expect(phrase('gant', 'indefinite')).toBe('un gant')
+    expect(phrase('moufle', 'indefinite', { number: 'sg' })).toBe('une moufle')
+  })
+
+  it('derives the article from the number alone and echoes the request', () => {
+    const result = article('gant', 'indefinite', { number: 'pl' })
+    expect(result.number).toBe('pl')
+    expect(result.steps).toEqual([expect.objectContaining({ rule: R.indefinite, output: 'des', because: 'plural', facts: { number: 'pl' } })])
+    expect(article('gant', 'indefinite').number).toBeNull()
+  })
+
+  it('has no rule to flip', () => {
+    expect(variants('gant', 'indefinite', undefined, 'pl')).toEqual([])
+    expect(variants('accessoire', 'definite', undefined, 'pl')).toEqual([])
+    expect(() => phrase('gant', 'indefinite', { number: 'pl', flip: [R.nounGender] })).toThrow(/does not occur/)
+    expect(() => phrase('gant', 'indefinite', { number: 'pl', flip: [R.nounPluralOnly] })).toThrow(/does not occur/)
+  })
+
+  it('throws for a number the data does not have', () => {
+    expect(() => phrase('chapeau', 'indefinite', { number: 'pl' })).toThrow(/has no plural form/)
+    expect(() => phrase('vetements', 'indefinite', { number: 'pl' })).toThrow(/has no plural form/)
+    expect(() => phrase('vetements', 'indefinite', { number: 'sg' })).toThrow(/only used in the plural/)
+    expect(() => phrase('acteur', 'indefinite', { form: 'f', number: 'pl' })).toThrow(/no feminine plural/)
+    expect(() => phrase('belgique', 'definite', { number: 'sg' })).toThrow(/pass no number/)
   })
 })
 
@@ -257,8 +295,8 @@ describe('flipping rules', () => {
   it('noun-plural-only: the noun taken as singular', () => {
     expect(phrase('lunettes-de-soleil', 'definite', { flip: [R.nounPluralOnly] })).toBe('la lunettes de soleil')
     expect(phrase('lunettes-de-soleil', 'indefinite', { flip: [R.nounPluralOnly] })).toBe('une lunettes de soleil')
-    expect(phrase('gants', 'indefinite', { flip: [R.nounPluralOnly] })).toBe('un gants')
-    expect(phrase('gants', 'definite', { flip: [R.nounPluralOnly, R.nounGender] })).toBe('la gants')
+    expect(phrase('vetements', 'indefinite', { flip: [R.nounPluralOnly] })).toBe('un vêtements')
+    expect(phrase('vetements', 'definite', { flip: [R.nounPluralOnly, R.nounGender] })).toBe('la vêtements')
   })
 
   it('country rules', () => {
@@ -279,8 +317,8 @@ describe('flipping rules', () => {
   it('throws for rules that cannot be flipped or do not occur', () => {
     expect(() => phrase('chapeau', 'definite', { flip: [R.definite] })).toThrow(/cannot be flipped/)
     expect(() => phrase('chapeau', 'indefinite', { flip: [R.elisionArticle] })).toThrow(/does not occur/)
-    expect(() => phrase('gants', 'definite', { flip: [R.elisionArticle] })).toThrow(/does not occur/)
-    expect(() => phrase('gants', 'definite', { flip: [R.nounGender] })).toThrow(/does not occur/)
+    expect(() => phrase('lunettes-de-soleil', 'definite', { flip: [R.elisionArticle] })).toThrow(/does not occur/)
+    expect(() => phrase('lunettes-de-soleil', 'definite', { flip: [R.nounGender] })).toThrow(/does not occur/)
     expect(() => phrase('chapeau', 'definite', { flip: [R.nounPluralOnly] })).toThrow(/does not occur/)
     expect(() => phrase('belgique', 'definite', { flip: [R.nounGender] })).toThrow(/does not occur/)
     expect(() => phrase('chapeau', 'definite', { flip: [R.countryGenderE] })).toThrow(/does not occur/)
@@ -307,7 +345,7 @@ describe('rule variants', () => {
   it('plural-only nouns', () => {
     expect(variants('lunettes-de-soleil', 'definite')).toEqual([[R.nounPluralOnly, 'la lunettes de soleil']])
     expect(variants('lunettes-de-soleil', 'indefinite')).toEqual([[R.nounPluralOnly, 'une lunettes de soleil']])
-    expect(variants('gants', 'indefinite')).toEqual([[R.nounPluralOnly, 'un gants']])
+    expect(variants('vetements', 'indefinite')).toEqual([[R.nounPluralOnly, 'un vêtements']])
   })
 
   it('countries', () => {

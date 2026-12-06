@@ -120,14 +120,15 @@ or mute h, `les` in the plural, `un`/`une`/`des`. The article engine derives the
 ### noun
 
 ```json
-{ "id": "acteur", "pos": "noun", "fr": "acteur", "nl": "acteur", "gender": "m", "feminine": "actrice", "plural": "acteurs", "topic": "d2-er1-film-woordenschat", "page": 101 }
+{ "id": "acteur", "pos": "noun", "fr": "acteur", "nl": "acteur", "gender": "m", "feminine": "actrice", "plural": "acteurs", "nlPlural": "acteurs", "topic": "d2-er1-film-woordenschat", "page": 101 }
 ```
 
 | Field | Type | Meaning |
 |---|---|---|
 | `gender` | `m`, `f` | Grammatical gender. |
-| `number` | `sg`, `pl`, default `sg` | `pl` for plural-only nouns such as *les vacances*. |
-| `plural` | text, optional | Plural form, when it is practised. Not allowed with `number: "pl"`. |
+| `number` | `sg`, `pl`, default `sg` | `pl` for plural-only nouns such as *les vacances*, *les lunettes de soleil*. A noun that also has a singular (*un gant*, *une moufle*) is listed in the singular, with `plural`. |
+| `plural` | text, optional | Plural form, when it is practised: the vocab generator then also asks the plural (*des gants*). For a noun with `feminine`, the plural of the masculine form. Not allowed with `number: "pl"`. |
+| `nlPlural` | text | Dutch plural (*handschoen* → *handschoenen*). Required with `plural`, not allowed without it, and different from `nl`. |
 | `feminine` | text, optional | Feminine counterpart (*acteur* → *actrice*). The noun is then listed by its masculine form, `gender: "m"`. Equal to `fr` for words such as *élève*. |
 | `nlFeminine` | text, optional | Dutch feminine counterpart, when Dutch has a word of its own (*Duitser* → *Duitse*, *neef* → *nicht*). Only with `feminine`, and different from `nl`. |
 | `article` | `definite`, optional | The noun is learnt and asked with *le* / *la* / *l'* / *les* instead of *un* / *une* / *des*, such as the languages (*le français*). |
@@ -488,16 +489,19 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
 | `sources` | list of `vocab`, `verbs` (at least one, no repeats), optional, default `["vocab"]` | Where the words come from. With both, no id may occur in both files, as item keys hold the id only. |
 | `pos` | list of `noun`, `adjective`, `country`, `city`, `other` (at least one, no repeats), optional, default all | Parts of speech taken from `vocab.json`. Verbs are not filtered by it. |
 | `directions` | list of `nl-fr`, `fr-nl` (at least one, no repeats), optional, default both | Translation directions. |
-| `articles` | boolean, optional, default `true` | French nouns with the indefinite article (*une écharpe*, *un Belge*, *des gants* for a plural-only noun) or, with `article: "definite"`, the definite one (*le français*, *l'anglais*), countries with the definite article (*la Belgique*, *l'Espagne*, *les Pays-Bas*). Cities, adjectives and `other` words never take one. |
+| `articles` | boolean, optional, default `true` | French nouns with the indefinite article (*une écharpe*, *un Belge*, *des gants* for the plural, *des lunettes de soleil* for a plural-only noun) or, with `article: "definite"`, the definite one (*le français*, *l'anglais*), countries with the definite article (*la Belgique*, *l'Espagne*, *les Pays-Bas*). Cities, adjectives and `other` words never take one. |
 | `forms` | list of `m`, `f` (at least one, no repeats), optional, default `["m"]` | Which forms are asked of a word with a masculine and a feminine form: an adjective (`feminine`) or a noun with `feminine` (nationalities such as *Allemand* / *Allemande*, *acteur* / *actrice*). A word whose two forms are written the same (*bizarre*, or *Belge* without article) counts as a word with one form. Words with one form are always asked. |
+| `plurals` | boolean, optional, default `true` | Whether a noun with `plural` is also asked in the plural (*des gants*, Dutch *handschoenen*), besides its listed form (*un gant*). |
 
-- **Items**: every selected word in every direction, and for a word with two forms every listed form. An exercise
+- **Items**: every selected word in every direction, for a word with two forms every listed form, and with
+  `plurals` the plural of a noun with `plural`. An exercise
   with `topic` asks only the words of that topic; wrong options come from all topics.
 - **Item key**: `vocab:<id>:<direction>` for a word with one form, `vocab:<id>:<direction>:<form>` for a word with
-  two (`vocab:echarpe:nl-fr`, `vocab:allemand-inwoner:nl-fr:f`, `vocab:s-habiller:fr-nl`). Keep ids stable:
+  two, `vocab:<id>:<direction>:pl` for the plural (`vocab:echarpe:nl-fr`, `vocab:allemand-inwoner:nl-fr:f`,
+  `vocab:gant:nl-fr:pl`, `vocab:s-habiller:fr-nl`). Keep ids stable:
   progress is stored per key.
 - **Dutch text**: the `nl` value as written, also when it holds two meanings (*vest, jasje*); for the feminine form
-  `nlFeminine` where the word has it (*Duitse*). When `forms` contains `f`, a word with two forms and no
+  `nlFeminine` where the word has it (*Duitse*); for the plural `nlPlural` (*handschoenen*). When `forms` contains `f`, a word with two forms and no
   `nlFeminine` gets its form in brackets: *Belg (vrouwelijk)*, *Belg (mannelijk)*.
 - **Dutch cue**: when another selected word has the same Dutch text, in the same form, and is not an accepted
   alternative (see below), the Dutch text gets a cue in brackets, in the prompt, on the left of a match pair and in
@@ -523,12 +527,14 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
   lidwoord niet*, also when the checker alone would call it a typo (*Afghanistan* for *l'Afghanistan*). Items carry
   it in `hints`; `checkItemAnswer` in `src/core/generators/answer.ts` applies it.
 - **Wrong options**: first the article mistakes of the answer with their rule (*un écharpe*, *la Mexique*,
-  *l'Mexique*, *le Pays-Bas*) or, for a pronominal verb, *se habiller* and *habiller*; then the other form of the
-  same word (*un Allemand* for *une Allemande*); then other words of the same part of speech, the same topic
-  first, each shown with its translation. A word with the same Dutch or French text as the answer is never offered.
+  *l'Mexique*, *le Pays-Bas*) or, for a pronominal verb, *se habiller* and *habiller*; then the other forms of the
+  same word (*un Allemand* for *une Allemande*, *un gant* for *des gants*); then other words of the same part of
+  speech, those in the answer's number first (plurals and plural-only nouns for a plural answer), within each number
+  the same topic first, each shown with its translation. A word with the same Dutch or French text as the answer is never offered.
 - **Diagnoses**: with `articles`, `noun-gender`, `noun-plural-only`, `elision-article`, `country-gender-e`,
   `country-gender-exceptions` and `country-plural`, as far as the selected words reach them (see
-  [ENGINE.md](ENGINE.md#article-rule-ids)); with `verbs`, `reflexive-pronoun` (the infinitive without *se*) and
+  [ENGINE.md](ENGINE.md#article-rule-ids)); the plural of a noun with `plural` has no diagnosable mistake, as
+  *les* and *des* do not depend on the gender (*un gants* is plainly wrong); with `verbs`, `reflexive-pronoun` (the infinitive without *se*) and
   `elision-reflexive` (*se habiller*).
 
 ## Validation

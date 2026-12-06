@@ -29,6 +29,12 @@ export interface ArticleRequest {
    * masculine form. Throws for a country or a noun without `feminine`.
    */
   form?: NounForm
+  /**
+   * Only for a noun: `pl` gives the noun's `plural` form (des gants), `sg` or no value the listed form. `pl` throws
+   * for a noun without `plural` (a plural-only noun is plural already) and together with `form: "f"`, as nouns store
+   * no feminine plural; `sg` throws for a plural-only noun. Any value throws for a country.
+   */
+  number?: GrammaticalNumber
   /** Rules whose decision is reversed, to build a plausible wrong form. Each must occur in the derivation. */
   flip?: readonly ArticleRuleId[]
 }
@@ -39,6 +45,8 @@ export interface NounArticle {
   kind: ArticleKind
   /** The form asked for, `null` when the request had none. */
   form: NounForm | null
+  /** The number asked for, `null` when the request had none. */
+  number: GrammaticalNumber | null
   /** The article alone: `le`, `la`, `l'`, `les`, `un`, `une`, `des`. */
   text: string
   /** The article with the word: `l'écharpe`, `une actrice`, `les Pays-Bas`. */
@@ -105,7 +113,8 @@ function build(request: ArticleRequest): NounArticle {
   }
   const item = checkItem(request.item)
   const form = request.form ?? null
-  const word = wordFor(item, form, kind)
+  const requested = request.number ?? null
+  const word = wordFor(item, form, requested, kind)
   if (startsWithArticle(word)) {
     throw new Error(`"${item.id}" (${word}) starts with an article, which the article engine derives itself`)
   }
@@ -118,7 +127,7 @@ function build(request: ArticleRequest): NounArticle {
 
   const steps: DerivationStep<ArticleRuleId>[] = []
   const wordRole = item.pos === 'noun' ? 'noun' : 'place'
-  const number = numberOf(item, word, flip, steps)
+  const number = requested === 'pl' ? 'pl' : numberOf(item, word, flip, steps)
   let gender: Gender | null = null
   if (number === 'sg') {
     if (item.pos === 'noun') {
@@ -162,6 +171,7 @@ function build(request: ArticleRequest): NounArticle {
     pos: item.pos,
     kind,
     form,
+    number: requested,
     text: article,
     phrase: joinParts(parts),
     parts,
@@ -180,15 +190,29 @@ function numberOf(item: Noun | Country, word: string, flip: ReadonlySet<ArticleR
   return flipped ? 'sg' : 'pl'
 }
 
-/** The word the article stands before: the noun's listed or feminine form, or the country name. */
-function wordFor(item: Noun | Country, form: NounForm | null, kind: ArticleKind): string {
+/** The word the article stands before: the noun's listed, feminine or plural form, or the country name. */
+function wordFor(item: Noun | Country, form: NounForm | null, number: GrammaticalNumber | null, kind: ArticleKind): string {
   if (form !== null && !(NOUN_FORMS as readonly string[]).includes(form)) {
     throw new Error(`unknown form "${String(form)}"; expected one of ${NOUN_FORMS.join(', ')}`)
+  }
+  if (number !== null && number !== 'sg' && number !== 'pl') {
+    throw new Error(`unknown number "${String(number)}"; expected sg or pl`)
   }
   if (item.pos === 'country') {
     if (kind === 'indefinite') throw new Error(`country "${item.id}" takes the definite article only`)
     if (form !== null) throw new Error(`country "${item.id}" has no masculine or feminine form; pass no form`)
+    if (number !== null) throw new Error(`country "${item.id}" has its number in vocab.json; pass no number`)
     return item.fr
+  }
+  if (number === 'sg' && item.number === 'pl') {
+    throw new Error(`noun "${item.id}" is only used in the plural, so number "sg" does not apply; pass no number`)
+  }
+  if (number === 'pl') {
+    if (item.plural === undefined) {
+      throw new Error(`noun "${item.id}" has no plural form, so number "pl" does not apply; pass no number`)
+    }
+    if (form === 'f') throw new Error(`noun "${item.id}" has no feminine plural form; pass form "m" or no form with number "pl"`)
+    return item.plural
   }
   if (form === null) return item.fr
   if (item.feminine === undefined) {

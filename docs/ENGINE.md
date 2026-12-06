@@ -413,14 +413,15 @@ this engine. Gender and number come from `vocab.json` (see [CONTENT-SCHEMA.md](C
 | Masculine noun | *le chapeau*, *le haricot* (aspirated h) | *un chapeau*, *un haricot* |
 | Feminine noun | *la cravate*, *la hache* (aspirated h) | *une cravate* |
 | Noun starting with a vowel or mute h | *l'écharpe*, *l'accessoire*, *l'hôtel* | *une écharpe*, *un accessoire*, *un hôtel* |
-| Plural-only noun (`number: "pl"`) | *les lunettes de soleil*, *les gants* | *des lunettes de soleil*, *des gants* |
+| Plural-only noun (`number: "pl"`) | *les lunettes de soleil*, *les vêtements* | *des lunettes de soleil*, *des vêtements* |
+| Plural of a noun with `plural` (`number: "pl"` in the request) | *les gants*, *les accessoires* | *des gants*, *des accessoires* |
 | Noun with a feminine form (`feminine`) | *l'acteur*, *l'actrice*, *le Belge*, *la Belge* | *un acteur*, *une actrice* |
 | Singular country | *la Belgique*, *le Portugal*, *le Mexique*, *l'Espagne*, *la Hongrie* | throws |
 | Plural country | *les Pays-Bas*, *les États-Unis* | throws |
 
 Not modelled, and rejected: words in y- (*yaourt*, *le Yémen*: throws, as in the preposition engine), words stored
-with an article (*les vacances*: throws), and the indefinite article before a country. The plural of a noun that
-has a `plural` form (*les accessoires*) is not derived: the engine gives the article of the stored form.
+with an article (*les vacances*: throws), the indefinite article before a country, and the feminine plural of a
+noun with `feminine` (`vocab.json` does not store it).
 
 ### Article API
 
@@ -441,6 +442,7 @@ result.phrase  // "une actrice"
 | `item` | A `VocabItem`; anything other than a `noun` or `country` throws. |
 | `kind` | `definite` or `indefinite`, listed in `ARTICLE_KINDS`. `indefinite` throws for a country. |
 | `form` | Optional `m` or `f` (`NOUN_FORMS`), only for a noun with a `feminine` form: `f` gives the feminine form with feminine gender (*une actrice*), `m` or no value the listed masculine form. For a country or a noun without `feminine` it throws, so a caller cannot ask for a form the data does not have. |
+| `number` | Optional `sg` or `pl`, only for a noun: `pl` gives the noun's `plural` form with *les* / *des* (*des gants*), `sg` or no value the listed form. `pl` throws for a noun without `plural` (a plural-only noun is plural already) and with `form: "f"`; `sg` throws for a plural-only noun; any value throws for a country. |
 | `flip` | Optional list of rule ids whose decision is reversed, as in the other engines. |
 
 Result (`NounArticle`):
@@ -453,7 +455,7 @@ Result (`NounArticle`):
 | `steps` | The derivation, see [below](#article-derivation). |
 | `alternatives` | Other correct articles; empty for every word modelled. |
 | `flipped` | The rule ids flipped on request. |
-| `itemId`, `pos`, `kind`, `form` | Echo of the request (`pos` is `noun` or `country`, `form` is `null` when absent). |
+| `itemId`, `pos`, `kind`, `form`, `number` | Echo of the request (`pos` is `noun` or `country`, `form` and `number` are `null` when absent). |
 
 The word keeps the spelling of `vocab.json`, capitals included (*le Belge*).
 
@@ -467,12 +469,13 @@ article, only the rule whose step comes last is kept, as in the preposition engi
 
 ### Article derivation
 
-Steps come in this order: the number of a plural noun or country; for a singular noun its gender, for a singular
+Steps come in this order: the number of a plural-only noun or plural country; for a singular noun its gender, for a singular
 country the -e rule and the exception check (the preposition engine's steps, so *la Mexique* is diagnosed as the
 missed exception); the article rule; for a definite singular article `elision-article`. Gender steps are left out
 in the plural, because *les* and *des* do not depend on the gender. `elision-article` is recorded also when the
 article is not elided, so *l'chapeau* can be explained. *un*, *une*, *les* and *des* never elide and get no
-elision step.
+elision step. The plural form of a noun with `plural` (`number: "pl"`) has the article step only: its number is
+the request, not a rule, so it has nothing to flip and no variants.
 
 Parts are `article` (the article rules) and `noun` or `place` (facts about the word). Reason codes: `vocab-data`
 (stored gender and number), `ending-e` / `other-ending` (-e rule of a country), `masculine`, `feminine`, `plural`
@@ -498,7 +501,7 @@ singular elides: *l'États-Unis*).
 | `article-definite` | le (masculine), la (feminine), les (plural) | (fact) |
 | `article-indefinite` | un (masculine), une (feminine), des (plural) | (fact) |
 | `noun-gender` | the stored gender of the noun, learnt with the word | gender reversed: *la chapeau*, *le cravate*, *un écharpe*, *un actrice*. Before an elided *l'* no variant |
-| `noun-plural-only` | the noun is only used in the plural (`number: "pl"`) | taken as singular, as the Dutch word often is: *la lunettes de soleil*, *une lunettes de soleil*, *un gants* |
+| `noun-plural-only` | the noun is only used in the plural (`number: "pl"`) | taken as singular, as the Dutch word often is: *la lunettes de soleil*, *une lunettes de soleil*, *un vêtements* |
 | `elision-article` | le / la → l' before a vowel or mute h | toggled: *la écharpe*, *le hôtel*, *l'chapeau*, *l'haricot* |
 | `country-gender-e` | a country ending in -e is feminine, others masculine (shared) | prediction reversed: *le Belgique*. For an exception the stored gender still wins (*le Mexique*) |
 | `country-gender-exceptions` | stored gender differs from the -e rule (shared) | the exception missed: *la Mexique*. Only for a country that is an exception; otherwise throws |

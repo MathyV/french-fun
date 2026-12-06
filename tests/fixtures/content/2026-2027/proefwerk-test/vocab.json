@@ -1,5 +1,5 @@
 [
-  { "id": "echarpe", "pos": "noun", "fr": "écharpe", "nl": "sjaal", "gender": "f", "plural": "écharpes", "topic": "kleding", "page": 40 },
+  { "id": "echarpe", "pos": "noun", "fr": "écharpe", "nl": "sjaal", "gender": "f", "plural": "écharpes", "nlPlural": "sjaals", "topic": "kleding", "page": 40 },
   { "id": "acteur", "pos": "noun", "fr": "acteur", "nl": "acteur", "gender": "m", "feminine": "actrice", "topic": "film", "page": 101 },
   { "id": "vacances", "pos": "noun", "fr": "vacances", "nl": "vakantie", "gender": "f", "number": "pl", "topic": "landen", "page": 20 },
   { "id": "belgique", "pos": "country", "fr": "Belgique", "nl": "België", "gender": "f", "number": "sg", "topic": "landen", "page": 20 },

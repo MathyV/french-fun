@@ -3,7 +3,7 @@
 // Node-runnable (see src/core/content/schema.ts). See docs/CONTENT-SCHEMA.md "vocab".
 import * as v from 'valibot'
 import { normalise } from '../checker/index.ts'
-import type { Exercise, ProefwerkContent, Verb, VocabItem } from '../content/schema.ts'
+import type { Exercise, Noun, ProefwerkContent, Verb, VocabItem } from '../content/schema.ts'
 import {
   ARTICLE_FLIPPABLE_RULES,
   articleVariants,
@@ -12,7 +12,7 @@ import {
   NOUN_FORMS,
   nounArticle,
 } from '../engine/index.ts'
-import type { ArticleKind, ArticleRequest, DerivationStep, NounForm } from '../engine/index.ts'
+import type { ArticleKind, ArticleRequest, DerivationStep, GrammaticalNumber, NounForm } from '../engine/index.ts'
 import { step } from '../engine/derivation.ts'
 import { allowsElision, initialSound } from '../engine/sound.ts'
 import { bareKey } from './answer.ts'
@@ -63,6 +63,8 @@ const VocabConfigSchema = v.strictObject({
     v.pipe(v.array(v.picklist(NOUN_FORMS)), v.minLength(1, 'must list at least one form'), unique('must not repeat a form')),
     ['m'],
   ),
+  /** Whether a noun with a `plural` form is also asked in the plural (des gants) besides the listed form (un gant). */
+  plurals: v.optional(v.boolean(), true),
 })
 
 type VocabConfig = v.InferOutput<typeof VocabConfigSchema>
@@ -73,9 +75,16 @@ interface Entry {
   source: Source
   pos: VocabItem['pos'] | 'verb'
   topic: string
-  /** `m` or `f` for a word with two different forms, `null` for a word with one. */
+  /** `m` or `f` for a word with two different forms, `null` for a word with one and for the plural form. */
   form: NounForm | null
-  /** The Dutch text of this form: `nlFeminine` for the feminine form when the word has one, else `nl`. */
+  /** Whether this is the `plural` form of a noun, asked besides its listed form. */
+  plural: boolean
+  /** The grammatical number of the answer: `pl` for the plural form and for a plural-only noun. */
+  number: GrammaticalNumber
+  /**
+   * The Dutch text of this form: `nlFeminine` for the feminine form when the word has one, `nlPlural` for the
+   * plural form, else `nl`.
+   */
   nl: string
   /** Whether the Dutch text needs the form in brackets, as it is the same for both forms. */
   cue: boolean
@@ -167,8 +176,10 @@ function makePool(content: ProefwerkContent, exercise: Exercise, config: VocabCo
   for (const entry of all) {
     if (exercise.topic !== undefined && entry.topic !== exercise.topic) continue
     if (entry.form !== null && !forms.includes(entry.form)) continue
+    if (entry.plural && !config.plurals) continue
+    const suffix = entry.plural ? ':pl' : entry.form === null ? '' : `:${entry.form}`
     for (const direction of config.directions) {
-      const key = `vocab:${entry.id}:${direction}${entry.form === null ? '' : `:${entry.form}`}`
+      const key = `vocab:${entry.id}:${direction}${suffix}`
       const rules = direction === 'nl-fr' ? entry.rules : []
       seeds.set(key, { seed: { key, topic: entry.topic, rules }, entry, direction })
     }
@@ -199,38 +210,65 @@ function entry(base: Omit<Entry, keyof Answer | 'error'>, answer: () => Answer):
   }
 }
 
+/** A word in each of its forms, and a noun with `plural` also in the plural. */
 function vocabEntries(item: VocabItem, articles: boolean): Entry[] {
   const forms: (NounForm | null)[] = hasTwoForms(item, articles) ? ['m', 'f'] : [null]
-  const nlFeminine = item.pos === 'noun' || item.pos === 'adjective' ? item.nlFeminine : undefined
+  const entries = forms.map((form) => vocabEntry(item, form, articles))
+  if (item.pos === 'noun' && item.plural !== undefined) entries.push(pluralEntry(item, item.plural, articles))
+  return entries
+}
+
+/** The article kind a word is learnt with, and what it is when that tells it from a word with the same Dutch text. */
+function kindAndSense(item: VocabItem): Pick<Entry, 'articleKind' | 'sense'> {
   const articleKind: ArticleKind | null =
     item.pos === 'noun' ? (item.article ?? 'indefinite') : item.pos === 'country' ? 'definite' : null
   // A noun with `article: "definite"` is a language, a noun with `feminine` a person (docs/CONTENT-SCHEMA.md "vocab").
   const sense: Entry['sense'] = item.pos === 'noun' ? (item.article === 'definite' ? 'taal' : item.feminine !== undefined ? 'persoon' : null) : null
-  return forms.map((form) => {
-    const nl = form === 'f' ? (nlFeminine ?? item.nl) : item.nl
-    const cue = form !== null && nlFeminine === undefined
-    const base = { id: item.id, source: 'vocab' as const, pos: item.pos, topic: item.topic, form, nl, cue, articleKind, sense }
-    return entry(base, () => {
-      const word = form === 'f' && (item.pos === 'noun' || item.pos === 'adjective') ? (item.feminine ?? item.fr) : item.fr
-      if (!articles || (item.pos !== 'noun' && item.pos !== 'country')) {
-        return { fr: word, bare: null, derivation: [], variants: [], rules: [] }
-      }
-      const request: ArticleRequest = { item, kind: articleKind ?? 'definite', ...(form === null ? {} : { form }) }
-      const article = nounArticle(request)
-      const variants = articleVariants(request).map((variant) => ({
-        text: variant.article.phrase,
-        rules: [variant.rule],
-        derivation: variant.article.steps,
-      }))
-      const rules = [...new Set(article.steps.filter((s) => ARTICLE_FLIPPABLE_RULES.has(s.rule)).map((s) => s.rule))]
-      return { fr: article.phrase, bare: word, derivation: article.steps, variants, rules }
-    })
+  return { articleKind, sense }
+}
+
+/** Answer of a noun or country with its article from the article engine. */
+function withArticle(request: ArticleRequest, word: string): Answer {
+  const article = nounArticle(request)
+  const variants = articleVariants(request).map((variant) => ({
+    text: variant.article.phrase,
+    rules: [variant.rule],
+    derivation: variant.article.steps,
+  }))
+  const rules = [...new Set(article.steps.filter((s) => ARTICLE_FLIPPABLE_RULES.has(s.rule)).map((s) => s.rule))]
+  return { fr: article.phrase, bare: word, derivation: article.steps, variants, rules }
+}
+
+function vocabEntry(item: VocabItem, form: NounForm | null, articles: boolean): Entry {
+  const nlFeminine = item.pos === 'noun' || item.pos === 'adjective' ? item.nlFeminine : undefined
+  const { articleKind, sense } = kindAndSense(item)
+  const nl = form === 'f' ? (nlFeminine ?? item.nl) : item.nl
+  const cue = form !== null && nlFeminine === undefined
+  const number: GrammaticalNumber = (item.pos === 'noun' || item.pos === 'country') && item.number === 'pl' ? 'pl' : 'sg'
+  const base = { id: item.id, source: 'vocab' as const, pos: item.pos, topic: item.topic, form, plural: false, number, nl, cue, articleKind, sense }
+  return entry(base, () => {
+    const word = form === 'f' && (item.pos === 'noun' || item.pos === 'adjective') ? (item.feminine ?? item.fr) : item.fr
+    if (!articles || (item.pos !== 'noun' && item.pos !== 'country')) {
+      return { fr: word, bare: null, derivation: [], variants: [], rules: [] }
+    }
+    return withArticle({ item, kind: articleKind ?? 'definite', ...(form === null ? {} : { form }) }, word)
+  })
+}
+
+/** The `plural` form of a noun, with `nlPlural` as its Dutch text. */
+function pluralEntry(item: Noun, plural: string, articles: boolean): Entry {
+  const { articleKind, sense } = kindAndSense(item)
+  const nl = item.nlPlural ?? item.nl
+  const base = { id: item.id, source: 'vocab' as const, pos: item.pos, topic: item.topic, form: null, plural: true, number: 'pl' as const, nl, cue: false, articleKind, sense }
+  return entry(base, () => {
+    if (!articles) return { fr: plural, bare: null, derivation: [], variants: [], rules: [] }
+    return withArticle({ item, kind: articleKind ?? 'indefinite', number: 'pl' }, plural)
   })
 }
 
 /** A verb as its infinitive; a pronominal verb with se, elided to s' before a vowel or mute h. */
 function verbEntry(verb: Verb): Entry {
-  const base = { id: verb.id, source: 'verbs' as const, pos: 'verb' as const, topic: verb.topic, form: null, nl: verb.nl }
+  const base = { id: verb.id, source: 'verbs' as const, pos: 'verb' as const, topic: verb.topic, form: null, plural: false, number: 'sg' as const, nl: verb.nl }
   return entry({ ...base, cue: false, articleKind: null, sense: null }, () => {
     if (!verb.pronominal) return { fr: verb.infinitive, bare: null, derivation: [], variants: [], rules: [] }
     const R = CONJUGATION_RULES
@@ -256,9 +294,12 @@ function verbEntry(verb: Verb): Entry {
   })
 }
 
-/** A word without two forms counts as masculine, so it can stand next to the masculine form of another word. */
+/**
+ * Same number, and a word without two forms counts as masculine, so it can stand next to the masculine form of
+ * another word.
+ */
 function sameForm(a: Entry, b: Entry): boolean {
-  return (a.form ?? 'm') === (b.form ?? 'm')
+  return a.number === b.number && (a.form ?? 'm') === (b.form ?? 'm')
 }
 
 /** A wrong option is in the answer's form, or a word with one form; for an answer with one form, masculine. */
@@ -374,7 +415,7 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
   const answers = answersOf(pool, entry)
   const offer = (other: Entry): Distractor => ({ text: other.fr, rules: [], gloss: { fr: other.fr, nl: dutch(pool, other, config) } })
   const otherForms = pool.all
-    .filter((other) => other.error === null && other.source === entry.source && other.id === entry.id && other.form !== entry.form)
+    .filter((other) => other !== entry && other.error === null && other.source === entry.source && other.id === entry.id)
     .map(offer)
   const others = ranked(pool, entry, rng).map(offer)
   const variants: Distractor[] = entry.variants.map((variant) => ({
@@ -405,7 +446,8 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
 
 /**
  * Other words to offer as wrong options: same kind and form, never one with the same French or Dutch text as the
- * answer. Same topic first, then the rest, each group shuffled.
+ * answer. Words in the answer's number first, so a plural answer does not stand out among singular options; within
+ * each number the same topic first, then the rest. Each group is shuffled.
  */
 function ranked(pool: Pool, entry: Entry, rng: Rng): Entry[] {
   const fr = option(entry.fr)
@@ -419,9 +461,12 @@ function ranked(pool: Pool, entry: Entry, rng: Rng): Entry[] {
       other.nl !== entry.nl &&
       option(other.fr) !== fr,
   )
-  const sameTopic = candidates.filter((other) => other.topic === entry.topic)
-  const rest = candidates.filter((other) => other.topic !== entry.topic)
-  return [...shuffle(sameTopic, rng), ...shuffle(rest, rng)]
+  return [true, false].flatMap((sameNumber) => {
+    const group = candidates.filter((other) => (other.number === entry.number) === sameNumber)
+    const sameTopic = group.filter((other) => other.topic === entry.topic)
+    const rest = group.filter((other) => other.topic !== entry.topic)
+    return [...shuffle(sameTopic, rng), ...shuffle(rest, rng)]
+  })
 }
 
 /** How choice options are told apart: two options that differ only in letter case would look alike. */

@@ -370,6 +370,19 @@ describe('validateContentTree', () => {
       expectIssue(files, `${PW}/vocab.json`, '$[1].nlFeminine', /must differ from nl/)
     })
 
+    it('reports a French plural without a Dutch one, a Dutch plural without a French one, or one equal to nl', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        delete (json[0] as Record<string, unknown>).nlPlural
+        ;(json[1] as Record<string, unknown>).nlPlural = 'acteurs'
+      })
+      expectIssue(files, `${PW}/vocab.json`, '$[0].nlPlural', /needs its Dutch plural/)
+      expectIssue(files, `${PW}/vocab.json`, '$[1].nlPlural', /needs a French plural form/)
+      const equal = withJson(`${PW}/vocab.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).nlPlural = 'sjaal'
+      })
+      expectIssue(equal, `${PW}/vocab.json`, '$[0].nlPlural', /must differ from nl/)
+    })
+
     it('reports an article other than definite', () => {
       const files = withJson(`${PW}/vocab.json`, (json) => {
         ;(json[0] as Record<string, unknown>).article = 'indefinite'

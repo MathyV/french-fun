@@ -46,7 +46,8 @@ const clothing: ProefwerkContent = {
     ...fixture.vocab,
     noun('bonnet', 'bonnet', 'muts', 'm'),
     noun('cravate', 'cravate', 'das', 'f'),
-    noun('gants', 'gants', 'handschoenen', 'm', { number: 'pl' }),
+    noun('vetements', 'vêtements', 'kleding', 'm', { number: 'pl' }),
+    noun('gant', 'gant', 'handschoen', 'm', { plural: 'gants', nlPlural: 'handschoenen' }),
     noun('montre', 'montre', 'horloge', 'f'),
     noun('meteo', 'météo', 'weerbericht', 'f'),
     noun('bulletin-meteo', 'bulletin météo', 'weerbericht', 'm'),
@@ -163,9 +164,54 @@ describe('vocab generator on the fixture', () => {
   it('asks nouns with the indefinite article: un, une, and des for a plural-only noun', () => {
     const ex = exercise({ pos: ['noun'] }, { topic: 'kleding' })
     expect(build(clothing, ex, 'vocab:echarpe:nl-fr').check.expected).toBe('une écharpe')
-    const gants = build(clothing, ex, 'vocab:gants:nl-fr')
-    expect(gants.check.expected).toBe('des gants')
-    expect(gants.check.candidates).toEqual([expect.objectContaining({ text: 'un gants', rules: ['noun-plural-only'] })])
+    const vetements = build(clothing, ex, 'vocab:vetements:nl-fr')
+    expect(vetements.check.expected).toBe('des vêtements')
+    expect(vetements.check.candidates).toEqual([expect.objectContaining({ text: 'un vêtements', rules: ['noun-plural-only'] })])
+  })
+
+  it('asks a noun with plural in its listed form and in the plural', () => {
+    const ex = exercise({ pos: ['noun'] }, { topic: 'kleding' })
+    expect(keys(clothing, ex).filter((key) => key.startsWith('vocab:gant:'))).toEqual([
+      'vocab:gant:nl-fr',
+      'vocab:gant:fr-nl',
+      'vocab:gant:nl-fr:pl',
+      'vocab:gant:fr-nl:pl',
+    ])
+    const gant = build(clothing, ex, 'vocab:gant:nl-fr')
+    expect(gant.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'handschoen' })
+    expect(gant.check.expected).toBe('un gant')
+    expect(gant.distractors.map((d) => d.text)).toContain('des gants')
+
+    const gants = build(clothing, ex, 'vocab:gant:nl-fr:pl')
+    expect(gants.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'handschoenen' })
+    expect(gants.check).toEqual({ expected: 'des gants' })
+    expect(gants.rules).toEqual([])
+    expect(gants.withoutArticle).toEqual(['gants'])
+    expect(gants.distractors.map((d) => d.text)).toContain('un gant')
+    expect(checkAnswer(gants.check, 'un gants').kind).toBe('wrong')
+
+    const back = build(clothing, ex, 'vocab:gant:fr-nl:pl')
+    expect(back.prompt).toEqual({ kind: 'translate', from: 'fr', text: 'des gants' })
+    expect(back.check).toEqual({ expected: 'handschoenen' })
+  })
+
+  it('offers plural words first for a plural answer', () => {
+    const ex = exercise({ pos: ['noun'], directions: ['fr-nl'] }, { topic: 'kleding' })
+    for (let seed = 1; seed <= 10; seed++) {
+      const texts = build(clothing, ex, 'vocab:gant:fr-nl:pl', seed).distractors.map((d) => d.text)
+      expect(texts.slice(0, 3).sort()).toEqual(['kleding', 'sjaals', 'vakantie'])
+    }
+  })
+
+  it('leaves the plural out when plurals is false', () => {
+    const ex = exercise({ pos: ['noun'], plurals: false }, { topic: 'kleding' })
+    expect(keys(clothing, ex).filter((key) => key.endsWith(':pl'))).toEqual([])
+    expect(build(clothing, ex, 'vocab:gant:nl-fr').distractors.map((d) => d.text)).toContain('des gants')
+  })
+
+  it('asks the plural without article when articles is false', () => {
+    const ex = exercise({ pos: ['noun'], articles: false }, { topic: 'kleding' })
+    expect(build(clothing, ex, 'vocab:gant:nl-fr:pl').check).toEqual({ expected: 'gants' })
   })
 
   it('accepts every word of the same kind with the same Dutch text, and diagnoses its mistakes too', () => {
@@ -466,6 +512,7 @@ describe('vocab generator on the real content of proefwerk 1', () => {
     const counts = new Map<string, number>()
     for (const seed of prepareExercise(real, exercise()).seeds) counts.set(seed.topic, (counts.get(seed.topic) ?? 0) + 1)
     expect(Math.min(...counts.values())).toBeGreaterThanOrEqual(4)
-    expect([...counts.values()].reduce((a, b) => a + b)).toBe(2 * real.vocab.length)
+    const plurals = real.vocab.filter((item) => item.pos === 'noun' && item.plural !== undefined).length
+    expect([...counts.values()].reduce((a, b) => a + b)).toBe(2 * (real.vocab.length + plurals))
   })
 })
