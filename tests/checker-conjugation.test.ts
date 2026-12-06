@@ -163,7 +163,70 @@ describe('checkConjugation', () => {
     const texts = candidates.map((c) => c.text)
     expect(new Set(texts).size).toBe(texts.length)
     expect(texts).not.toContain("elle ne s'est pas levée")
-    for (const c of candidates) expect(c.conjugation.flipped).toEqual(c.rules)
+    for (const c of candidates) {
+      if (c.rules.includes(R.personForm)) expect(c.conjugation.flipped).toEqual([])
+      else expect(c.conjugation.flipped).toEqual(c.rules)
+    }
+  })
+})
+
+describe('person-form: the verb form of another person', () => {
+  it('"je m\'amuses": the tu form', () => {
+    const result = checkConjugation(verbs, request('s-amuser', 'present', { pronoun: 'je' }), "je m'amuses")
+    expect(result).toMatchObject({ kind: 'diagnosis', rules: [R.personForm], accents: [] })
+    if (result.kind !== 'diagnosis') return
+    expect(result.candidate.facts).toEqual({ person: 'tu' })
+    expect(result.candidate.conjugation.text).toBe("tu t'amuses")
+  })
+
+  it('"nous mangez": the vous form', () => {
+    const result = checkConjugation(verbs, request('manger', 'present', { pronoun: 'nous' }), 'nous mangez')
+    expect(result).toMatchObject({ kind: 'diagnosis', rules: [R.personForm], candidate: { facts: { person: 'vous' } } })
+  })
+
+  it('"ils mange": the il form, nearer than the je form it equals', () => {
+    const result = checkConjugation(verbs, request('manger', 'present', { pronoun: 'ils' }), 'ils mange')
+    expect(result).toMatchObject({ kind: 'diagnosis', rules: [R.personForm], candidate: { facts: { person: 'il' } } })
+  })
+
+  it('"elle ont mangé": the ils form of the auxiliary', () => {
+    const result = checkConjugation(verbs, request('manger', 'passe-compose', { pronoun: 'elle' }), 'elle ont mangé')
+    expect(result).toMatchObject({ kind: 'diagnosis', rules: [R.personForm], candidate: { facts: { person: 'ils' } } })
+  })
+
+  it('keeps the requested reflexive pronoun, negation and agreement, and elides again before the new form', () => {
+    const req = request('se-lever', 'passe-compose', { pronoun: 'je', gender: 'f' }, 'pas')
+    const forms = conjugationCandidates(verbs, req)
+      .filter((c) => c.rules.includes(R.personForm))
+      .map((c) => [c.facts.person, c.text])
+    expect(forms).toEqual([
+      ['nous', 'je ne me sommes pas levée'],
+      ['tu', "je ne m'es pas levée"],
+      ['il', "je ne m'est pas levée"],
+      ['vous', "je ne m'êtes pas levée"],
+      ['ils', 'je ne me sont pas levée'],
+    ])
+    const avoir = conjugationCandidates(verbs, request('manger', 'passe-compose', { pronoun: 'je', gender: 'm' }))
+    expect(avoir.filter((c) => c.rules.includes(R.personForm)).map((c) => c.text)).toContain("j'ont mangé")
+  })
+
+  it('leaves out a person form equal to the correct answer (je and il mange)', () => {
+    const candidates = conjugationCandidates(verbs, request('manger', 'present', { pronoun: 'je' }))
+    const persons = candidates.filter((c) => c.rules.includes(R.personForm)).map((c) => c.facts.person)
+    expect(persons).toEqual(['nous', 'tu', 'vous', 'ils'])
+  })
+
+  // A plural agreement for je is an agreement mistake, which no engine flip produces (the agreement-etre flip
+  // drops the ending), so it is only within typo distance.
+  it('"je suis allés" is not a person form: the auxiliary is the je form', () => {
+    const req = request('aller', 'passe-compose', { pronoun: 'je', gender: 'm' })
+    const result = checkConjugation(verbs, req, 'je suis allés')
+    expect(result).toMatchObject({ kind: 'typo', matched: 'je suis allé', distance: 1 })
+  })
+
+  it('a real typo stays a typo', () => {
+    const result = checkConjugation(verbs, request('s-amuser', 'present', { pronoun: 'je' }), "je m'amsue")
+    expect(result).toMatchObject({ kind: 'typo', distance: 1 })
   })
 })
 

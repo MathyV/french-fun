@@ -190,6 +190,11 @@ The conjugation rules are exported as `CONJUGATION_RULES` (keys in camelCase, va
 | `elision-ne` | ne → n' | toggled: *je ne achète pas* |
 | `elision-reflexive` | me/te/se → m'/t'/s' | toggled: *je me amuse* |
 | `elision-de` | de → d' (shared with the preposition engine) | toggled: *je viens de habiter* |
+| `person-form` | the verb form belongs to the subject's person | (checker only) |
+
+`person-form` is in `CONJUGATION_RULE_IDS` so rule cards and mistake statistics can use it, but no derivation step
+carries it and it cannot be flipped: the answer checker produces it by putting the finite verb of another person
+into the correct answer (*je m'amuses*, see [CHECKER.md](CHECKER.md#conjugationcandidatesverbs-request-conjugationcandidate)).
 
 #### Flipping rules
 

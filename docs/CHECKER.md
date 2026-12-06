@@ -66,18 +66,30 @@ candidate match beats a match up to accents.
 Conjugates `request` (a `ConjugationRequest` without `flip`), builds the candidates with
 `conjugationCandidates` and calls `checkAnswer`. The result is the `CheckResult` plus `correct`: the correct
 `Conjugation`, whose `steps` explain the answer ("Zo kom je eraan: ...") whatever the outcome. A candidate's
-`conjugation` holds the wrong form's derivation with the flipped steps marked.
+`conjugation` holds the wrong form's derivation with the flipped steps marked; for a `person-form` candidate it is
+the correct conjugation for the person whose form the student wrote (*tu t'amuses* for *je m'amuses*). A
+candidate's `facts` holds facts for the explanation: `{ person }` for `person-form` (the présent key `je`, `tu`,
+`il`, `nous`, `vous` or `ils`, so the UI can say "dit is de vorm van tu"), empty otherwise.
 
 ### `conjugationCandidates(verbs, request): ConjugationCandidate[]`
 
 1. Every single-rule variant from `ruleVariants`.
-2. Every combination of two of those rules, built with `conjugate` and `flip: [a, b]` (*je me ai levé*: the
+2. The person forms, rule `person-form`: the correct answer with its finite verb replaced by the form of each
+   other person in the same tense and negation (*je m'amuses*, *nous mangez*, *elle ont mangé*, *je ne me sont
+   pas levée*). The finite verb is the présent form, the auxiliary of the passé composé, or *aller*/*venir* in the
+   futur proche and passé récent. The subject, the reflexive pronoun, the negation and the participle agreement
+   stay those of the requested subject, and the word before the finite verb is elided again for the new form
+   (*j'ont mangé*). So a person-form mistake is only the finite verb of another person; a wrong reflexive pronoun
+   (*je te lève*) or a wrong agreement (*je suis allés*) is not one. Persons are the présent keys, so *elle* and
+   *on* have no person form *il*. When two persons share a form, the nearer one is kept: the same grammatical
+   person in the other number first, then the same number (*ils mange* is the *il* form, not the *je* form).
+3. Every combination of two of those rules, built with `conjugate` and `flip: [a, b]` (*je me ai levé*: the
    auxiliary and the elision of *me*). Two rules are combined only when each still occurs in the derivation after
    the other is flipped: flipping the auxiliary replaces the agreement rule, leaving out the reflexive pronoun
    removes its elision.
 
 A form equal to an accepted answer or to an earlier candidate is left out, so a form is always explained by the
-fewest rules. A rule whose single flip gives an accepted answer (`stem-payer` for -ayer verbs, *je paye*) is not a
+fewest rules, and a single-rule variant wins over a person form with the same text. A rule whose single flip gives an accepted answer (`stem-payer` for -ayer verbs, *je paye*) is not a
 mistake and is left out of the combinations too.
 
 ### `checkPreposition(request, answer, options?): PrepositionCheck`

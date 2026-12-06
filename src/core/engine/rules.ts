@@ -5,6 +5,11 @@
 export const CONJUGATION_RULES = {
   /** The subject pronoun selects the verb form: elle and on use the il form, elles the ils form. */
   subjectPerson: 'subject-person',
+  /**
+   * The verb form belongs to the subject's person. Only the answer checker uses it, to diagnose a finite verb,
+   * auxiliary or helper of another person (je m'amuses); no derivation step carries it and it cannot be flipped.
+   */
+  personForm: 'person-form',
   /** Regular -er verb in the présent: stem + e, es, e, ons, ez, ent. */
   presentEr: 'present-er',
   /** Regular -ir verb (finir type) in the présent: stem + is, is, it, issons, issez, issent. */
