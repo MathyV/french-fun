@@ -16,7 +16,7 @@
   },
   {
     "id": "kleding-weer", "title": "Kleding & weer", "icon": "🧣", "topic": "d1-er2-kleding-weer",
-    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": {}, "baseXp": 8
+    "generator": "vocab", "interactions": ["choice", "match", "sort", "type"], "config": {}, "baseXp": 8
   },
   {
     "id": "routine-werkwoorden", "title": "Dagelijkse routine: wat betekenen de werkwoorden?", "icon": "📖",
@@ -58,11 +58,11 @@
   },
   {
     "id": "vakantieactiviteiten", "title": "Vakantieactiviteiten", "icon": "🏄", "topic": "d1-er3-activiteiten",
-    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
+    "generator": "vocab", "interactions": ["choice", "match", "sort", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
   },
   {
     "id": "filmwoorden", "title": "Woorden over film", "icon": "🎬", "topic": "d2-er1-film-woordenschat",
-    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
+    "generator": "vocab", "interactions": ["choice", "match", "sort", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
   },
   {
     "id": "spreken-droomvakantie", "title": "Over je droomvakantie praten", "icon": "🏝️", "topic": "d1-er1-droombestemming",
@@ -98,12 +98,12 @@
   },
   {
     "id": "regels-passe-compose", "title": "Passé composé: avoir of être?", "icon": "🔀",
-    "generator": "theory-auto", "interactions": ["choice", "type"],
+    "generator": "theory-auto", "interactions": ["choice", "sort", "type"],
     "config": { "families": ["auxiliary", "agreement"] }, "baseXp": 8
   },
   {
     "id": "regels-landen", "title": "Landen: geslacht en voorzetsel", "icon": "🧭",
-    "generator": "theory-auto", "interactions": ["choice", "type"],
+    "generator": "theory-auto", "interactions": ["choice", "sort", "type"],
     "config": { "families": ["country-gender", "preposition"] }, "baseXp": 8
   },
   {
