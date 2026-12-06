@@ -65,14 +65,14 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.125rem;
+    gap: 0.25rem;
     width: 100%;
     aspect-ratio: 1;
     min-height: 4rem;
     max-height: 4.5rem;
     max-width: 4.5rem;
     margin: 0 auto;
-    padding: 0.125rem;
+    padding: 0.375rem 0.25rem 0.25rem;
     border: 2px solid var(--level);
     border-radius: 0.75rem;
     background: var(--level-bg);
@@ -121,8 +121,8 @@
   }
 
   .icon {
-    font-size: 1.375rem;
-    line-height: 1;
+    font-size: 1.25rem;
+    line-height: 1.25;
   }
 
   .locked .icon {
@@ -132,7 +132,7 @@
 
   .pips {
     display: flex;
-    gap: 0.125rem;
+    gap: 0.1875rem;
   }
 
   .pip {
@@ -157,9 +157,9 @@
   /* The lock marks a badge not earned yet, so the state is not shown by colour alone. */
   .lock {
     position: absolute;
-    right: 0.125rem;
-    top: 0.125rem;
-    font-size: 0.75rem;
+    right: 0.25rem;
+    top: 0.25rem;
+    font-size: 0.625rem;
     line-height: 1;
   }
 
