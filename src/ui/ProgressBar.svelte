@@ -16,10 +16,12 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-width: 0;
   }
 
   .track {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     display: block;
     height: 0.625rem;
     border-radius: 999px;
@@ -36,6 +38,7 @@
   }
 
   .text {
+    flex: none;
     min-width: 2.75rem;
     text-align: right;
     font-size: 0.9375rem;

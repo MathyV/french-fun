@@ -8,15 +8,17 @@
 
 <a class="card tile" {href}>
   <span class="icon" aria-hidden="true">{exercise.icon}</span>
-  <span class="title">{exercise.title}</span>
+  <span class="title" lang="nl">{exercise.title}</span>
   <ProgressBar {progress} small />
 </a>
 
 <style>
   .tile {
-    display: grid;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     gap: 0.375rem;
+    min-width: 0;
     height: 100%;
     min-height: 2.75rem;
     color: inherit;
@@ -34,5 +36,13 @@
 
   .title {
     font-weight: 600;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  .tile :global(.progress) {
+    margin-top: auto;
+    padding-top: 0.25rem;
   }
 </style>

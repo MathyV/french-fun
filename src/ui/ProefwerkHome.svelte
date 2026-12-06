@@ -222,4 +222,9 @@
     grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
     gap: 0.75rem;
   }
+
+  .tiles li {
+    display: grid;
+    min-width: 0;
+  }
 </style>
