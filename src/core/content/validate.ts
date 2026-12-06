@@ -12,7 +12,7 @@ import {
   VerbsSchema,
   VocabSchema,
 } from './schema.ts'
-import { conjugate, ruleVariants, SUBJECT_PRONOUNS } from '../engine/index.ts'
+import { conjugate, ENGINE_RULE_IDS, ruleVariants, SUBJECT_PRONOUNS } from '../engine/index.ts'
 import type { Subject } from '../engine/index.ts'
 import type { ContentIndex, ProefwerkContent, ProefwerkEntry, Tense, Verb } from './schema.ts'
 
@@ -296,6 +296,16 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
   })
   content.rules.forEach((rule, i) => {
     checkTopic('rules.json', i, rule.topic)
+    const isEngineRule = (ENGINE_RULE_IDS as readonly string[]).includes(rule.id)
+    if (rule.theoryOnly === true && isEngineRule) {
+      issues.add(file('rules.json'), [i, 'id'], `"${rule.id}" is an engine rule id; remove "theoryOnly": true`)
+    } else if (rule.theoryOnly !== true && !isEngineRule) {
+      issues.add(
+        file('rules.json'),
+        [i, 'id'],
+        `unknown engine rule id "${rule.id}"; mark the card "theoryOnly": true if it explains no engine step`,
+      )
+    }
     rule.related?.forEach((id, j) => {
       if (id === rule.id) issues.add(file('rules.json'), [i, 'related', j], 'a rule cannot be related to itself')
       else if (!ruleIds.has(id)) issues.add(file('rules.json'), [i, 'related', j], `unknown rule id "${id}"`)

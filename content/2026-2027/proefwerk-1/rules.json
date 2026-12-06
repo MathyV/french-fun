@@ -601,6 +601,7 @@
   },
   {
     "id": "hoofdletters-landen-talen",
+    "theoryOnly": true,
     "title": "Hoofdletter of kleine letter?",
     "summary": "Landen en inwoners schrijf je met een hoofdletter: la Chine, un Chinois. Een bijvoeglijk naamwoord en een taal schrijf je met een kleine letter: une ville chinoise, le chinois.",
     "examples": [
@@ -1563,6 +1564,7 @@
   },
   {
     "id": "tijdsaanduidingen-pc",
+    "theoryOnly": true,
     "title": "Présent of passé composé? Kijk naar de tijdsaanduiding",
     "summary": "Woorden als maintenant, aujourd'hui en en ce moment wijzen op nu: gebruik de présent. Woorden als hier, la semaine passée en le mois dernier wijzen op het verleden: gebruik de passé composé.",
     "examples": [

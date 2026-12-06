@@ -293,13 +293,14 @@ rule id, which links a mistake to its card.
 | `related` | list of rule ids, optional | Other cards to show; not the rule itself. |
 | `questions` | list, optional | Theory questions, see below. |
 | `topic` | topic id, optional | Studiewijzer row the rule belongs to. |
+| `theoryOnly` | `true`, optional | The card explains no engine step; see below. |
 
 The engines tag their derivation steps with global rule ids, listed in [ENGINE.md](ENGINE.md#rule-ids). A rule card
 explains such a step when its `id` is that rule id.
 
-TODO: the validator checks rule card ids against the engines' rule ids (`ENGINE_RULE_IDS`), so a typo in a
-card id is reported instead of leaving a mistake unexplained. To decide: how a card that explains no engine step
-(a theory-only card) is told apart from a misspelled engine rule id.
+The validator checks every card id against the engines' rule ids (`ENGINE_RULE_IDS`), so a typo in a card id is
+reported instead of leaving a mistake unexplained. A card without `"theoryOnly": true` must have an engine rule id. A
+card that explains no engine step sets `"theoryOnly": true` and must not use an engine rule id.
 
 Theory questions, by `kind`:
 

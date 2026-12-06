@@ -207,6 +207,33 @@ describe('validateContentTree', () => {
       expectIssue(files, `${PW}/rules.json`, '$[0].related[0]', /unknown rule id "bestaat-niet"/)
     })
 
+    it('accepts a card whose id is an engine rule id', () => {
+      expect(() => validateContentTree(fixture)).not.toThrow()
+    })
+
+    it('reports a card with an unknown id that is not marked theoryOnly', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        ;(json[1] as Record<string, unknown>).id = 'prep-au'
+        ;(json[0] as Record<string, unknown>).related = ['prep-au']
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[1].id', /unknown engine rule id "prep-au"; mark the card "theoryOnly": true/)
+    })
+
+    it('accepts a theoryOnly card with a non-engine id', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        Object.assign(json[1] as Record<string, unknown>, { id: 'alleen-theorie', theoryOnly: true })
+        ;(json[0] as Record<string, unknown>).related = ['alleen-theorie']
+      })
+      expect(() => validateContentTree(files)).not.toThrow()
+    })
+
+    it('reports a theoryOnly card whose id is an engine rule id', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        ;(json[1] as Record<string, unknown>).theoryOnly = true
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[1].id', /"prep-en-feminine" is an engine rule id/)
+    })
+
     it('reports a choice question whose answer is not an option', () => {
       const files = withJson(`${PW}/rules.json`, (json) => {
         const questions = (json[0] as Record<string, unknown>).questions as Record<string, unknown>[]

@@ -218,6 +218,7 @@ export const RuleSchema = v.strictObject({
   related: v.optional(v.array(IdSchema)),
   questions: v.optional(v.array(TheoryQuestionSchema)),
   topic: v.optional(IdSchema),
+  theoryOnly: v.optional(v.literal(true)),
 })
 
 export const RulesSchema = v.array(RuleSchema)
