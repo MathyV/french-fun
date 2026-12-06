@@ -27,9 +27,10 @@ export interface Seed {
  * What the student is asked. The UI renders it; the text is Dutch or French, never English.
  * A `gap` reads `before`, the answer, `after`: `before` ends with its own space, and the answer is followed by a
  * space unless it ends in an apostrophe (Je viens d'Italie.). `nl` is the whole sentence in Dutch.
+ * A `translate` prompt shows `cues` (such as `taal` or `met lidwoord`) and then `form` in one bracket after `text`.
  */
 export type Prompt =
-  | { kind: 'translate'; from: 'nl' | 'fr'; text: string; form?: 'm' | 'f' }
+  | { kind: 'translate'; from: 'nl' | 'fr'; text: string; cues?: readonly string[]; form?: 'm' | 'f' }
   | { kind: 'conjugate'; subject: Subject; verbLabel: string; verbNl: string; tense: Tense; negation: NegationWord | null }
   | { kind: 'gap'; before: string; after: string; nl?: string }
   | { kind: 'question'; text: string }

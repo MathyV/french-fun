@@ -32,6 +32,7 @@
     {#if text.negation !== null}
       <p class="negation">{text.negation}</p>
     {/if}
+    <p class="muted answer-form">{text.answerForm}</p>
   {:else if text.kind === 'gap'}
     <p class="instruction">{text.instruction}</p>
     <p class="main" lang="fr">

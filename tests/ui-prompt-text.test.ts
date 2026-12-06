@@ -56,6 +56,17 @@ describe('promptText', () => {
     })
   })
 
+  it('shows the cues of a translation and then its form in one bracket', () => {
+    expect(promptText({ kind: 'translate', from: 'nl', text: 'Chinees', cues: ['taal', 'met lidwoord'] })).toMatchObject({
+      text: 'Chinees',
+      cue: 'taal, met lidwoord',
+    })
+    expect(promptText({ kind: 'translate', from: 'nl', text: 'een Chinees', cues: ['persoon'], form: 'm' })).toMatchObject({
+      cue: 'persoon, mannelijk',
+    })
+    expect(promptText({ kind: 'translate', from: 'nl', text: 'een komedie', cues: [] })).toMatchObject({ cue: null })
+  })
+
   it('builds a conjugation instruction with tense, subject and negation', () => {
     expect(
       promptText({
@@ -74,6 +85,7 @@ describe('promptText', () => {
       tense: 'passé composé',
       subject: 'je (meisje)',
       negation: 'ontkennend met ne ... pas',
+      answerForm: 'Met het onderwerp erbij.',
     })
     expect(
       promptText({ kind: 'conjugate', subject: { pronoun: 'il' }, verbLabel: 'aller', verbNl: 'gaan', tense: 'futur-proche', negation: null }),

@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url'
 import type { Page, TestInfo } from '@playwright/test'
 import { expect, open, test } from './fixtures.ts'
-import { controls, homeHash, roundHash } from './round.ts'
+import { controls, homeHash, roundHash, shownPromptId } from './round.ts'
 import {
   accentedTypedItems,
   accentStep,
@@ -56,4 +56,29 @@ test('screenshots: match step', async ({ page }, testInfo) => {
   await open(page, roundHash('landen-talen'))
   await playUntil(page, key, async (state) => state === 'match')
   await shoot(page, testInfo, '5-match-step')
+})
+
+// Typed prompts whose Dutch announces what the French answer has: an article, a reflexive pronoun.
+const announcing = [
+  { exercise: 'filmwoorden', item: 'vocab:comedie:nl-fr', prompt: 'een komedie', name: '7-prompt-een' },
+  { exercise: 'kleding-weer', item: 'vocab:gant:nl-fr:pl', prompt: 'handschoenen (met lidwoord)', name: '8-prompt-met-lidwoord' },
+  { exercise: 'routine-werkwoorden', item: 'vocab:se-lever:nl-fr', prompt: 'opstaan (wederkerend)', name: '9-prompt-wederkerend' },
+]
+
+for (const shot of announcing) {
+  test(`screenshots: typed prompt ${shot.prompt}`, async ({ page }, testInfo) => {
+    const key = await keyOf(shot.exercise)
+    await seedOnlyTyping(page, [shot.item])
+    await open(page, roundHash(shot.exercise))
+    await playUntil(page, key, async (state) => state === 'type' && (await shownPromptId(page)) === shot.prompt)
+    await shoot(page, testInfo, shot.name)
+  })
+}
+
+test('screenshots: typed conjugation step', async ({ page }, testInfo) => {
+  await seedOnlyTyping(page)
+  await open(page, roundHash('wederkerende-werkwoorden'))
+  await expect(controls(page).type).toBeVisible()
+  await expect(page.getByText('Met het onderwerp erbij.')).toBeVisible()
+  await shoot(page, testInfo, '10-conjugation-step')
 })

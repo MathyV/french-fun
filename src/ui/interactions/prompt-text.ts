@@ -64,7 +64,17 @@ export function gapParts(prompt: Extract<Prompt, { kind: 'gap' }>, answer: strin
 /** What a prompt shows, in Dutch around the French. `lang` marks the language of `text` for screen readers. */
 export type PromptText =
   | { kind: 'translate'; instruction: string; text: string; lang: 'nl' | 'fr'; cue: string | null }
-  | { kind: 'conjugate'; instruction: string; verb: string; verbNl: string; tense: string; subject: string; negation: string | null }
+  | {
+      kind: 'conjugate'
+      instruction: string
+      verb: string
+      verbNl: string
+      tense: string
+      subject: string
+      negation: string | null
+      /** That the answer is the whole form with its subject (je me lève, not me lève). */
+      answerForm: string
+    }
   | { kind: 'gap'; instruction: string; parts: GapParts; nl: string | null }
   | { kind: 'question'; text: string }
 
@@ -73,14 +83,16 @@ const FORM_CUES = { m: 'mannelijk', f: 'vrouwelijk' } as const
 /** Builds the Dutch text of a prompt; `answer` fills the gap of a gap prompt once it is answered. */
 export function promptText(prompt: Prompt, answer: string | null = null): PromptText {
   switch (prompt.kind) {
-    case 'translate':
+    case 'translate': {
+      const cues = [...(prompt.cues ?? []), ...(prompt.form === undefined ? [] : [FORM_CUES[prompt.form]])]
       return {
         kind: 'translate',
         instruction: prompt.from === 'nl' ? 'Vertaal naar het Frans' : 'Vertaal naar het Nederlands',
         text: prompt.text,
         lang: prompt.from,
-        cue: prompt.form === undefined ? null : FORM_CUES[prompt.form],
+        cue: cues.length === 0 ? null : cues.join(', '),
       }
+    }
     case 'conjugate':
       return {
         kind: 'conjugate',
@@ -90,6 +102,7 @@ export function promptText(prompt: Prompt, answer: string | null = null): Prompt
         tense: TENSE_LABELS[prompt.tense],
         subject: subjectLabel(prompt.subject),
         negation: prompt.negation === null ? null : negationLabel(prompt.negation),
+        answerForm: 'Met het onderwerp erbij.',
       }
     case 'gap':
       return { kind: 'gap', instruction: 'Vul de zin aan', parts: gapParts(prompt, answer), nl: prompt.nl ?? null }

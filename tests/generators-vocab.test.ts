@@ -87,9 +87,9 @@ describe('vocab generator on the fixture', () => {
 
   it('asks a country with its definite article and diagnoses the wrong articles', () => {
     const item = build(fixture, landen, 'vocab:mexique:nl-fr')
-    expect(item.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'Mexico' })
+    expect(item.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'Mexico', cues: ['met lidwoord'] })
     expect(item.french).toBe('le Mexique')
-    expect(item.pair).toEqual({ left: 'Mexico', right: 'le Mexique' })
+    expect(item.pair).toEqual({ left: 'Mexico (met lidwoord)', right: 'le Mexique' })
     expect(item.interactions).toEqual(['choice', 'match', 'type'])
     expect(item.check.expected).toBe('le Mexique')
     // l'Mexique: elision-article toggled, as the article engine derives it.
@@ -178,12 +178,12 @@ describe('vocab generator on the fixture', () => {
       'vocab:gant:fr-nl:pl',
     ])
     const gant = build(clothing, ex, 'vocab:gant:nl-fr')
-    expect(gant.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'handschoen' })
+    expect(gant.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'een handschoen' })
     expect(gant.check.expected).toBe('un gant')
     expect(gant.distractors.map((d) => d.text)).toContain('des gants')
 
     const gants = build(clothing, ex, 'vocab:gant:nl-fr:pl')
-    expect(gants.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'handschoenen' })
+    expect(gants.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'handschoenen', cues: ['met lidwoord'] })
     expect(gants.check).toEqual({ expected: 'des gants' })
     expect(gants.rules).toEqual([])
     expect(gants.withoutArticle).toEqual(['gants'])
@@ -265,16 +265,17 @@ describe('vocab generator on the fixture', () => {
       'vocab:allemand-inwoner:fr-nl:f',
     ])
     const item = build(clothing, ex, 'vocab:belge-inwoner:nl-fr:f')
-    expect(item.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'Belg (vrouwelijk)', form: 'f' })
+    // The prompt shows the form from `form`; the pair and the glosses have it in the text.
+    expect(item.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'een Belg', form: 'f' })
     expect(item.check.expected).toBe('une Belge')
-    expect(item.pair).toEqual({ left: 'Belg (vrouwelijk)', right: 'une Belge' })
+    expect(item.pair).toEqual({ left: 'een Belg (vrouwelijk)', right: 'une Belge' })
     // The masculine form, un Belge, is also the gender mistake; it is offered once, with its rule.
     expect(item.distractors[0]).toMatchObject({ text: 'un Belge', rules: ['noun-gender'] })
     expect(item.distractors.map((d) => d.text)).toContain('une Allemande')
     const allemande = build(clothing, ex, 'vocab:allemand-inwoner:nl-fr:f')
     expect(allemande.distractors.slice(0, 2)).toMatchObject([
       { text: 'un Allemande', rules: ['noun-gender'] },
-      { text: 'un Allemand', rules: [], gloss: { fr: 'un Allemand', nl: 'Duitser (mannelijk)' } },
+      { text: 'un Allemand', rules: [], gloss: { fr: 'un Allemand', nl: 'een Duitser (mannelijk)' } },
     ])
     expect(build(clothing, ex, 'vocab:allemand-inwoner:fr-nl:f').check.expected).toBe('Duitser')
   })
@@ -292,7 +293,7 @@ describe('vocab generator on the fixture', () => {
     expect(build(clothing, ex, 'vocab:allemand-inwoner:nl-fr:m').prompt).toEqual({
       kind: 'translate',
       from: 'nl',
-      text: 'Duitser',
+      text: 'een Duitser',
       form: 'm',
     })
   })
@@ -308,7 +309,7 @@ describe('vocab generator on the fixture', () => {
     }
     const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
     const francais = build(content, ex, 'vocab:francais-taal:nl-fr')
-    expect(francais.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'Frans' })
+    expect(francais.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'Frans', cues: ['met lidwoord'] })
     expect(francais.check.expected).toBe('le français')
     expect(francais.check.candidates?.map((c) => [c.text, c.rules])).toEqual([
       ['la français', ['noun-gender']],
@@ -352,23 +353,27 @@ describe('vocab generator on the fixture', () => {
     }
     const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
     const taal = build(content, ex, 'vocab:chinois-taal:nl-fr')
-    expect(taal.prompt).toMatchObject({ text: 'Chinees (taal)' })
-    expect(taal.pair).toEqual({ left: 'Chinees (taal)', right: 'le chinois' })
+    expect(taal.prompt).toMatchObject({ text: 'Chinees', cues: ['taal', 'met lidwoord'] })
+    expect(taal.pair).toEqual({ left: 'Chinees (taal, met lidwoord)', right: 'le chinois' })
     const inwoner = build(content, ex, 'vocab:chinois-inwoner:nl-fr:m')
-    expect(inwoner.prompt).toMatchObject({ text: 'Chinees (persoon)' })
-    expect(inwoner.pair?.left).toBe('Chinees (persoon)')
+    expect(inwoner.prompt).toMatchObject({ text: 'een Chinees', cues: ['persoon'] })
+    expect(inwoner.pair?.left).toBe('een Chinees (persoon)')
     const both = exercise({ pos: ['noun'], forms: ['m', 'f'] }, { topic: 'landen' })
-    expect(build(content, both, 'vocab:chinois-inwoner:nl-fr:m').prompt).toMatchObject({ text: 'Chinees (persoon, mannelijk)' })
-    expect(build(content, both, 'vocab:chinois-inwoner:nl-fr:f').prompt).toMatchObject({ text: 'Chinees (vrouwelijk)' })
-    // Without a clash: no cue, also for a word that is a language or a person.
-    expect(build(content, ex, 'vocab:anglais-taal:nl-fr').prompt).toMatchObject({ text: 'Engels' })
-    expect(build(content, ex, 'vocab:belge-inwoner:nl-fr:m').prompt).toMatchObject({ text: 'Belg' })
+    const male = build(content, both, 'vocab:chinois-inwoner:nl-fr:m')
+    expect(male.prompt).toMatchObject({ text: 'een Chinees', cues: ['persoon'], form: 'm' })
+    expect(male.pair?.left).toBe('een Chinees (persoon, mannelijk)')
+    const female = build(content, both, 'vocab:chinois-inwoner:nl-fr:f')
+    expect(female.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'een Chinees', form: 'f' })
+    expect(female.pair?.left).toBe('een Chinees (vrouwelijk)')
+    // Without a clash: no sense cue, also for a word that is a language or a person.
+    expect(build(content, ex, 'vocab:anglais-taal:nl-fr').prompt).toMatchObject({ text: 'Engels', cues: ['met lidwoord'] })
+    expect(build(content, ex, 'vocab:belge-inwoner:nl-fr:m').prompt).toEqual({ kind: 'translate', from: 'nl', text: 'een Belg', form: 'm' })
     // Accepted alternatives clash with nothing.
     const meteo = build(clothing, exercise({ pos: ['noun'] }, { topic: 'kleding' }), 'vocab:meteo:nl-fr')
-    expect(meteo.prompt).toMatchObject({ text: 'weerbericht' })
-    expect(meteo.pair?.left).toBe('weerbericht')
+    expect(meteo.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'een weerbericht' })
+    expect(meteo.pair?.left).toBe('een weerbericht')
     // The cue is also in the gloss of an option.
-    expect(build(content, ex, 'vocab:anglais-taal:nl-fr').distractors.map((d) => d.gloss?.nl)).toContain('Chinees (taal)')
+    expect(build(content, ex, 'vocab:anglais-taal:nl-fr').distractors.map((d) => d.gloss?.nl)).toContain('Chinees (taal, met lidwoord)')
   })
 
   it('falls back to the kind of French article when the sense does not tell two words apart', () => {
@@ -382,8 +387,11 @@ describe('vocab generator on the fixture', () => {
       ],
     }
     const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
-    expect(build(content, ex, 'vocab:c:nl-fr').prompt).toMatchObject({ text: 'Chinees (un/une)' })
-    expect(build(content, ex, 'vocab:a:nl-fr').prompt).toMatchObject({ text: 'Chinees (taal)' })
+    // With articles, een already names the kind of article; le/la already says the answer has one.
+    expect(build(content, ex, 'vocab:c:nl-fr').prompt).toEqual({ kind: 'translate', from: 'nl', text: 'een Chinees' })
+    expect(build(content, ex, 'vocab:a:nl-fr').prompt).toMatchObject({ text: 'Chinees', cues: ['taal', 'met lidwoord'] })
+    const bare = exercise({ pos: ['noun'], articles: false }, { topic: 'landen' })
+    expect(build(content, bare, 'vocab:c:nl-fr').prompt).toMatchObject({ text: 'Chinees', cues: ['un/une'] })
   })
 
   it('uses nlFeminine as the Dutch text of the feminine form, without the form in brackets', () => {
@@ -393,13 +401,13 @@ describe('vocab generator on the fixture', () => {
     }
     const ex = exercise({ pos: ['noun'], forms: ['m', 'f'] }, { topic: 'landen' })
     const allemande = build(content, ex, 'vocab:allemand-inwoner:nl-fr:f')
-    expect(allemande.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'Duitse', form: 'f' })
-    expect(allemande.pair).toEqual({ left: 'Duitse', right: 'une Allemande' })
-    expect(allemande.distractors).toContainEqual({ text: 'un Allemand', rules: [], gloss: { fr: 'un Allemand', nl: 'Duitser' } })
-    expect(build(content, ex, 'vocab:allemand-inwoner:nl-fr:m').prompt).toMatchObject({ text: 'Duitser' })
+    expect(allemande.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'een Duitse', form: 'f' })
+    expect(allemande.pair).toEqual({ left: 'een Duitse', right: 'une Allemande' })
+    expect(allemande.distractors).toContainEqual({ text: 'un Allemand', rules: [], gloss: { fr: 'un Allemand', nl: 'een Duitser' } })
+    expect(build(content, ex, 'vocab:allemand-inwoner:nl-fr:m').prompt).toMatchObject({ text: 'een Duitser' })
     expect(build(content, ex, 'vocab:allemand-inwoner:fr-nl:f').check.expected).toBe('Duitse')
     // Without nlFeminine the form stays in brackets.
-    expect(build(content, ex, 'vocab:belge-inwoner:nl-fr:f').prompt).toMatchObject({ text: 'Belg (vrouwelijk)' })
+    expect(build(content, ex, 'vocab:belge-inwoner:nl-fr:f').pair?.left).toBe('een Belg (vrouwelijk)')
   })
 
   it('treats a word whose two forms are written the same as a word with one form', () => {
@@ -434,6 +442,86 @@ describe('vocab generator on the fixture', () => {
       expect.objectContaining({ message: expect.stringMatching(/^rule "reflexive-pronoun" can be diagnosed/) }),
       expect.objectContaining({ message: expect.stringMatching(/^rule "elision-reflexive" can be diagnosed/) }),
     ])
+  })
+
+  describe('Dutch text that announces the article or reflexive pronoun of the answer', () => {
+    const content = {
+      ...clothing,
+      vocab: [
+        ...clothing.vocab,
+        noun('comedie', 'comédie', 'komedie', 'f'),
+        noun('veste', 'veste', 'vest, jasje', 'f'),
+        noun('lunettes', 'lunettes de soleil', 'zonnebril', 'f', { number: 'pl' }),
+        {
+          id: 'royaume-uni',
+          pos: 'country',
+          fr: 'Royaume-Uni',
+          nl: 'het Verenigd Koninkrijk',
+          gender: 'm',
+          number: 'sg',
+          topic: 'landen',
+          page: 21,
+        } as VocabItem,
+      ],
+    }
+    const kleding = exercise({ pos: ['noun'] }, { topic: 'kleding' })
+
+    it('puts een before a singular noun with un or une, before each of its meanings', () => {
+      const comedie = build(content, kleding, 'vocab:comedie:nl-fr')
+      expect(comedie.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'een komedie' })
+      expect(comedie.pair).toEqual({ left: 'een komedie', right: 'une comédie' })
+      expect(comedie.check.expected).toBe('une comédie')
+      expect(build(content, kleding, 'vocab:veste:nl-fr').prompt).toMatchObject({ text: 'een vest, een jasje' })
+      expect(build(content, kleding, 'vocab:bonnet:nl-fr').distractors.map((d) => d.gloss?.nl)).toContain('een komedie')
+    })
+
+    it('cues met lidwoord for a plural with des and for a plural-only noun', () => {
+      const lunettes = build(content, kleding, 'vocab:lunettes:nl-fr')
+      expect(lunettes.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'zonnebril', cues: ['met lidwoord'] })
+      expect(lunettes.pair?.left).toBe('zonnebril (met lidwoord)')
+      expect(build(content, kleding, 'vocab:vetements:nl-fr').prompt).toMatchObject({ text: 'kleding', cues: ['met lidwoord'] })
+      expect(build(content, kleding, 'vocab:gant:nl-fr:pl').pair?.left).toBe('handschoenen (met lidwoord)')
+    })
+
+    it('cues met lidwoord for a country and a noun with article definite, unless the Dutch has an article', () => {
+      const countries = exercise({ pos: ['country'] }, { topic: 'landen' })
+      expect(build(content, countries, 'vocab:belgique:nl-fr').prompt).toMatchObject({ text: 'België', cues: ['met lidwoord'] })
+      expect(build(content, countries, 'vocab:pays-bas:nl-fr').pair?.left).toBe('Nederland (met lidwoord)')
+      expect(build(content, countries, 'vocab:royaume-uni:nl-fr').prompt).toEqual({
+        kind: 'translate',
+        from: 'nl',
+        text: 'het Verenigd Koninkrijk',
+      })
+    })
+
+    it('cues wederkerend for a pronominal verb whose Dutch has no zich', () => {
+      const verbs = exercise({ sources: ['verbs'] })
+      const lever = build(fixture, verbs, 'vocab:se-lever:nl-fr')
+      expect(lever.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'opstaan', cues: ['wederkerend'] })
+      expect(lever.pair).toEqual({ left: 'opstaan (wederkerend)', right: 'se lever' })
+      expect(build(fixture, verbs, 'vocab:se-brosser-les-dents:nl-fr').prompt).toMatchObject({ cues: ['wederkerend'] })
+      expect(build(fixture, verbs, 'vocab:s-habiller:nl-fr').prompt).toEqual({ kind: 'translate', from: 'nl', text: 'zich aankleden' })
+      expect(build(fixture, verbs, 'vocab:payer:nl-fr').prompt).toEqual({ kind: 'translate', from: 'nl', text: 'betalen' })
+      const glosses = Array.from({ length: 10 }, (_, seed) => build(fixture, verbs, 'vocab:payer:nl-fr', seed).distractors)
+        .flat()
+        .map((d) => d.gloss?.nl)
+      expect(glosses).toContain('opstaan (wederkerend)')
+    })
+
+    it('keeps the Dutch of a French to Dutch item bare, as the student only reads the article there', () => {
+      const back = build(content, kleding, 'vocab:comedie:fr-nl')
+      expect(back.check.expected).toBe('komedie')
+      expect(back.pair).toEqual({ left: 'een komedie', right: 'une comédie' })
+      expect(back.distractors.every((d) => !d.text.startsWith('een ') && d.gloss?.nl === d.text)).toBe(true)
+      expect(build(content, kleding, 'vocab:gant:fr-nl:pl').check.expected).toBe('handschoenen')
+    })
+
+    it('announces no article when articles is false', () => {
+      const bare = exercise({ pos: ['noun', 'country'], articles: false })
+      expect(build(content, bare, 'vocab:comedie:nl-fr').prompt).toEqual({ kind: 'translate', from: 'nl', text: 'komedie' })
+      expect(build(content, bare, 'vocab:gant:nl-fr:pl').pair).toEqual({ left: 'handschoenen', right: 'gants' })
+      expect(build(content, bare, 'vocab:belgique:nl-fr').prompt).toEqual({ kind: 'translate', from: 'nl', text: 'België' })
+    })
   })
 
   it('rejects an invalid config', () => {

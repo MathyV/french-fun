@@ -476,6 +476,8 @@ Asks for a verb form in a tense, as the whole form with its subject (*elle s'est
 - **Each time an item is built**, the subject is drawn from `pronouns`; in the passé composé je, tu, nous and vous
   also get a gender and vous a number (singular for the polite form), which the prompt shows. The negation is
   added with probability `negation.share`.
+- **Answer**: the whole form with its subject (*je me lève*, not *me lève*); the prompt says so under the subject,
+  tense and negation (*Met het onderwerp erbij.*).
 - **Choice** options: the forms with one rule reversed first (*elle s'a levé*, *elle s'est levé*), then the forms
   with the verb of another person (*elle se sont levée*), and forms with two rules reversed while there are fewer
   than three.
@@ -507,6 +509,16 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
 - **Dutch text**: the `nl` value as written, also when it holds two meanings (*vest, jasje*); for the feminine form
   `nlFeminine` where the word has it (*Duitse*); for the plural `nlPlural` (*handschoenen*). When `forms` contains `f`, a word with two forms and no
   `nlFeminine` gets its form in brackets: *Belg (vrouwelijk)*, *Belg (mannelijk)*.
+- **What the answer has that the Dutch does not show**: the Dutch to French prompt, the left of a match pair and the
+  Dutch gloss of an option announce it, so a student who knows the word does not lose it on the article.
+  With `articles`, a singular noun with *un* / *une* gets *een* before each meaning (*een komedie*, *een vest, een
+  jasje*, *een Duitse*); a plural with *des*, a plural-only noun, a noun with `article: "definite"` and a country get
+  the cue *met lidwoord* (*handschoenen (met lidwoord)*, *zonnebril (met lidwoord)*, *Frans (met lidwoord)*, *België
+  (met lidwoord)*), unless the Dutch starts with an article of its own (*het Verenigd Koninkrijk*). A pronominal verb
+  whose Dutch does not start with *zich* gets the cue *wederkerend* (*opstaan (wederkerend)*; *zich wassen* needs
+  none). Without `articles` only the verb cue is added. The Dutch of a French to Dutch item, its answer and its
+  options, stays the bare text (*komedie*): there the student reads the article and does not write it, and *een* on
+  some options and not on others would point at the answer.
 - **Dutch cue**: when another selected word has the same Dutch text, in the same form, and is not an accepted
   alternative (see below), the Dutch text gets a cue in brackets, in the prompt, on the left of a match pair and in
   the Dutch gloss of an option: *Chinees (taal)* for *le chinois*, *Chinees (persoon)* for *un Chinois*. The cue is
@@ -514,12 +526,15 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
   `feminine`, whichever does not occur among the clashing words. When that does not tell them apart, the kind of
   French article is the cue (*le/la* for `article: "definite"`, *un/une* otherwise), again only when it differs from
   that of every clashing word. A word without a clash gets no cue (the feminine form is not in clash with a word
-  that has one form, as the form cue already tells it apart). Together with the form cue they share one bracket:
-  *Chinees (persoon, mannelijk)*.
+  that has one form, as the form cue already tells it apart). With *een* in the text, the cue *un/une* is left out,
+  and with the cue *le/la* the cue *met lidwoord*. All cues share one bracket, the form last:
+  *een Chinees (persoon, mannelijk)*, *Chinees (taal, met lidwoord)*. The prompt carries the cues other than the form
+  in `cues` and the form in `form`; the screen shows them in one bracket after the text.
 - **French text**: the word with its article (see `articles`); a pronominal verb with *se*, elided to *s'* before a
   vowel or mute h (*se lever*, *s'habiller*); other verbs as the infinitive.
 - **Interactions**: Dutch to French is `choice`, `match` or `type`; French to Dutch is `choice` or `match`. A match
-  pair is the Dutch text (with the form in brackets) on the left and the French text on the right.
+  pair is the Dutch text (with its cues and the form in brackets) on the left and the French text on the right, in
+  both directions.
 - **Accepted answers** (typed, Dutch to French): the French text, and that of every other word of the same part of
   speech (or every other verb) with the same Dutch text in the same form and with the same kind of article
   (*weerbericht*: *une météo* or *un bulletin météo*; *Chinees*: *un Chinois*, the inhabitant, and *le chinois*,
