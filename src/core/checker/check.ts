@@ -3,7 +3,7 @@
 // Adapters per engine build these inputs (conjugation.ts for the conjugation engine). See docs/CHECKER.md.
 import { damerauLevenshtein } from './distance.ts'
 import { normalise, significantAccentDiff } from './normalise.ts'
-import type { AccentDiff } from './normalise.ts'
+import type { AccentDiff, CircumflexTense } from './normalise.ts'
 import { maxTypoDistance } from './policy.ts'
 
 /** A plausible wrong answer and the rules whose reversal produces it. */
@@ -20,6 +20,11 @@ export interface CheckRequest<C extends Candidate = Candidate> {
   alternatives?: readonly string[]
   /** Known wrong answers, in order of preference when several match with the same number of rules. */
   candidates?: readonly C[]
+  /**
+   * Tenses the proefwerk asks for whose verb endings keep the circumflex on i or u (see `significantAccentDiff`);
+   * none when left out.
+   */
+  circumflexTenses?: readonly CircumflexTense[]
 }
 
 interface ResultBase {
@@ -68,12 +73,13 @@ export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answe
   const expected = normaliseRequired(request.expected, 'expected answer')
   const alternatives = (request.alternatives ?? []).map((text, i) => normaliseRequired(text, `alternative ${i}`))
   const accepted = [expected, ...alternatives]
+  const tenses = request.circumflexTenses ?? []
   const candidates = (request.candidates ?? []).map((candidate, i) => {
     const text = normaliseRequired(candidate.text, `candidate ${i}`)
     if (candidate.rules.length === 0 || candidate.rules.some((rule) => typeof rule !== 'string' || rule === '')) {
       throw new Error(`candidate ${i} ("${candidate.text}") needs at least one non-empty rule id`)
     }
-    if (accepted.some((correct) => significantAccentDiff(text, correct)?.length === 0)) {
+    if (accepted.some((correct) => significantAccentDiff(text, correct, tenses)?.length === 0)) {
       throw new Error(`candidate ${i} ("${candidate.text}") is an accepted answer, so it cannot be a mistake`)
     }
     return { candidate, text }
@@ -84,12 +90,12 @@ export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answe
   if (normalised === expected) return { ...base, kind: 'exact' }
   const alternative = alternatives.find((text) => text === normalised)
   if (alternative !== undefined) return { ...base, kind: 'alternative', matched: alternative }
-  const rectified = accepted.find((text) => significantAccentDiff(normalised, text)?.length === 0)
+  const rectified = accepted.find((text) => significantAccentDiff(normalised, text, tenses)?.length === 0)
   if (rectified !== undefined) return { ...base, kind: 'alternative', matched: rectified }
 
   const exactCandidate = fewestRules(candidates.filter(({ text }) => text === normalised))
   for (const text of accepted) {
-    const accents = significantAccentDiff(normalised, text)
+    const accents = significantAccentDiff(normalised, text, tenses)
     if (accents !== null) {
       const candidate = exactCandidate?.candidate ?? null
       return { ...base, kind: 'accent', matched: text, accents, candidate, rules: candidate?.rules ?? [] }
@@ -101,7 +107,7 @@ export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answe
     return { ...base, kind: 'diagnosis', candidate, rules: candidate.rules, accents: [] }
   }
   const accentCandidates = candidates.flatMap((entry) => {
-    const accents = significantAccentDiff(normalised, entry.text)
+    const accents = significantAccentDiff(normalised, entry.text, tenses)
     return accents === null ? [] : [{ ...entry, accents }]
   })
   const accentCandidate = fewestRules(accentCandidates)

@@ -484,3 +484,51 @@ describe('optional circumflex on i and u', () => {
     expect(checkAnswer(request, 'ils naîtent')).toMatchObject({ kind: 'diagnosis', rules: ['r'], accents: [] })
   })
 })
+
+describe('circumflex in the endings of the tenses a proefwerk asks for', () => {
+  const passeSimple = ['passe-simple'] as const
+  const subjonctif = ['imparfait-subjonctif'] as const
+
+  it('keeps the circumflex of the passé simple endings when the proefwerk asks for the passé simple', () => {
+    expect(checkAnswer({ expected: 'nous finîmes', circumflexTenses: passeSimple }, 'nous finimes')).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 8, expected: 'î', actual: 'i', kind: 'accent' }],
+    })
+    expect(checkAnswer({ expected: 'vous fûtes', circumflexTenses: passeSimple }, 'vous futes').kind).toBe('accent')
+    expect(checkAnswer({ expected: 'nous vînmes', circumflexTenses: passeSimple }, 'nous vinmes').kind).toBe('accent')
+    expect(checkAnswer({ expected: 'vous eûtes', circumflexTenses: passeSimple }, 'vous eutes').kind).toBe('accent')
+    expect(checkAnswer({ expected: 'vous futes', circumflexTenses: passeSimple }, 'vous fûtes').kind).toBe('accent')
+  })
+
+  it('keeps the circumflex of the imparfait du subjonctif when the proefwerk asks for it', () => {
+    expect(checkAnswer({ expected: "qu'il fût", circumflexTenses: subjonctif }, "qu'il fut").kind).toBe('accent')
+    expect(checkAnswer({ expected: "qu'il vînt", circumflexTenses: subjonctif }, "qu'il vint").kind).toBe('accent')
+    expect(checkAnswer({ expected: "qu'il fût", circumflexTenses: passeSimple }, "qu'il fut").kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'vous fûtes', circumflexTenses: subjonctif }, 'vous futes').kind).toBe('alternative')
+  })
+
+  it('treats these endings by the general rule without those tenses', () => {
+    expect(checkAnswer({ expected: 'nous finîmes' }, 'nous finimes').kind).toBe('alternative')
+    expect(checkAnswer({ expected: "qu'il fût" }, "qu'il fut").kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'les abîmes' }, 'les abimes').kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'les boîtes' }, 'les boites').kind).toBe('alternative')
+  })
+
+  it('leaves words with a or o before the circumflex and other circumflexes to the general rule', () => {
+    const both = { circumflexTenses: [...passeSimple, ...subjonctif] }
+    expect(checkAnswer({ expected: 'les boîtes', ...both }, 'les boites').kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'il plait', ...both }, 'il plaît').kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'il connaît', ...both }, 'il connait').kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'le goût', ...both }, 'le gout').kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'un gîte', ...both }, 'un gite').kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'les abîmes', ...both }, 'les abimes').kind).toBe('accent')
+  })
+
+  it('applies to candidates and the missing-accent candidate match', () => {
+    const request = { expected: 'nous finîmes', circumflexTenses: passeSimple, candidates: [{ text: 'nous finimes', rules: ['r'] }] }
+    expect(checkAnswer(request, 'nous finimes')).toMatchObject({ kind: 'accent', rules: ['r'] })
+    expect(() => checkAnswer({ expected: 'nous finîmes', candidates: [{ text: 'nous finimes', rules: ['r'] }] }, 'x')).toThrow(
+      /is an accepted answer/,
+    )
+  })
+})

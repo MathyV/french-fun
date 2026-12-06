@@ -35,7 +35,7 @@ export function missingArticleMatch(item: Item, answer: string): { bare: string;
   const key = bareKey(answer)
   for (const bare of item.withoutArticle ?? []) {
     if (bareKey(bare) !== key) continue
-    const diffs = significantAccentDiff(normalise(answer), normalise(bare))
+    const diffs = significantAccentDiff(normalise(answer), normalise(bare), item.check.circumflexTenses)
     if (diffs !== null) return { bare, diffs }
   }
   return null

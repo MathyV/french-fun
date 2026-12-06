@@ -168,9 +168,25 @@ Other accents and letter case still count: *il naît a Paris* for *il nait à Pa
 listed, and *nâit* or *naìt* for *nait* is `accent`.
 
 The report also keeps the circumflex in the verb endings of the passé simple (*nous finîmes*, *vous fûtes*) and of
-the imparfait du subjonctif (*qu'il fût*). Those tenses are not in the course, and the endings cannot be told apart
-from nouns by their letters (*abîmes*, *boîtes*), so the checker treats them by the general rule.
-TODO: list those endings as distinctive when a proefwerk asks for the passé simple or the imparfait du subjonctif.
+the imparfait du subjonctif (*qu'il fût*). These endings cannot be told apart from nouns by their letters
+(*abîmes*), so the checker keeps them only when the proefwerk asks for the tense (`CIRCUMFLEX_TENSES` in
+`normalise.ts`: `passe-simple`, `imparfait-subjonctif`):
+
+| Tense | Circumflexed i or u followed by, at the end of the word | Examples |
+|---|---|---|
+| `passe-simple` | `mes`, `tes`, `nmes`, `ntes` | *nous finîmes*, *vous fûtes*, *vous eûtes*, *nous vînmes* |
+| `imparfait-subjonctif` | `t`, `nt` | *qu'il fût*, *qu'il vînt* |
+
+No form of these tenses has *a* or *o* before the circumflexed letter, so words such as *il plaît*, *il connaît*,
+*le goût* and *les boîtes* keep the general rule in every proefwerk. A noun with one of these endings and another
+letter before it (*les abîmes*) counts as distinctive too in a proefwerk that asks for the tense.
+
+A proefwerk asks for a tense when its verbs are practised in it (`tenses` in verbs.json) or a template uses it:
+`circumflexTenses` in `src/core/generators/registry.ts` derives the list from the content, and `prepareExercise`
+puts it on every item's `check.circumflexTenses` (left out when empty). `checkAnswer` passes it to every
+`significantAccentDiff` call, and the missing-article match takes it from the item. The content schema has neither
+tense yet (`TENSES` in `src/core/content/schema.ts`), so every current proefwerk uses the general rule for these
+endings.
 
 Sources: Conseil supérieur de la langue française,
 [*Les rectifications de l'orthographe*](https://www.academie-francaise.fr/sites/academie-francaise.fr/files/rectifications_1990.pdf),

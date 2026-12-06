@@ -143,22 +143,50 @@ function isLetter(character: string): boolean {
   return /^\p{L}/u.test(character)
 }
 
-/** The word (a run of letters) around the character at `position`, in lower case. */
-function wordAt(chars: readonly string[], position: number): string {
+/** The word (a run of letters) around the character at `position`, in lower case, and that character's index in it. */
+function wordAt(chars: readonly string[], position: number): { word: string; index: number } {
   let start = position
   while (start > 0 && isLetter(chars[start - 1])) start--
   let end = position + 1
   while (end < chars.length && isLetter(chars[end])) end++
-  return chars.slice(start, end).join('').toLowerCase()
+  return { word: chars.slice(start, end).join('').toLowerCase(), index: position - start }
+}
+
+/** Tenses whose verb endings keep the circumflex on i or u when a proefwerk asks for them. */
+export const CIRCUMFLEX_TENSES = ['passe-simple', 'imparfait-subjonctif'] as const
+export type CircumflexTense = (typeof CIRCUMFLEX_TENSES)[number]
+
+/**
+ * The letters that follow the circumflexed i or u at the end of a verb form of each tense: nous finîmes, vous fûtes,
+ * nous vînmes, vous tîntes (passé simple); qu'il fût, qu'il vînt (imparfait du subjonctif).
+ */
+const DISTINCTIVE_ENDINGS: Readonly<Record<CircumflexTense, readonly string[]>> = {
+  'passe-simple': ['mes', 'tes', 'nmes', 'ntes'],
+  'imparfait-subjonctif': ['t', 'nt'],
+}
+
+/**
+ * Whether the circumflex at `index` of `word` is in a verb ending of one of `tenses`. No form of these tenses has a
+ * or o before the circumflexed letter, so il plaît, il connaît, le goût and les boîtes keep the general rule.
+ */
+function inDistinctiveEnding(word: string, index: number, tenses: readonly CircumflexTense[]): boolean {
+  if (index === 0 || 'ao'.includes(word[index - 1])) return false
+  const rest = word.slice(index + 1)
+  return tenses.some((tense) => DISTINCTIVE_ENDINGS[tense].includes(rest))
 }
 
 /**
  * Like `accentDiff`, without the differences the 1990 spelling rectifications make optional: a circumflex on i or u
  * (naît and nait, goût and gout) is right with or without, except in the words where it is distinctive (dû and du,
- * sûr and sur stay different words). Other accents and letter case still count. Returns an empty list when the
- * texts are equal up to optional circumflexes, or `null` when they differ in more than accents and case.
+ * sûr and sur stay different words) and in the verb endings of the `tenses` the proefwerk asks for (nous finîmes in
+ * the passé simple). Other accents and letter case still count. Returns an empty list when the texts are equal up to
+ * optional circumflexes, or `null` when they differ in more than accents and case.
  */
-export function significantAccentDiff(actual: string, expected: string): AccentDiff[] | null {
+export function significantAccentDiff(
+  actual: string,
+  expected: string,
+  tenses: readonly CircumflexTense[] = [],
+): AccentDiff[] | null {
   const diffs = accentDiff(actual, expected)
   if (diffs === null || diffs.length === 0) return diffs
   const a = characters(actual)
@@ -166,6 +194,7 @@ export function significantAccentDiff(actual: string, expected: string): AccentD
   return diffs.filter((diff) => {
     const circumflexed = optionalCircumflex(diff.actual, diff.expected)
     if (circumflexed === null) return true
-    return DISTINCTIVE_CIRCUMFLEX.has(wordAt(diff.actual === circumflexed ? a : e, diff.position))
+    const { word, index } = wordAt(diff.actual === circumflexed ? a : e, diff.position)
+    return DISTINCTIVE_CIRCUMFLEX.has(word) || inDistinctiveEnding(word, index, tenses)
   })
 }

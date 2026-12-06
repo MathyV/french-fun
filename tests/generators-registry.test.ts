@@ -4,6 +4,7 @@ import { validateContentTree } from '../src/core/content/validate.ts'
 import type { Exercise } from '../src/core/content/schema.ts'
 import {
   checkExercise,
+  circumflexTenses,
   defineGenerator,
   GENERATOR_MODULES,
   ItemsPerRoundSchema,
@@ -118,6 +119,19 @@ describe('prepareExercise', () => {
     expect(() => prepareExercise(content, withConfig(landen, { itemsPerRound: 30 }), registry)).toThrow(
       /exercise "landen-voorzetsels" has an invalid config: config\.itemsPerRound: /,
     )
+  })
+
+  it('passes the circumflex tenses of the proefwerk to the checker request', () => {
+    expect(circumflexTenses(content)).toEqual([])
+    expect(prepareExercise(content, landen, registry).build('test:belgique', mulberry32(1)).check).not.toHaveProperty(
+      'circumflexTenses',
+    )
+    // The schema has no passé simple yet; a proefwerk whose verbs list it gets its endings checked.
+    const verb = { ...content.verbs[0], tenses: [...content.verbs[0].tenses, 'passe-simple'] } as (typeof content.verbs)[number]
+    const withPasseSimple = { ...content, verbs: [verb, ...content.verbs.slice(1)] }
+    expect(circumflexTenses(withPasseSimple)).toEqual(['passe-simple'])
+    const item = prepareExercise(withPasseSimple, landen, registry).build('test:belgique', mulberry32(1))
+    expect(item.check.circumflexTenses).toEqual(['passe-simple'])
   })
 })
 

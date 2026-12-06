@@ -12,6 +12,8 @@ import { SORT_MIN_CARDS, sortCardKey, sortGroupsKey, sortIssues } from './sort.t
 import { prepositionGenerator } from './preposition.ts'
 import { readingGenerator } from './reading.ts'
 import { vocabGenerator } from './vocab.ts'
+import { CIRCUMFLEX_TENSES } from '../checker/index.ts'
+import type { CircumflexTense } from '../checker/index.ts'
 import type { Exercise, ProefwerkContent } from '../content/schema.ts'
 import type {
   ExerciseIssue,
@@ -58,7 +60,24 @@ export function prepareExercise(
     throw new Error(`exercise "${exercise.id}" has an invalid config: ${details}`)
   }
   const { generator } = bound
-  return { exercise, seeds: generator.seeds(), build: (key, rng, options) => generator.build(key, rng, options) }
+  const tenses = circumflexTenses(content)
+  return {
+    exercise,
+    seeds: generator.seeds(),
+    build: (key, rng, options) => {
+      const item = generator.build(key, rng, options)
+      return tenses.length === 0 ? item : { ...item, check: { ...item.check, circumflexTenses: tenses } }
+    },
+  }
+}
+
+/**
+ * The tenses of the proefwerk whose verb endings keep the circumflex on i or u (see `significantAccentDiff`): those
+ * among the tenses its verbs are practised in (verbs.json) and its templates use.
+ */
+export function circumflexTenses(content: ProefwerkContent): CircumflexTense[] {
+  const used = new Set<string>([...content.verbs.flatMap((verb) => verb.tenses), ...content.templates.map((t) => t.tense)])
+  return CIRCUMFLEX_TENSES.filter((tense) => used.has(tense))
 }
 
 /**
