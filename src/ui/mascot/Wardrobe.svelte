@@ -2,10 +2,11 @@
   import type { AccessoryId, DanceId, OutfitChange, WardrobeSection, WardrobeThing } from '../../core/progress/index.ts'
   import Accessory from './Accessory.svelte'
   import { PALETTES } from './palette.ts'
+  import Scene from './Scene.svelte'
 
   /**
    * "Coco aankleden": every item of the wardrobe by section. Unlocked items are buttons that put on or take off an
-   * accessory, or choose the colour or the dance (`aria-pressed` is what is chosen); locked ones are dimmed, with a
+   * accessory or background, or choose the colour or the dance (`aria-pressed` is what is chosen); locked ones are dimmed, with a
    * lock and their condition. Coco itself, above the panel, is the live preview.
    */
   let {
@@ -59,6 +60,8 @@
           <ellipse cx="13" cy="6" rx="4" ry="7" fill={palette.wing} />
         </g>
       </svg>
+    {:else if thing.kind === 'background'}
+      <span class="scene-thumb"><Scene id={thing.id} /></span>
     {:else if thing.kind === 'dance'}
       <span class="emoji">{DANCE_ICONS[thing.id]}</span>
     {:else}
@@ -191,6 +194,13 @@
     width: 100%;
     height: 100%;
     overflow: visible;
+  }
+
+  .scene-thumb {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 0.5rem;
   }
 
   .emoji {

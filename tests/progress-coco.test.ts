@@ -1,8 +1,9 @@
 // Coco's wardrobe: the catalogue, the unlock evaluation, the outfit changes, the views of the wardrobe, and the
-// store keeping the highest total XP and the outfit, with the migration of the global document to version 6.
+// store keeping the highest total XP and the outfit, with the migrations of the global document to versions 6 and 8.
 import { describe, expect, it } from 'vitest'
 import {
   ACCESSORIES,
+  BACKGROUNDS,
   BADGES,
   badgeKey,
   bestXpFloor,
@@ -25,7 +26,7 @@ import { FakeStorage } from './progress-fake-storage.ts'
 const PW = '2026-2027/proefwerk-1'
 const NOW = new Date(2026, 9, 12, 14, 0)
 const QUEST: QuestContext = { exerciseId: 'woordenschat', exercises: [{ id: 'woordenschat', family: null, typed: false }], ruleIds: [] }
-const OUTFIT: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' }
+const OUTFIT: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null }
 
 /** `earned` gives the level reached by badge key. */
 function state(bestXp: number, earned: Record<string, number> = {}): UnlockState {
@@ -60,6 +61,15 @@ describe('the catalogue', () => {
 
   it('unlocks something in a first session: one finished round of about 100 XP', () => {
     expect(newUnlocks(state(0), state(100, { rondes: 1 })).map((item) => item.id)).toEqual(['baret', 'sjaal'])
+  })
+
+  it('keeps the backgrounds for the higher badge levels, apart from a first one after 10 rounds', () => {
+    expect(BACKGROUNDS.length).toBeGreaterThanOrEqual(6)
+    expect(BACKGROUNDS.map((item) => item.unlock)).toContainEqual({ kind: 'badge', badge: 'rondes', level: 2 })
+    const later = BACKGROUNDS.slice(1)
+    expect(later.every((item) => item.unlock.kind === 'badge' && item.unlock.level >= 3)).toBe(true)
+    const early = state(1000, { rondes: 1, 'foutloze-rondes': 2, 'juist-op-rij': 2, 'dagen-op-rij': 2, foutenjager: 2 })
+    expect(BACKGROUNDS.filter((item) => isUnlocked(item.unlock, early))).toEqual([])
   })
 
   it('keeps items for later: about half of them lie beyond 500 XP or need a badge of days or many rounds', () => {
@@ -122,7 +132,14 @@ describe('changeOutfit', () => {
     expect(outfit).toEqual({ ...OUTFIT, colour: 'munt', dance: 'salto' })
   })
 
+  it('puts a background behind Coco, replaces it, and takes it away', () => {
+    const outfit = changeOutfit(changeOutfit(OUTFIT, { kind: 'background', id: 'weide' }, all), { kind: 'background', id: 'parijs' }, all)
+    expect(outfit).toEqual({ ...OUTFIT, background: 'parijs' })
+    expect(changeOutfit(outfit, { kind: 'background', id: null }, all)).toEqual(OUTFIT)
+  })
+
   it('refuses a locked item and an accessory on another anchor', () => {
+    expect(() => changeOutfit(OUTFIT, { kind: 'background', id: 'vuurwerk' }, state(0, { rondes: 4 }))).toThrow(/not unlocked/)
     expect(() => changeOutfit(OUTFIT, { kind: 'accessory', anchor: 'head', id: 'kroon' }, state(0))).toThrow(/not unlocked/)
     expect(() => changeOutfit(OUTFIT, { kind: 'colour', id: 'goud' }, state(0))).toThrow(/not unlocked/)
     expect(() => changeOutfit(OUTFIT, { kind: 'accessory', anchor: 'eyes', id: 'baret' }, all)).toThrow(/no eyes item/)
@@ -132,7 +149,7 @@ describe('changeOutfit', () => {
 describe('wardrobeSections', () => {
   it('shows every item by section, unlocked or with its condition, and what is chosen', () => {
     const sections = wardrobeSections({ ...state(60, { rondes: 1 }), coco: { ...OUTFIT, head: 'baret' } })
-    expect(sections.map((section) => section.title)).toEqual(['Op het hoofd', 'Voor de ogen', 'Rond de nek', 'Kleur', 'Feestdansje'])
+    expect(sections.map((section) => section.title)).toEqual(['Op het hoofd', 'Voor de ogen', 'Rond de nek', 'Kleur', 'Feestdansje', 'Achtergrond'])
     expect(sections.flatMap((section) => section.items)).toHaveLength(WARDROBE.length)
     const head = sections[0].items
     expect(head[0]).toEqual({
@@ -151,6 +168,18 @@ describe('wardrobeSections', () => {
     })
     expect(sections[3].items[0]).toMatchObject({ thing: { kind: 'colour', id: 'klassiek' }, unlocked: true, chosen: true })
     expect(sections[4].items[1]).toMatchObject({ thing: { kind: 'dance', id: 'pirouette' }, unlocked: false, condition: 'Bij 400 XP' })
+    expect(sections[5].items[1]).toMatchObject({
+      thing: { kind: 'background', id: 'strand' },
+      unlocked: false,
+      condition: 'Achievement: Foutloze rondes (goud)',
+    })
+  })
+
+  it('takes the chosen background away with a second tap', () => {
+    const sections = wardrobeSections({ ...state(0, { rondes: 2 }), coco: { ...OUTFIT, background: 'weide' } })
+    expect(sections[5].items[0]).toMatchObject({ unlocked: true, chosen: true, change: { kind: 'background', id: null } })
+    const plain = wardrobeSections({ ...state(0, { rondes: 2 }), coco: OUTFIT })
+    expect(plain[5].items[0]).toMatchObject({ chosen: false, change: { kind: 'background', id: 'weide' } })
   })
 })
 
@@ -210,8 +239,24 @@ describe('migration of the global document to version 6', () => {
       { ...empty, totalXp: 10, bestXp: 5 },
       { ...empty, coco: { ...OUTFIT, head: 'zonnebril' } },
       { ...empty, coco: { ...OUTFIT, colour: 'paars' } },
+      { ...empty, coco: { ...OUTFIT, background: 'maan' } },
     ]) {
       expect(loadDoc(doc(data), GLOBAL_DOC, NOW).notices).toMatchObject([{ kind: 'reset', reason: 'invalid' }])
     }
+  })
+})
+
+describe('migration of the global document to version 8', () => {
+  it('puts no background behind Coco and keeps the rest of the outfit', () => {
+    const v7 = { ...GLOBAL_DOC.empty(), coco: { head: 'baret', eyes: null, neck: null, colour: 'munt', dance: 'salto' } }
+    const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 7, data: v7 }) }), GLOBAL_DOC, NOW)
+    expect(result.notices).toEqual([])
+    expect(result.value).toEqual({ ...v7, coco: { ...v7.coco, background: null } })
+  })
+
+  it('resets a version 7 document that already has a background', () => {
+    const data = { ...GLOBAL_DOC.empty(), coco: { ...OUTFIT, background: 'weide' } }
+    const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 7, data }) }), GLOBAL_DOC, NOW)
+    expect(result.notices).toMatchObject([{ kind: 'reset', reason: 'migration-failed' }])
   })
 })

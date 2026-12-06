@@ -2,7 +2,7 @@
 // stay presentational and the choice of words is unit tested.
 import type { Rule } from '../../core/content/schema.ts'
 import type { Verdict } from '../../core/feedback/index.ts'
-import { COLOURS, DANCES } from '../../core/progress/index.ts'
+import { BACKGROUNDS, COLOURS, DANCES } from '../../core/progress/index.ts'
 import type { RoundDaily, WardrobeItem } from '../../core/progress/index.ts'
 
 /** Opening phrases per verdict; the caller passes an index so the choice stays deterministic. */
@@ -85,6 +85,7 @@ export function questMessage(reward: number): string {
 function unlockName(item: WardrobeItem): string {
   if (COLOURS.some((colour) => colour.id === item.id)) return `de kleur ${item.name}`
   if (DANCES.some((dance) => dance.id === item.id)) return `het dansje ${item.name}`
+  if (BACKGROUNDS.some((background) => background.id === item.id)) return `de achtergrond ${item.name}`
   const name = item.name.toLowerCase()
   // Diminutives (strikje, feesthoedje) are neuter; every other accessory name is a "de" word.
   return `${name.endsWith('je') ? 'het' : 'de'} ${name}`

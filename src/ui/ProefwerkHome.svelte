@@ -114,6 +114,7 @@
       phrase={(dressed ?? greeting).phrase}
       size={dressing ? 'huge' : 'large'}
       outfit={progress.global.coco}
+      scene
       action={{ label: 'Aankleden', expanded: dressing, controls: wardrobeId, onclick: toggleWardrobe }}
     />
   {/key}

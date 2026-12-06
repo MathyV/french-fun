@@ -153,9 +153,9 @@ test('screenshots: badge levels', async ({ page }, testInfo) => {
       roundEnds: [],
     },
     quest: null,
-    coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' },
+    coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null },
   }
-  await seedStorage(page, { [GLOBAL_KEY]: stored(global, 7) })
+  await seedStorage(page, { [GLOBAL_KEY]: stored(global, 8) })
   await open(page, homeHash)
   await page.getByRole('button', { name: /^Juist op rij: / }).click()
   await expect(page.getByText(/^Juist op rij: .* Goud: 50 juist op rij \(nu 37\)\.$/)).toBeVisible()
@@ -182,6 +182,48 @@ test('screenshots: dressing Coco',async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Aankleden' }).click()
   await expect(page.getByRole('region', { name: 'Coco aankleden' })).toBeVisible()
   await shoot(page, testInfo, '14-coco-aankleden')
+})
+
+test('screenshots: a background behind Coco', async ({ page }, testInfo) => {
+  const level = (value: number) => ({ level: value, day: '2026-11-20' })
+  const global = {
+    totalXp: 2100,
+    bestXp: 2100,
+    settings: { muted: false, autoSpeak: true, onlyTyping: false },
+    daily: null,
+    streak: { current: 0, best: 14, last: null },
+    badges: {
+      earned: { rondes: level(3), 'foutloze-rondes': level(3), 'juist-op-rij': level(3), 'dagen-op-rij': level(3), xp: level(3) },
+      run: { current: 0, best: 60 },
+      corrected: 40,
+      rounds: 30,
+      perfectRounds: 12,
+      roundEnds: [],
+    },
+    quest: null,
+    coco: { head: 'baret', eyes: null, neck: 'sjaal', colour: 'klassiek', dance: 'dansje', background: 'weide' },
+  }
+  await seedStorage(page, { [GLOBAL_KEY]: stored(global, 8) })
+  await open(page, homeHash)
+  await page.getByRole('button', { name: 'Aankleden' }).click()
+  const wardrobe = page.getByRole('region', { name: 'Coco aankleden' })
+  await wardrobe.getByRole('button', { name: 'Parijs' }).click()
+  await expect(wardrobe.getByRole('button', { name: 'Parijs' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(wardrobe.getByRole('button', { name: 'Weide' })).toHaveAttribute('aria-pressed', 'false')
+  await shoot(page, testInfo, '22-coco-achtergrond')
+  // Coco in front of its background, down to the end of the wardrobe with the section Achtergrond.
+  const top = await page.getByRole('button', { name: 'Aankleden' }).boundingBox()
+  const panel = await wardrobe.boundingBox()
+  if (top === null || panel === null) throw new Error('Coco or the wardrobe is not laid out')
+  const viewport = page.viewportSize()?.width ?? 0
+  // Bounding boxes are relative to the viewport, a full-page clip to the page.
+  const scrolled = await page.evaluate(() => window.scrollY)
+  await page.screenshot({
+    path: `${SCREENSHOTS}${testInfo.project.name}/22-coco-achtergrond-wardrobe.png`,
+    fullPage: true,
+    animations: 'disabled',
+    clip: { x: 0, y: scrolled + top.y - 8, width: viewport, height: panel.y + panel.height - top.y + 16 },
+  })
 })
 // A reading question of every kind of text, asked early as a due item.
 const readings = [

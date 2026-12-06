@@ -1,4 +1,4 @@
-// Coco's wardrobe: the accessories, colours and dances a student unlocks with XP and badges, and the outfit Coco
+// Coco's wardrobe: the accessories, colours, dances and backgrounds a student unlocks with XP and badges, and the outfit Coco
 // wears. Unlocks are derived from the global progress, never stored, so nothing can be lost or bought. Pure. See
 // docs/PROGRESS.md, "Coco's wardrobe".
 import { badgeDefinition, badgeOfKey, levelTitle } from './badges.ts'
@@ -31,6 +31,7 @@ export const EYES_IDS = ['zonnebril', 'bril'] as const
 export const NECK_IDS = ['sjaal', 'strikje', 'medaille'] as const
 export const COLOUR_IDS = ['klassiek', 'zonnig', 'munt', 'lavendel', 'goud'] as const
 export const DANCE_IDS = ['dansje', 'pirouette', 'salto', 'kraaien'] as const
+export const BACKGROUND_IDS = ['weide', 'strand', 'parijs', 'bergen', 'lavendelveld', 'sterrenhemel', 'regenboog', 'vuurwerk'] as const
 
 export type HeadId = (typeof HEAD_IDS)[number]
 export type EyesId = (typeof EYES_IDS)[number]
@@ -38,6 +39,7 @@ export type NeckId = (typeof NECK_IDS)[number]
 export type AccessoryId = HeadId | EyesId | NeckId
 export type ColourId = (typeof COLOUR_IDS)[number]
 export type DanceId = (typeof DANCE_IDS)[number]
+export type BackgroundId = (typeof BACKGROUND_IDS)[number]
 
 /** Every accessory, by anchor and in the order the wardrobe shows them. */
 export const ACCESSORIES: readonly Accessory<AccessoryId>[] = [
@@ -71,8 +73,20 @@ export const DANCES: readonly WardrobeItem<DanceId>[] = [
   { id: 'kraaien', name: 'Kraaien', unlock: xp(1500) },
 ]
 
-/** Every item of the wardrobe, accessories first, then colours and dances. */
-export const WARDROBE: readonly WardrobeItem[] = [...ACCESSORIES, ...COLOURS, ...DANCES]
+/** The scenes behind Coco, mostly for the higher badge levels; Coco starts without one. */
+export const BACKGROUNDS: readonly WardrobeItem<BackgroundId>[] = [
+  { id: 'weide', name: 'Weide', unlock: badge('rondes', 2) },
+  { id: 'strand', name: 'Strand', unlock: badge('foutloze-rondes', 3) },
+  { id: 'parijs', name: 'Parijs', unlock: badge('rondes', 3) },
+  { id: 'bergen', name: 'Bergen', unlock: badge('juist-op-rij', 3) },
+  { id: 'lavendelveld', name: 'Lavendelveld', unlock: badge('foutenjager', 3) },
+  { id: 'sterrenhemel', name: 'Sterrenhemel', unlock: badge('dagen-op-rij', 3) },
+  { id: 'regenboog', name: 'Regenboog', unlock: badge('foutloze-rondes', 4) },
+  { id: 'vuurwerk', name: 'Vuurwerk', unlock: badge('rondes', 5) },
+]
+
+/** Every item of the wardrobe, accessories first, then colours, dances and backgrounds. */
+export const WARDROBE: readonly WardrobeItem[] = [...ACCESSORIES, ...COLOURS, ...DANCES, ...BACKGROUNDS]
 
 /** What the unlock conditions look at. */
 export type UnlockState = Pick<GlobalProgress, 'bestXp'> & { badges: Pick<BadgeProgress, 'earned'> }
@@ -120,11 +134,12 @@ export function bestXpFloor(earned: Readonly<Record<string, unknown>>): number {
   return floors.find(([id]) => earned[id] !== undefined)?.[1] ?? 0
 }
 
-/** A change of the outfit: one anchor, the colour or the dance. */
+/** A change of the outfit: one anchor, the colour, the dance or the background (null: none). */
 export type OutfitChange =
   | { kind: 'accessory'; anchor: Anchor; id: AccessoryId | null }
   | { kind: 'colour'; id: ColourId }
   | { kind: 'dance'; id: DanceId }
+  | { kind: 'background'; id: BackgroundId | null }
 
 /**
  * The outfit after a change; throws for an item that is locked in `state` or an accessory on another anchor, as
@@ -142,12 +157,18 @@ export function changeOutfit(outfit: CocoOutfit, change: OutfitChange, state: Un
       return { ...outfit, colour: change.id }
     case 'dance':
       return { ...outfit, dance: change.id }
+    case 'background':
+      return { ...outfit, background: change.id }
   }
 }
 
 function itemOf(change: OutfitChange): WardrobeItem {
-  const list: readonly WardrobeItem[] =
-    change.kind === 'accessory' ? ACCESSORIES.filter((item) => item.anchor === change.anchor) : change.kind === 'colour' ? COLOURS : DANCES
+  const lists: Readonly<Record<Exclude<OutfitChange['kind'], 'accessory'>, readonly WardrobeItem[]>> = {
+    colour: COLOURS,
+    dance: DANCES,
+    background: BACKGROUNDS,
+  }
+  const list = change.kind === 'accessory' ? ACCESSORIES.filter((item) => item.anchor === change.anchor) : lists[change.kind]
   const item = list.find((candidate) => candidate.id === change.id)
   if (item === undefined) throw new Error(`"${change.id}" is no ${change.kind === 'accessory' ? change.anchor : change.kind} item`)
   return item
@@ -158,23 +179,26 @@ export type WardrobeThing =
   | { kind: 'accessory'; anchor: Anchor; id: AccessoryId }
   | { kind: 'colour'; id: ColourId }
   | { kind: 'dance'; id: DanceId }
+  | { kind: 'background'; id: BackgroundId }
 
 /** An item as the wardrobe shows it. */
 export interface WardrobeView {
   thing: WardrobeThing
   name: string
   unlocked: boolean
-  /** Coco wears it, or it is the chosen colour or dance. */
+  /** Coco wears it, or it is the chosen colour, dance or background. */
   chosen: boolean
   /** The condition in short Dutch, for a locked item. */
   condition: string
-  /** What tapping it does: an accessory goes on, or off when Coco wears it; a colour or dance is chosen. */
+  /**
+   * What tapping it does: an accessory or background goes on, or off when it is chosen; a colour or dance is chosen.
+   */
   change: OutfitChange
 }
 
 export interface WardrobeSection {
-  /** The anchor of the accessories, or the colour or the dance. */
-  kind: Anchor | 'colour' | 'dance'
+  /** The anchor of the accessories, or the colour, the dance or the background. */
+  kind: Anchor | 'colour' | 'dance' | 'background'
   /** Dutch heading. */
   title: string
   items: WardrobeView[]
@@ -186,9 +210,10 @@ const SECTION_TITLES: Readonly<Record<WardrobeSection['kind'], string>> = {
   neck: 'Rond de nek',
   colour: 'Kleur',
   dance: 'Feestdansje',
+  background: 'Achtergrond',
 }
 
-/** The wardrobe in sections: the accessories per anchor, the colours and the dances. */
+/** The wardrobe in sections: the accessories per anchor, the colours, the dances and the backgrounds. */
 export function wardrobeSections(global: UnlockState & Pick<GlobalProgress, 'coco'>): WardrobeSection[] {
   const view = (item: WardrobeItem, thing: WardrobeThing, chosen: boolean, change: OutfitChange): WardrobeView => ({
     thing,
@@ -217,6 +242,14 @@ export function wardrobeSections(global: UnlockState & Pick<GlobalProgress, 'coc
       kind: 'dance',
       title: SECTION_TITLES.dance,
       items: DANCES.map((item) => view(item, { kind: 'dance', id: item.id }, outfit.dance === item.id, { kind: 'dance', id: item.id })),
+    },
+    {
+      kind: 'background',
+      title: SECTION_TITLES.background,
+      items: BACKGROUNDS.map((item) => {
+        const shown = outfit.background === item.id
+        return view(item, { kind: 'background', id: item.id }, shown, { kind: 'background', id: shown ? null : item.id })
+      }),
     },
   ]
 }

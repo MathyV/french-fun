@@ -307,7 +307,7 @@ The app is meant **first of all as a motivational tool**. Feedback should always
   or covers an input or button, and reacts there when an answer is checked; the feedback panel follows below it. On
   the round summary it sits above the summary card.
 - **Unlockables** (*Coco aankleden*): the highest total XP ever reached and badges unlock 11 accessories, 4
-  colours and 3 celebration dances for Coco. Everything is earned, with no real money and no ads; tips lower the
+  colours, 3 celebration dances and 8 backgrounds for Coco. Everything is earned, with no real money and no ads; tips lower the
   total XP but never take an unlock away. The avatar and its unlocks are **global** and carry over to every
   proefwerk, so the collection grows through the school year. The catalogue and its conditions are in
   `src/core/progress/coco.ts` and [PROGRESS.md](PROGRESS.md#cocos-wardrobe); a first round unlocks the beret and
@@ -320,17 +320,23 @@ The app is meant **first of all as a motivational tool**. Feedback should always
   - *Dances* replace the celebrating mood's dance: *Dansje* (the start), *Pirouette* (a turn on the spot),
     *Salto* (a somersault) and *Kraaien* (head back and chest out, with music notes). With
     `prefers-reduced-motion` they all keep the same still pose.
+  - *Backgrounds* are still scenes behind Coco (`src/ui/mascot/Scene.svelte`, inline SVG): *Weide*, *Strand*,
+    *Parijs*, *Bergen*, *Lavendelveld*, *Sterrenhemel*, *Regenboog* and *Vuurwerk*. Apart from *Weide* (10 rounds)
+    they need the gold, platinum or diamond level of a badge, so the higher badge levels have something to earn.
+    The scene fills Coco's own box with rounded corners, the ground under Coco's feet and the details at the edges;
+    the speech bubble stays on the page, so its text keeps its contrast. Coco starts without one.
   - **Coco aankleden.** On the proefwerk home Coco is a button labelled *Aankleden* (`aria-expanded`). It opens a
     panel under it with every item by section (*Op het hoofd*, *Voor de ogen*, *Rond de nek*, *Kleur*,
-    *Feestdansje*). An unlocked item is a button with a thumbnail and its name (`aria-pressed`, a thicker border
-    and a check mark for what Coco wears): a tap puts an accessory on, or takes it off again, or chooses the colour
-    or the dance. A locked item is dimmed with a lock and its condition in short Dutch (*Bij 800 XP*,
+    *Feestdansje*, *Achtergrond*). An unlocked item is a button with a thumbnail and its name (`aria-pressed`, a
+    thicker border and a check mark for what Coco wears): a tap puts an accessory or a background on, or takes it
+    off again, or chooses the colour or the dance. A locked item is dimmed with a lock and its condition in short Dutch (*Bij 800 XP*,
     *Achievement: 7 dagen op rij*). Coco itself is the live preview: it grows, reacts to every change and plays a
     chosen dance at once. *Klaar* closes the panel and puts the focus back on Coco.
-  - Coco wears its outfit everywhere: the proefwerk home, the round and the round summary. The summary of a round
-    that unlocked something says so in one line (*Nieuw voor Coco: de sjaal en de kleur Zonnig! Kleed Coco aan op
-    het overzicht.*) and Coco celebrates with the *unlock* cue.
-  - TODO: backgrounds behind Coco as a further kind of unlock.
+  - Coco wears its outfit everywhere: the proefwerk home, the round and the round summary. The background shows
+    on the proefwerk home (with the wardrobe's live preview) and the round summary, not during the round, where
+    Coco stays small next to the question. The summary of a round that unlocked something says so in one line
+    (*Nieuw voor Coco: de sjaal en de kleur Zonnig! Kleed Coco aan op het overzicht.*, a background as *de
+    achtergrond Parijs*) and Coco celebrates with the *unlock* cue.
 
 **Audio feedback**
 

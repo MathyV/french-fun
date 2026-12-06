@@ -23,6 +23,8 @@ export type { BadgeDefinition, BadgeStats, BadgeView, LegacyBadges, LevelName, N
 export {
   ACCESSORIES,
   ANCHORS,
+  BACKGROUND_IDS,
+  BACKGROUNDS,
   bestXpFloor,
   changeOutfit,
   COLOUR_IDS,
@@ -42,6 +44,7 @@ export type {
   Accessory,
   AccessoryId,
   Anchor,
+  BackgroundId,
   ColourId,
   DanceId,
   EyesId,

@@ -22,13 +22,13 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 
 | Key | Document | Current version |
 |---|---|---|
-| `french-fun/global` | Global progress, shared by all proefwerken | 7 |
+| `french-fun/global` | Global progress, shared by all proefwerken | 8 |
 | `french-fun/progress/<schoolyear>/<id>` | Progress of one proefwerk, e.g. `french-fun/progress/2026-2027/proefwerk-1` | 2 |
 | `french-fun/backup/<key>` | The one backup slot of `<key>`: `{ "savedAt": ISO time, "raw": the unreadable value as it was }` | none |
 
 A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round awards whole numbers (see [SESSION.md](SESSION.md#answering)).
 
-### Global, version 7
+### Global, version 8
 
 ```ts
 {
@@ -60,6 +60,7 @@ A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round
     neck: NeckId | null                                                   // empty: null
     colour: ColourId                                                      // empty: "klassiek"
     dance: DanceId                                                        // empty: "dansje"
+    background: BackgroundId | null                                       // empty: null
   }
 }
 ```
@@ -105,7 +106,8 @@ ends, at least 1 with *Eerste ronde* or *Foutloze ronde*, and `perfectRounds` at
 A global badge whose stored stats (`bestXp`, `streak.best`, `run.best`, `corrected`, `rounds`) reach a higher level
 than its old badges gets that level on the latest day the document knows (the latest earned day or `daily.day`);
 without any such day it is raised at the next finished round. *Proefwerk-pro* needs the proefwerk's progress, so its
-higher levels also come at the next finished round of that proefwerk.
+higher levels also come at the next finished round of that proefwerk. Migration from version 7: adds
+`background: null` to `coco`, Coco without a background.
 
 ### Proefwerk, version 2
 
@@ -320,7 +322,8 @@ goal and a Dutch task; `QUESTS` lists the eleven of them in the order the days g
 
 ## Coco's wardrobe
 
-`coco.ts` holds the catalogue of what Coco can wear and do, global over all proefwerken. Each item has an id, a Dutch
+`coco.ts` holds the catalogue of what Coco can wear and do and the scenes it can stand in, global over all
+proefwerken. Each item has an id, a Dutch
 name and an unlock condition: the highest total XP (`bestXp`) reaching a number, a level of a badge reached (a
 proefwerk badge in any proefwerk), or free for the colour and dance Coco starts with. What is unlocked is derived from the global
 progress whenever it is needed and never stored; as `bestXp` never falls and badge levels are kept, nothing is ever locked
@@ -348,17 +351,28 @@ again.
 | Pirouette | dance | 400 XP |
 | Salto | dance | Achievement *Juist op rij (zilver)* |
 | Kraaien | dance | 1500 XP |
+| Weide | background | Achievement *Rondes (zilver)* |
+| Strand | background | Achievement *Foutloze rondes (goud)* |
+| Parijs | background | Achievement *Rondes (goud)* |
+| Bergen | background | Achievement *Juist op rij (goud)* |
+| Lavendelveld | background | Achievement *Foutenjager (goud)* |
+| Sterrenhemel | background | Achievement *Dagen op rij (goud)* |
+| Regenboog | background | Achievement *Foutloze rondes (platina)* |
+| Vuurwerk | background | Achievement *Rondes (diamant)* |
 
 A round earns some 60 to 160 XP, so the first round unlocks the beret and the scarf, the first session usually the
 sunglasses, the bow tie or the headphones too, and the XP items follow over the weeks up to 2500 XP; the crown
-needs a streak of 7 days and *Goud* a proefwerk with every topic at 25%.
+needs a streak of 7 days and *Goud* a proefwerk with every topic at 25%. The backgrounds are for the higher badge
+levels: *Weide* comes after 10 rounds, the others with the gold level of a badge (25 rounds, 10 perfect rounds, 50
+right in a row, 100 corrected mistakes, a 14-day streak) and later the platinum and diamond levels (25 perfect
+rounds, 100 rounds). Coco starts without a background.
 
 - **Conditions.** `isUnlocked(unlock, state)` evaluates one condition; `unlockText(unlock)` is its short Dutch form
   for the wardrobe (*Bij 800 XP*, *Achievement: Dagen op rij (zilver)*).
 - **Announcing.** `newUnlocks(before, after)` lists what opened between two states, in the order of the catalogue:
   the round summary compares the start of the round with its end, as for the badges.
 - **Wearing.** `changeOutfit(outfit, change, state)` puts an accessory on its anchor (replacing the one there) or
-  takes it off, or chooses the colour or the dance; it throws for a locked item or an accessory of another anchor.
+  takes it off, chooses the colour or the dance, or puts a background behind Coco or takes it away; it throws for a locked item or an accessory of another anchor.
   The store's `changeOutfit(change)` applies it to the global document, saves it and emits `changed`.
 - **Showing.** `wardrobeSections(global)` is what the panel *Coco aankleden* shows: the sections with every item,
   whether it is unlocked and chosen, its condition, and the change a tap makes.

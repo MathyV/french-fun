@@ -102,11 +102,12 @@ describe('unlockMessage', () => {
     return found
   }
 
-  it('names what is new for Coco, an accessory, a colour and a dance each in their own way', () => {
+  it('names what is new for Coco, an accessory, a colour, a dance and a background each in their own way', () => {
     expect(unlockMessage([item('baret')])).toBe('Nieuw voor Coco: de baret! Kleed Coco aan op het overzicht.')
     expect(unlockMessage([item('sjaal'), item('zonnig'), item('pirouette')])).toBe(
       'Nieuw voor Coco: de sjaal, de kleur Zonnig en het dansje Pirouette! Kleed Coco aan op het overzicht.',
     )
+    expect(unlockMessage([item('weide')])).toBe('Nieuw voor Coco: de achtergrond Weide! Kleed Coco aan op het overzicht.')
     expect(unlockMessage([item('strikje'), item('kroon')])).toBe('Nieuw voor Coco: het strikje en de kroon! Kleed Coco aan op het overzicht.')
     expect(() => unlockMessage([])).toThrow()
   })

@@ -3,26 +3,30 @@
   import Accessory from './Accessory.svelte'
   import type { Mood } from './mascot.ts'
   import { PALETTES } from './palette.ts'
+  import Scene from './Scene.svelte'
 
-  const PLAIN: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' }
+  const PLAIN: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null }
 
   /**
    * Coco the rooster in its outfit, with an optional speech bubble. The drawing is decorative: the bubble carries
    * what Coco says. The accessories are drawn into the anchor groups `head`, `eyes` and `neck`: each anchor's origin
    * sits on that spot of the drawing, in viewBox units (100 is Coco's full height). The outfit's dance is how Coco
-   * celebrates. With `action`, the drawing is a button with a visible label under it.
+   * celebrates. With `scene`, the outfit's background (if any) is drawn behind Coco, never behind the bubble, so the
+   * bubble's text keeps its contrast. With `action`, the drawing is a button with a visible label under it.
    */
   let {
     mood,
     phrase = null,
     size = 'small',
     outfit = PLAIN,
+    scene = false,
     action = null,
   }: {
     mood: Mood
     phrase?: string | null
     size?: 'small' | 'large' | 'huge'
     outfit?: CocoOutfit
+    scene?: boolean
     action?: { label: string; expanded: boolean; controls: string; onclick: () => void } | null
   } = $props()
 
@@ -46,6 +50,15 @@
 </div>
 
 {#snippet drawing()}
+  <span class="stage">
+    {#if scene && outfit.background !== null}
+      <span class="backdrop"><Scene id={outfit.background} /></span>
+    {/if}
+    {@render coco()}
+  </span>
+{/snippet}
+
+{#snippet coco()}
   <svg class="coco mood-{mood} dance-{outfit.dance}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
     <g class="confetti">
       <rect x="10" y="12" width="5" height="3" rx="1" fill="#3451c6" />
@@ -130,7 +143,23 @@
     min-width: 0;
   }
 
+  .stage {
+    position: relative;
+    flex: none;
+    display: block;
+  }
+
+  /* The scene fills Coco's box, with Coco standing on its ground. */
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 0.75rem;
+  }
+
   .coco {
+    position: relative;
+    display: block;
     flex: none;
     width: 3.5rem;
     height: 3.5rem;
