@@ -56,42 +56,42 @@
   {/if}
 
   {#if sections.explanation}
-  {#if feedback.note !== undefined}
-    <p class="note">{feedback.note}</p>
-  {/if}
+    {#if feedback.note !== undefined}
+      <p class="note">{feedback.note}</p>
+    {/if}
 
-  {#if feedback.explanation.length > 0}
-    <div class="explanation">
-      {#each feedback.explanation as line, i (i)}
-        <p>{line}</p>
-      {/each}
-    </div>
-  {/if}
-
-  {#if feedback.steps.length > 0}
-    <details class="steps">
-      <summary>Zo kom je eraan</summary>
-      <ol>
-        {#each feedback.steps as step, i (i)}
-          <li>
-            <span class="step-title">{step.title}</span>
-            <span lang="fr"><span class="from">{step.from}</span> <span aria-hidden="true">→</span><span class="visually-hidden">wordt</span> <strong>{step.to}</strong></span>
-          </li>
+    {#if feedback.explanation.length > 0}
+      <div class="explanation">
+        {#each feedback.explanation as line, i (i)}
+          <p>{line}</p>
         {/each}
-      </ol>
-    </details>
-  {/if}
+      </div>
+    {/if}
 
-  {#if feedback.cards.length > 0}
-    <button type="button" class="button button-secondary" aria-expanded={showCards} aria-controls="{cardsId}-cards" onclick={() => (showCards = !showCards)}>
-      {showCards ? 'Minder uitleg' : 'Meer uitleg'}
-    </button>
-    <div id="{cardsId}-cards" class="cards" hidden={!showCards}>
-      {#each feedback.cards as rule (rule.id)}
-        <RuleCard {rule} />
-      {/each}
-    </div>
-  {/if}
+    {#if feedback.steps.length > 0}
+      <details class="steps">
+        <summary>Zo kom je eraan</summary>
+        <ol>
+          {#each feedback.steps as step, i (i)}
+            <li>
+              <span class="step-title">{step.title}</span>
+              <span lang="fr"><span class="from">{step.from}</span> <span aria-hidden="true">→</span><span class="visually-hidden">wordt</span> <strong>{step.to}</strong></span>
+            </li>
+          {/each}
+        </ol>
+      </details>
+    {/if}
+
+    {#if feedback.cards.length > 0}
+      <button type="button" class="button button-secondary" aria-expanded={showCards} aria-controls="{cardsId}-cards" onclick={() => (showCards = !showCards)}>
+        {showCards ? 'Minder uitleg' : 'Meer uitleg'}
+      </button>
+      <div id="{cardsId}-cards" class="cards" hidden={!showCards}>
+        {#each feedback.cards as rule (rule.id)}
+          <RuleCard {rule} />
+        {/each}
+      </div>
+    {/if}
   {/if}
 
   {#if retype}
