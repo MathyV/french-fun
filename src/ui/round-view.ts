@@ -7,7 +7,8 @@ import { buildFeedback, hintExplanation } from '../core/feedback/index.ts'
 import type { Feedback, HintExplanation } from '../core/feedback/index.ts'
 import { ItemsPerRoundSchema } from '../core/generators/index.ts'
 import type { Item, ItemSort, PreparedExercise, Prompt, Rng, SortGroup } from '../core/generators/index.ts'
-import type { AnswerRecord, Day, ProefwerkProgress, RoundEnd } from '../core/progress/index.ts'
+import { exerciseFamily } from '../core/progress/index.ts'
+import type { AnswerRecord, Day, ProefwerkProgress, QuestCatalogue, QuestContext, RoundEnd, RoundKind } from '../core/progress/index.ts'
 import {
   answer,
   buildMixRound,
@@ -432,13 +433,52 @@ export function roundProgress(round: Round): { current: number; total: number; d
   return { current: Math.min(round.index + 1, total), total, done: Math.min(done, total) }
 }
 
-/** What the store needs to know about a finished round of a proefwerk with the prepared `exercises`. */
-export function roundEnd(round: Round, exercises: readonly Pick<PreparedExercise, 'exercise' | 'seeds'>[]): RoundEnd {
+/**
+ * What the store needs to know about a finished round of a proefwerk with the prepared `exercises` and the rule
+ * cards `rules`.
+ */
+export function roundEnd(
+  round: Round,
+  kind: RoundKind,
+  exercises: readonly Pick<PreparedExercise, 'exercise' | 'seeds'>[],
+  rules: readonly Pick<Rule, 'id'>[],
+): RoundEnd {
   if (round.phase !== 'done') throw new Error('the round is not done')
   const { correct, total } = summary(round)
   return {
     perfect: total > 0 && correct === total,
-    exerciseIds: exercises.map((prepared) => prepared.exercise.id),
+    kind,
+    ...questCatalogue(exercises, rules),
     seeds: exercises.flatMap((prepared) => prepared.seeds),
   }
+}
+
+/**
+ * What the daily quest needs to know about the proefwerk: each exercise's family and whether it can ask to type, and
+ * the rule cards that some exercise's items practise, which "Mijn fouten" can offer to practise.
+ */
+export function questCatalogue(
+  exercises: readonly Pick<PreparedExercise, 'exercise' | 'seeds'>[],
+  rules: readonly Pick<Rule, 'id'>[],
+): QuestCatalogue {
+  const practised = new Set(exercises.flatMap((prepared) => prepared.seeds.flatMap((seed) => seed.rules)))
+  return {
+    exercises: exercises.map(({ exercise }) => ({
+      id: exercise.id,
+      family: exerciseFamily(exercise.generator),
+      typed: exercise.interactions.includes('type'),
+    })),
+    ruleIds: rules.filter((rule) => practised.has(rule.id)).map((rule) => rule.id),
+  }
+}
+
+/** The quest context of the answers to the current step: its items' exercise, which a rule round mixes. */
+export function questContext(
+  play: Play,
+  exercises: readonly Pick<PreparedExercise, 'exercise' | 'seeds'>[],
+  rules: readonly Pick<Rule, 'id'>[],
+): QuestContext {
+  const step = currentStep(play.round)
+  const item = step.kind === 'single' ? step.item : step.items[0]
+  return { exerciseId: item.exerciseId, ...questCatalogue(exercises, rules) }
 }

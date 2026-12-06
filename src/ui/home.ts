@@ -3,7 +3,16 @@
 import type { Exercise, Rule, Topic } from '../core/content/schema.ts'
 import { MIN_SEEDS } from '../core/generators/registry.ts'
 import type { PreparedExercise } from '../core/generators/types.ts'
-import { progressOf, rankMistakes, type BadgeView, type DailyStatus, type Day, type LearningState, type Progress } from '../core/progress/index.ts'
+import {
+  progressOf,
+  rankMistakes,
+  type BadgeView,
+  type DailyStatus,
+  type Day,
+  type LearningState,
+  type Progress,
+  type QuestView,
+} from '../core/progress/index.ts'
 
 /** The parts of a prepared exercise the home needs. */
 export type HomeExercise = Pick<PreparedExercise, 'exercise' | 'seeds'>
@@ -152,4 +161,15 @@ export function mistakeRows(
 /** The indicator of a "Mijn fouten" row, as shown and as read by a screen reader. */
 export function mistakeText(wrong: number): { shown: string; label: string } {
   return { shown: `${wrong}× fout`, label: `${wrong} keer fout` }
+}
+
+/** The progress of today's quest as shown: "2/3", or that it is done with its reward. */
+export function questProgressText(quest: QuestView): string {
+  return quest.done ? `Gehaald! +${quest.reward} XP` : `${quest.count}/${quest.goal}`
+}
+
+/** The screen-reader text of today's quest. */
+export function questLabel(quest: QuestView): string {
+  const state = quest.done ? `gehaald, +${quest.reward} XP verdiend` : `${quest.count} van ${quest.goal}, beloning ${quest.reward} XP`
+  return `Dagopdracht: ${quest.text}. ${state[0].toUpperCase()}${state.slice(1)}.`
 }

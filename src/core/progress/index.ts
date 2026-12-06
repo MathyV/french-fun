@@ -16,6 +16,37 @@ export type { BadgeDefinition, BadgeStats, BadgeView, RoundEnd } from './badges.
 export { addDailyXp, DAILY_GOAL_XP, dailyStatus, roundDaily } from './daily.ts'
 export type { DailyState, DailyStatus, RoundDaily } from './daily.ts'
 export { addDays, daysBetween, isDay, localDay } from './day.ts'
+export {
+  chooseQuest,
+  exerciseFamily,
+  exerciseFamilyOf,
+  QUEST_IDS,
+  QUEST_REWARD_XP,
+  questAnswer,
+  questCompleted,
+  questDefinition,
+  questIndex,
+  questOptions,
+  questRoundEnd,
+  QUESTS,
+  questView,
+  roundQuest,
+  STALE_AFTER_DAYS,
+  staleExercise,
+  todayQuest,
+} from './quest.ts'
+export type {
+  ExerciseFamily,
+  ExerciseInfo,
+  QuestAnswer,
+  QuestCatalogue,
+  QuestContext,
+  QuestDefinition,
+  QuestId,
+  QuestOptions,
+  QuestView,
+  RoundKind,
+} from './quest.ts'
 export type { Day } from './day.ts'
 export { MISTAKE_HALF_LIFE_DAYS, MISTAKE_MAX_AGE_DAYS, MISTAKE_MAX_BOX, MISTAKES_SHOWN, mistakeScore, rankMistakes } from './mistakes.ts'
 export type { Mistake } from './mistakes.ts'
@@ -37,6 +68,7 @@ export type {
   GlobalProgress,
   ItemProgress,
   ProefwerkProgress,
+  QuestProgress,
   RuleProgress,
   Settings,
   Streak,

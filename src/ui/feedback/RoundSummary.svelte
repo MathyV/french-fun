@@ -2,11 +2,12 @@
   import type { Rule } from '../../core/content/schema.ts'
   import type { BadgeView, RoundDaily } from '../../core/progress/index.ts'
   import type { RoundSummary } from '../../core/session/index.ts'
-  import { dailyGoalMessage, scoreMessage, weakRuleTitles } from './messages.ts'
+  import { dailyGoalMessage, questMessage, scoreMessage, weakRuleTitles } from './messages.ts'
 
   let {
     summary,
     daily,
+    questReward,
     badges,
     rules,
     onagain,
@@ -15,6 +16,8 @@
     summary: RoundSummary
     /** What the round did to the daily goal; null when unknown. */
     daily: RoundDaily | null
+    /** The XP reward when this round completed today's quest, null otherwise. */
+    questReward: number | null
     /** Badges this round earned. */
     badges: readonly BadgeView[]
     rules: ReadonlyMap<string, Rule>
@@ -33,6 +36,9 @@
   <p>{message.text}</p>
   {#if goalLine !== null}
     <p class="goal"><span aria-hidden="true">🔥</span> {goalLine}</p>
+  {/if}
+  {#if questReward !== null}
+    <p class="quest"><span aria-hidden="true">🎁</span> {questMessage(questReward)}</p>
   {/if}
   {#if badges.length > 0}
     <div class="badges">
@@ -92,6 +98,14 @@
     border-radius: 0.5rem;
     background: var(--color-accent-bg);
     color: var(--color-accent-text);
+    font-weight: 700;
+  }
+
+  .quest {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
     font-weight: 700;
   }
 

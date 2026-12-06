@@ -21,6 +21,7 @@ export type Cue =
   | 'roundGood'
   | 'roundDone'
   | 'goal'
+  | 'quest'
   | 'badge'
 
 export const CUE_MOOD: Readonly<Record<Cue, Mood>> = {
@@ -33,6 +34,7 @@ export const CUE_MOOD: Readonly<Record<Cue, Mood>> = {
   roundGood: 'celebrating',
   roundDone: 'encouraging',
   goal: 'proud',
+  quest: 'proud',
   badge: 'celebrating',
 }
 
@@ -89,6 +91,13 @@ export const PHRASES: Readonly<Record<Cue, readonly string[]>> = {
     'Oefenen loont. Op naar de volgende!',
   ],
   goal: ['Doel gehaald! Ik ben trots op je.', 'Weer een dag op rij. Chapeau!', 'Dagdoel bereikt, bravo!', 'Wat een doorzetter ben jij!'],
+  quest: [
+    'Dagopdracht gelukt! Ik ben trots op je.',
+    'Opdracht voltooid. Chapeau!',
+    'Missie geslaagd! Die bonus-XP heb je verdiend.',
+    'Dagopdracht in de pocket. Très bien!',
+    'Zo, die opdracht is binnen. Bravo!',
+  ],
   badge: [
     'Nieuwe Achievement! Proficiat!',
     'Kijk eens wat je verdiend hebt!',
@@ -174,11 +183,13 @@ export interface RoundExtras {
   newBadge: boolean
   /** The round reached the daily goal. */
   goalReached: boolean
+  /** The round completed today's quest. */
+  questDone: boolean
 }
 
 /**
- * Coco at the end of the round: a party for a new badge, proud when the round reached the daily goal, a party
- * after a good round, a pat on the back after any other.
+ * Coco at the end of the round: a party for a new badge, proud when the round completed today's quest or else
+ * reached the daily goal, a party after a good round, a pat on the back after any other.
  */
 export function onRoundEnd(
   result: Pick<RoundSummary, 'correct' | 'total'>,
@@ -186,6 +197,14 @@ export function onRoundEnd(
   extras: RoundExtras,
 ): MascotView {
   const good = result.total > 0 && result.correct / result.total >= GOOD_ROUND_SHARE
-  const cue: Cue = extras.newBadge ? 'badge' : extras.goalReached ? 'goal' : good ? 'roundGood' : 'roundDone'
+  const cue: Cue = extras.newBadge
+    ? 'badge'
+    : extras.questDone
+      ? 'quest'
+      : extras.goalReached
+        ? 'goal'
+        : good
+          ? 'roundGood'
+          : 'roundDone'
   return react(cue, pick)
 }

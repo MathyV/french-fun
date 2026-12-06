@@ -11,6 +11,8 @@ import {
   playHint,
   playNext,
   playRetype,
+  questCatalogue,
+  questContext,
   roundProgress,
   roundSize,
   rulesById,
@@ -251,5 +253,29 @@ describe('answerLang', () => {
     expect(answerLang({ kind: 'gap', before: 'Je vais ', after: '.' })).toBe('fr')
     expect(answerLang({ kind: 'question', text: 'Waar of niet waar?' })).toBeUndefined()
     expect(answerLang({ kind: 'reply', text: 'Et toi ?', nl: 'En jij?', situation: 'Over de personages praten' })).toBe('fr')
+  })
+})
+
+describe('questCatalogue and questContext', () => {
+  const typed = prepared([vocabItem('echarpe', 'écharpe', 'sjaal')], ['choice', 'type'])
+  const theory = {
+    ...prepared([vocabItem('echarpe', 'écharpe', 'sjaal')], ['choice']),
+    exercise: { ...exercise(['choice']), id: 'quiz', generator: 'theory' as const },
+  }
+  const cards = [{ id: 'noun-gender' }, { id: 'zonder-items' }]
+
+  it('lists every exercise with its family and whether it can ask to type, and the rule cards items practise', () => {
+    expect(questCatalogue([typed, theory], cards)).toEqual({
+      exercises: [
+        { id: 'woorden', family: 'woordenschat', typed: true },
+        { id: 'quiz', family: 'theorie', typed: false },
+      ],
+      ruleIds: ['noun-gender'],
+    })
+  })
+
+  it('takes the exercise of the step answered', () => {
+    const answered = playAnswer(play(words, ['choice']), { kind: 'option', index: 0 }, 10, RULES).play
+    expect(questContext(answered, [typed, theory], cards)).toEqual({ exerciseId: 'woorden', ...questCatalogue([typed, theory], cards) })
   })
 })

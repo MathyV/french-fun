@@ -12,6 +12,7 @@ tests.
 | `day.ts` | Local calendar days (`localDay`, `addDays`, `daysBetween`) |
 | `daily.ts` | Daily XP goal and streak: `DAILY_GOAL_XP`, `addDailyXp`, `dailyStatus`, `roundDaily` |
 | `badges.ts` | Badges: `BADGES`, `badgeAnswer`, `badgeRoundEnd`, `badgeViews`, `newBadges` |
+| `quest.ts` | Daily quest: `QUESTS`, `chooseQuest`, `todayQuest`, `questAnswer`, `questRoundEnd`, `questView`, `roundQuest` |
 | `leitner.ts` | Spaced repetition: `leitnerUpdate`, `LEITNER_INTERVALS`, `dueDay`, `isDue`, `progressOf`, `masteryOf` |
 
 ## Keys and documents
@@ -20,13 +21,13 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 
 | Key | Document | Current version |
 |---|---|---|
-| `french-fun/global` | Global progress, shared by all proefwerken | 4 |
+| `french-fun/global` | Global progress, shared by all proefwerken | 5 |
 | `french-fun/progress/<schoolyear>/<id>` | Progress of one proefwerk, e.g. `french-fun/progress/2026-2027/proefwerk-1` | 2 |
 | `french-fun/backup/<key>` | The one backup slot of `<key>`: `{ "savedAt": ISO time, "raw": the unreadable value as it was }` | none |
 
 A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round awards whole numbers (see [SESSION.md](SESSION.md#answering)).
 
-### Global, version 4
+### Global, version 5
 
 ```ts
 {
@@ -40,6 +41,15 @@ A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round
     corrected: number                                                     // empty: 0
     roundEnds: number[]                                                   // empty: [], at most 5
   }
+  quest: {                                                                // empty: null
+    day: Day
+    id: QuestId
+    target: { pwKey: string; exerciseId: ExerciseId } | null
+    count: number
+    run: number
+    played: string[]
+    done: boolean
+  } | null
 }
 ```
 
@@ -55,10 +65,16 @@ requires `best >= current`, and `last` to be null exactly when `current` is 0 (s
 mistakes answered correctly when the item came back later in the round; `roundEnds` the end times (milliseconds since
 the epoch) of the last `ROUNDS_IN_HOUR` (5) finished rounds, oldest first.
 
+`quest` is the daily quest of `day` and what was counted toward it that day (see [Daily quest](#daily-quest)):
+`id` the quest, `target` the exercise of the quest "herhalen" (null for the others), `count` the progress toward its
+goal (at most the goal), `run` the correct answers in a row that day (for "op-rij"), `played` the exercises finished
+that day as `<pwKey>#<exerciseId>` (for "oefeningen") and `done` that the goal was reached and the reward paid.
+
 Migration from version 1: adds `onlyTyping: false`. Migration from version 2: adds `daily: null` and an empty
 streak; earlier days are not counted, as version 2 kept no XP per day. Migration from version 3: adds empty
 `badges`. Runs, corrected mistakes and round times before it are not known; the badges that depend on XP, the
-daily streak or the stored proefwerk progress are earned at the next finished round.
+daily streak or the stored proefwerk progress are earned at the next finished round. Migration from version 4: adds
+`quest: null`; the day's quest is chosen at the next answer.
 
 ### Proefwerk, version 2
 
@@ -135,10 +151,18 @@ the key as on first use, with the same notices, and emits `changed`.
 the Leitner rules in `leitner.ts`. The store adds `record.xp` to the proefwerk's `xp` and to the global
 `totalXp`, appends `record.typed.correct` to the typing history of `record.typed.exerciseId` when the record has
 `typed` (an item's first typed answer in a round; the exercise's entry is created with 0 plays when it has none),
-updates the global daily XP and streak with `addDailyXp` and the badge counters with `badgeAnswer`, saves both
-documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId, end)` counts a play of the exercise and awards
-badges with `badgeRoundEnd` (see [Badges](#badges)); `exerciseId` is null for a rule or mix round
-([SESSION.md](SESSION.md#rounds-over-several-exercises)), which counts no play but awards badges the same way. `spendXp(pwKey, amount)` pays for a tip (see
+updates the global daily XP and streak with `addDailyXp`, the badge counters with `badgeAnswer` and today's quest
+with `questAnswer`, saves both documents and emits `changed`. `recordAnswer` takes a third argument, the
+`QuestContext`: the exercise the answer was given in (in a rule or mix round, that of the step's item) and the
+proefwerk's `QuestCatalogue` (every exercise as `ExerciseInfo`: id, family, whether it can ask to type; and the rule
+cards "Mijn fouten" can offer "Oefen dit" for), which the quest needs to choose and count. `recordRoundEnd(pwKey,
+exerciseId, end)` counts a play of the exercise, counts the round toward today's quest with `questRoundEnd`, and
+awards badges with `badgeRoundEnd` (see [Badges](#badges)); `end` carries the same catalogue and the round's `kind`
+(`exercise`, `rule` or `mix`). `exerciseId` is null for a rule or mix round
+([SESSION.md](SESSION.md#rounds-over-several-exercises)), which counts no play but awards badges and counts for the
+quest the same way. The answer or round end that completes the quest adds `QUEST_REWARD_XP` to the total XP, to the
+proefwerk's XP and to today's XP for the daily goal (see [Daily quest](#daily-quest)); at a round end this happens
+before the badges are awarded, so the reward counts for the XP badges. `spendXp(pwKey, amount)` pays for a tip (see
 [SESSION.md](SESSION.md#tips)): it subtracts the whole number `amount` from the global `totalXp` and from the
 proefwerk's `xp`, each at most down to 0, saves both documents and emits `changed`. It leaves today's XP for the
 daily goal as it is: the goal counts XP earned. Tips change no stored shape. `clock` gives the current time: `today`
@@ -194,7 +218,7 @@ proefwerk: its key is `<id>:<pwKey>`, the key of any other badge is its id.
   after a mistake on its first answer) adds one to `corrected`.
 - **Awarding.** `badgeRoundEnd(global, pwKey, proefwerk, end, now, today)` runs at the end of a finished round, after
   its play is counted: it appends `now` to `roundEnds` (keeping the last 5) and earns on `today` every badge whose
-  condition holds. `end` (`RoundEnd`) comes from the round screen: `perfect`, and the exercise ids and seeds of the
+  condition holds. `end` (`RoundEnd`) comes from the round screen: `perfect`, and the exercises (`ExerciseInfo`) and seeds of the
   whole proefwerk. A badge whose counter was reached in a round the student stopped is earned at the next finished
   round.
 - **Alles geprobeerd** counts the exercises the proefwerk has when the round ends. A rule or mix round plays items of
@@ -207,6 +231,55 @@ proefwerk: its key is `<id>:<pwKey>`, the key of any other badge is its id.
 - **Showing.** `badgeViews(earned, pwKey)` lists every badge with the day it was earned or null, the global ones and
   the proefwerk badge of `pwKey`. `newBadges(before, after, pwKey)` lists those earned in between: the round summary
   compares the start of the round with its end.
+
+## Daily quest
+
+`quest.ts` keeps the daily quest (*Dagopdracht*), global over all proefwerken. Each quest has an id, an emoji icon, a
+goal and a Dutch task; `QUESTS` lists the eleven of them in the order the days go through them.
+
+| Id | Icon | Task | Goal | Counts | Can be chosen when |
+|---|---|---|---|---|---|
+| `oefeningen` | 🧩 | Speel een ronde in 3 verschillende oefeningen | 3 | distinct exercises with a finished round today, over all proefwerken | the proefwerk has 3 exercises |
+| `xp-woordenschat` | 📚 | Verdien 40 XP met woordenschat | 40 | XP of answers in exercises of family `woordenschat` | the proefwerk has such an exercise |
+| `typen` | ⌨️ | Typ 10 antwoorden juist zonder tip | 10 | first typed answers that are exact or an alternative, without a tip (a tiles answer is not typed) | an exercise can ask to type |
+| `foutloos` | ⭐ | Speel een ronde zonder fouten | 1 | a finished round (a rule or mix round too) with every first answer right | always |
+| `xp-werkwoorden` | ✍️ | Verdien 50 XP met werkwoorden vervoegen | 50 | XP of answers in exercises of family `werkwoorden` | the proefwerk has such an exercise |
+| `op-rij` | 🎯 | Geef 8 juiste antwoorden op rij | 8 | the longest run today of answers that are no mistake (`OUTCOME_POLICY`; every match pair is an answer) | always |
+| `xp-spreken` | 💬 | Verdien 40 XP met spreekoefeningen | 40 | XP of answers in exercises of family `spreken` | the proefwerk has such an exercise |
+| `fouten` | 🔧 | Oefen een regel uit "Mijn fouten" | 1 | a finished rule round (*Oefen dit*) | "Mijn fouten" lists a rule with items to practise |
+| `rondes` | 🏁 | Speel 3 rondes uit | 3 | finished rounds, rule and mix rounds included | always |
+| `herhalen` | 🔁 | Speel nog eens een ronde van "<exercise>" | 1 | a finished round of the target exercise | an exercise was practised `STALE_AFTER_DAYS` (7) days ago or longer |
+| `xp-theorie` | 📘 | Verdien 30 XP met theorie | 30 | XP of answers in exercises of family `theorie` | the proefwerk has such an exercise |
+
+- **Rule and mix rounds.** A rule or mix round plays the items of several exercises: each answer counts for the
+  exercise of its item, so its XP goes to that exercise's family and it counts for `typen` and `op-rij` as any answer.
+  The round itself is no round of an exercise: it counts for `rondes` and `foutloos`, not for `oefeningen` or
+  `herhalen`; only a rule round counts for `fouten`. `RoundEnd.kind` (`exercise`, `rule` or `mix`) tells them apart,
+  and `questRoundEnd` throws when it disagrees with the exercise id (set exactly for kind `exercise`). "Mijn fouten" is ranked with
+  `rankMistakes` (see [Mijn fouten](#mijn-fouten)) over the rule cards that some exercise's items practise
+  (`QuestCatalogue.ruleIds`), so `fouten` is chosen only when there is a rule to practise.
+- **Families.** `exerciseFamily(generator)`: `vocab` is `woordenschat`, `conjugation` is `werkwoorden`, `phrases` is
+  `spreken`, `theory` and `theory-auto` are `theorie`; the other generators have none.
+- **Choice.** `questIndex(day)` is the number of days since 1970-01-01 modulo the number of quests, so consecutive
+  days get consecutive quests and the same day always the same one, without stored randomness. `chooseQuest(day,
+  options)` starts there and takes the first quest, in the order of `QUESTS`, that can be done in the proefwerk of
+  `options` (its exercises and their stored progress); a proefwerk without exercises has no quest. The target of
+  `herhalen` is the exercise of that proefwerk whose `last` day is the oldest. A never practised exercise is no
+  target: the quest is about coming back.
+- **Fixed for the day.** The first answer or round end of a day stores the chosen quest with `day`. From then on
+  `todayQuest` returns the stored quest, so practising cannot change today's quest (playing the target of `herhalen`
+  would make it impossible otherwise). Before that the home shows what `chooseQuest` gives for its proefwerk, with
+  nothing counted. A stored quest of an earlier day is replaced, so only what happens today counts; a round across
+  midnight counts its later answers toward the new day.
+- **Counting.** `questAnswer(quest, answer, family)` runs with every recorded answer, `questRoundEnd(quest, pwKey,
+  exerciseId, kind, perfect)` with every finished round. XP quests count the answer's XP as recorded, combo and
+  discovery bonuses included. The count stops at the goal; a done quest no longer changes.
+- **Reward.** `questCompleted(before, after)` is true for the change that reaches the goal; the store then adds
+  `QUEST_REWARD_XP` (20). It is paid once per day, as `done` stays set.
+- **Showing.** `questView(stored, today, options, titles)` is what the home shows: icon, task, count, goal, done and
+  reward. The target of `herhalen` is named by its title in its own proefwerk; on the home of another proefwerk the
+  task says to play a round in the other proefwerk. `roundQuest(before, after, today)` compares the start of a round
+  with its end: the summary line and the mascot's proud cue.
 
 ## Spaced repetition
 

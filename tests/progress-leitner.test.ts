@@ -13,6 +13,9 @@ import {
   progressOf,
 } from '../src/core/progress/index.ts'
 import type { AnswerRecord, ItemProgress, LearningState, RuleProgress } from '../src/core/progress/index.ts'
+import type { QuestContext } from '../src/core/progress/index.ts'
+/** An answer's exercise, the only one of its proefwerk: today's quest (2026-10-12) is then "foutloos". */
+const QUEST: QuestContext = { exerciseId: 'woordenschat', exercises: [{ id: 'woordenschat', family: null, typed: false }], ruleIds: [] }
 import { FakeStorage } from './progress-fake-storage.ts'
 
 const TODAY = '2026-10-12'
@@ -125,9 +128,9 @@ describe('repeat records', () => {
 
   it('add their XP to the store and leave the boxes', () => {
     const store = createProgressStore(new FakeStorage(), () => new Date(`${TODAY}T12:00:00`), leitnerUpdate)
-    store.recordAnswer('2026-2027/p1', { ...record('exact', ['r']), xp: 10 })
+    store.recordAnswer('2026-2027/p1', { ...record('exact', ['r']), xp: 10 }, QUEST)
     const before = store.proefwerk('2026-2027/p1')
-    store.recordAnswer('2026-2027/p1', { ...record('diagnosis', ['r'], ['r']), xp: 4, repeat: true })
+    store.recordAnswer('2026-2027/p1', { ...record('diagnosis', ['r'], ['r']), xp: 4, repeat: true }, QUEST)
     const after = store.proefwerk('2026-2027/p1')
     expect(after.xp).toBe(14)
     expect(store.global().totalXp).toBe(14)
@@ -201,8 +204,8 @@ describe('rules', () => {
 describe('in the store', () => {
   it('produces progress that passes the stored schema', () => {
     const store = createProgressStore(new FakeStorage(), () => new Date(2026, 9, 12, 14, 0), leitnerUpdate)
-    store.recordAnswer('2026-2027/proefwerk-1', record('exact', ['noun-gender']))
-    store.recordAnswer('2026-2027/proefwerk-1', record('diagnosis', ['noun-gender'], ['person-form']))
+    store.recordAnswer('2026-2027/proefwerk-1', record('exact', ['noun-gender']), QUEST)
+    store.recordAnswer('2026-2027/proefwerk-1', record('diagnosis', ['noun-gender'], ['person-form']), QUEST)
     const progress = store.proefwerk('2026-2027/proefwerk-1')
     expect(progress.items[KEY]).toMatchObject({ box: 1, seen: 2, wrong: 1 })
     expect(progress.rules['noun-gender']).toMatchObject({ box: 2, right: 1 })

@@ -3,6 +3,7 @@ import { expect, GLOBAL_KEY, open, PROGRESS_KEY, seedStorage, stored, test, TODA
 import { mergeKeys } from './answer-key.ts'
 import { VERDICT_PHRASES } from '../src/ui/feedback/messages.ts'
 import { tokenise } from '../src/core/generators/tiles.ts'
+import { PHRASES } from '../src/ui/mascot/mascot.ts'
 import { controls, expectedAnswer, homeHash, roundHash, roundState, shownPromptId, typeWithAccentBar } from './round.ts'
 import {
   accentedTypedItems,
@@ -116,6 +117,42 @@ test('the round that reaches the daily goal extends the streak', async ({ page }
   await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
   await expect(page.getByText(/^Dagdoel gehaald: \d+ van 60 XP\.$/)).toBeAttached()
   await expect(page.getByText('Reeks: 3 dagen op rij.')).toBeAttached()
+})
+
+test('a perfect round completes the daily quest of the day, with its reward', async ({ page }) => {
+  // On 12 October 2026 the days come to the quest "foutloos": a round without mistakes.
+  await page.clock.setFixedTime(new Date('2026-10-12T10:00:00+02:00'))
+  const key = await keyOf('theorie')
+  // The badges this round would earn are earned already, so Coco speaks about the quest.
+  const global = {
+    totalXp: 0,
+    settings: { muted: false, autoSpeak: true, onlyTyping: false },
+    daily: null,
+    streak: { current: 0, best: 0, last: null },
+    badges: {
+      earned: { 'eerste-ronde': YESTERDAY, 'foutloze-ronde': YESTERDAY, 'tien-op-rij': YESTERDAY, 'xp-100': YESTERDAY },
+      run: { current: 0, best: 10 },
+      corrected: 0,
+      roundEnds: [],
+    },
+  }
+  await seedChoiceOnly(page, 'theorie', choiceItems(key), { [GLOBAL_KEY]: stored(global, 4) })
+  await open(page, homeHash)
+  const quest = page.locator('.daily-quest')
+  await expect(quest).toContainText('Speel een ronde zonder fouten')
+  await expect(quest).toContainText('0/1')
+  await expect(page.getByText('Dagopdracht: Speel een ronde zonder fouten. 0 van 1, beloning 20 XP.')).toBeAttached()
+
+  await page.getByRole('link', { name: /Theorie-quiz/ }).click()
+  await playCorrectly(page, key)
+  await expect(page.getByText('Dagopdracht voltooid! +20 XP extra.')).toBeVisible()
+  await expect(page.locator('.bubble')).toHaveText(new RegExp(`^(${PHRASES.quest.map(escape).join('|')})$`))
+  const earned = Number(/\+(\d+) XP/.exec(await page.locator('.figures').innerText())?.[1])
+
+  await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
+  await expect(quest).toContainText('✓ Gehaald! +20 XP')
+  await expect(page.getByText('Dagopdracht: Speel een ronde zonder fouten. Gehaald, +20 XP verdiend.')).toBeAttached()
+  expect(await xpOf(page.locator('.xp-total'))).toBe(earned + 20)
 })
 
 test('the first finished round earns a badge, announced in the summary and shown on the home', async ({ page }) => {

@@ -12,6 +12,8 @@ import {
   DEFAULT_TOPIC_ICON,
   overallProgress,
   percentText,
+  questLabel,
+  questProgressText,
   selectionText,
   streakText,
   tiles,
@@ -205,5 +207,19 @@ describe('Mijn fouten', () => {
 
   it('shows the number of mistakes, read out in words', () => {
     expect(mistakeText(3)).toEqual({ shown: '3× fout', label: '3 keer fout' })
+  })
+})
+
+describe('quest texts', () => {
+  const quest = { icon: '🏁', text: 'Speel 3 rondes uit', count: 2, goal: 3, done: false, reward: 20 }
+
+  it('shows the progress, or that the quest is done with its reward', () => {
+    expect(questProgressText(quest)).toBe('2/3')
+    expect(questProgressText({ ...quest, count: 3, done: true })).toBe('Gehaald! +20 XP')
+  })
+
+  it('reads the task, the progress and the reward to a screen reader', () => {
+    expect(questLabel(quest)).toBe('Dagopdracht: Speel 3 rondes uit. 2 van 3, beloning 20 XP.')
+    expect(questLabel({ ...quest, count: 3, done: true })).toBe('Dagopdracht: Speel 3 rondes uit. Gehaald, +20 XP verdiend.')
   })
 })

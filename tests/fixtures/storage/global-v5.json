@@ -1,0 +1,24 @@
+{
+  "version": 5,
+  "data": {
+    "totalXp": 1234.5,
+    "settings": { "muted": true, "autoSpeak": false, "onlyTyping": true },
+    "daily": { "day": "2026-10-11", "xp": 72 },
+    "streak": { "current": 3, "best": 5, "last": "2026-10-11" },
+    "badges": {
+      "earned": { "eerste-ronde": "2026-10-02", "xp-1000": "2026-10-11", "proefwerk-pro:2026-2027/proefwerk-1": "2026-10-11" },
+      "run": { "current": 4, "best": 12 },
+      "corrected": 7,
+      "roundEnds": [1791500000000, 1791501000000, 1791502000000]
+    },
+    "quest": {
+      "day": "2026-10-11",
+      "id": "oefeningen",
+      "target": null,
+      "count": 2,
+      "run": 0,
+      "played": ["2026-2027/proefwerk-1#landen-talen", "2026-2027/proefwerk-1#theorie"],
+      "done": false
+    }
+  }
+}

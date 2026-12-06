@@ -23,7 +23,7 @@ store.spendXp(pwKey, tip.cost)
 round = tip.round
 hintExplanation(item, rulesById)                   // the first tip's neutral rule cards
 const result = answer(round, { kind: 'text', text: 'je me leve' }, exercise.baseXp)
-result.records.forEach((record) => store.recordAnswer(pwKey, record))
+result.records.forEach((record) => store.recordAnswer(pwKey, record, questContext))  // the exercise, for the daily quest
 const feedback = buildFeedback(item, result.outcome, rulesById)
 round = result.round                               // phase 'retype'
 round = retype(round, 'je me lève').round          // phase 'feedback'
@@ -372,12 +372,14 @@ the real content through it.
    `src/ui/interactions/sort.ts`.
 4. **Verder.** `playNext` goes to the next step. After the last one the round is `done`: the screen calls
    `recordRoundEnd` with the exercise whose play the round counts (`playedExerciseId`: none for a rule or mix round) and
-   `roundEnd(round, exercises)` (whether the round was perfect, and the exercises and seeds of
-   the proefwerk, for the badges) and shows RoundSummary (the earned XP with *(waarvan 12 XP bonus)* when bonuses
-   added some, and *Aan tips besteed* when tips were bought), with
+   `roundEnd(round, kind, exercises, rules)` (whether the round was perfect, the kind of round, the exercises and seeds
+   of the proefwerk and the rules "Mijn fouten" can offer, for the badges and the daily quest) and shows RoundSummary
+   (the earned XP with *(waarvan 12 XP bonus)* when bonuses added some, and *Aan tips besteed* when tips were
+   bought), with
    *Nog een ronde* (a new round) and *Terug naar het overzicht*. The summary lists the badges the round earned: `newBadges` compares the earned badges at the start
    of the round with those at its end. The screen keeps them in `earnedBadges`, the signal for the mascot's
-   celebrating mood.
+   celebrating mood. When the round completed today's quest (`roundQuest`), the summary says so with its reward
+   (*Dagopdracht voltooid! +20 XP extra.*), and Coco is proud.
 
 **Sounds.** The screen calls `sounds.answered` with the answers of each judged step and `round.streak`, and `sounds.ended` with the
 summary when the round is done (`src/ui/audio/round-sounds.ts`, see [PLAN.md](PLAN.md#motivation-first-avatar--audio)).
@@ -391,6 +393,6 @@ see [PLAN.md](PLAN.md#motivation-first-avatar--audio)).
 judged step (happy, celebrating at every 5th step of `round.streak`, encouraging after a mistake), back to idle on
 *Verder*, `onRoundEnd` above the summary. See [PLAN.md](PLAN.md#motivation-first-avatar--audio).
 
-**Where progress is saved.** Every record `answer` returns goes to `progress.store.recordAnswer` the moment the
-answer is judged, so an answer counts even when the student stops halfway or closes the tab. Only a finished round
+**Where progress is saved.** Every record `answer` returns goes to `progress.store.recordAnswer`, with
+`questContext(play, exercises, rules)` (the exercise of the step's items) for the daily quest, the moment the answer is judged, so an answer counts even when the student stops halfway or closes the tab. Only a finished round
 adds a play (`recordRoundEnd`); stopping saves no play.

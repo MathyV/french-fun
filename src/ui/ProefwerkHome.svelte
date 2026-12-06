@@ -1,12 +1,13 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { LoadedEntry } from '../core/content/loader.ts'
-  import { badgeViews, dailyStatus, localDay } from '../core/progress/index.ts'
+  import { badgeViews, dailyStatus, localDay, questOptions, questView } from '../core/progress/index.ts'
   import { MIX_ROUND_SIZE } from '../core/session/index.ts'
   import { speaker } from './audio/speaker.svelte.ts'
   import BadgeGrid from './BadgeGrid.svelte'
   import DailyGoal from './DailyGoal.svelte'
   import { discoveryOf, exerciseDiscovery } from './bonus.ts'
+  import DailyQuest from './DailyQuest.svelte'
   import ExerciseTile from './ExerciseTile.svelte'
   import { mistakeRows, overallProgress, tiles, topicBoxes } from './home.ts'
   import MistakeList from './MistakeList.svelte'
@@ -14,6 +15,7 @@
   import Mascot from './mascot/Mascot.svelte'
   import { homeCue, react } from './mascot/mascot.ts'
   import { href } from './route.ts'
+  import { questCatalogue } from './round-view.ts'
   import { pickPhrase } from './state/mascot.ts'
   import type { LoadedProefwerk } from './state/content.ts'
   import { progress } from './state/progress.svelte.ts'
@@ -31,6 +33,14 @@
   const shown = $derived(tiles(loaded.exercises, selected, stored))
   const daily = $derived(dailyStatus(progress.global, localDay(new Date())))
   const discovery = $derived(exerciseDiscovery(loaded.exercises, stored, localDay(new Date())))
+  const quest = $derived(
+    questView(
+      progress.global.quest,
+      localDay(new Date()),
+      questOptions(loaded.pwKey, questCatalogue(loaded.exercises, loaded.content.rules), stored),
+      new Map(loaded.exercises.map(({ exercise }) => [exercise.id, exercise.title])),
+    ),
+  )
   const badges = $derived(badgeViews(progress.global.badges.earned, loaded.pwKey))
   const mistakes = $derived(mistakeRows(loaded.content.rules, loaded.exercises, stored, localDay(new Date())))
   /** Coco greets once per proefwerk shown: later progress changes (another tab) do not make it change its words. */
@@ -88,6 +98,7 @@
     <XpTotal xp={progress.global.totalXp} />
     <DailyGoal status={daily} />
   </div>
+  {#if quest !== null}<DailyQuest {quest} />{/if}
 
   <!-- "Achievements" is the one English word in the UI, on purpose: the owner chose it as a known motivator. -->
   <section aria-labelledby="topics-heading">

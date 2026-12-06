@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { mulberry32 } from '../core/generators/index.ts'
-  import { localDay, newBadges, roundDaily } from '../core/progress/index.ts'
+  import { localDay, newBadges, QUEST_REWARD_XP, roundDaily, roundQuest } from '../core/progress/index.ts'
   import type { AnswerRecord, GlobalProgress } from '../core/progress/index.ts'
   import { comboMultiplier, hintOffer, summary } from '../core/session/index.ts'
   import type { Response } from '../core/session/index.ts'
@@ -27,6 +27,7 @@
     playedExerciseId,
     playNext,
     playRetype,
+    questContext,
     roundProgress,
     roundEnd,
     rulesById,
@@ -80,6 +81,10 @@
   const earnedBadges = $derived(
     round?.phase === 'done' ? newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey) : [],
   )
+  /** The finished round completed today's quest: the summary announces its reward. */
+  const questDone = $derived(
+    round?.phase === 'done' && roundQuest(startGlobal.quest, progress.global.quest, localDay(new Date())),
+  )
   const offer = $derived(
     play === null || play.round.phase !== 'ask'
       ? null
@@ -115,8 +120,10 @@
 
   newRound()
 
-  function save(records: readonly AnswerRecord[]): void {
-    for (const record of records) progress.store.recordAnswer(loaded.pwKey, record)
+  /** Saves the records of the step just answered in `answered`; the step's exercise counts for the daily quest. */
+  function save(answered: Play, records: readonly AnswerRecord[]): void {
+    const context = questContext(answered, loaded.exercises, loaded.content.rules)
+    for (const record of records) progress.store.recordAnswer(loaded.pwKey, record, context)
   }
 
   function respond(response: Response): void {
@@ -124,7 +131,7 @@
       if (play === null) return
       const result = playAnswer(play, response, stepBaseXp(play, loaded.exercises), rules)
       play = result.play
-      save(result.records)
+      save(result.play, result.records)
       sounds.answered(play.round.outcomes.slice(play.stepStart), play.round.streak)
       const answered = stepView(play)
       if (answered.kind === 'single') speaker.afterAnswer(answered.french)
@@ -153,7 +160,11 @@
       speaker.cancel()
       play = playNext(play)
       if (play.round.phase === 'done') {
-        progress.store.recordRoundEnd(loaded.pwKey, playedExerciseId(source), roundEnd(play.round, loaded.exercises))
+        progress.store.recordRoundEnd(
+          loaded.pwKey,
+          playedExerciseId(source),
+          roundEnd(play.round, source.kind, loaded.exercises, loaded.content.rules),
+        )
         sounds.ended(summary(play.round))
       }
       mascot =
@@ -164,6 +175,7 @@
               {
                 newBadge: newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey).length > 0,
                 goalReached: roundDaily(startGlobal, progress.global, localDay(new Date())).goalReachedThisRound,
+                questDone: roundQuest(startGlobal.quest, progress.global.quest, localDay(new Date())),
               },
             )
           : IDLE
@@ -224,7 +236,15 @@
     </div>
   {:else if round.phase === 'done'}
     <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} /></div>
-    <RoundSummary summary={summary(round)} {daily} badges={earnedBadges} {rules} onagain={newRound} onhome={onBack} />
+    <RoundSummary
+      summary={summary(round)}
+      {daily}
+      questReward={questDone ? QUEST_REWARD_XP : null}
+      badges={earnedBadges}
+      {rules}
+      onagain={newRound}
+      onhome={onBack}
+    />
   {:else if view !== null}
     <div class="top">
       <div class="head-row">

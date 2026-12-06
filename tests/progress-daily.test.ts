@@ -13,6 +13,9 @@ import {
   roundDaily,
 } from '../src/core/progress/index.ts'
 import type { AnswerRecord, AnswerUpdate, DailyState } from '../src/core/progress/index.ts'
+import type { QuestContext } from '../src/core/progress/index.ts'
+/** An answer's exercise, the only one of its proefwerk: today's quest (2026-10-12) is then "foutloos". */
+const QUEST: QuestContext = { exerciseId: 'woordenschat', exercises: [{ id: 'woordenschat', family: null, typed: false }], ruleIds: [] }
 import { FakeStorage } from './progress-fake-storage.ts'
 
 const GOAL = 50
@@ -138,14 +141,14 @@ describe('the store keeps the daily goal and the streak', () => {
     let now = new Date(2026, 9, 12, 23, 59)
     const storage = new FakeStorage()
     const store = createProgressStore(storage, () => now, keep)
-    store.recordAnswer('2026-2027/proefwerk-1', record)
-    store.recordAnswer('2026-2027/proefwerk-1', record)
+    store.recordAnswer('2026-2027/proefwerk-1', record, QUEST)
+    store.recordAnswer('2026-2027/proefwerk-1', record, QUEST)
     expect(store.global().daily).toEqual({ day: '2026-10-12', xp: 80 })
     expect(store.global().streak).toEqual({ current: 1, best: 1, last: '2026-10-12' })
     now = new Date(2026, 9, 13, 0, 1)
-    store.recordAnswer('2026-2027/proefwerk-2', record)
+    store.recordAnswer('2026-2027/proefwerk-2', record, QUEST)
     expect(store.global().daily).toEqual({ day: '2026-10-13', xp: 40 })
-    store.recordAnswer('2026-2027/proefwerk-2', record)
+    store.recordAnswer('2026-2027/proefwerk-2', record, QUEST)
     expect(store.global().streak).toEqual({ current: 2, best: 2, last: '2026-10-13' })
     expect(JSON.parse(storage.data.get(GLOBAL_KEY) ?? 'null')).toEqual({ version: GLOBAL_DOC_VERSION, data: store.global() })
   })
@@ -164,6 +167,7 @@ describe('migration of the global document to version 3', () => {
       daily: null,
       streak: { current: 0, best: 0, last: null },
       badges: { earned: {}, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] },
+      quest: null,
     })
   })
 

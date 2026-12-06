@@ -6,6 +6,7 @@ import * as v from 'valibot'
 import { IdSchema } from '../content/schema.ts'
 import { ROUNDS_IN_HOUR } from './badges.ts'
 import { isDay } from './day.ts'
+import { QUEST_IDS } from './quest.ts'
 import type { VersionedDoc } from './storage.ts'
 
 export const GLOBAL_KEY = 'french-fun/global'
@@ -31,7 +32,7 @@ const XpSchema = v.pipe(v.number(), v.finite(), v.minValue(0))
 const BoxSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(5))
 const ItemKeySchema = v.pipe(v.string(), v.nonEmpty())
 
-// Global progress, shared by all proefwerken: version 4.
+// Global progress, shared by all proefwerken: version 5.
 
 export const SettingsSchema = v.strictObject({
   muted: v.boolean(),
@@ -72,6 +73,22 @@ export const BadgeProgressSchema = v.strictObject({
   roundEnds: v.pipe(v.array(CountSchema), v.maxLength(ROUNDS_IN_HOUR)),
 })
 
+/** The daily quest of `day` (quest.ts) and what was counted toward it on that day. */
+export const QuestProgressSchema = v.strictObject({
+  day: DaySchema,
+  id: v.picklist(QUEST_IDS),
+  /** The exercise to come back to, for the quest "herhalen"; null for every other quest. */
+  target: v.nullable(v.strictObject({ pwKey: v.pipe(v.string(), v.nonEmpty()), exerciseId: IdSchema })),
+  /** Progress toward the quest's goal, at most the goal. */
+  count: CountSchema,
+  /** Correct answers in a row today, for the quest "op-rij". */
+  run: CountSchema,
+  /** Exercises finished today as `<pwKey>#<exerciseId>`, for the quest "oefeningen". */
+  played: v.array(v.pipe(v.string(), v.nonEmpty())),
+  /** The goal was reached and the reward paid. */
+  done: v.boolean(),
+})
+
 export const GlobalProgressSchema = v.strictObject({
   totalXp: XpSchema,
   settings: SettingsSchema,
@@ -79,12 +96,15 @@ export const GlobalProgressSchema = v.strictObject({
   daily: v.nullable(DailyXpSchema),
   streak: StreakSchema,
   badges: BadgeProgressSchema,
+  /** Null before the first answer or finished round. */
+  quest: v.nullable(QuestProgressSchema),
 })
 
 export type Settings = v.InferOutput<typeof SettingsSchema>
 export type DailyXp = v.InferOutput<typeof DailyXpSchema>
 export type Streak = v.InferOutput<typeof StreakSchema>
 export type BadgeProgress = v.InferOutput<typeof BadgeProgressSchema>
+export type QuestProgress = v.InferOutput<typeof QuestProgressSchema>
 export type GlobalProgress = v.InferOutput<typeof GlobalProgressSchema>
 
 const GlobalProgressV1Schema = v.strictObject({
@@ -104,7 +124,15 @@ const GlobalProgressV3Schema = v.strictObject({
   streak: StreakSchema,
 })
 
-export const GLOBAL_DOC_VERSION = 4
+const GlobalProgressV4Schema = v.strictObject({
+  totalXp: XpSchema,
+  settings: SettingsSchema,
+  daily: v.nullable(DailyXpSchema),
+  streak: StreakSchema,
+  badges: BadgeProgressSchema,
+})
+
+export const GLOBAL_DOC_VERSION = 5
 
 const NO_STREAK: Streak = { current: 0, best: 0, last: null }
 
@@ -126,6 +154,7 @@ export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
       return { ...data, daily: null, streak: { ...NO_STREAK } }
     },
     3: (old) => ({ ...v.parse(GlobalProgressV3Schema, old), badges: noBadges() }),
+    4: (old) => ({ ...v.parse(GlobalProgressV4Schema, old), quest: null }),
   },
   empty: () => ({
     totalXp: 0,
@@ -133,6 +162,7 @@ export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
     daily: null,
     streak: { ...NO_STREAK },
     badges: noBadges(),
+    quest: null,
   }),
 }
 

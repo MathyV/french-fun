@@ -14,6 +14,7 @@ import {
   playedExerciseId,
   playNext,
   playRetype,
+  questContext,
   roundEnd,
   rulesById,
   startPlay,
@@ -136,7 +137,7 @@ describe('a whole rule round as the screen plays it', () => {
       for (const record of result.records) {
         expect(record.xp).toBe(answerXp({ baseXp, kind: record.outcome, interaction: step.interaction, hints: 0, combo, discovery: 1 }).xp)
         records.push(record)
-        store.recordAnswer(PW_KEY, record)
+        store.recordAnswer(PW_KEY, record, questContext(result.play, exercises, content.rules))
       }
       play = result.play
       if (play.round.phase === 'retype') play = playRetype(play, step.item.check.expected)
@@ -145,7 +146,7 @@ describe('a whole rule round as the screen plays it', () => {
     expect(records.length).toBe(RULE_ROUND_SIZE)
     expect(store.proefwerk(PW_KEY).rules['elision-je']?.right).toBeGreaterThan(0)
 
-    store.recordRoundEnd(PW_KEY, playedExerciseId(source), roundEnd(play.round, exercises))
+    store.recordRoundEnd(PW_KEY, playedExerciseId(source), roundEnd(play.round, source.kind, exercises, content.rules))
     expect(Object.values(store.proefwerk(PW_KEY).exercises).map((exercise) => exercise.plays)).toEqual(
       Object.values(store.proefwerk(PW_KEY).exercises).map(() => 0),
     )

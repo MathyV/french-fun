@@ -64,3 +64,8 @@ export function weakRuleTitles(weakRules: readonly string[], rules: ReadonlyMap<
     return rule.title
   })
 }
+
+/** The line of the round summary when the round completed today's quest, with the XP it earned. */
+export function questMessage(reward: number): string {
+  return `Dagopdracht voltooid! +${reward} XP extra.`
+}

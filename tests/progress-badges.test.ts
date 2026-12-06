@@ -26,6 +26,9 @@ import type {
   ProefwerkProgress,
   RoundEnd,
 } from '../src/core/progress/index.ts'
+import type { QuestContext } from '../src/core/progress/index.ts'
+/** An answer's exercise, the only one of its proefwerk: today's quest (2026-10-12) is then "foutloos". */
+const QUEST: QuestContext = { exerciseId: 'woordenschat', exercises: [{ id: 'woordenschat', family: null, typed: false }], ruleIds: [] }
 import { FakeStorage } from './progress-fake-storage.ts'
 
 const PW = '2026-2027/proefwerk-1'
@@ -44,7 +47,7 @@ function proefwerk(patch: Partial<ProefwerkProgress> = {}): ProefwerkProgress {
   return { xp: 0, items: {}, rules: {}, exercises: {}, ...patch }
 }
 
-const END: RoundEnd = { perfect: false, exerciseIds: [], seeds: [] }
+const END: RoundEnd = { perfect: false, kind: 'exercise', exercises: [], ruleIds: [], seeds: [] }
 
 function stats(patch: Partial<BadgeStats> = {}): BadgeStats {
   return {
@@ -191,7 +194,7 @@ describe('badgeRoundEnd', () => {
   })
 
   it('earns "alles geprobeerd" once every exercise of the proefwerk has a finished round', () => {
-    const end = { ...END, exerciseIds: ['a', 'b'] }
+    const end = { ...END, exercises: [{ id: 'a', family: null, typed: false }, { id: 'b', family: null, typed: false }] }
     const played = (ids: string[]) =>
       proefwerk({ exercises: Object.fromEntries(ids.map((id) => [id, { plays: 1, last: TODAY, typed: [] }])) })
     expect(badgeRoundEnd(global(), PW, played(['a']), end, NOW, TODAY).earned['alles-geprobeerd']).toBeUndefined()
@@ -231,12 +234,12 @@ describe('the store and badges', () => {
   it('counts runs and corrections per answer and awards badges at the round end, then saves them', () => {
     const storage = new FakeStorage()
     const store = createProgressStore(storage, () => NOW, identity)
-    for (let i = 0; i < 10; i++) store.recordAnswer(PW, ANSWER)
-    store.recordAnswer(PW, { ...ANSWER, outcome: 'wrong', xp: 0 })
-    store.recordAnswer(PW, { ...ANSWER, repeat: true })
+    for (let i = 0; i < 10; i++) store.recordAnswer(PW, ANSWER, QUEST)
+    store.recordAnswer(PW, { ...ANSWER, outcome: 'wrong', xp: 0 }, QUEST)
+    store.recordAnswer(PW, { ...ANSWER, repeat: true }, QUEST)
     expect(store.global().badges).toMatchObject({ run: { current: 1, best: 10 }, corrected: 1, earned: {} })
 
-    store.recordRoundEnd(PW, 'woordenschat', { perfect: false, exerciseIds: ['woordenschat'], seeds: [] })
+    store.recordRoundEnd(PW, 'woordenschat', { perfect: false, kind: 'exercise', ...QUEST, seeds: [] })
     const earned = store.global().badges.earned
     expect(Object.keys(earned).sort()).toEqual(['alles-geprobeerd', 'eerste-ronde', 'tien-op-rij', 'xp-100'])
     expect(store.global().badges.roundEnds).toEqual([NOW.getTime()])
@@ -245,8 +248,8 @@ describe('the store and badges', () => {
 
   it('awards badges at the end of a rule round, which counts no exercise as played', () => {
     const store = createProgressStore(new FakeStorage(), () => NOW, identity)
-    store.recordAnswer(PW, ANSWER)
-    store.recordRoundEnd(PW, null, { perfect: true, exerciseIds: ['woordenschat'], seeds: [] })
+    store.recordAnswer(PW, ANSWER, QUEST)
+    store.recordRoundEnd(PW, null, { perfect: true, kind: 'rule', exercises: QUEST.exercises, ruleIds: [], seeds: [] })
     expect(Object.keys(store.global().badges.earned).sort()).toEqual(['eerste-ronde', 'foutloze-ronde'])
     expect(store.proefwerk(PW).exercises).toEqual({})
   })
@@ -260,7 +263,7 @@ describe('the store and badges', () => {
     }
     const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 3, data: v3 }) }), GLOBAL_DOC, NOW)
     expect(result.notices).toEqual([])
-    expect(result.value).toEqual({ ...v3, badges: badges() })
+    expect(result.value).toEqual({ ...v3, badges: badges(), quest: null })
   })
 
   it('rejects stored badge counters that cannot be', () => {

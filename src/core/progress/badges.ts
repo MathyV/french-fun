@@ -5,6 +5,7 @@ import type { OutcomeKind } from '../checker/policy.ts'
 import type { Seed } from '../generators/types.ts'
 import type { Day } from './day.ts'
 import { progressOf } from './leitner.ts'
+import type { ExerciseInfo, RoundKind } from './quest.ts'
 import type { BadgeProgress, GlobalProgress, ProefwerkProgress } from './schema.ts'
 
 /** Finished rounds that earn "5 rondes per uur", and the time they must fit in. */
@@ -177,8 +178,12 @@ export function badgeAnswer(state: BadgeProgress, outcome: OutcomeKind, repeat: 
 export interface RoundEnd {
   /** Every item of the round was right at its first answer. */
   perfect: boolean
-  /** Every exercise id of the proefwerk. */
-  exerciseIds: readonly string[]
+  /** What the round practised, for the daily quest. */
+  kind: RoundKind
+  /** Every exercise of the proefwerk. */
+  exercises: readonly ExerciseInfo[]
+  /** The rules "Mijn fouten" can offer "Oefen dit" for, for choosing today's quest (QuestCatalogue). */
+  ruleIds: readonly string[]
   /** The seeds of every exercise of the proefwerk, for the topic progress. */
   seeds: readonly Seed[]
 }
@@ -213,7 +218,7 @@ export function badgeRoundEnd(
     perfectRound: end.perfect,
     proefwerk: {
       allExercisesPlayed:
-        end.exerciseIds.length > 0 && end.exerciseIds.every((id) => (proefwerk.exercises[id]?.plays ?? 0) > 0),
+        end.exercises.length > 0 && end.exercises.every(({ id }) => (proefwerk.exercises[id]?.plays ?? 0) > 0),
       lowestTopicShare: lowestTopicShare(end.seeds, proefwerk),
     },
   }

@@ -17,6 +17,7 @@ import {
   playNext,
   playRetype,
   roundEnd,
+  questContext,
   rulesById,
   startPlay,
   startSourceRound,
@@ -157,7 +158,7 @@ describe('a whole mix round as the screen plays it', () => {
       for (const record of result.records) {
         expect(record.xp).toBe(answerXp({ baseXp, kind: record.outcome, interaction: step.interaction, hints: 0, combo, discovery: 1 }).xp)
         records.push(record)
-        store.recordAnswer(PW_KEY, record)
+        store.recordAnswer(PW_KEY, record, questContext(result.play, exercises, content.rules))
       }
       play = result.play
       if (play.round.phase === 'retype') play = playRetype(play, step.item.check.expected)
@@ -166,7 +167,7 @@ describe('a whole mix round as the screen plays it', () => {
     expect(records.length).toBe(MIX_ROUND_SIZE)
 
     expect(playedExerciseId(source)).toBeNull()
-    store.recordRoundEnd(PW_KEY, playedExerciseId(source), roundEnd(play.round, exercises))
+    store.recordRoundEnd(PW_KEY, playedExerciseId(source), roundEnd(play.round, source.kind, exercises, content.rules))
     for (const exercise of Object.values(store.proefwerk(PW_KEY).exercises)) expect(exercise.plays).toBe(0)
     expect(store.global().badges.earned['eerste-ronde']).toBe(TODAY)
   })

@@ -8,6 +8,16 @@ import type { RoundEnd } from './badges.ts'
 import { addDailyXp } from './daily.ts'
 import { localDay } from './day.ts'
 import type { Day } from './day.ts'
+import {
+  exerciseFamilyOf,
+  QUEST_REWARD_XP,
+  questAnswer,
+  questCompleted,
+  questOptions,
+  questRoundEnd,
+  todayQuest,
+} from './quest.ts'
+import type { QuestContext } from './quest.ts'
 import { appendTyped, GLOBAL_DOC, proefwerkDoc } from './schema.ts'
 import type { GlobalProgress, ProefwerkProgress, Settings } from './schema.ts'
 import { loadDoc, saveDoc } from './storage.ts'
@@ -49,10 +59,15 @@ export interface ProgressStore {
   global(): GlobalProgress
   /** Progress of one proefwerk; `pwKey` is `<schoolyear>/<proefwerk id>`. */
   proefwerk(pwKey: string): ProefwerkProgress
-  recordAnswer(pwKey: string, record: AnswerRecord): void
   /**
-   * Counts a play of the exercise, keeps the round's end time and awards the badges the round earned. `exerciseId`
-   * is null for a round of one rule over several exercises ("Oefen dit"), which counts as no exercise's play.
+   * Records an answer given in `context.exerciseId`; `context` also lists the proefwerk's exercises and the rules
+   * "Mijn fouten" can offer, for choosing today's quest. Completing the quest adds its reward.
+   */
+  recordAnswer(pwKey: string, record: AnswerRecord, context: QuestContext): void
+  /**
+   * Counts a play of the exercise, counts the round toward today's quest (adding its reward when that completes
+   * it), keeps the round's end time and awards the badges the round earned. `exerciseId` is null for a round of one
+   * rule over several exercises ("Oefen dit"), which counts as no exercise's play.
    */
   recordRoundEnd(pwKey: string, exerciseId: string | null, end: RoundEnd): void
   /**
@@ -97,8 +112,8 @@ interface Entry<T> {
 
 /**
  * Creates the store. `storage` is null when the browser offers none. `applyAnswer` is the spaced-repetition
- * update (leitner.ts); the store itself keeps XP, the daily goal and the streak (daily.ts) and the badges
- * (badges.ts).
+ * update (leitner.ts); the store itself keeps XP, the daily goal and the streak (daily.ts), the badges
+ * (badges.ts) and the daily quest (quest.ts).
  */
 export function createProgressStore(
   storage: KeyValueStorage | null,
@@ -183,19 +198,23 @@ export function createProgressStore(
     global: () => globalEntry.value,
     proefwerk: (pwKey) => proefwerkEntry(pwKey).value,
 
-    recordAnswer(pwKey, record) {
+    recordAnswer(pwKey, record, context) {
       if (!Number.isFinite(record.xp) || record.xp < 0) throw new Error(`invalid xp ${record.xp}`)
       const entry = proefwerkEntry(pwKey)
       const today = localDay(clock())
+      const before = todayQuest(globalEntry.value.quest, today, questOptions(pwKey, context, entry.value))
+      const quest = before === null ? null : questAnswer(before, record, exerciseFamilyOf(context))
+      const xp = record.xp + (questCompleted(before, quest) ? QUEST_REWARD_XP : 0)
       const { items, rules } = applyAnswer({ items: entry.value.items, rules: entry.value.rules }, record, today)
       const nextGlobal = {
         ...globalEntry.value,
-        totalXp: globalEntry.value.totalXp + record.xp,
-        ...addDailyXp(globalEntry.value, record.xp, today),
+        totalXp: globalEntry.value.totalXp + xp,
+        ...addDailyXp(globalEntry.value, xp, today),
         badges: badgeAnswer(globalEntry.value.badges, record.outcome, record.repeat === true),
+        quest: quest ?? globalEntry.value.quest,
       }
       const exercises = record.typed === undefined ? entry.value.exercises : withTyped(entry.value.exercises, record.typed, today)
-      commit(entry, { ...entry.value, xp: entry.value.xp + record.xp, items, rules, exercises })
+      commit(entry, { ...entry.value, xp: entry.value.xp + xp, items, rules, exercises })
       commit(globalEntry, nextGlobal)
       save(entry)
       save(globalEntry)
@@ -206,18 +225,27 @@ export function createProgressStore(
       const entry = proefwerkEntry(pwKey)
       const now = clock()
       const today = localDay(now)
-      let nextProefwerk = entry.value
+      const before = todayQuest(globalEntry.value.quest, today, questOptions(pwKey, end, entry.value))
+      const quest = before === null ? null : questRoundEnd(before, pwKey, exerciseId, end.kind, end.perfect)
+      const reward = questCompleted(before, quest) ? QUEST_REWARD_XP : 0
+      let nextProefwerk = { ...entry.value, xp: entry.value.xp + reward }
       if (exerciseId !== null) {
         const stored = entry.value.exercises[exerciseId]
         const exercises = {
           ...entry.value.exercises,
           [exerciseId]: { plays: (stored?.plays ?? 0) + 1, last: today, typed: stored?.typed ?? [] },
         }
-        nextProefwerk = { ...entry.value, exercises }
+        nextProefwerk = { ...nextProefwerk, exercises }
       }
-      const badges = badgeRoundEnd(globalEntry.value, pwKey, nextProefwerk, end, now, today)
+      const rewarded = {
+        ...globalEntry.value,
+        totalXp: globalEntry.value.totalXp + reward,
+        ...(reward > 0 ? addDailyXp(globalEntry.value, reward, today) : {}),
+        quest: quest ?? globalEntry.value.quest,
+      }
+      const badges = badgeRoundEnd(rewarded, pwKey, nextProefwerk, end, now, today)
       commit(entry, nextProefwerk)
-      commit(globalEntry, { ...globalEntry.value, badges })
+      commit(globalEntry, { ...rewarded, badges })
       save(entry)
       save(globalEntry)
       emit({ type: 'changed' })

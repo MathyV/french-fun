@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Rule } from '../src/core/content/schema.ts'
 import { hintButtonLabel, hintEffect } from '../src/ui/feedback/hints.ts'
-import { dailyGoalMessage, scoreMessage, VERDICT_PHRASES, verdictPhrase, weakRuleTitles } from '../src/ui/feedback/messages.ts'
+import { dailyGoalMessage, questMessage, scoreMessage, VERDICT_PHRASES, verdictPhrase, weakRuleTitles } from '../src/ui/feedback/messages.ts'
 
 describe('verdictPhrase', () => {
   it('picks the phrase at the index and wraps around the list', () => {
@@ -75,5 +75,11 @@ describe('tip texts', () => {
   it('says what the second tip shows for the interaction', () => {
     expect(hintEffect(2, 'type')).toMatch(/^Je ziet hoe het antwoord begint\./)
     expect(hintEffect(2, 'choice')).toMatch(/^De helft van de foute antwoorden wordt weggestreept\./)
+  })
+})
+
+describe('questMessage', () => {
+  it('announces the completed quest with its reward', () => {
+    expect(questMessage(20)).toBe('Dagopdracht voltooid! +20 XP extra.')
   })
 })

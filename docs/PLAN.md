@@ -235,7 +235,14 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   when not played for 3 days or more. The tile in the menu shows the bonus as a small badge (*×2*, *×1,5*; for screen
   readers *Ontdekbonus: dubbele XP*), and the round header as *🧭 ×2*. A round keeps the bonus it had when it
   started.
-- **Daily quest**, e.g. "Speel 3 verschillende soorten oefeningen", "Typ 10 antwoorden zonder tip".
+- **Daily quest** (*Dagopdracht*), global over all proefwerken: one task per day, such as "Speel een ronde in 3
+  verschillende oefeningen" or "Typ 10 antwoorden juist zonder tip". The days go through eleven quests in a fixed order;
+  a quest that cannot be done in the proefwerk being played (no exercise of its kind, nothing to come back to, nothing
+  in "Mijn fouten") passes the day to the next one. Only what happens that day counts. A completed quest earns `QUEST_REWARD_XP` (20) XP once,
+  which counts toward the daily goal and the total XP. The proefwerk home shows the quest as one line under the total
+  XP and the daily goal: icon, task and progress ("2/3"), and once done a check mark with *Gehaald!*; the round
+  summary of the round that completes it says so in one line. The quests, the choice and the counting are in
+  [PROGRESS.md](PROGRESS.md#daily-quest).
 - **Daily XP goal and daily streak** 🔥, over all proefwerken. The goal is `DAILY_GOAL_XP` (60) XP in one calendar
   day, about one good round. A day counts for the streak when its goal is reached; the streak is the run of counted
   days ending today or yesterday, so it is not shown as lost before today is over. The best streak is kept. The
@@ -278,13 +285,13 @@ The app is meant **first of all as a motivational tool**. Feedback should always
     goes before the proud mood): a dance with light confetti.
   - *encouraging*: a mistake or "bijna goed", and the end of any other round. Raised eyebrows and a waving wing: it
     is **never** sad, angry or mocking.
-  - *proud*: puffed chest and a little bob, with its own phrases: at the end of the round that reaches the daily goal
-    (and so extends the streak).
+  - *proud*: puffed chest and a little bob, with its own phrases: at the end of the round that completes the daily
+    quest, or else at the end of the round that reaches the daily goal (and so extends the streak).
   - *sleepy*: on the proefwerk home when nothing of that proefwerk was practised for 3 days or more
     (`SLEEPY_AFTER_DAYS`; the last day is the latest `last` of its items and exercises): eyes closed, slow breathing
     and floating z's, with "Ik heb je gemist!"-like phrases.
 - Short Dutch speech bubbles, with a French word now and then. Every cue (welcome, greeting, missed, correct,
-  mistake, combo, good round, other round, goal) has its own list of phrases; one picker for the whole app draws at
+  mistake, combo, good round, other round, goal, quest, badge) has its own list of phrases; one picker for the whole app draws at
   random and never repeats the previous phrase of a cue.
 - **Placement.** On the proefwerk home Coco greets under the title: a welcome the first time, a greeting, or sleepy
   after some days away. On the round screen it sits under the question card, so it never pushes the question down

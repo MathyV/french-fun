@@ -10,6 +10,9 @@ import type {
   StorageNotice,
   StoreEvent,
 } from '../src/core/progress/index.ts'
+import type { QuestContext } from '../src/core/progress/index.ts'
+/** An answer's exercise, the only one of its proefwerk: today's quest (2026-10-12) is then "foutloos". */
+const QUEST: QuestContext = { exerciseId: 'woordenschat', exercises: [{ id: 'woordenschat', family: null, typed: false }], ruleIds: [] }
 import { FakeStorage } from './progress-fake-storage.ts'
 
 const PW = '2026-2027/proefwerk-1'
@@ -17,7 +20,7 @@ const PW_KEY = progressKey(PW)
 const clock = () => new Date(2026, 9, 12, 14, 0)
 
 /** A round end that earns no badge apart from the first round. */
-const END: RoundEnd = { perfect: false, exerciseIds: [], seeds: [] }
+const END: RoundEnd = { perfect: false, kind: 'exercise', exercises: [], ruleIds: [], seeds: [] }
 
 const NO_BADGES = { earned: {}, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] }
 
@@ -63,6 +66,7 @@ describe('createProgressStore', () => {
       daily: null,
       streak: { current: 0, best: 0, last: null },
       badges: NO_BADGES,
+      quest: null,
     })
     expect(store.proefwerk(PW)).toEqual({ xp: 0, items: {}, rules: {}, exercises: {} })
     expect(store.notices()).toEqual([])
@@ -85,6 +89,7 @@ describe('createProgressStore', () => {
       daily: null,
       streak: { current: 0, best: 0, last: null },
       badges: NO_BADGES,
+      quest: null,
     })
     expect(store.proefwerk(PW).exercises).toEqual({ woordenschat: { plays: 2, last: '2026-10-01', typed: [] } })
     expect(store.notices()).toEqual([])
@@ -109,8 +114,8 @@ describe('recordAnswer', () => {
     const calls: { record: AnswerRecord; today: string }[] = []
     const store = createProgressStore(storage, clock, fakeUpdate(calls))
     const events = record(store)
-    store.recordAnswer(PW, ANSWER)
-    store.recordAnswer(PW, { ...ANSWER, xp: 5 })
+    store.recordAnswer(PW, ANSWER, QUEST)
+    store.recordAnswer(PW, { ...ANSWER, xp: 5 }, QUEST)
 
     expect(calls.map((c) => c.today)).toEqual(['2026-10-12', '2026-10-12'])
     expect(store.proefwerk(PW).xp).toBe(15)
@@ -130,7 +135,7 @@ describe('recordAnswer', () => {
   it('replaces values instead of mutating them', () => {
     const store = createProgressStore(new FakeStorage(), clock, fakeUpdate())
     const before = store.proefwerk(PW)
-    store.recordAnswer(PW, ANSWER)
+    store.recordAnswer(PW, ANSWER, QUEST)
     expect(store.proefwerk(PW)).not.toBe(before)
     expect(before.xp).toBe(0)
   })
@@ -142,7 +147,7 @@ describe('recordAnswer', () => {
       items: { x: { box: 9, due: 'soon', last: '', seen: -1, wrong: 0 } },
     })
     const store = createProgressStore(storage, clock, broken)
-    expect(() => store.recordAnswer(PW, ANSWER)).toThrow()
+    expect(() => store.recordAnswer(PW, ANSWER, QUEST)).toThrow()
     expect(store.proefwerk(PW)).toEqual({ xp: 0, items: {}, rules: {}, exercises: {} })
     expect(store.global().totalXp).toBe(0)
     expect(storage.data.size).toBe(0)
@@ -151,8 +156,8 @@ describe('recordAnswer', () => {
   it("keeps the last ten first typed answers in the exercise's history, creating the entry without a play", () => {
     const store = createProgressStore(new FakeStorage(), clock, fakeUpdate())
     const results = [false, false, true, true, true, true, true, true, true, true, false]
-    for (const correct of results) store.recordAnswer(PW, { ...ANSWER, typed: { exerciseId: 'woordenschat', correct } })
-    store.recordAnswer(PW, ANSWER)
+    for (const correct of results) store.recordAnswer(PW, { ...ANSWER, typed: { exerciseId: 'woordenschat', correct } }, QUEST)
+    store.recordAnswer(PW, ANSWER, QUEST)
     expect(store.proefwerk(PW).exercises).toEqual({ woordenschat: { plays: 0, last: '2026-10-12', typed: results.slice(1) } })
     store.recordRoundEnd(PW, 'woordenschat', END)
     expect(store.proefwerk(PW).exercises.woordenschat).toEqual({ plays: 1, last: '2026-10-12', typed: results.slice(1) })
@@ -160,7 +165,7 @@ describe('recordAnswer', () => {
 
   it('throws on negative XP', () => {
     const store = createProgressStore(new FakeStorage(), clock, fakeUpdate())
-    expect(() => store.recordAnswer(PW, { ...ANSWER, xp: -1 })).toThrow(/invalid xp/)
+    expect(() => store.recordAnswer(PW, { ...ANSWER, xp: -1 }, QUEST)).toThrow(/invalid xp/)
   })
 })
 
@@ -168,8 +173,8 @@ describe('spendXp', () => {
   it('subtracts a tip from the total and the proefwerk, each at most down to 0, and saves', () => {
     const storage = new FakeStorage()
     const store = createProgressStore(storage, clock, fakeUpdate())
-    store.recordAnswer('2026-2027/proefwerk-2', { ...ANSWER, xp: 20 })
-    store.recordAnswer(PW, { ...ANSWER, xp: 5 })
+    store.recordAnswer('2026-2027/proefwerk-2', { ...ANSWER, xp: 20 }, QUEST)
+    store.recordAnswer(PW, { ...ANSWER, xp: 5 }, QUEST)
     const events: StoreEvent[] = []
     store.subscribe((event) => events.push(event))
     store.spendXp(PW, 8)
@@ -209,7 +214,7 @@ describe('recordRoundEnd and updateSettings', () => {
     const store = createProgressStore(storage, clock, fakeUpdate())
     store.recordRoundEnd(PW, 'woordenschat', END)
     const before = store.proefwerk(PW)
-    store.recordRoundEnd(PW, null, END)
+    store.recordRoundEnd(PW, null, { ...END, kind: 'rule' })
     expect(store.proefwerk(PW)).toEqual(before)
     expect(store.global().badges.roundEnds).toHaveLength(2)
   })
@@ -257,8 +262,8 @@ describe('notices', () => {
     storage.failWrites.add('backup')
     const store = createProgressStore(storage, clock, fakeUpdate())
     const events = record(store)
-    store.recordAnswer(PW, ANSWER)
-    store.recordAnswer(PW, ANSWER)
+    store.recordAnswer(PW, ANSWER, QUEST)
+    store.recordAnswer(PW, ANSWER, QUEST)
 
     expect(store.notices()).toEqual([
       { kind: 'backup-failed', key: PW_KEY },
@@ -293,7 +298,7 @@ describe('notices', () => {
 
   it('works in memory with one unavailable notice when there is no storage', () => {
     const store = createProgressStore(null, clock, fakeUpdate())
-    store.recordAnswer(PW, ANSWER)
+    store.recordAnswer(PW, ANSWER, QUEST)
     store.updateSettings({ autoSpeak: false })
     expect(store.proefwerk(PW).xp).toBe(10)
     expect(store.global().settings.autoSpeak).toBe(false)
@@ -304,8 +309,8 @@ describe('notices', () => {
     const storage = new FakeStorage()
     storage.failReads = true
     const store = createProgressStore(storage, clock, fakeUpdate())
-    store.recordAnswer(PW, ANSWER)
-    store.recordAnswer('2025-2026/proefwerk-4', ANSWER)
+    store.recordAnswer(PW, ANSWER, QUEST)
+    store.recordAnswer('2025-2026/proefwerk-4', ANSWER, QUEST)
     expect(store.global().totalXp).toBe(20)
     expect(store.notices()).toEqual([{ kind: 'unavailable' }])
     expect(storage.data.size).toBe(0)
@@ -336,7 +341,7 @@ describe('reload', () => {
   it('re-reads every loaded key on null (the other tab cleared the storage)', () => {
     const storage = new FakeStorage()
     const store = createProgressStore(storage, clock, fakeUpdate())
-    store.recordAnswer(PW, ANSWER)
+    store.recordAnswer(PW, ANSWER, QUEST)
     storage.data.clear()
     store.reload(null)
     expect(store.global().totalXp).toBe(0)
@@ -366,7 +371,7 @@ describe('reload', () => {
   it('keeps the session values when storage became unavailable', () => {
     const storage = new FakeStorage()
     const store = createProgressStore(storage, clock, fakeUpdate())
-    store.recordAnswer(PW, ANSWER)
+    store.recordAnswer(PW, ANSWER, QUEST)
     storage.failReads = true
     store.reload(null)
     expect(store.global().totalXp).toBe(10)
