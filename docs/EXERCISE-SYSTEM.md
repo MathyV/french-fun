@@ -37,7 +37,8 @@ flowchart TB
   G1 --> I1 & I5
   G2 --> I1 & I4
   G3 --> I1 & I6 & I4
-  G3b --> I1 & I4
+  G3b --> I1 & I4 & I5
+  G5 --> I1 & I2 & I4 & I5
 ```
 
 ## 1. Interactions (UI building blocks)
@@ -51,14 +52,17 @@ These are generic and know nothing about French:
 | `match` | put every French card next to its Dutch word (drag, tap-to-place or keyboard), then check all pairs at once | vocab, verb ↔ translation |
 | `tiles` | build a sentence from word tiles | word order, negation |
 | `type` | type the answer (with accent bar) | recall, conjugation |
-| `sort` | drag items into 2–4 groups | gender, categories, avoir/être |
+| `sort` | put every card (4 to 6) into one of 2 to 4 labelled groups (drag, tap-to-place or keyboard), then check all cards at once | gender, categories, avoir/être |
 | `chat` | answer the avatar's question in a chat layout (choice or tiles) | actes de parole |
 | `listen` | hear French (text-to-speech) and type it | spelling, pronunciation |
 
-A round plays `choice`, `truefalse`, `match` and `type` (`src/ui/interactions/`). `truefalse` is shown by the choice
+A round plays `choice`, `truefalse`, `match`, `sort` and `type` (`src/ui/interactions/`). `truefalse` is shown by the choice
 component with the options *waar* and *niet waar*. A tap or key 1 to 4 only selects an option (a radio group;
-arrow keys move the selection); *Controleer* or Enter submits it, so a misclick is not yet an answer. TODO: components for `tiles` and `sort` (milestone 4), `chat`
-and `listen`.
+arrow keys move the selection); *Controleer* or Enter submits it, so a misclick is not yet an answer. A `sort` step
+shows the cards of several items and the groups they share; an item fits `sort` when its generator gives it a card
+and a group (`Item.sort`, see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#sort-cards)): a verb into *avoir* or *être*
+(`theory-auto`, family `auxiliary`), a country into *le*, *la* or *les* (`theory-auto`, family `country-gender`), a
+noun into *un* or *une* (`vocab`). TODO: components for `tiles` (milestone 4), `chat` and `listen`.
 
 ## 2. Generators (item sources)
 
@@ -241,9 +245,10 @@ item that can be typed as well as recognised is typed by chance, more often the 
 1, 40% in box 2, 70% in box 3, 85% in box 4 and always in box 5. While the student's recent first typed answers in
 the exercise go badly (below 60% correct), typing is halved, and below 40% only items from box 4 on are still typed;
 this adapts within the round as well. With *Alleen typen* every item that can be typed is typed and there is no
-match step. Items that fit only one interaction keep it. When the exercise lists `match`, four choice items with a
-pair are joined into one match step, checked as a whole once every pair is built. A first answer that counts as a
-mistake comes back 3 steps later in the round; a wrong pair comes back as the item's choice step. The details are
+match or sort step. Items that fit only one interaction keep it. When the exercise lists `sort`, 4 to 6 choice items
+with a card in the same groups are joined into one sort step; otherwise, when it lists `match`, four choice items
+with a pair are joined into one match step. Either is checked as a whole once every card is placed. A first answer that counts as a
+mistake comes back 3 steps later in the round; a wrong pair or card comes back as the item's choice step. The details are
 in [SESSION.md](SESSION.md#building-a-round).
 
 ```mermaid

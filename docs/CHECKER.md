@@ -225,13 +225,15 @@ is a UI concern, not a policy difference.
 ### XP per interaction
 
 `INTERACTION_XP` in `policy.ts` weights the XP by how the item was answered: recalling and typing the answer is
-harder than recognising it, and a true/false guess or one pair of a match step is easier still.
+harder than recognising it, and a true/false guess, one pair of a match step or one card of a sort step (a pick
+among 2 to 4 groups) is easier still.
 
 | Interaction | Weight |
 |---|---|
 | `choice` | 1 |
 | `truefalse` | 0.5 |
 | `match` | 0.5 per pair |
+| `sort` | 0.5 per card |
 | `type` | 1.5 |
 
 An answer earns `round(baseXp × xpFactor × weight)`, with `baseXp` from the exercise. A choice answer is `exact`,

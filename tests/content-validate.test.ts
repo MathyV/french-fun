@@ -669,7 +669,7 @@ describe('validateContentTree', () => {
       const files = exercise((ex) => {
         ex.interactions = ['choice', 'type', 'match']
       })
-      expectIssue(files, EX, '$[0].interactions[2]', /does not support "match"; it supports choice, truefalse, type/)
+      expectIssue(files, EX, '$[0].interactions[2]', /does not support "match"; it supports choice, sort, truefalse, type/)
     })
 
     it("reports the generator's own check", () => {

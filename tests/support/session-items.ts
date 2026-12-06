@@ -1,6 +1,6 @@
 // Hand-built items and exercises for round and feedback tests, independent of the real generators.
 import type { Exercise, Interaction } from '../../src/core/content/schema.ts'
-import type { Item, PreparedExercise, Seed } from '../../src/core/generators/index.ts'
+import type { Item, PreparedExercise, Seed, SortGroup } from '../../src/core/generators/index.ts'
 import type { ProefwerkProgress } from '../../src/core/progress/index.ts'
 
 /** A vocab-like item: nl -> fr with three distractors, one of them diagnosing `noun-gender`. */
@@ -22,6 +22,21 @@ export function vocabItem(id: string, fr: string, nl: string, interactions: read
     pair: { left: nl, right: fr },
     french: fr,
     interactions,
+  }
+}
+
+export const GENDER_GROUPS: readonly SortGroup[] = [
+  { id: 'm', label: 'un (mannelijk)' },
+  { id: 'f', label: 'une (vrouwelijk)' },
+]
+
+/** A vocab-like item that is also sorted by gender: its card is the bare word, a wrong group breaks `noun-gender`. */
+export function genderItem(id: string, fr: string, nl: string, interactions: readonly Interaction[] = ['choice', 'match', 'sort', 'type']): Item {
+  const [article, ...word] = fr.split(' ')
+  const group = article === 'une' ? 'f' : 'm'
+  return {
+    ...vocabItem(id, fr, nl, interactions),
+    sort: { card: word.join(' '), group, groups: GENDER_GROUPS, wrong: { [group === 'm' ? 'f' : 'm']: ['noun-gender'] } },
   }
 }
 

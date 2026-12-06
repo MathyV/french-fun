@@ -6,6 +6,7 @@ import { phrasesGenerator } from './phrases.ts'
 import { theoryGenerator } from './theory.ts'
 import { theoryAutoGenerator } from './theory-auto.ts'
 import { mulberry32 } from './rng.ts'
+import { SORT_MIN_CARDS, sortCardKey, sortGroupsKey, sortIssues } from './sort.ts'
 import { prepositionGenerator } from './preposition.ts'
 import { vocabGenerator } from './vocab.ts'
 import type { Exercise, ProefwerkContent } from '../content/schema.ts'
@@ -57,7 +58,9 @@ export function prepareExercise(
 /**
  * Checks one exercise against its generator: the generator exists, the config fits its schema and its own
  * check, the generator supports every interaction, there are enough seeds overall and per topic, every seed
- * builds, and every rule the exercise can diagnose has a rule card. Paths are relative to the exercise.
+ * builds, and every rule the exercise can diagnose has a rule card. An exercise that lists `sort` needs sound sort
+ * data on every item that fits it, and SORT_MIN_CARDS items with different cards that share their groups, so a
+ * round can build a sort step. Paths are relative to the exercise.
  * `registry` is replaceable for tests.
  */
 export function checkExercise(
@@ -87,6 +90,10 @@ export function checkExercise(
 
   const seeds = generator.seeds()
   issues.push(...checkSeeds(seeds))
+  const sorting = exercise.interactions.includes('sort')
+  /** Different cards per set of groups, and the rules a wrong card can break. */
+  const sortCards = new Map<string, Set<string>>()
+  const sortRules = new Set<string>()
   for (const seed of seeds) {
     let item: Item
     try {
@@ -102,10 +109,27 @@ export function checkExercise(
           `for seed "${seed.key}" (topic "${seed.topic}", exercise "${exercise.id}")`,
       )
     }
+    if (!sorting || !item.interactions.includes('sort')) continue
+    if (item.sort === undefined) {
+      issues.push({ path: [], message: `item "${seed.key}" fits sort but has no sort data` })
+      continue
+    }
+    const problems = sortIssues(item.sort)
+    for (const problem of problems) issues.push({ path: [], message: `item "${seed.key}": ${problem}` })
+    if (problems.length > 0) continue
+    const key = sortGroupsKey(item.sort)
+    sortCards.set(key, (sortCards.get(key) ?? new Set()).add(sortCardKey(item)))
+    for (const rules of Object.values(item.sort.wrong)) for (const rule of rules) sortRules.add(rule)
+  }
+  if (sorting && ![...sortCards.values()].some((cards) => cards.size >= SORT_MIN_CARDS)) {
+    issues.push({
+      path: ['interactions', exercise.interactions.indexOf('sort')],
+      message: `lists sort, but no ${SORT_MIN_CARDS} items with different cards share their groups`,
+    })
   }
 
   const cards = new Set(content.rules.map((rule) => rule.id))
-  for (const rule of new Set(generator.diagnosableRules())) {
+  for (const rule of new Set([...generator.diagnosableRules(), ...sortRules])) {
     if (!cards.has(rule)) {
       issues.push({ path: [], message: `rule "${rule}" can be diagnosed in this exercise but has no rule card in rules.json` })
     }

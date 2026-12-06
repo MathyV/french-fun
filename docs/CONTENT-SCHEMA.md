@@ -417,6 +417,22 @@ problem is reported in `exercises.json` at the exercise:
 - Every item must build.
 - Every rule id the exercise can diagnose needs a rule card in `rules.json` with that id, so that every diagnosed
   mistake can be explained.
+- An exercise that lists `sort` needs a sound [sort card](#sort-cards) on every item that fits `sort`, at least 4
+  such items with different cards and the same groups (so a round can build a sort step), and a rule card for every
+  rule a wrong group breaks.
+
+#### Sort cards
+
+An item fits the `sort` interaction when its generator gives it `sort`: the text on the `card`, the id of the
+`group` it belongs in, the `groups` of its kind (2 to 4, each `{ id, label }`, ids and labels unique, the same list
+in the same order for every item of the kind) and, for every other group, the rules broken by putting the card
+there (`wrong`, at least one rule each). A sort step joins only items with equal groups and shows each card once.
+
+| Generator | Items | Card | Groups (label) | A wrong group breaks |
+|---|---|---|---|---|
+| `theory-auto`, `auxiliary` | every item | the verb (*se lever*) | *avoir*, *être* | the rule the question asks (`pc-auxiliary-pronominal`) |
+| `theory-auto`, `country-gender` | every item | the country (*Mexique*) | *le (mannelijk)*, *la (vrouwelijk)*, *les (meervoud)* | the rule of the wrong option with that answer (`country-gender-exceptions`, `country-plural`) |
+| `vocab` | Dutch to French items of a singular noun with one form and its article | the noun without article (*écharpe*) | *un (mannelijk)*, *une (vrouwelijk)* | `noun-gender` |
 
 Fields shared by several generators:
 
@@ -553,7 +569,8 @@ Asks theory questions derived by the engines from `verbs.json` and `vocab.json` 
   with `topic` asks only the items of that topic.
 - **Rule**: each item has one rule, the engine rule that decides its answer (`pc-auxiliary-pronominal` for *se
   lever*, `country-gender-exceptions` for *Mexique*, `elision-de` for *d'* before a vowel).
-- **Interactions**: `choice` and `type`, both on every item.
+- **Interactions**: `choice` and `type`, both on every item, and `sort` on the items of `auxiliary` and
+  `country-gender` ([sort cards](#sort-cards)).
 - **Wrong options** come from the engines: the answer with the deciding rule reversed (*avoir* for *se lever*), the
   other agreed forms of the participle, the gender the reversed -e rule or exception gives, the article with
   elision or gender reversed. Each is diagnosed with the rule reversed, also when typed. Options no rule produces
@@ -652,7 +669,8 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
   in `cues` and the form in `form`; the screen shows them in one bracket after the text.
 - **French text**: the word with its article (see `articles`); a pronominal verb with *se*, elided to *s'* before a
   vowel or mute h (*se lever*, *s'habiller*); other verbs as the infinitive.
-- **Interactions**: Dutch to French is `choice`, `match` or `type`; French to Dutch is `choice` or `match`. A match
+- **Interactions**: Dutch to French is `choice`, `match` or `type`, and `sort` for a singular noun with one form
+  and its article ([sort cards](#sort-cards)); French to Dutch is `choice` or `match`. A match
   pair is the Dutch text (with its cues and the form in brackets) on the left and the French text on the right, in
   both directions.
 - **Accepted answers** (typed, Dutch to French): the French text, and that of every other word of the same part of

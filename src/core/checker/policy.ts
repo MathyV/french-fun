@@ -39,8 +39,8 @@ export function maxTypoDistance(length: number): number {
 
 /**
  * XP weight of the interaction an item was answered with. Typing the answer from memory is the hardest and earns
- * most; recognising it among options is the reference; a true/false guess and one pair of a match step are half
- * as hard to get right. An answer earns round(baseXp x OUTCOME_POLICY[kind].xpFactor x INTERACTION_XP[interaction]),
+ * most; recognising it among options is the reference; a true/false guess, one pair of a match step and one card
+ * of a sort step (a pick among 2 to 4 groups) are half as hard to get right. An answer earns round(baseXp x OUTCOME_POLICY[kind].xpFactor x INTERACTION_XP[interaction]),
  * with baseXp from the exercise. See docs/SESSION.md.
  */
 export const INTERACTION_XP = {
@@ -48,6 +48,8 @@ export const INTERACTION_XP = {
   truefalse: 0.5,
   /** Per pair. */
   match: 0.5,
+  /** Per card. */
+  sort: 0.5,
   type: 1.5,
 } as const
 

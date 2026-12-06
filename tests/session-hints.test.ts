@@ -16,7 +16,7 @@ import {
 } from '../src/core/session/index.ts'
 import type { Round, SingleStep } from '../src/core/session/index.ts'
 import { stepResult, nextStreak } from '../src/ui/audio/sounds.ts'
-import { EMPTY_PROGRESS, leverItem, prepared, seedsOf, vocabItem } from './support/session-items.ts'
+import { EMPTY_PROGRESS, genderItem, leverItem, prepared, seedsOf, vocabItem } from './support/session-items.ts'
 
 const BASE_XP = 10
 
@@ -141,5 +141,14 @@ describe('buying tips', () => {
     expect(hintLevels(currentStep(round))).toBe(0)
     expect(hintOffer(round, BASE_XP, 100)).toBeNull()
     expect(() => buyHint(round, BASE_XP)).toThrow(/match step/)
+  })
+
+  it('offers no tips on a sort step', () => {
+    const items = ['a', 'b', 'c', 'd'].map((id) => genderItem(id, `un ${id}`, id, ['choice', 'sort']))
+    const round = roundOf(items, ['choice', 'sort'])
+    expect(currentStep(round).kind).toBe('sort')
+    expect(hintLevels(currentStep(round))).toBe(0)
+    expect(hintOffer(round, BASE_XP, 100)).toBeNull()
+    expect(() => buyHint(round, BASE_XP)).toThrow(/sort step/)
   })
 })

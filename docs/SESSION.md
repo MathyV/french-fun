@@ -32,7 +32,7 @@ summary(round)                                     // { correct, total, xp, spen
 
 `Round` is immutable: every function returns a new one. Invalid calls throw: answering outside `ask`, a response
 that does not fit the step (or picks an option a tip struck out), `next` outside `feedback`, `retype` outside
-`retype`, buying a tip outside `ask`, on a match step or beyond the step's last tip.
+`retype`, buying a tip outside `ask`, on a match or sort step or beyond the step's last tip.
 
 ## Building a round
 
@@ -58,6 +58,14 @@ list `match` and have a `pair` whose left and right sides differ from the pairs 
 match step, at the place of the first of them. Its right sides are shuffled with `rng`, and each item's choice step
 (with its options, without its `mix`) is kept as well, to be asked again for a wrong pair. With fewer than 4 such
 items there is no match step.
+
+**Sort step.** When the exercise lists `sort` and "Alleen typen" is off, the items that became `choice`, list `sort`
+and have a `sort` (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#sort-cards)) are grouped by their groups, in round
+order, each card once per group of items (compared normalised and without letter case). The largest set (the first
+on a tie), cut to `SORT_MAX_CARDS` (6) items, becomes one sort step at the place of its first item, when it has at
+least `SORT_MIN_CARDS` (4); its cards keep the round order. Each item's choice step is kept, as for a match step.
+A round has at most one match or sort step, so enough single steps are left: when both can be built, the sort step
+is built, as it needs more fitting items and so fits fewer rounds.
 
 ### Typing or choosing
 
@@ -99,7 +107,7 @@ current one keep their mode. The draw stays the same, so the re-planning is pure
 
 The global setting `onlyTyping` (default off, switch *Alleen typen* on the proefwerk home) types every item that
 fits `type`, without drawing or adapting; an item that cannot be typed (a French to Dutch word) stays a choice. A
-round with "Alleen typen" has no match step.
+round with "Alleen typen" has no match or sort step.
 
 ### Rule round
 
@@ -126,6 +134,7 @@ over the whole proefwerk. `buildRuleRound({ exercises, ruleId, progress, today, 
 | `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, typedAnswer(item, text))`: any of the seven kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer equal to a bare word in the item's `withoutArticle` (a noun without its article, up to accents and letter case) is `article`, even when the checker finds a typo. |
 | `choice`, `truefalse` | `{ kind: 'option', index }` | `exact` for a correct option; `diagnosis` for a distractor with rules (those are the broken rules); `wrong` otherwise. |
 | `match` | `{ kind: 'pairs', pairs: [{ itemKey, right }] }` | All pairs at once, one per item, each right side used once: per item `exact` or `wrong`, one outcome and one record each. |
+| `sort` | `{ kind: 'groups', placements: [{ itemKey, group }] }` | All cards at once, one group id per item: per item `exact` in its own group, otherwise `diagnosis` with the rules the item's sort names for the chosen group (`wrong` if it names none); `given` is the chosen group's label. One outcome and one record each. |
 
 XP of an answer:
 
@@ -133,10 +142,12 @@ XP of an answer:
 xp = round(baseXp × OUTCOME_POLICY[kind].xpFactor × INTERACTION_XP[interaction] × HINT_XP_FACTOR[hints])
 ```
 
-with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, type 1.5 (decision D5, see
+with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, sort 0.5 per card, type 1.5 (decision D5, see
 [CHECKER.md](CHECKER.md#xp-per-interaction)) and `HINT_XP_FACTOR` 1 without tips, 0.5 after the first and 0 after
-the second (see [Tips](#tips)). With `baseXp` 10: a typed exact answer earns 15, a typed accent error, missing
-article or typo 8, a choice 10, a true/false answer or a pair 5, a diagnosis or wrong answer 0.
+the second (see [Tips](#tips)). A card is weighted like a pair: one pick among 2 to 4 groups, often two, is closer
+to a true/false guess than to a choice among four options. With `baseXp` 10: a typed exact answer earns 15, a typed
+accent error, missing article or typo 8, a choice 10, a true/false answer, a pair or a card 5, a diagnosis or wrong
+answer 0.
 
 **Answer prefix.** An item with `answerPrefix` (such as the subject `je` of a theory question) shows that text in
 front of the input, and the student types only the rest. `typedAnswer` makes the whole answer: the prefix and the
@@ -153,8 +164,8 @@ same item is marked `repeat: true`: it earns XP, stored and shown in the summary
 
 **Repetition.** A first answer that counts as a mistake (`OUTCOME_POLICY[kind].countsAsMistake`) on a single step
 inserts a step again 3 steps later (at the end when fewer steps follow), once per item: the same step for a single
-step; for each wrong pair of a match step that item's choice step (the interaction it was planned with before the
-match step took it), in the order of the match step's items. Its answer is a repeat.
+step; for each wrong pair of a match step or wrong card of a sort step that item's choice step (the interaction it
+was planned with before the match or sort step took it), in the order of the step's items. Its answer is a repeat.
 
 **Retyping.** When the outcome's policy asks for it (accent errors, missing articles and typos), the round goes to `retype`.
 `retype(round, text)` reads the text after the answer prefix as `answer` does and accepts only an exact answer or an accepted alternative and then moves to `feedback`;
@@ -163,7 +174,7 @@ anything else leaves the round in `retype`. Retyping earns no XP.
 ## Tips
 
 `src/core/session/hints.ts`. A single step (choice, true/false, typed) offers tips while the round is in `ask`; a
-match step offers none. `round.hints` counts the tips bought for the current step (0, 1 or 2) and `next` resets it;
+match or sort step offers none. `round.hints` counts the tips bought for the current step (0, 1 or 2) and `next` resets it;
 `round.spent` adds up their cost.
 
 | | First tip | Second tip |
@@ -182,7 +193,7 @@ without tips, so both tips together cost exactly that. With `baseXp` 10 a typed 
 - `removedOptions(step)`: half of a choice's wrong options, rounded up, but at most all but one; the least plausible
   first (a distractor later in `item.distractors`, a fixed option before those). The option indices stay as they
   are; answering a struck-out option throws.
-- `hintLevels(step)`: 0 for a match step, 1 for true/false, for a choice with one wrong option and for a typed answer
+- `hintLevels(step)`: 0 for a match or sort step, 1 for true/false, for a choice with one wrong option and for a typed answer
   the mask would show whole (such as *à*), 2 otherwise.
 - `hintOffer(round, baseXp, totalXp)`: the next tip of the current step with its cost and whether the total XP pays
   it; null outside `ask` or when there is none.
@@ -204,7 +215,7 @@ stateDiagram-v2
   [*] --> ask: buildRound (steps)
   [*] --> done: buildRound (no steps)
   ask --> retype: answer (accent, article, typo)
-  ask --> feedback: answer (other kinds, all pairs of a match step)
+  ask --> feedback: answer (other kinds, all pairs or cards of a match or sort step)
   retype --> retype: retype not accepted
   retype --> feedback: retype accepted
   feedback --> ask: next (steps left)
@@ -274,6 +285,16 @@ the real content through it.
    response. Then each slot shows its result with an icon and text (*Goed*, or *Hier hoort:* and the correct
    French), and the screen shows the pairs right with *Verder*. The board logic is pure, in
    `src/ui/interactions/match.ts`.
+   In a sort step the cards lie in a pool above the labelled groups (two columns on a phone). A card goes into a group
+   by dragging it there, by tapping the card and then the group's label, or with the keyboard (Enter or Space on a
+   card moves the focus to the first group label, Enter or Space on a label places it; Escape drops the selection).
+   A placed card can be dragged or tapped into another group, or taken back (dragged to the pool, or
+   *Terugleggen*). *Controleer* is enabled once every card is in a group; `sortResponse` turns the placements into
+   the response. Then each card stays in the group the student chose and shows *Goed*, or is struck through with
+   *Hoort bij:* and the correct group's label and the item's `why` when it has one (icon and text, not colour
+   alone). Under the board `SortFeedback` names how many cards are right and, for wrong cards, offers the rule cards
+   of the rules they broke behind *Meer uitleg* (`sortRuleCards`), then *Verder*. The board logic is pure, in
+   `src/ui/interactions/sort.ts`.
 4. **Verder.** `playNext` goes to the next step. After the last one the round is `done`: the screen calls
    `recordRoundEnd` with the exercise whose play the round counts (`playedExerciseId`: none for a rule round) and
    `roundEnd(round, exercises)` (whether the round was perfect, and the exercises and seeds of

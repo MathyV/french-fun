@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { checkAnswer, normalise } from '../src/core/checker/index.ts'
 import { validateContentTree } from '../src/core/content/validate.ts'
 import type { Exercise, ProefwerkContent, VocabItem } from '../src/core/content/schema.ts'
-import { checkExercise, checkItemAnswer, GENERATOR_MODULES, missingArticleMatch, mulberry32, prepareExercise } from '../src/core/generators/index.ts'
+import {
+  checkExercise,
+  checkItemAnswer,
+  GENERATOR_MODULES,
+  missingArticleMatch,
+  mulberry32,
+  prepareExercise,
+  sortIssues,
+} from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
 import { TEST_GENERATORS } from './support/test-generator.ts'
 
@@ -167,6 +175,32 @@ describe('vocab generator on the fixture', () => {
     const vetements = build(clothing, ex, 'vocab:vetements:nl-fr')
     expect(vetements.check.expected).toBe('des vêtements')
     expect(vetements.check.candidates).toEqual([expect.objectContaining({ text: 'un vêtements', rules: ['noun-plural-only'] })])
+  })
+
+  it('sorts a singular noun with one form by gender, un or une, from Dutch to French only', () => {
+    const ex = exercise({ pos: ['noun'] }, { topic: 'kleding' })
+    const echarpe = build(clothing, ex, 'vocab:echarpe:nl-fr')
+    expect(echarpe.interactions).toEqual(['choice', 'match', 'sort', 'type'])
+    expect(echarpe.sort).toEqual({
+      card: 'écharpe',
+      group: 'f',
+      groups: [
+        { id: 'm', label: 'un (mannelijk)' },
+        { id: 'f', label: 'une (vrouwelijk)' },
+      ],
+      wrong: { m: ['noun-gender'] },
+    })
+    expect(sortIssues(echarpe.sort!)).toEqual([])
+    expect(build(clothing, ex, 'vocab:bonnet:nl-fr').sort).toMatchObject({ card: 'bonnet', group: 'm', wrong: { f: ['noun-gender'] } })
+    // No sort: the way back, a plural-only noun, the plural form, a noun with two forms, words without article.
+    for (const key of ['vocab:echarpe:fr-nl', 'vocab:vetements:nl-fr', 'vocab:gant:nl-fr:pl']) {
+      const item = build(clothing, ex, key)
+      expect(item.sort, key).toBeUndefined()
+      expect(item.interactions, key).not.toContain('sort')
+    }
+    const people = exercise({ pos: ['noun'], forms: ['m', 'f'] }, { topic: 'landen' })
+    expect(build(clothing, people, 'vocab:belge-inwoner:nl-fr:m').sort).toBeUndefined()
+    expect(build(clothing, exercise({ pos: ['noun'], articles: false }, { topic: 'kleding' }), 'vocab:echarpe:nl-fr').sort).toBeUndefined()
   })
 
   it('asks a noun with plural in its listed form and in the plural', () => {

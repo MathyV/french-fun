@@ -2,13 +2,14 @@
 // Pure functions on an immutable Round. Node-runnable. See docs/SESSION.md.
 import { checkAnswer, INTERACTION_XP, OUTCOME_POLICY } from '../checker/index.ts'
 import { checkItemAnswer, typedAnswer } from '../generators/answer.ts'
+import { sortGroup } from '../generators/sort.ts'
 import type { OutcomeKind, ScoredInteraction } from '../checker/index.ts'
 import type { Item, ItemKey } from '../generators/index.ts'
 import { appendTyped } from '../progress/index.ts'
 import type { AnswerRecord } from '../progress/index.ts'
 import { HINT_XP_FACTOR, removedOptions } from './hints.ts'
 import { typedByDraw } from './mode.ts'
-import type { AnswerOutcome, HintLevel, MatchStep, Response, Round, RoundSummary, SingleStep, Step } from './types.ts'
+import type { AnswerOutcome, HintLevel, MatchStep, Response, Round, RoundSummary, SingleStep, SortStep, Step } from './types.ts'
 
 /** A first-answer mistake comes back this many steps later. */
 export const REQUEUE_DISTANCE = 3
@@ -18,7 +19,7 @@ type Judged = Pick<AnswerOutcome, 'given' | 'kind' | 'diagnosedRules' | 'check' 
 
 export interface AnswerResult {
   round: Round
-  /** One outcome for a single step; one per pair, in the order of the step's items, for a match step. */
+  /** One outcome for a single step; one per pair or card, in the order of the step's items, for a match or sort step. */
   outcomes: AnswerOutcome[]
   /** Progress records to store: one per outcome, a repeat's record only adds XP (`repeat`). */
   records: AnswerRecord[]
@@ -32,14 +33,23 @@ export function answerXp(baseXp: number, kind: OutcomeKind, interaction: ScoredI
 /**
  * Judges a response to the current step. A single step moves to `retype` when the outcome's policy asks for it,
  * otherwise to `feedback`. A match step is answered once, with a right side for every item: each pair is `exact`
- * or `wrong`, and the step moves to `feedback`. A first-answer mistake inserts a step again REQUEUE_DISTANCE steps
- * later, once per item: the same single step, or the item's choice step for a wrong pair. Throws when the round is
- * not in `ask` or the response does not fit the step.
+ * or `wrong`. A sort step is answered once, with a group for every item: each card is `exact` in its own group,
+ * otherwise a `diagnosis` of the rules the item's sort names for the chosen group. Both move to `feedback`. A
+ * first-answer mistake inserts a step again REQUEUE_DISTANCE steps later, once per item: the same single step, or the
+ * item's choice step for a wrong pair or card. Throws when the round is not in `ask` or the response does not fit
+ * the step.
  */
 export function answer(round: Round, response: Response, baseXp: number): AnswerResult {
   if (round.phase !== 'ask') throw new Error(`cannot answer in phase "${round.phase}"`)
   const step = currentStep(round)
-  return step.kind === 'match' ? answerPairs(round, step, response, baseXp) : answerSingle(round, step, response, baseXp)
+  switch (step.kind) {
+    case 'match':
+      return answerPairs(round, step, response, baseXp)
+    case 'sort':
+      return answerGroups(round, step, response, baseXp)
+    case 'single':
+      return answerSingle(round, step, response, baseXp)
+  }
 }
 
 function answerSingle(round: Round, step: SingleStep, response: Response, baseXp: number): AnswerResult {
@@ -97,21 +107,60 @@ function answerPairs(round: Round, step: MatchStep, response: Response, baseXp: 
     if ([...given.values()].includes(pair.right)) throw new Error(`"${pair.right}" is used in more than one pair`)
     given.set(pair.itemKey, pair.right)
   }
-  const judgedPairs = step.items.map((item, index) => {
+  const judged = step.items.map((item): Judged => {
     const right = given.get(item.key)
     if (right === undefined) throw new Error(`item "${item.key}" has no pair`)
-    const kind = item.pair?.right === right ? 'exact' : 'wrong'
-    return { ...conclude(round, item, 'match', { given: right, kind, diagnosedRules: [] }, baseXp, 0), step: step.retries[index] }
+    return { given: right, kind: item.pair?.right === right ? 'exact' : 'wrong', diagnosedRules: [] }
   })
-  const outcomes = judgedPairs.map((judged) => judged.outcome)
+  return concludeAll(round, step, 'match', judged, baseXp)
+}
+
+function answerGroups(round: Round, step: SortStep, response: Response, baseXp: number): AnswerResult {
+  if (response.kind !== 'groups') throw new Error(`a sort step needs a groups response, got "${response.kind}"`)
+  const given = new Map<ItemKey, string>()
+  for (const placement of response.placements) {
+    if (!step.items.some((item) => item.key === placement.itemKey)) throw new Error(`item "${placement.itemKey}" is not in this sort step`)
+    if (given.has(placement.itemKey)) throw new Error(`item "${placement.itemKey}" is placed more than once`)
+    if (!step.groups.some((group) => group.id === placement.group)) throw new Error(`"${placement.group}" is not a group of this sort step`)
+    given.set(placement.itemKey, placement.group)
+  }
+  const judged = step.items.map((item): Judged => {
+    const group = given.get(item.key)
+    if (group === undefined) throw new Error(`item "${item.key}" is in no group`)
+    const sort = item.sort
+    if (sort === undefined) throw new Error(`item "${item.key}" is in a sort step but has no sort`)
+    const label = sortGroup(sort, group).label
+    if (group === sort.group) return { given: label, kind: 'exact', diagnosedRules: [] }
+    const rules = sort.wrong[group] ?? []
+    return { given: label, kind: rules.length > 0 ? 'diagnosis' : 'wrong', diagnosedRules: rules }
+  })
+  return concludeAll(round, step, 'sort', judged, baseXp)
+}
+
+/**
+ * Concludes every item of a match or sort step at once, in the order of its items, and moves to `feedback`. Such a
+ * step offers no tips.
+ */
+function concludeAll(
+  round: Round,
+  step: MatchStep | SortStep,
+  interaction: 'match' | 'sort',
+  judged: readonly Judged[],
+  baseXp: number,
+): AnswerResult {
+  const concluded = step.items.map((item, index) => ({
+    ...conclude(round, item, interaction, judged[index], baseXp, 0),
+    step: step.retries[index],
+  }))
+  const outcomes = concluded.map((c) => c.outcome)
   const next: Round = {
     ...round,
-    ...requeue(round, judgedPairs),
+    ...requeue(round, concluded),
     phase: 'feedback',
     outcomes: [...round.outcomes, ...outcomes],
     attempted: new Set([...round.attempted, ...step.items.map((item) => item.key)]),
   }
-  return { round: next, outcomes, records: judgedPairs.map((judged) => judged.record) }
+  return { round: next, outcomes, records: concluded.map((c) => c.record) }
 }
 
 /**
@@ -195,7 +244,7 @@ function conclude(
 export function retype(round: Round, text: string): { round: Round; accepted: boolean } {
   if (round.phase !== 'retype') throw new Error(`cannot retype in phase "${round.phase}"`)
   const step = currentStep(round)
-  if (step.kind !== 'single') throw new Error('a match step is never retyped')
+  if (step.kind !== 'single') throw new Error(`a ${step.kind} step is never retyped`)
   const { kind } = checkAnswer(step.item.check, typedAnswer(step.item, text))
   const accepted = kind === 'exact' || kind === 'alternative'
   return { round: accepted ? { ...round, phase: 'feedback' } : round, accepted }

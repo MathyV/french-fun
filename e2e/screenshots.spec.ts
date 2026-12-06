@@ -58,6 +58,14 @@ test('screenshots: match step', async ({ page }, testInfo) => {
   await shoot(page, testInfo, '5-match-step')
 })
 
+test('screenshots: sort step', async ({ page }, testInfo) => {
+  const key = await keyOf('regels-landen')
+  await seedChoiceOnly(page, 'regels-landen')
+  await open(page, roundHash('regels-landen'))
+  await playUntil(page, key, async (state) => state === 'sort')
+  await shoot(page, testInfo, '5-sort-step')
+})
+
 // Typed prompts whose Dutch announces what the French answer has: an article, a reflexive pronoun.
 const announcing = [
   { exercise: 'filmwoorden', item: 'vocab:comedie:nl-fr', prompt: 'een komedie', name: '7-prompt-een' },

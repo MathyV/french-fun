@@ -6,6 +6,7 @@ import { normalise } from '../checker/index.ts'
 import type { Exercise, Noun, ProefwerkContent, Verb, VocabItem } from '../content/schema.ts'
 import {
   ARTICLE_FLIPPABLE_RULES,
+  ARTICLE_RULES,
   articleVariants,
   CONJUGATION_RULES,
   joinParts,
@@ -19,7 +20,7 @@ import { bareKey } from './answer.ts'
 import { ItemsPerRoundSchema } from './common.ts'
 import { defineGenerator } from './define.ts'
 import { shuffle } from './rng.ts'
-import type { DiagnosedCandidate, Distractor, ExerciseIssue, Item, Rng, Seed } from './types.ts'
+import type { DiagnosedCandidate, Distractor, ExerciseIssue, Item, ItemSort, Rng, Seed, SortGroup } from './types.ts'
 
 export const VOCAB_SOURCES = ['vocab', 'verbs'] as const
 export const VOCAB_POS = ['noun', 'adjective', 'country', 'city', 'other'] as const
@@ -34,6 +35,7 @@ const MIN_DISTRACTORS = 3
 const MAX_DISTRACTORS = 6
 
 const NL_FR_INTERACTIONS = ['choice', 'match', 'type'] as const
+const NL_FR_SORT_INTERACTIONS = ['choice', 'match', 'sort', 'type'] as const
 const FR_NL_INTERACTIONS = ['choice', 'match'] as const
 
 function unique<T>(message: string) {
@@ -127,7 +129,7 @@ const pools = new WeakMap<VocabConfig, WeakMap<Exercise, Pool>>()
 export const vocabGenerator = defineGenerator<VocabConfig>({
   name: 'vocab',
   configSchema: VocabConfigSchema,
-  interactions: ['choice', 'match', 'type'],
+  interactions: ['choice', 'match', 'sort', 'type'],
   seeds: (content, exercise, config) => [...poolOf(content, exercise, config).seeds.values()].map(({ seed }) => seed),
   build: (content, exercise, config, key, rng) => build(poolOf(content, exercise, config), exercise, config, key, rng),
   check,
@@ -379,6 +381,24 @@ function senseCue(pool: Pool, entry: Entry): string | null {
   return null
 }
 
+/** The groups of a noun's sort: its gender, named by the indefinite article. */
+const GENDER_GROUPS: readonly SortGroup[] = [
+  { id: 'm', label: 'un (mannelijk)' },
+  { id: 'f', label: 'une (vrouwelijk)' },
+]
+
+/**
+ * The sort of a noun by gender: the bare word on the card, un or une as groups. Only a singular noun with one form
+ * whose gender the article engine took from the content (the noun-gender step), so the card names one gender.
+ */
+function genderSort(entry: Entry): ItemSort | undefined {
+  if (entry.pos !== 'noun' || entry.form !== null || entry.number !== 'sg' || entry.bare === null) return undefined
+  const gender = entry.derivation.find((s) => s.rule === ARTICLE_RULES.nounGender)?.output
+  if (gender !== 'm' && gender !== 'f') return undefined
+  const other = gender === 'm' ? 'f' : 'm'
+  return { card: entry.bare, group: gender, groups: GENDER_GROUPS, wrong: { [other]: [ARTICLE_RULES.nounGender] } }
+}
+
 /** Other words of the same kind with the same Dutch text, in the same form and with the same kind of article. */
 function synonyms(pool: Pool, entry: Entry): Entry[] {
   return pool.all.filter(
@@ -466,6 +486,7 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
   }))
   const distractors = distinct([...variants, ...otherForms, ...others], new Set([...answers.accepted].map(option)))
 
+  const sort = genderSort(entry)
   const blocked = new Set([...[entry.fr, ...answers.alternatives, ...answers.candidates.map((c) => c.text)].map(bareKey)])
   const withoutArticle = [...new Set([entry, ...answers.synonyms].flatMap((e) => (e.bare === null ? [] : [e.bare])))].filter(
     (text) => !blocked.has(bareKey(text)),
@@ -481,7 +502,8 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
     },
     ...(withoutArticle.length === 0 ? {} : { withoutArticle }),
     distractors: enough(key, distractors),
-    interactions: NL_FR_INTERACTIONS,
+    ...(sort === undefined ? {} : { sort }),
+    interactions: sort === undefined ? NL_FR_INTERACTIONS : NL_FR_SORT_INTERACTIONS,
   }
 }
 

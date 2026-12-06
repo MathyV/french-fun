@@ -31,7 +31,7 @@ import { ItemsPerRoundSchema, NO_TOPIC } from './common.ts'
 import { verbLabel } from './conjugation.ts'
 import { defineGenerator } from './define.ts'
 import { DIRECTION_PREPOSITIONS } from './preposition.ts'
-import type { Distractor, ExerciseIssue, Item, Seed } from './types.ts'
+import type { Distractor, ExerciseIssue, Item, ItemSort, Seed, SortGroup } from './types.ts'
 
 /** The kinds of questions, each answered by one engine rule. */
 export const THEORY_AUTO_FAMILIES = [
@@ -76,6 +76,8 @@ interface Question {
   /** The engine steps that decide the answer. */
   derivation: readonly DerivationStep[]
   why: string
+  /** For a question whose answer is one of a fixed set of groups: the card the sort interaction shows. */
+  sort?: { card: string; groups: readonly SortGroup[] }
 }
 
 interface Family {
@@ -139,6 +141,12 @@ function auxiliaryStep(conjugation: Conjugation): DerivationStep {
   return found
 }
 
+/** The groups of the auxiliary family's sort: the answers themselves. */
+const AUXILIARY_GROUPS: readonly SortGroup[] = [
+  { id: 'avoir', label: 'avoir' },
+  { id: 'être', label: 'être' },
+]
+
 /** The subject of the auxiliary question's example: il needs no gender for the participle. */
 const AUXILIARY_SUBJECT: SubjectPronoun = 'il'
 
@@ -160,6 +168,7 @@ const auxiliary: Family = {
       distractors: [{ text: wrong.output, rules: [rule], derivation: [wrong] }],
       derivation: [step],
       why: `Bijvoorbeeld: ${correct.text}.`,
+      sort: { card: verbLabel(verb), groups: AUXILIARY_GROUPS },
     }
   },
 }
@@ -226,6 +235,13 @@ const agreement: Family = {
 const GENDER_WORDS = ['vrouwelijk', 'mannelijk', 'meervoud'] as const
 const PLURAL_WORD = 'meervoud'
 
+/** The groups of the country-gender family's sort: the answers, with the definite article each one takes. */
+const COUNTRY_GENDER_GROUPS: readonly SortGroup[] = [
+  { id: 'mannelijk', label: 'le (mannelijk)' },
+  { id: 'vrouwelijk', label: 'la (vrouwelijk)' },
+  { id: 'meervoud', label: 'les (meervoud)' },
+]
+
 function countryOf(content: ProefwerkContent, ids: readonly string[]): Country {
   const item = ids.length === 1 ? content.vocab.find((word) => word.id === ids[0]) : undefined
   if (item?.pos !== 'country') throw unknown('country-gender', ids)
@@ -290,6 +306,7 @@ const countryGender: Family = {
       distractors,
       derivation: correct.steps.filter((s) => s.part === 'place'),
       why,
+      sort: { card: name, groups: COUNTRY_GENDER_GROUPS },
     }
   },
 }
@@ -545,6 +562,23 @@ function questions(content: ProefwerkContent, exercise: Exercise, config: Config
   })
 }
 
+/**
+ * The sort of a question with groups: the group ids are answers, so the card belongs in the group of the expected
+ * answer, and another group breaks the rules of the distractor with that text.
+ */
+function sortOf(question: Question): ItemSort | undefined {
+  if (question.sort === undefined) return undefined
+  const { card, groups } = question.sort
+  const wrong: Record<string, readonly string[]> = {}
+  for (const group of groups) {
+    if (group.id === question.expected) continue
+    const distractor = question.distractors.find((d) => d.text === group.id)
+    if (distractor === undefined) throw new Error(`question "${question.key}" has no distractor for the group "${group.id}"`)
+    wrong[group.id] = distractor.rules
+  }
+  return { card, group: question.expected, groups, wrong }
+}
+
 function build(content: ProefwerkContent, exercise: Exercise, config: Config, key: string): Item {
   const [prefix, name, ...ids] = key.split(':')
   const family = config.families.find((f) => f === name)
@@ -552,6 +586,7 @@ function build(content: ProefwerkContent, exercise: Exercise, config: Config, ke
   const question = FAMILIES[family].question(content, ids)
   const topic = topicOf(content, question.rule)
   if (exercise.topic !== undefined && topic !== exercise.topic) throw new Error(`unknown item key "${key}"`)
+  const sort = sortOf(question)
   return {
     key,
     topic,
@@ -567,9 +602,10 @@ function build(content: ProefwerkContent, exercise: Exercise, config: Config, ke
     rules: [question.rule],
     distractors: question.distractors,
     why: question.why,
+    ...(sort === undefined ? {} : { sort }),
     // The questions are Dutch; nothing is spoken.
     french: '',
-    interactions: ['choice', 'type'],
+    interactions: sort === undefined ? ['choice', 'type'] : ['choice', 'sort', 'type'],
   }
 }
 
@@ -602,7 +638,7 @@ function check(content: ProefwerkContent, config: Config): ExerciseIssue[] {
 export const theoryAutoGenerator = defineGenerator<Config>({
   name: 'theory-auto',
   configSchema: ConfigSchema,
-  interactions: ['choice', 'type'],
+  interactions: ['choice', 'sort', 'type'],
   seeds: (content, exercise, config): Seed[] =>
     questions(content, exercise, config).map(({ question, topic }) => ({ key: question.key, topic, rules: [question.rule] })),
   build: (content, exercise, config, key) => build(content, exercise, config, key),

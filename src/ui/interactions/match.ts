@@ -88,7 +88,7 @@ export function isDrag(dx: number, dy: number): boolean {
 }
 
 /** The drop target under the point (x, y), null when the point is over none of them. */
-export function targetAt(targets: readonly { target: DropTarget; rect: Rect }[], x: number, y: number): DropTarget | null {
+export function targetAt<P extends { target: unknown; rect: Rect }>(targets: readonly P[], x: number, y: number): P['target'] | null {
   const hit = targets.find(({ rect }) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom)
   return hit?.target ?? null
 }

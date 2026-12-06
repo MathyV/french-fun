@@ -1,10 +1,10 @@
 // Types of a practice round: its steps, the student's responses and what each answer earned.
 // Node-runnable (see src/core/content/schema.ts). See docs/SESSION.md.
 import type { CheckResult, OutcomeKind, ScoredInteraction } from '../checker/index.ts'
-import type { DiagnosedCandidate, Distractor, Item, ItemKey } from '../generators/index.ts'
+import type { DiagnosedCandidate, Distractor, Item, ItemKey, SortGroup } from '../generators/index.ts'
 
 /** Interactions of a step with one item. */
-export type SingleInteraction = Exclude<ScoredInteraction, 'match'>
+export type SingleInteraction = Exclude<ScoredInteraction, 'match' | 'sort'>
 
 /** One option of a choice or true/false step. */
 export interface Option {
@@ -49,8 +49,20 @@ export interface MatchStep {
   retries: readonly SingleStep[]
 }
 
+/**
+ * A step that sorts the cards of several items into groups at once: `items` in the order their cards are shown,
+ * `groups` the groups every item's sort shares. `retries` holds each item's choice step, in the order of `items`:
+ * the step asked again later when the item's card went into a wrong group.
+ */
+export interface SortStep {
+  kind: 'sort'
+  items: readonly Item[]
+  groups: readonly SortGroup[]
+  retries: readonly SingleStep[]
+}
+
 /** One screen of a round. */
-export type Step = SingleStep | MatchStep
+export type Step = SingleStep | MatchStep | SortStep
 
 /** One pair of a match step: the item on the left and the right side the student put next to it. */
 export interface PairResponse {
@@ -58,14 +70,21 @@ export interface PairResponse {
   right: string
 }
 
+/** One card of a sort step: the item and the id of the group the student put its card into. */
+export interface PlacementResponse {
+  itemKey: ItemKey
+  group: string
+}
+
 /**
- * What the student did: typed a text, picked an option by index, or put a right side next to every left side of a
- * match step.
+ * What the student did: typed a text, picked an option by index, put a right side next to every left side of a
+ * match step, or put every card of a sort step into a group.
  */
 export type Response =
   | { kind: 'text'; text: string }
   | { kind: 'option'; index: number }
   | { kind: 'pairs'; pairs: readonly PairResponse[] }
+  | { kind: 'groups'; placements: readonly PlacementResponse[] }
 
 /** Tips bought for a step: none, the explanation, or the explanation and part of the answer. */
 export type HintLevel = 0 | 1 | 2
@@ -76,12 +95,12 @@ export interface AnswerOutcome {
   interaction: ScoredInteraction
   /**
    * What the student answered: the typed text (the whole answer with the item's answer prefix, see typedAnswer),
-   * the option's text or the chosen right side.
+   * the option's text, the chosen right side or the label of the chosen group.
    */
   given: string
   kind: OutcomeKind
   xp: number
-  /** Rules the answer broke: the checker's rules, or those of the chosen distractor. */
+  /** Rules the answer broke: the checker's rules, those of the chosen distractor or those of the wrong group. */
   diagnosedRules: readonly string[]
   /** The checker's result, for typed answers. */
   check?: CheckResult<DiagnosedCandidate>
@@ -94,7 +113,7 @@ export interface AnswerOutcome {
 }
 
 /**
- * - `ask`: waiting for an answer (in a match step, for all its pairs at once).
+ * - `ask`: waiting for an answer (in a match or sort step, for all its pairs or cards at once).
  * - `retype`: the answer was almost right; the student types the correct answer before going on.
  * - `feedback`: the answer is judged; `next` goes on.
  * - `done`: every step is answered.
@@ -106,7 +125,7 @@ export interface Round {
   steps: readonly Step[]
   index: number
   phase: Phase
-  /** Every answer so far, oldest first, including repeats; a match step adds one per pair. */
+  /** Every answer so far, oldest first, including repeats; a match step adds one per pair, a sort step one per card. */
   outcomes: readonly AnswerOutcome[]
   /** Items already inserted again after a first-answer mistake; each is repeated at most once. */
   requeued: ReadonlySet<ItemKey>

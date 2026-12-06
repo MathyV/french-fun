@@ -299,6 +299,60 @@ test('"Mijn fouten" is hidden while no rule went wrong', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Mijn fouten' })).toHaveCount(0)
 })
 
+test('a sort step takes cards by drag and drop, by tapping and by keyboard, and explains a wrong card', async ({ page }, testInfo) => {
+  await seedChoiceOnly(page, 'regels-landen')
+  const key = await keyOf('regels-landen')
+  await open(page, roundHash('regels-landen'))
+  await playUntil(page, key, async (state) => state === 'sort')
+
+  const question = page.locator('.question')
+  const pool = question.locator('.pool button[data-card]')
+  const cards = (await pool.allInnerTexts()).map((text) => text.trim())
+  expect(cards.length).toBeGreaterThanOrEqual(4)
+  const groupOf = (card: string) => {
+    const label = key.groups.get(card)
+    if (label === undefined) throw new Error(`the answer key has no single group for "${card}"`)
+    return label
+  }
+  const labels = (await question.locator('.group-label').allInnerTexts()).map((text) => text.trim())
+  const group = (label: string) => question.getByRole('region', { name: label, exact: true })
+  const cardButton = (card: string) => question.locator('button[data-card]').filter({ hasText: new RegExp(`^\\s*${escape(card)}\\s*$`) })
+  const wrongLabel = labels.find((label) => label !== groupOf(cards[0]))
+  if (wrongLabel === undefined) throw new Error('a sort step has at least two groups')
+
+  // The first card by drag and drop, into a wrong group on purpose; the others into their own groups.
+  await dragTo(page, cardButton(cards[0]), group(wrongLabel))
+  await expect(group(wrongLabel).locator('button[data-card]')).toHaveText([cards[0]])
+  const tap = testInfo.project.use.hasTouch === true
+  for (const card of cards.slice(1, -1)) {
+    if (tap) {
+      await cardButton(card).tap()
+      await group(groupOf(card)).locator('.group-label').tap()
+    } else {
+      await cardButton(card).click()
+      await group(groupOf(card)).locator('.group-label').click()
+    }
+  }
+  // The last card with the keyboard: Enter picks it up and moves the focus to the first group; Enter on a group places it.
+  const last = cards[cards.length - 1]
+  await cardButton(last).focus()
+  await page.keyboard.press('Enter')
+  await expect(question.locator('.group-label').first()).toBeFocused()
+  await group(groupOf(last)).locator('.group-label').focus()
+  await page.keyboard.press('Enter')
+  await expect(pool).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Controleer' }).click()
+  await expect(page.getByText(`${cards.length - 1} van de ${cards.length} kaarten in de juiste groep.`)).toBeVisible()
+  await expect(question.locator('.result.ok')).toHaveCount(cards.length - 1)
+  const wrong = question.locator('.result.wrong')
+  await expect(wrong).toContainText(cards[0])
+  await expect(wrong).toContainText(`Hoort bij: ${groupOf(cards[0])}`)
+  await page.getByRole('button', { name: 'Meer uitleg' }).click()
+  await expect(page.locator('.sort-done .rule').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Verder' }).click()
+})
+
 test('"Alleen typen" stays on after a reload', async ({ page }) => {
   await open(page, homeHash)
   const toggle = page.getByRole('switch', { name: /Alleen typen/ })

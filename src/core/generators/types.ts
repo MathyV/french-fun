@@ -56,6 +56,27 @@ export interface Distractor {
   facts?: Readonly<Record<string, string>>
 }
 
+/** A group of a sort step: `id` is what an item's sort names, `label` what the student reads. */
+export interface SortGroup {
+  id: string
+  label: string
+}
+
+/**
+ * How an item is asked in a sort step: its card goes into one of `groups`. Every item of one kind (such as the
+ * auxiliary of a verb) carries the same groups in the same order, so a step only joins items whose groups are equal.
+ */
+export interface ItemSort {
+  /** The text on the card. */
+  card: string
+  /** The id of the group the card belongs in. */
+  group: string
+  /** Every group of the kind, 2 to 4, in the order they are shown. */
+  groups: readonly SortGroup[]
+  /** The rules broken by putting the card into another group, by that group's id: one entry per other group. */
+  wrong: Readonly<Record<string, readonly string[]>>
+}
+
 /** One question of a round, ready for any interaction it fits. */
 export interface Item {
   key: ItemKey
@@ -83,6 +104,8 @@ export interface Item {
   fixedOptions?: readonly string[]
   /** The two sides for a match interaction. */
   pair?: { left: string; right: string }
+  /** The card and its group for a sort interaction. */
+  sort?: ItemSort
   /** Dutch explanation shown after the answer. */
   why?: string
   /** The correct French text, for speech; empty when there is nothing to speak, as for theory questions. */

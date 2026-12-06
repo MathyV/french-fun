@@ -12,7 +12,7 @@ import { createProgressStore, leitnerUpdate, PROEFWERK_DOC_VERSION, progressKey 
 import type { AnswerRecord, ProefwerkProgress } from '../src/core/progress/index.ts'
 import { currentStep, summary } from '../src/core/session/index.ts'
 import type { Response, Round } from '../src/core/session/index.ts'
-import { matchResponse, playAnswer, playNext, playRetype, roundEnd, roundSize, rulesById, startPlay, startRound, stepView, type Play } from '../src/ui/round-view.ts'
+import { matchResponse, playAnswer, playNext, playRetype, roundEnd, roundSize, rulesById, sortResponse, startPlay, startRound, stepView, type Play } from '../src/ui/round-view.ts'
 import { FakeStorage } from './progress-fake-storage.ts'
 
 const PREFIX = '../content/'
@@ -62,7 +62,7 @@ interface Student {
   /** Puts every item in box 3 first, so typing is asked wherever an item allows it. */
   recall: boolean
   single(step: Extract<ReturnType<typeof currentStep>, { kind: 'single' }>): Response
-  /** Puts every right side next to the next item's left side, so every pair is wrong. */
+  /** Puts every right side next to the next item's left side and every card into another group, so all are wrong. */
   wrongPairs: boolean
   /** Plays with the "Alleen typen" setting. */
   onlyTyping: boolean
@@ -121,7 +121,11 @@ function inBox3(prepared: PreparedExercise): ProefwerkProgress {
 }
 
 /** Plays one round to the end as the screen does; returns the final round and every record stored. */
-function playRound(exercise: Exercise, student: Student, seed: number): { round: Round; records: AnswerRecord[]; items: Map<string, Item> } {
+function playRound(
+  exercise: Exercise,
+  student: Student,
+  seed: number,
+): { round: Round; records: AnswerRecord[]; items: Map<string, Item>; grouped: Set<string> } {
   const prepared = prepareExercise(content!, exercise)
   const start = student.recall ? inBox3(prepared) : { xp: 0, items: {}, rules: {}, exercises: {} }
   const storage = new FakeStorage(
@@ -130,6 +134,8 @@ function playRound(exercise: Exercise, student: Student, seed: number): { round:
   const store = createProgressStore(storage, () => new Date(`${TODAY}T12:00:00`), leitnerUpdate)
   const records: AnswerRecord[] = []
   const items = new Map<string, Item>()
+  /** The kinds of steps of several items the round had. */
+  const grouped = new Set<string>()
   const save = (answered: readonly AnswerRecord[]) => {
     for (const record of answered) {
       records.push(record)
@@ -145,6 +151,7 @@ function playRound(exercise: Exercise, student: Student, seed: number): { round:
     if (turn > 200) throw new Error('the round does not end')
     const step = currentStep(play.round)
     stepView(play)
+    if (step.kind !== 'single') grouped.add(step.kind)
     if (student.onlyTyping) {
       expect(step.kind).toBe('single')
       if (step.kind === 'single' && step.item.interactions.includes('type') && exercise.interactions.includes('type')) {
@@ -163,6 +170,19 @@ function playRound(exercise: Exercise, student: Student, seed: number): { round:
       save(result.records)
       expect(result.records).toHaveLength(step.items.length)
       expect(play.round.phase).toBe('feedback')
+    } else if (step.kind === 'sort') {
+      for (const item of step.items) items.set(item.key, item)
+      const placements = step.items.map((item, card) => {
+        const own = item.sort?.group ?? ''
+        const group = student.wrongPairs ? (step.groups.find((g) => g.id !== own)?.id ?? own) : own
+        return { card, group }
+      })
+      const result = playAnswer(play, sortResponse(play, placements), exercise.baseXp, rules)
+      play = result.play
+      save(result.records)
+      expect(result.records).toHaveLength(step.items.length)
+      expect(play.round.phase).toBe('feedback')
+      stepView(play)
     } else {
       items.set(step.item.key, step.item)
       const result = playAnswer(play, student.single(step), exercise.baseXp, rules)
@@ -186,8 +206,17 @@ function playRound(exercise: Exercise, student: Student, seed: number): { round:
   expect(play.round.typedHistory).toEqual(typed.slice(-10))
   expect(store.notices()).toEqual([])
   for (const record of records) expect(store.proefwerk(PW_KEY).items[record.itemKey]).toBeDefined()
-  return { round: play.round, records, items }
+  return { round: play.round, records, items, grouped }
 }
+
+describe('sort steps on the real proefwerk-1 content', () => {
+  for (const exercise of content.exercises.filter((e) => e.interactions.includes('sort'))) {
+    it(`${exercise.id}: a new student meets a sort step within a few rounds`, () => {
+      const grouped = Array.from({ length: 30 }, (_, seed) => [...playRound(exercise, STUDENTS[0], seed + 1).grouped]).flat()
+      expect(grouped).toContain('sort')
+    })
+  }
+})
 
 describe('a full round on the real proefwerk-1 content', () => {
   for (const exercise of EXERCISES) {

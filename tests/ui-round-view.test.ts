@@ -14,13 +14,16 @@ import {
   roundProgress,
   roundSize,
   rulesById,
+  sortResponse,
+  sortRuleCards,
+  sortScore,
   startPlay,
   startRound,
   stepView,
   stepXp,
   type Play,
 } from '../src/ui/round-view.ts'
-import { EMPTY_PROGRESS, exercise, leverItem, prepared, progressWith, vocabItem } from './support/session-items.ts'
+import { EMPTY_PROGRESS, exercise, GENDER_GROUPS, genderItem, leverItem, prepared, progressWith, vocabItem } from './support/session-items.ts'
 
 const RULES = rulesById(
   ['noun-gender', 'stem-acheter', 'person-form', 'elision-reflexive'].map(
@@ -191,6 +194,42 @@ describe('stepView and the play functions', () => {
     expect(stepXp(after)).toBe(10)
     expect(roundProgress(after.round).total).toBe(3)
     expect(() => matchResponse(p, [{ leftIndex: 7, right: 'un gant' }])).toThrow(/does not exist/)
+  })
+
+  it('checks the cards of a sort step at once and shows each result by card, with the rule cards of the wrong ones', () => {
+    const items = [
+      genderItem('bonnet', 'un bonnet', 'muts'),
+      { ...genderItem('jupe', 'une jupe', 'rok'), why: 'Jupe is vrouwelijk.' },
+      genderItem('gant', 'un gant', 'handschoen'),
+      genderItem('robe', 'une robe', 'jurk'),
+    ]
+    const p = play(items, ['choice', 'sort'])
+    const view = stepView(p)
+    if (view.kind !== 'sort') throw new Error('expected a sort step')
+    expect([...view.cards].sort()).toEqual(['bonnet', 'gant', 'jupe', 'robe'])
+    expect(view).toMatchObject({ groups: GENDER_GROUPS, results: null, cardLang: 'fr', answered: false })
+
+    // Every card goes to un, so jupe and robe are wrong.
+    const placements = view.cards.map((_, card) => ({ card, group: 'm' }))
+    const step = currentStep(p.round)
+    if (step.kind !== 'sort') throw new Error('expected a sort step')
+    const response = sortResponse(p, placements)
+    expect(response).toEqual({ kind: 'groups', placements: step.items.map((item) => ({ itemKey: item.key, group: 'm' })) })
+    const { play: after, records } = playAnswer(p, response, 10, RULES)
+    expect(records).toHaveLength(4)
+    expect(after.feedback).toBeNull()
+    const results = stepView(after)
+    if (results.kind !== 'sort' || results.results === null) throw new Error('expected sort results')
+    const byCard = new Map(view.cards.map((card, index) => [card, results.results?.[index]]))
+    expect(byCard.get('bonnet')).toEqual({ group: 'm', correct: 'un (mannelijk)', ok: true, why: undefined })
+    expect(byCard.get('jupe')).toEqual({ group: 'm', correct: 'une (vrouwelijk)', ok: false, why: 'Jupe is vrouwelijk.' })
+    expect(byCard.get('robe')).toEqual({ group: 'm', correct: 'une (vrouwelijk)', ok: false, why: undefined })
+    expect(sortScore(after)).toEqual({ correct: 2, cards: 4 })
+    expect(stepXp(after)).toBe(10)
+    expect(sortRuleCards(after, RULES).map((rule) => rule.id)).toEqual(['noun-gender'])
+    expect(() => sortRuleCards(after, new Map())).toThrow(/has no rule card/)
+    expect(() => sortResponse(p, [{ card: 9, group: 'm' }])).toThrow(/does not exist/)
+    expect(() => sortScore(p)).toThrow()
   })
 
   it('asks typing for items from box 3 on', () => {

@@ -4,7 +4,17 @@ import { mulberry32 } from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
 import { answer, buildRound, currentStep, next, retype, summary } from '../src/core/session/index.ts'
 import type { Round, Step } from '../src/core/session/index.ts'
-import { EMPTY_PROGRESS, leverItem, prepared, progressWith, seedsOf, STRUGGLING, vocabItem } from './support/session-items.ts'
+import {
+  EMPTY_PROGRESS,
+  GENDER_GROUPS,
+  genderItem,
+  leverItem,
+  prepared,
+  progressWith,
+  seedsOf,
+  STRUGGLING,
+  vocabItem,
+} from './support/session-items.ts'
 
 const BASE_XP = 10
 
@@ -34,7 +44,7 @@ function typedRound(item: Item = echarpe): Round {
 
 describe('INTERACTION_XP', () => {
   it('weights the interactions as decided (D5)', () => {
-    expect(INTERACTION_XP).toEqual({ choice: 1, truefalse: 0.5, match: 0.5, type: 1.5 })
+    expect(INTERACTION_XP).toEqual({ choice: 1, truefalse: 0.5, match: 0.5, sort: 0.5, type: 1.5 })
   })
 })
 
@@ -399,6 +409,106 @@ describe('match step', () => {
     expect(pairs([...rightPairs.slice(1), { itemKey: 'vocab:robe', right: 'une robe' }])).toThrow(/not in this match step/)
     expect(pairs([...rightPairs.slice(1), { itemKey: 'vocab:bonnet', right: 'une robe' }])).toThrow(/not a right side/)
     expect(() => answer(round, { kind: 'option', index: 0 }, BASE_XP)).toThrow(/needs a pairs response/)
+  })
+})
+
+describe('sort step', () => {
+  const words = [
+    genderItem('bonnet', 'un bonnet', 'muts'),
+    vocabItem('typed', 'un pull', 'trui', ['type']),
+    genderItem('gant', 'un gant', 'handschoen'),
+    genderItem('echarpe', 'une écharpe', 'sjaal'),
+    vocabItem('plain', 'des lunettes', 'bril', ['choice', 'type']),
+    genderItem('jupe', 'une jupe', 'rok'),
+    genderItem('robe', 'une robe', 'jurk'),
+  ]
+  const p = prepared(words, ['choice', 'sort', 'type'])
+  const kinds = (round: Round) => round.steps.map((step) => (step.kind === 'single' ? `${step.interaction}:${step.item.key}` : step.kind))
+
+  it('joins the choice items with a sort into one step at the place of the first, with their groups', () => {
+    const round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5))
+    expect(kinds(round)).toEqual(['sort', 'type:vocab:typed', 'choice:vocab:plain'])
+    const step = round.steps[0]
+    if (step.kind !== 'sort') throw new Error('expected sort')
+    expect(step.items.map((item) => item.key)).toEqual(['vocab:bonnet', 'vocab:gant', 'vocab:echarpe', 'vocab:jupe', 'vocab:robe'])
+    expect(step.groups).toEqual(GENDER_GROUPS)
+    expect(step.retries.map((retry) => [retry.interaction, retry.mix])).toEqual(Array(5).fill(['choice', undefined]))
+  })
+
+  it('takes at most six cards, each card once, and only items whose groups are equal', () => {
+    const more = ['chapeau', 'manteau', 'pantalon', 'short'].map((id) => genderItem(id, `un ${id}`, id))
+    const twin = { ...genderItem('bonnet2', 'un bonnet', 'wintermuts'), key: 'vocab:bonnet2' }
+    const other = { ...genderItem('x', 'un x', 'x'), sort: { card: 'x', group: 'a', groups: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], wrong: { b: ['r'] } } }
+    const p2 = prepared([words[0], twin, other, ...more, words[2], words[3]], ['choice', 'sort'])
+    const step = buildRound(p2, seedsOf(p2), STRUGGLING, mulberry32(5)).steps[0]
+    if (step.kind !== 'sort') throw new Error('expected sort')
+    expect(step.items.map((item) => item.key)).toEqual(['vocab:bonnet', 'vocab:chapeau', 'vocab:manteau', 'vocab:pantalon', 'vocab:short', 'vocab:gant'])
+  })
+
+  it('builds no sort step without sort in the exercise, with "Alleen typen", or with fewer than four fitting items', () => {
+    const noSort = prepared(words, ['choice', 'type'])
+    expect(buildRound(noSort, seedsOf(noSort), STRUGGLING, mulberry32(5)).steps.every((s) => s.kind === 'single')).toBe(true)
+    expect(buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5), { onlyTyping: true }).steps.every((s) => s.kind === 'single')).toBe(true)
+    const recalled = buildRound(p, seedsOf(p), progressWith({ 'vocab:jupe': 5, 'vocab:robe': 5 }), mulberry32(5))
+    expect(recalled.steps.every((s) => s.kind === 'single')).toBe(true)
+  })
+
+  it('builds the sort step and no match step when both fit, and the match step when only it fits', () => {
+    const grouped = (items: readonly Item[]) => {
+      const both = prepared(items, ['choice', 'match', 'sort', 'type'])
+      return buildRound(both, seedsOf(both), STRUGGLING, mulberry32(5)).steps.filter((step) => step.kind !== 'single').map((step) => step.kind)
+    }
+    expect(grouped(words)).toEqual(['sort'])
+    // Without jupe and robe three cards are left: too few for a sort step, enough pairs with hoed for a match step.
+    const three = words.filter((item) => item.key !== 'vocab:jupe' && item.key !== 'vocab:robe')
+    expect(grouped([...three, vocabItem('chapeau', 'un chapeau', 'hoed')])).toEqual(['match'])
+  })
+
+  const right = [
+    { itemKey: 'vocab:bonnet', group: 'm' },
+    { itemKey: 'vocab:gant', group: 'm' },
+    { itemKey: 'vocab:echarpe', group: 'f' },
+    { itemKey: 'vocab:jupe', group: 'f' },
+    { itemKey: 'vocab:robe', group: 'f' },
+  ]
+
+  it('judges all cards at once, one first answer per item worth half the base XP', () => {
+    const round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5))
+    const result = answer(round, { kind: 'groups', placements: [...right].reverse() }, BASE_XP)
+    expect(result.outcomes.map((outcome) => outcome.itemKey)).toEqual(right.map((placement) => placement.itemKey))
+    for (const outcome of result.outcomes) expect(outcome).toMatchObject({ kind: 'exact', xp: 5, interaction: 'sort', firstAttempt: true })
+    expect(result.outcomes[2].given).toBe('une (vrouwelijk)')
+    expect(result.records).toHaveLength(5)
+    expect(result.records[0]).toMatchObject({ outcome: 'exact', xp: 5, rules: ['noun-gender'], brokenRules: [] })
+    expect(result.round.phase).toBe('feedback')
+    expect(summary(result.round)).toMatchObject({ correct: 5, total: 5, xp: 25 })
+  })
+
+  it("diagnoses a card in a wrong group with the sort's rules and asks it again later as the item's choice step", () => {
+    let round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5))
+    const placements = [{ itemKey: 'vocab:bonnet', group: 'f' }, ...right.slice(1)]
+    const result = answer(round, { kind: 'groups', placements }, BASE_XP)
+    expect(result.outcomes[0]).toMatchObject({ kind: 'diagnosis', xp: 0, given: 'une (vrouwelijk)', diagnosedRules: ['noun-gender'] })
+    expect(result.records[0]).toMatchObject({ outcome: 'diagnosis', brokenRules: ['noun-gender'] })
+    round = result.round
+    expect(kinds(round)).toEqual(['sort', 'type:vocab:typed', 'choice:vocab:plain', 'choice:vocab:bonnet'])
+    expect(summary(round)).toMatchObject({ correct: 4, total: 5, weakRules: ['noun-gender'] })
+    round = answer(next(round), { kind: 'text', text: 'un pull' }, BASE_XP).round
+    round = answer(next(round), { kind: 'option', index: correctIndex(next(round)) }, BASE_XP).round
+    round = next(round)
+    const retry = answer(round, { kind: 'option', index: correctIndex(round) }, BASE_XP)
+    expect(retry.outcomes[0]).toMatchObject({ itemKey: 'vocab:bonnet', kind: 'exact', firstAttempt: false })
+    expect(retry.records).toMatchObject([{ repeat: true }])
+  })
+
+  it('throws for placements that do not cover every item exactly once in a group of the step', () => {
+    const round = buildRound(p, seedsOf(p), STRUGGLING, mulberry32(5))
+    const place = (list: { itemKey: string; group: string }[]) => () => answer(round, { kind: 'groups', placements: list }, BASE_XP)
+    expect(place(right.slice(1))).toThrow(/is in no group/)
+    expect(place([...right, right[0]])).toThrow(/placed more than once/)
+    expect(place([...right.slice(1), { itemKey: 'vocab:typed', group: 'm' }])).toThrow(/not in this sort step/)
+    expect(place([...right.slice(1), { itemKey: 'vocab:bonnet', group: 'x' }])).toThrow(/not a group of this sort step/)
+    expect(() => answer(round, { kind: 'pairs', pairs: [] }, BASE_XP)).toThrow(/needs a groups response/)
   })
 })
 

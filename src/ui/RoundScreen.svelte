@@ -11,9 +11,11 @@
   import FeedbackPanel from './feedback/FeedbackPanel.svelte'
   import HintPanel from './feedback/HintPanel.svelte'
   import RoundSummary from './feedback/RoundSummary.svelte'
+  import SortFeedback from './feedback/SortFeedback.svelte'
   import ChoiceInteraction from './interactions/ChoiceInteraction.svelte'
   import MatchInteraction from './interactions/MatchInteraction.svelte'
   import PromptView from './interactions/PromptView.svelte'
+  import SortInteraction from './interactions/SortInteraction.svelte'
   import TypeInteraction from './interactions/TypeInteraction.svelte'
   import {
     matchResponse,
@@ -26,6 +28,9 @@
     roundProgress,
     roundEnd,
     rulesById,
+    sortResponse,
+    sortRuleCards,
+    sortScore,
     startPlay,
     startSourceRound,
     stepBaseXp,
@@ -35,6 +40,7 @@
     type RoundSource,
   } from './round-view.ts'
   import type { MatchPair } from './interactions/match.ts'
+  import type { SortPlacement } from './interactions/sort.ts'
   import Mascot from './mascot/Mascot.svelte'
   import { onAnswer, onNext, onRoundEnd, ROUND_START } from './mascot/mascot.ts'
   import { pickPhrase } from './state/mascot.ts'
@@ -166,6 +172,12 @@
     })
   }
 
+  function onsort(placements: SortPlacement[]): void {
+    guarded(() => {
+      if (play !== null) respond(sortResponse(play, placements))
+    })
+  }
+
   onDestroy(() => speaker.cancel())
 
   $effect(() => {
@@ -267,6 +279,16 @@
               onbuy={onhint}
             />
           {/if}
+        {:else if view.kind === 'sort'}
+          <p class="instruction">Sleep elke kaart naar de juiste groep. Tikken kan ook: eerst de kaart, dan de groep.</p>
+          <SortInteraction
+            cards={view.cards}
+            groups={view.groups}
+            results={view.results}
+            disabled={confirmingStop}
+            cardLang={view.cardLang}
+            oncheck={onsort}
+          />
         {:else}
           <p class="instruction">
             Sleep elke Franse kaart naar het woord dat erbij hoort. Tikken kan ook: eerst de kaart, dan de plek.
@@ -314,6 +336,9 @@
             {/if}
             <button type="button" class="button continue" onclick={oncontinue}>Verder</button>
           </section>
+        {:else if view.kind === 'sort'}
+          {@const score = sortScore(play)}
+          <SortFeedback correct={score.correct} total={score.cards} cards={sortRuleCards(play, rules)} {oncontinue} />
         {/if}
       {/if}
     {/key}

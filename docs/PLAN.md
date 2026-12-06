@@ -65,7 +65,7 @@ flowchart LR
   are unit tested, including whole rounds on the real content (`tests/ui-round-smoke.test.ts`).
 - **Playwright** for end-to-end tests in Chromium at a phone and a desktop viewport (`e2e/`, `npm run test:e2e`):
   start screen to proefwerk home, a multiple choice round, a typed answer with an accent error retyped with the
-  accent bar, a match step by drag and drop and by tapping, XP, progress and "Alleen typen" surviving a
+  accent bar, a match step by drag and drop and by tapping, a sort step by drag and drop, tapping and keyboard, XP, progress and "Alleen typen" surviving a
   reload, and reading the answer aloud (with `speechSynthesis` replaced by a recorder, since a headless browser has
   no voices), without console or page errors. They run on `dist-e2e/`, a build that includes hidden proefwerken
   (`vite build --mode e2e`; the content plugin refuses that mode for any other output directory), served through
@@ -104,7 +104,7 @@ flowchart LR
   /ui                     ← Svelte screens plus the pure .ts logic behind them
     route.ts, router.svelte.ts   ← hash routes
     StartScreen, ProefwerkHome, TopicGrid, ExerciseTile, ProgressBar, XpTotal, RoundScreen, …
-    /interactions         ← choice (also true/false), match, type with accent bar, prompt view
+    /interactions         ← choice (also true/false), match, sort, type with accent bar, prompt view
     /feedback             ← feedback panel, answer diff, rule card, round summary, Dutch messages
     /audio                ← sound cues and voice choice (pure), Web Audio synthesis, speechSynthesis, the round's sound hook
     /mascot               ← Coco the mascot: SVG drawing, moods and speech-bubble phrases
@@ -206,9 +206,9 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
 - **XP** per answer: `round(baseXp × outcome factor × interaction weight)`. `baseXp` is set per exercise type in
   `exercises.json`; the outcome factor is 1 for a correct answer, 0.5 for "bijna goed" and 0 otherwise; the
   interaction weight (`INTERACTION_XP` in `src/core/checker/policy.ts`) makes recall worth more than recognition:
-  type 1.5, choice 1, true/false 0.5, a match pair 0.5. See [SESSION.md](SESSION.md#answering).
+  type 1.5, choice 1, true/false 0.5, a match pair 0.5, a sort card 0.5. See [SESSION.md](SESSION.md#answering).
 - **Tips bought with XP** (*Tip kopen*). A student who doesn't know the answer to a question (choice, true/false or
-  typed; a match step has no tips) can buy tips before answering. Together they cost what a correct answer without
+  typed; a match or sort step has no tips) can buy tips before answering. Together they cost what a correct answer without
   tips earns (`round(baseXp × interaction weight)`); the cost is subtracted from the total XP and the proefwerk's XP
   right away, never below 0, and a tip the total XP cannot pay is disabled with a short explanation.
   - First tip, for half that XP (rounded as XP is rounded): the explanation of the rules behind the question, worded
@@ -299,8 +299,8 @@ and quiet:
   perfect one, with one "hoera" swell (noise through a band-pass filter that sweeps up and down) from 70 % and two
   at 100 %.
 
-A match step counts as one step: correct when every pair is right, *bijna goed* when some are, a mistake when none
-is.
+A match or sort step counts as one step: correct when every pair or card is right, *bijna goed* when some are, a
+mistake when none is.
 
 Which sound plays for which event, the streak and the applause plan are pure logic in `src/ui/audio/sounds.ts`
 (unit tested in `tests/ui-sounds.test.ts`); `src/ui/audio/player.ts` synthesises them, and

@@ -11,6 +11,7 @@ import {
   pick,
   prepareExercise,
   shuffle,
+  sortIssues,
 } from '../src/core/generators/index.ts'
 import type { GeneratorRegistry } from '../src/core/generators/index.ts'
 import { TEST_GENERATORS, testGenerator } from './support/test-generator.ts'
@@ -125,6 +126,36 @@ describe('checkExercise', () => {
     expect(checkExercise(content, landen, registry)).toEqual([])
   })
 
+  describe('an exercise that lists sort', () => {
+    const sorting = (sort: Record<string, unknown>): Exercise => ({ ...withConfig(landen, { sort }), interactions: ['choice', 'sort', 'type'] })
+
+    it('accepts sound sorts of enough different cards whose rules have cards', () => {
+      expect(checkExercise(content, sorting({ rule: 'country-gender-e' }), registry)).toEqual([])
+    })
+
+    it('reports a rule a wrong group breaks without a rule card', () => {
+      expect(checkExercise(content, sorting({ rule: 'geen-kaart' }), registry)).toEqual([
+        { path: [], message: 'rule "geen-kaart" can be diagnosed in this exercise but has no rule card in rules.json' },
+      ])
+    })
+
+    it('reports fewer than four items that share their groups', () => {
+      expect(checkExercise(content, sorting({ rule: 'country-gender-e', cards: 3 }), registry)).toEqual([
+        { path: ['interactions', 1], message: 'lists sort, but no 4 items with different cards share their groups' },
+      ])
+    })
+
+    it('reports every item whose sort is unsound', () => {
+      const issues = checkExercise(content, sorting({ rule: 'country-gender-e', groups: 5 }), registry)
+      expect(issues).toContainEqual({ path: [], message: 'item "test:vacances": the sort has 5 groups; it needs 2 to 4' })
+      expect(issues.at(-1)).toEqual({ path: ['interactions', 1], message: 'lists sort, but no 4 items with different cards share their groups' })
+    })
+
+    it('checks sorts only when the exercise lists sort', () => {
+      expect(checkExercise(content, withConfig(landen, { sort: { rule: 'geen-kaart', groups: 5 } }), registry)).toEqual([])
+    })
+  })
+
   it('reports duplicate seed keys', () => {
     const base = testGenerator('preposition')
     const duplicating: GeneratorRegistry = {
@@ -163,5 +194,29 @@ describe('checkExercise', () => {
       },
     }
     expect(() => checkExercise(content, landen, wrongKey)).toThrow(/built item "x".*for seed "test:vacances"/)
+  })
+})
+
+describe('sortIssues', () => {
+  const groups = [
+    { id: 'm', label: 'un' },
+    { id: 'f', label: 'une' },
+  ]
+
+  it('accepts a sound sort', () => {
+    expect(sortIssues({ card: 'écharpe', group: 'f', groups, wrong: { m: ['noun-gender'] } })).toEqual([])
+  })
+
+  it('reports an empty card, a group that is not one, repeated groups and wrong rules that do not fit', () => {
+    expect(sortIssues({ card: ' ', group: 'x', groups: [groups[0], groups[0]], wrong: { f: [] } })).toEqual([
+      'the sort card is empty',
+      'a sort group id occurs more than once',
+      'a sort group label occurs more than once',
+      'the sort group "x" is not one of m, m',
+      'putting the card into "m" breaks no rule',
+      'putting the card into "m" breaks no rule',
+      'the sort names wrong rules for "f", which is no other group',
+    ])
+    expect(sortIssues({ card: 'a', group: 'm', groups: [groups[0]], wrong: {} })).toEqual(['the sort has 1 groups; it needs 2 to 4'])
   })
 })

@@ -6,7 +6,7 @@ import type { Exercise, Rule, Topic } from '../core/content/schema.ts'
 import { buildFeedback, hintExplanation } from '../core/feedback/index.ts'
 import type { Feedback, HintExplanation } from '../core/feedback/index.ts'
 import { ItemsPerRoundSchema } from '../core/generators/index.ts'
-import type { Item, PreparedExercise, Prompt, Rng } from '../core/generators/index.ts'
+import type { Item, ItemSort, PreparedExercise, Prompt, Rng, SortGroup } from '../core/generators/index.ts'
 import type { AnswerRecord, Day, ProefwerkProgress, RoundEnd } from '../core/progress/index.ts'
 import {
   answer,
@@ -21,8 +21,9 @@ import {
   selectSeeds,
   summary,
 } from '../core/session/index.ts'
-import type { HintLevel, Response, Round, SingleInteraction } from '../core/session/index.ts'
+import type { AnswerOutcome, HintLevel, Response, Round, SingleInteraction } from '../core/session/index.ts'
 import type { MatchPair } from './interactions/match.ts'
+import type { SortPlacement } from './interactions/sort.ts'
 
 /** Items in one round of `exercise`: its config's `itemsPerRound`, 10 when it has none. */
 export function roundSize(exercise: Exercise): number {
@@ -89,7 +90,7 @@ export function playedExerciseId(source: RoundSource): string | null {
  */
 export function stepBaseXp(play: Play, exercises: readonly PreparedExercise[]): number {
   const step = currentStep(play.round)
-  const item = step.kind === 'match' ? step.items[0] : step.item
+  const item = step.kind === 'single' ? step.item : step.items[0]
   return preparedOf(exercises, item.exerciseId).exercise.baseXp
 }
 
@@ -130,9 +131,9 @@ export function playHint(play: Play, baseXp: number, rules: ReadonlyMap<string, 
 }
 
 /**
- * Answers the current step. Returns the progress records to store right away: one per answered item. A match step
- * gets no feedback model: its view shows each pair's result. Throws as `answer` does, and when a diagnosed rule has
- * no card in `rules`.
+ * Answers the current step. Returns the progress records to store right away: one per answered item. A match or
+ * sort step gets no feedback model: its view shows each pair's or card's result. Throws as `answer` does, and when a
+ * diagnosed rule has no card in `rules`.
  */
 export function playAnswer(
   play: Play,
@@ -142,7 +143,7 @@ export function playAnswer(
 ): { play: Play; records: AnswerRecord[] } {
   const step = currentStep(play.round)
   const result = answer(play.round, response, baseXp)
-  if (step.kind === 'match') return { play: { ...play, round: result.round }, records: result.records }
+  if (step.kind !== 'single') return { play: { ...play, round: result.round }, records: result.records }
   const feedback = buildFeedback(step.item, result.outcomes[0], rules)
   const selected = response.kind === 'option' ? response.index : undefined
   return { play: { ...play, round: result.round, feedback, selected }, records: result.records }
@@ -158,6 +159,20 @@ export function matchResponse(play: Play, pairs: readonly MatchPair[]): Response
       const item = step.items[leftIndex]
       if (item === undefined) throw new Error(`left side ${leftIndex} does not exist in this match step`)
       return { itemKey: item.key, right }
+    }),
+  }
+}
+
+/** The response to the current sort step for the cards the student placed, by card index (the step's item order). */
+export function sortResponse(play: Play, placements: readonly SortPlacement[]): Response {
+  const step = currentStep(play.round)
+  if (step.kind !== 'sort') throw new Error('the current step is no sort step')
+  return {
+    kind: 'groups',
+    placements: placements.map(({ card, group }) => {
+      const item = step.items[card]
+      if (item === undefined) throw new Error(`card ${card} does not exist in this sort step`)
+      return { itemKey: item.key, group }
     }),
   }
 }
@@ -186,6 +201,17 @@ export interface PairResult {
   /** The right side that belongs there. */
   correct: string
   ok: boolean
+}
+
+/** The result of one card of an answered sort step. */
+export interface SortResult {
+  /** The id of the group the student put the card into. */
+  group: string
+  /** The label of the group the card belongs in. */
+  correct: string
+  ok: boolean
+  /** Why the card belongs there, for a wrong card whose item explains its answer. */
+  why: string | undefined
 }
 
 export type StepView =
@@ -220,6 +246,16 @@ export type StepView =
       results: PairResult[] | null
       leftLang: 'fr' | undefined
       rightLang: 'fr' | undefined
+      answered: boolean
+    }
+  | {
+      kind: 'sort'
+      /** The cards in the step's item order. */
+      cards: string[]
+      groups: readonly SortGroup[]
+      /** Each card's result by card index once the step is answered, null before. */
+      results: SortResult[] | null
+      cardLang: 'fr' | undefined
       answered: boolean
     }
 
@@ -257,6 +293,17 @@ export function stepView(play: Play): StepView {
       answered,
     }
   }
+  if (step.kind === 'sort') {
+    return {
+      kind: 'sort',
+      cards: step.items.map((item) => sortOf(item).card),
+      groups: step.groups,
+      results: answered ? sortResults(play, step.items) : null,
+      // The cards of every sort the generators make are French: verbs, countries and nouns.
+      cardLang: 'fr',
+      answered,
+    }
+  }
   const options = step.options ?? []
   const lang = step.interaction === 'truefalse' ? undefined : answerLang(step.item.prompt)
   return {
@@ -281,16 +328,39 @@ function pairOf(item: Item): { left: string; right: string } {
   return item.pair
 }
 
-function pairResults(play: Play, items: readonly Item[]): PairResult[] {
+function sortOf(item: Item): ItemSort {
+  if (item.sort === undefined) throw new Error(`item "${item.key}" is in a sort step but has no sort`)
+  return item.sort
+}
+
+function stepAnswers(play: Play, items: readonly Item[]): AnswerOutcome[] {
   const answers = play.round.outcomes.slice(play.stepStart)
   return items.map((item) => {
     const outcome = answers.find((candidate) => candidate.itemKey === item.key)
-    if (outcome === undefined) throw new Error(`item "${item.key}" of the match step has no answer`)
-    return { given: outcome.given, correct: pairOf(item).right, ok: outcome.kind === 'exact' }
+    if (outcome === undefined) throw new Error(`item "${item.key}" of the step has no answer`)
+    return outcome
   })
 }
 
-/** XP earned in the current step: one answer, or every pair of a match step. */
+function sortResults(play: Play, items: readonly Item[]): SortResult[] {
+  const answers = stepAnswers(play, items)
+  return items.map((item, index) => {
+    const sort = sortOf(item)
+    const outcome = answers[index]
+    const correct = sort.groups.find((group) => group.id === sort.group)
+    const placed = sort.groups.find((group) => group.label === outcome.given)
+    if (correct === undefined || placed === undefined) throw new Error(`the sort of item "${item.key}" does not fit its answer`)
+    const ok = outcome.kind === 'exact'
+    return { group: placed.id, correct: correct.label, ok, why: ok ? undefined : item.why }
+  })
+}
+
+function pairResults(play: Play, items: readonly Item[]): PairResult[] {
+  const answers = stepAnswers(play, items)
+  return items.map((item, index) => ({ given: answers[index].given, correct: pairOf(item).right, ok: answers[index].kind === 'exact' }))
+}
+
+/** XP earned in the current step: one answer, or every pair or card of a match or sort step. */
 export function stepXp(play: Play): number {
   return play.round.outcomes.slice(play.stepStart).reduce((sum, outcome) => sum + outcome.xp, 0)
 }
@@ -301,6 +371,29 @@ export function matchScore(play: Play): { correct: number; pairs: number } {
   if (step.kind !== 'match') throw new Error('the current step is no match step')
   const results = pairResults(play, step.items)
   return { correct: results.filter((result) => result.ok).length, pairs: results.length }
+}
+
+/** Cards in the right group of the answered sort step, out of all its cards. */
+export function sortScore(play: Play): { correct: number; cards: number } {
+  const step = currentStep(play.round)
+  if (step.kind !== 'sort') throw new Error('the current step is no sort step')
+  const results = sortResults(play, step.items)
+  return { correct: results.filter((result) => result.ok).length, cards: results.length }
+}
+
+/**
+ * The rule cards for the wrong cards of the answered sort step: the rules each wrong card broke, in card order, each
+ * once. Throws for a broken rule without a card, as buildFeedback does: content validation guarantees one.
+ */
+export function sortRuleCards(play: Play, rules: ReadonlyMap<string, Rule>): Rule[] {
+  const step = currentStep(play.round)
+  if (step.kind !== 'sort') throw new Error('the current step is no sort step')
+  const ids = new Set(stepAnswers(play, step.items).flatMap((outcome) => outcome.diagnosedRules))
+  return [...ids].map((id) => {
+    const rule = rules.get(id)
+    if (rule === undefined) throw new Error(`rule "${id}" has no rule card`)
+    return rule
+  })
 }
 
 /** Step `current` of `total` for the progress bar; `total` grows when a mistake is asked again. */

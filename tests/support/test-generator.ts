@@ -14,6 +14,11 @@ const TestConfigSchema = v.object({
   requires: v.optional(v.array(v.string()), []),
   /** Vocab ids whose item fails to build. */
   broken: v.optional(v.array(v.string()), []),
+  /**
+   * Gives the first `cards` items (all when absent) a sort into `groups` groups (2 when absent), the n-th item in
+   * group n modulo groups, each wrong group breaking `rule`.
+   */
+  sort: v.optional(v.object({ rule: v.string(), groups: v.optional(v.number(), 2), cards: v.optional(v.number()) })),
 })
 
 const PREFIX = 'test:'
@@ -22,7 +27,7 @@ export function testGenerator(name: Generator): RegisteredGenerator {
   return defineGenerator({
     name,
     configSchema: TestConfigSchema,
-    interactions: ['choice', 'truefalse', 'type'],
+    interactions: ['choice', 'sort', 'truefalse', 'type'],
     seeds: (content, exercise) =>
       content.vocab
         .filter((word) => exercise.topic === undefined || word.topic === exercise.topic)
@@ -31,6 +36,11 @@ export function testGenerator(name: Generator): RegisteredGenerator {
       const word = content.vocab.find((item) => `${PREFIX}${item.id}` === key)
       if (word === undefined) throw new Error(`unknown item key "${key}"`)
       if (config.broken.includes(word.id)) throw new Error(`"${word.id}" is broken on purpose`)
+      const index = content.vocab.filter((item) => exercise.topic === undefined || item.topic === exercise.topic).indexOf(word)
+      const sorted = config.sort !== undefined && index < (config.sort.cards ?? Infinity)
+      const groups = Array.from({ length: config.sort?.groups ?? 0 }, (_, g) => ({ id: `g${g}`, label: `groep ${g}` }))
+      const group = groups[index % Math.max(groups.length, 1)]?.id ?? ''
+      const wrong = Object.fromEntries(groups.filter((g) => g.id !== group).map((g) => [g.id, [config.sort?.rule ?? '']]))
       return {
         key,
         topic: word.topic,
@@ -41,7 +51,8 @@ export function testGenerator(name: Generator): RegisteredGenerator {
         rules: [],
         distractors: [],
         french: word.fr,
-        interactions: ['choice', 'type'],
+        ...(sorted ? { sort: { card: word.fr, group, groups, wrong } } : {}),
+        interactions: sorted ? ['choice', 'sort', 'type'] : ['choice', 'type'],
       }
     },
     check: (content, config) =>

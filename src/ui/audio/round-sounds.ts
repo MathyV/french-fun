@@ -7,7 +7,7 @@ import { playAnswer, playApplause } from './player.ts'
 import { answerCue, applausePlan, nextStreak, stepResult } from './sounds.ts'
 
 export interface RoundSounds {
-  /** The answers of the step just judged: one, or one per pair of a match step. */
+  /** The answers of the step just judged: one, or one per pair or card of a match or sort step. */
   answered(outcomes: readonly AnswerOutcome[]): void
   ended(summary: RoundSummary): void
 }

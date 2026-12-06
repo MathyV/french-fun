@@ -4,7 +4,7 @@ import { validateContentTree } from '../src/core/content/validate.ts'
 import type { Exercise, ProefwerkContent, Verb } from '../src/core/content/schema.ts'
 import { conjugate, nounArticle, placePreposition } from '../src/core/engine/index.ts'
 import type { PlaceDirection, SubjectPronoun } from '../src/core/engine/index.ts'
-import { checkExercise, GENERATOR_MODULES, MIN_SEEDS, mulberry32, prepareExercise } from '../src/core/generators/index.ts'
+import { checkExercise, GENERATOR_MODULES, MIN_SEEDS, mulberry32, prepareExercise, sortIssues } from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
 import { TEST_GENERATORS } from './support/test-generator.ts'
 
@@ -112,7 +112,13 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       const card = cards.get(seed.rules[0])
       expect(card, seed.rules[0]).toBeDefined()
       expect(seed.topic).toBe(card?.topic)
-      expect(item.interactions).toEqual(['choice', 'type'])
+      const sortable = seed.key.startsWith('theory-auto:auxiliary:') || seed.key.startsWith('theory-auto:country-gender:')
+      expect(item.interactions).toEqual(sortable ? ['choice', 'sort', 'type'] : ['choice', 'type'])
+      expect(item.sort !== undefined).toBe(sortable)
+      if (item.sort !== undefined) {
+        expect(sortIssues(item.sort), seed.key).toEqual([])
+        expect(item.sort.group).toBe(item.check.expected)
+      }
       expect(item.prompt.kind).toBe('question')
       expect(item.why).toBeTruthy()
     }
@@ -170,6 +176,33 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
     const typed = checkAnswer(build('theory-auto:auxiliary:se-lever').check, 'avoir')
     expect(typed).toMatchObject({ kind: 'diagnosis', rules: ['pc-auxiliary-pronominal'] })
     expect(checkAnswer(build('theory-auto:auxiliary:se-lever').check, 'etre').kind).toBe('accent')
+  })
+
+  it('sorts a verb into avoir or être, a wrong group breaking the rule that decides it', () => {
+    expect(build('theory-auto:auxiliary:se-lever').sort).toEqual({
+      card: 'se lever',
+      group: 'être',
+      groups: [
+        { id: 'avoir', label: 'avoir' },
+        { id: 'être', label: 'être' },
+      ],
+      wrong: { avoir: ['pc-auxiliary-pronominal'] },
+    })
+    expect(build('theory-auto:auxiliary:etre').sort).toMatchObject({ card: 'être', group: 'avoir', wrong: { être: ['pc-auxiliary-avoir'] } })
+  })
+
+  it('sorts a country into le, la or les, each wrong group with the rule its distractor breaks', () => {
+    expect(build('theory-auto:country-gender:mexique').sort).toEqual({
+      card: 'Mexique',
+      group: 'mannelijk',
+      groups: [
+        { id: 'mannelijk', label: 'le (mannelijk)' },
+        { id: 'vrouwelijk', label: 'la (vrouwelijk)' },
+        { id: 'meervoud', label: 'les (meervoud)' },
+      ],
+      wrong: { vrouwelijk: ['country-gender-exceptions'], meervoud: ['country-plural'] },
+    })
+    expect(build('theory-auto:country-gender:pays-bas').sort).toMatchObject({ card: 'Pays-Bas', group: 'meervoud' })
   })
 
   it('asks the agreement of the participle after être for il, elle, ils and elles only', () => {

@@ -190,7 +190,7 @@ proefwerk: its key is `<id>:<pwKey>`, the key of any other badge is its id.
 
 - **Counters.** `badgeAnswer(badges, outcome, repeat)` runs with every recorded answer: an outcome that does not count
   as a mistake in `OUTCOME_POLICY` extends `run.current` (and `run.best`), any other ends it. A run goes on over
-  rounds and proefwerken, and every pair of a match step is an answer. A correct `repeat` answer (the item came back
+  rounds and proefwerken, and every pair of a match step and every card of a sort step is an answer. A correct `repeat` answer (the item came back
   after a mistake on its first answer) adds one to `corrected`.
 - **Awarding.** `badgeRoundEnd(global, pwKey, proefwerk, end, now, today)` runs at the end of a finished round, after
   its play is counted: it appends `now` to `roundEnds` (keeping the last 5) and earns on `today` every badge whose

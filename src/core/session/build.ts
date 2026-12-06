@@ -1,8 +1,8 @@
 // Builds a round from the seeds chosen for it: one item per seed, its answer mode (typing or recognising, by its
-// Leitner box and the exercise's typing history), the options of recognising steps, and one match step when enough
-// items fit. Node-runnable. See docs/SESSION.md.
+// Leitner box and the exercise's typing history), the options of recognising steps, and one match or sort step when
+// enough items fit. Node-runnable. See docs/SESSION.md.
 import { normalise } from '../checker/index.ts'
-import { shuffle } from '../generators/index.ts'
+import { shuffle, SORT_MAX_CARDS, SORT_MIN_CARDS, sortCardKey, sortGroupsKey } from '../generators/index.ts'
 import type { Interaction } from '../content/schema.ts'
 import type { Item, PreparedExercise, Rng, Seed } from '../generators/index.ts'
 import type { ProefwerkProgress } from '../progress/index.ts'
@@ -19,15 +19,16 @@ export const CHOICE_DISTRACTORS = 3
 const NEW_BOX = 1
 
 export interface RoundSettings {
-  /** "Alleen typen": every item that fits `type` is typed, and the round has no match step. */
+  /** "Alleen typen": every item that fits `type` is typed, and the round has no match or sort step. */
   onlyTyping: boolean
 }
 
 /**
  * Builds the round for `seeds` (already selected, in round order). Every item is built with `rng`, which also draws
  * the answer mode of items that can be typed or recognised and shuffles the options and the right sides of the
- * match step. The typing history is the exercise's stored one. Throws when an item fits none of the exercise's
- * interactions that a round supports, or a choice cannot be built.
+ * match step. A round has at most one match or sort step, the sort step when both can be built. The typing history is the exercise's
+ * stored one. Throws when an item fits none of the exercise's interactions that a round supports, or a choice cannot
+ * be built.
  */
 export function buildRound(
   prepared: PreparedExercise,
@@ -44,21 +45,30 @@ export function buildRound(
     return planStep(item, allowed, box, typedHistory, settings.onlyTyping, rng)
   })
 
-  const matchSteps = allowed.includes('match') && !settings.onlyTyping ? pickMatchSteps(planned) : []
-  const inMatch = new Set(matchSteps.map((step) => step.item.key))
+  // One step of several items per round, so the round keeps enough single steps. A sort step needs more fitting
+  // items than a match step and so fits fewer rounds: when both fit, the sort step is built.
+  const grouping = !settings.onlyTyping
+  const sortSteps = allowed.includes('sort') && grouping ? pickSortSteps(planned) : []
+  const matchSteps = allowed.includes('match') && grouping && sortSteps.length === 0 ? pickMatchSteps(planned) : []
+  const grouped = matchSteps.length > 0 ? matchSteps : sortSteps
+  const inGroup = new Set(grouped.map((step) => step.item.key))
   const steps: Step[] = []
   for (const step of planned) {
-    if (inMatch.has(step.item.key)) {
-      // The match step takes the place of its first item. Every match item was planned as choice, so a wrong pair
-      // comes back as that choice step; without its mix, as a repeat keeps the mode it was planned with.
-      if (step.item.key === matchSteps[0].item.key) {
-        const right = shuffle(matchSteps.map((m) => pairOf(m.item).right), rng)
-        const retries = matchSteps.map(({ mix: _mix, ...retry }) => retry)
-        steps.push({ kind: 'match', items: matchSteps.map((m) => m.item), right, retries })
-      }
+    if (!inGroup.has(step.item.key)) {
+      steps.push(step)
       continue
     }
-    steps.push(step)
+    // The grouped step takes the place of its first item. Every item in it was planned as choice, so a wrong pair or
+    // card comes back as that choice step; without its mix, as a repeat keeps the mode it was planned with.
+    if (step.item.key !== grouped[0].item.key) continue
+    const items = grouped.map((m) => m.item)
+    const retries = grouped.map(({ mix: _mix, ...retry }) => retry)
+    if (matchSteps.length > 0) {
+      const right = shuffle(matchSteps.map((m) => pairOf(m.item).right), rng)
+      steps.push({ kind: 'match', items, right, retries })
+    } else {
+      steps.push({ kind: 'sort', items, groups: sortOf(items[0]).groups, retries })
+    }
   }
   return startingRound(steps, typedHistory)
 }
@@ -121,6 +131,34 @@ function pickMatchSteps(planned: readonly SingleStep[]): SingleStep[] {
     picked.push(step)
   }
   return picked.length === MATCH_PAIRS ? picked : []
+}
+
+/**
+ * The sort step's items: the choice steps whose item lists sort and has a sort, grouped by their groups, each card
+ * once per group (up to letter case and accents). The largest set wins, the first on a tie, with at most
+ * SORT_MAX_CARDS items; none with fewer than SORT_MIN_CARDS.
+ */
+function pickSortSteps(planned: readonly SingleStep[]): SingleStep[] {
+  const sets = new Map<string, { steps: SingleStep[]; cards: Set<string> }>()
+  for (const step of planned) {
+    const { item, interaction } = step
+    if (interaction !== 'choice' || !item.interactions.includes('sort') || item.sort === undefined) continue
+    const key = sortGroupsKey(item.sort)
+    const set = sets.get(key) ?? { steps: [], cards: new Set<string>() }
+    sets.set(key, set)
+    const card = sortCardKey(item)
+    if (set.steps.length === SORT_MAX_CARDS || set.cards.has(card)) continue
+    set.cards.add(card)
+    set.steps.push(step)
+  }
+  let best: SingleStep[] = []
+  for (const { steps } of sets.values()) if (steps.length > best.length) best = steps
+  return best.length >= SORT_MIN_CARDS ? best : []
+}
+
+function sortOf(item: Item): NonNullable<Item['sort']> {
+  if (item.sort === undefined) throw new Error(`item "${item.key}" has no sort`)
+  return item.sort
 }
 
 function pairOf(item: Item): { left: string; right: string } {

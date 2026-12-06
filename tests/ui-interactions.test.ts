@@ -14,6 +14,18 @@ import {
   tapSlot,
   targetAt,
 } from '../src/ui/interactions/match.ts'
+import {
+  cardsIn,
+  dropCard,
+  emptySortBoard,
+  placeCard,
+  placementsOf,
+  poolCards,
+  sortComplete,
+  takeBackCard,
+  tapGroup,
+  tapSortCard,
+} from '../src/ui/interactions/sort.ts'
 import { ACCENT_LETTERS, accentLetters, canSubmit, insertAt } from '../src/ui/interactions/text-input.ts'
 
 describe('insertAt', () => {
@@ -230,5 +242,56 @@ describe('choiceTabStop', () => {
     expect(choiceTabStop(4, undefined)).toBe(0)
     expect(choiceTabStop(4, undefined, [0, 1])).toBe(2)
     expect(choiceTabStop(4, 1, [1])).toBe(0)
+  })
+})
+
+describe('sort board', () => {
+  it('starts with every card in the pool and nothing selected', () => {
+    const board = emptySortBoard(3)
+    expect(board).toEqual({ placed: [null, null, null], selected: null })
+    expect(poolCards(board)).toEqual([0, 1, 2])
+    expect(sortComplete(board)).toBe(false)
+  })
+
+  it('selects a card by a tap, drops the selection by a second tap, and moves another tap to that card', () => {
+    let board = tapSortCard(emptySortBoard(3), 1)
+    expect(board.selected).toBe(1)
+    expect(tapSortCard(board, 1).selected).toBeNull()
+    board = tapSortCard(board, 2)
+    expect(board.selected).toBe(2)
+  })
+
+  it('puts the selected card into a tapped group; a group tapped without a selection does nothing', () => {
+    const empty = emptySortBoard(3)
+    expect(tapGroup(empty, 0)).toBe(empty)
+    const board = tapGroup(tapSortCard(empty, 1), 0)
+    expect(board).toEqual({ placed: [null, 0, null], selected: null })
+    expect(cardsIn(board, 0)).toEqual([1])
+    expect(poolCards(board)).toEqual([0, 2])
+  })
+
+  it('moves a placed card to another group and takes it back into the pool', () => {
+    let board = placeCard(emptySortBoard(2), 0, 0)
+    board = tapGroup(tapSortCard(board, 0), 1)
+    expect(board.placed).toEqual([1, null])
+    expect(takeBackCard(board, 0).placed).toEqual([null, null])
+    expect(() => placeCard(board, 5, 0)).toThrow(/does not exist/)
+  })
+
+  it('drops a dragged card into a group, into the pool, or nowhere', () => {
+    const board = placeCard(emptySortBoard(2), 0, 1)
+    expect(dropCard(board, 1, { kind: 'group', index: 0 }).placed).toEqual([1, 0])
+    expect(dropCard(board, 0, { kind: 'pool' }).placed).toEqual([null, null])
+    expect(dropCard({ ...board, selected: 0 }, 0, null)).toEqual({ placed: [1, null], selected: null })
+  })
+
+  it('is complete when every card is in a group, and lists the placements with the group ids', () => {
+    const board = placeCard(placeCard(emptySortBoard(2), 0, 1), 1, 0)
+    expect(sortComplete(board)).toBe(true)
+    expect(placementsOf(board, ['m', 'f'])).toEqual([
+      { card: 0, group: 'f' },
+      { card: 1, group: 'm' },
+    ])
+    expect(() => placementsOf(emptySortBoard(1), ['m', 'f'])).toThrow(/card 0 is in no group/)
   })
 })

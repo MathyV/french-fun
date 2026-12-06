@@ -68,7 +68,7 @@ export function keyOf(exerciseId: string): Promise<AnswerKey> {
 
 /**
  * Answers every step correctly until the summary; `onStep` runs before each answer. Typed steps get the exact
- * answer; a match step is not expected.
+ * answer; a match or sort step is not expected.
  */
 export async function playCorrectly(page: Page, key: AnswerKey, onStep?: (state: 'choice' | 'type') => Promise<void>): Promise<void> {
   const c = controls(page)
@@ -96,6 +96,9 @@ export async function playCorrectly(page: Page, key: AnswerKey, onStep?: (state:
   throw new Error(`the round did not end within ${MAX_STEPS} steps`)
 }
 
+/** The states in which the round screen asks for an answer. */
+export type AskState = 'choice' | 'type' | 'match' | 'sort'
+
 /**
  * Answers steps correctly until `stop` returns true for a step, and returns then. Throws when the round ends
  * first.
@@ -103,8 +106,8 @@ export async function playCorrectly(page: Page, key: AnswerKey, onStep?: (state:
 export async function playUntil(
   page: Page,
   key: AnswerKey,
-  stop: (state: 'choice' | 'type' | 'match') => Promise<boolean>,
-): Promise<'choice' | 'type' | 'match'> {
+  stop: (state: AskState) => Promise<boolean>,
+): Promise<AskState> {
   const c = controls(page)
   for (let step = 0; step < MAX_STEPS; step++) {
     const state = await roundState(page)
@@ -119,14 +122,14 @@ export async function playUntil(
     else if (state === 'type') {
       await c.type.fill(await expectedAnswer(page, key))
       await c.type.press('Enter')
-    } else throw new Error('a match step came before the step looked for')
+    } else throw new Error(`a ${state} step came before the step looked for`)
   }
   throw new Error(`no such step within ${MAX_STEPS} steps`)
 }
 
 /** Stops at a typed step whose answer has an accent a student could leave off. */
 export function accentStep(page: Page, key: AnswerKey) {
-  return async (state: 'choice' | 'type' | 'match'): Promise<boolean> => {
+  return async (state: AskState): Promise<boolean> => {
     if (state !== 'type') return false
     const answer = await expectedAnswer(page, key)
     return withoutAccents(answer) !== answer

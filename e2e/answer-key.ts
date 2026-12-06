@@ -21,6 +21,8 @@ export interface AnswerKey {
   answers: ReadonlyMap<string, readonly Candidate[]>
   /** The right sides of match pairs by their left side. */
   pairs: ReadonlyMap<string, string>
+  /** The label of the group a sort card belongs in, by the card's text. */
+  groups: ReadonlyMap<string, string>
   /** Every item of the exercise's pool. */
   items: readonly { key: string; expected: string; interactions: readonly string[]; answerPrefix?: string }[]
 }
@@ -51,6 +53,7 @@ export async function answerKey(proefwerkId: string, exerciseId: string): Promis
 
   const answers = new Map<string, Candidate[]>()
   const pairs = new Map<string, string | null>()
+  const groups = new Map<string, string | null>()
   const add = (map: Map<string, string | null>, id: string, value: string) => {
     map.set(id, map.has(id) && map.get(id) !== value ? null : value)
   }
@@ -69,19 +72,23 @@ export async function answerKey(proefwerkId: string, exerciseId: string): Promis
     const candidate = { expected: item.check.expected, options: item.fixedOptions ?? null }
     answers.set(id, [...(answers.get(id) ?? []), candidate])
     if (item.pair !== undefined) add(pairs, item.pair.left, item.pair.right)
+    const sort = item.sort
+    if (sort !== undefined) add(groups, sort.card, sort.groups.find((group) => group.id === sort.group)?.label ?? '')
   }
-  return { answers, pairs: unambiguous(pairs), items }
+  return { answers, pairs: unambiguous(pairs), groups: unambiguous(groups), items }
 }
 
 /** One key over several exercises, for a round that mixes them (a rule round): prompts shared by both keep both items. */
 export function mergeKeys(keys: readonly AnswerKey[]): AnswerKey {
   const answers = new Map<string, Candidate[]>()
   const pairs = new Map<string, string>()
+  const groups = new Map<string, string>()
   for (const key of keys) {
     for (const [id, candidates] of key.answers) answers.set(id, [...(answers.get(id) ?? []), ...candidates])
     for (const [left, right] of key.pairs) pairs.set(left, right)
+    for (const [card, group] of key.groups) groups.set(card, group)
   }
-  return { answers, pairs, items: keys.flatMap((key) => key.items) }
+  return { answers, pairs, groups, items: keys.flatMap((key) => key.items) }
 }
 
 const fold = (text: string) => text.trim().toLocaleLowerCase('fr')

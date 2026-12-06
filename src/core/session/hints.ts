@@ -82,9 +82,12 @@ export function removedOptions(step: SingleStep): number[] {
   return order.slice(0, count).sort((a, b) => a - b)
 }
 
-/** The number of tips a step offers: none for a match step, one for true/false, two when the second shows something. */
+/**
+ * The number of tips a step offers: none for a match or sort step, one for true/false, two when the second shows
+ * something.
+ */
 export function hintLevels(step: Step): 0 | 1 | 2 {
-  if (step.kind === 'match') return 0
+  if (step.kind !== 'single') return 0
   switch (step.interaction) {
     case 'truefalse':
       return 1
@@ -115,14 +118,14 @@ export function hintOffer(round: Round, baseXp: number, totalXp: number): HintOf
 
 /**
  * Buys the next tip of the current step: the round records it, and the caller subtracts `cost` from the stored
- * XP. Throws outside `ask`, on a match step and when the step offers no further tip. Whether the student can pay is
+ * XP. Throws outside `ask`, on a match or sort step and when the step offers no further tip. Whether the student can pay is
  * the caller's check (hintOffer).
  */
 export function buyHint(round: Round, baseXp: number): { round: Round; level: 1 | 2; cost: number } {
   if (round.phase !== 'ask') throw new Error(`cannot buy a tip in phase "${round.phase}"`)
   const step = round.steps[round.index]
   if (step === undefined) throw new Error('the round is done')
-  if (step.kind !== 'single') throw new Error('a match step has no tips')
+  if (step.kind !== 'single') throw new Error(`a ${step.kind} step has no tips`)
   if (round.hints >= hintLevels(step)) throw new Error(`step ${round.index} offers no further tip`)
   const level = round.hints === 0 ? 1 : 2
   const cost = hintCost(baseXp, step.interaction, level)

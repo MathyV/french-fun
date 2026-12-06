@@ -5,6 +5,7 @@ export { checkExercise, GENERATOR_MODULES, MIN_SEEDS, prepareExercise } from './
 export { checkItemAnswer, missingArticleMatch, typedAnswer } from './answer.ts'
 export type { ItemAnswer } from './answer.ts'
 export { mulberry32, pick, shuffle } from './rng.ts'
+export { SORT_MAX_CARDS, SORT_MAX_GROUPS, SORT_MIN_CARDS, SORT_MIN_GROUPS, sortCardKey, sortGroup, sortGroupsKey, sortIssues } from './sort.ts'
 export type {
   BoundGenerator,
   DiagnosedCandidate,
@@ -14,9 +15,11 @@ export type {
   GeneratorRegistry,
   Item,
   ItemKey,
+  ItemSort,
   PreparedExercise,
   Prompt,
   RegisteredGenerator,
   Rng,
   Seed,
+  SortGroup,
 } from './types.ts'

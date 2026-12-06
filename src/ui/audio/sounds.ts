@@ -20,8 +20,8 @@ export type AnswerCue =
   | { kind: 'mistake' }
 
 /**
- * The result of one step: the verdict of a single answer; for a match step `goed` when every pair is right, `bijna`
- * when some are, `fout` when none is.
+ * The result of one step: the verdict of a single answer; for a match or sort step `goed` when every pair or card is
+ * right, `bijna` when some are, `fout` when none is.
  */
 export function stepResult(outcomes: readonly AnswerOutcome[]): Verdict {
   const first = outcomes[0]
