@@ -176,7 +176,7 @@ in-scope words. They are practised at four levels:
     squares, one per topic with exercise items, each with the topic's `icon` inside a progress ring. The label is the
     square's name and tooltip; the selected topic is named once under the grid, and tapping it again selects all
     topics;
-  - the exercise types as tiles, under the switch *Alleen typen* ("Altijd zelf typen, geen keuzes", the global
+  - the exercise types as tiles, under the switch *Alleen typen* ("Enkel typen, geen meerkeuze", the global
     setting `onlyTyping`).
 - The student picks **any** type, optionally filtered by topic: selecting a topic shows only the tiles with at
   least 4 items of that topic and starts their rounds on that topic. There is no fixed path or locked levels.

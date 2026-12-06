@@ -73,7 +73,7 @@
       />
       <span class="switch-text">
         <span class="switch-label">Alleen typen</span>
-        <span id="only-typing-hint" class="muted">Altijd zelf typen, geen keuzes</span>
+        <span id="only-typing-hint" class="muted">Enkel typen, geen meerkeuze</span>
       </span>
     </label>
     {#if shown.length === 0}
