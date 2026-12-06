@@ -1,10 +1,21 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, GLOBAL_KEY, open, PROGRESS_KEY, seedStorage, stored, test, TODAY, YESTERDAY } from './fixtures.ts'
-import { mergeKeys } from './answer-key.ts'
+import { expect, GLOBAL_KEY, open, PROEFWERK, PROGRESS_KEY, seedStorage, stored, test, TODAY, YESTERDAY } from './fixtures.ts'
+import { mergeKeys, replyAnswers } from './answer-key.ts'
 import { VERDICT_PHRASES } from '../src/ui/feedback/messages.ts'
 import { tokenise } from '../src/core/generators/tiles.ts'
 import { PHRASES } from '../src/ui/mascot/mascot.ts'
-import { chooseCorrect, controls, expectedAnswer, homeHash, roundHash, roundState, shownPromptId, typeWithAccentBar } from './round.ts'
+import {
+  answerAnything,
+  chooseCorrect,
+  controls,
+  expectedAnswer,
+  homeHash,
+  isChatStep,
+  roundHash,
+  roundState,
+  shownPromptId,
+  typeWithAccentBar,
+} from './round.ts'
 import {
   accentedTypedItems,
   accentStep,
@@ -17,6 +28,7 @@ import {
   seedChoiceOnly,
   seedOnlyTyping,
   seedTilesFirst,
+  tileItems,
 } from './scenarios.ts'
 
 test('the start screen leads to the proefwerk home', async ({ page }) => {
@@ -502,7 +514,7 @@ test('a sort step takes cards by drag and drop, by tapping and by keyboard, and 
 test('a tiles step builds the sentence from word tiles, with a tile taken back, and checks it', async ({ page }) => {
   const exercise = 'spreken-vakantie-verleden'
   const key = await keyOf(exercise)
-  await seedTilesFirst(page, exercise, key.items.filter((item) => item.interactions.includes('tiles')).map((item) => item.key))
+  await seedTilesFirst(page, exercise, tileItems(key))
   await open(page, roundHash(exercise))
   const c = controls(page)
   const question = page.locator('.question')
@@ -513,10 +525,8 @@ test('a tiles step builds the sentence from word tiles, with a tile taken back, 
     if (step > 30) throw new Error('no tiles step with a known sentence')
     const state = await roundState(page)
     if (state === 'feedback') await c.feedback.click()
-    else if (state === 'choice') {
-      await question.locator('button.option').first().click()
-      await question.getByRole('button', { name: 'Controleer' }).click()
-    } else if (state === 'tiles') {
+    else if (state === 'choice' || (state === 'tiles' && (await isChatStep(page)))) await answerAnything(page, state)
+    else if (state === 'tiles') {
       const known = key.answers.get(await shownPromptId(page))
       if (known?.length === 1) expected = known[0].expected
       else {
@@ -543,6 +553,90 @@ test('a tiles step builds the sentence from word tiles, with a tile taken back, 
   await expect(line.getByRole('button')).toHaveCount(words.length)
   await submit.click()
   await expect(page.locator('.feedback.goed')).toBeVisible()
+  await expect(page.locator('.xp')).toContainText('+')
+})
+
+/** The chat question whose answers have no slots, so the test knows them; the round asks it first (due). */
+const CHAT_EXERCISE = 'spreken-droomvakantie'
+const CHAT_QUESTION = 'vakantie-wie-vraag'
+
+/** Answers every step with anything until the chat step asking `question` shows as `state`; throws when none comes. */
+async function playUntilChat(page: Page, state: 'choice' | 'tiles', question: string): Promise<void> {
+  const c = controls(page)
+  for (let step = 0; step < 30; step++) {
+    const shown = await roundState(page)
+    if (shown === state && (await isChatStep(page)) && (await page.locator('.question .chat').innerText()).includes(question)) return
+    if (shown === 'feedback') await c.feedback.click()
+    else if (shown === 'type') {
+      await c.type.fill('x')
+      await c.type.press('Enter')
+    } else if (shown === 'choice' || shown === 'tiles') await answerAnything(page, shown)
+    else throw new Error(`unexpected round state ${shown}`)
+  }
+  throw new Error(`no chat step as ${state}`)
+}
+
+/** Checks the thread of an answered chat step: Coco's question, the student's answer and Coco's reaction. */
+async function expectChatAnswered(page: Page, question: string, answer: string): Promise<void> {
+  const thread = page.getByRole('list', { name: 'Gesprek met Coco' })
+  await expect(thread.getByRole('listitem')).toHaveCount(3)
+  await expect(thread.getByRole('listitem').nth(0)).toContainText(`Coco: ${question}`)
+  await expect(thread.getByRole('listitem').nth(1)).toContainText(`Jij: ${answer}`)
+  const reaction = (await thread.getByRole('listitem').nth(2).locator('.said').innerText()).trim()
+  expect([...PHRASES.correct, ...PHRASES.combo]).toContain(reaction)
+  await expect(page.locator('.feedback.goed')).toBeVisible()
+}
+
+test('a chat step asks Coco\'s question, shows its meaning, and takes a chosen answer', async ({ page }) => {
+  const { question, answers } = await replyAnswers(PROEFWERK.id, CHAT_QUESTION)
+  // With "Alleen typen" a question that cannot be typed is chosen, never built.
+  await seedOnlyTyping(page, [`phrase-reply:${CHAT_QUESTION}`])
+  await open(page, roundHash(CHAT_EXERCISE))
+  const asked = question.replace(' ?', '\u00a0?')
+  await playUntilChat(page, 'choice', asked)
+  const thread = page.getByRole('list', { name: 'Gesprek met Coco' })
+  await expect(thread.getByRole('listitem')).toHaveCount(1)
+  await expect(thread).toContainText(asked)
+
+  const meaning = thread.getByRole('button', { name: 'Wat betekent dit?' })
+  await expect(meaning).toHaveAttribute('aria-expanded', 'false')
+  await meaning.click()
+  await expect(meaning).toHaveAttribute('aria-expanded', 'true')
+  await expect(thread).toContainText('Met wie')
+
+  const options = page.locator('.question .options button.option')
+  const texts = (await options.locator('.text').allInnerTexts()).map((text) => text.trim())
+  const right = texts.find((text) => answers.includes(text))
+  if (right === undefined) throw new Error(`no answer of the question among ${texts.join(', ')}`)
+  await options.nth(texts.indexOf(right)).click()
+  await page.locator('.question').getByRole('button', { name: 'Controleer' }).click()
+  await expectChatAnswered(page, asked, right)
+  // Coco reacts in the chat, not a second time under the question.
+  await expect(page.locator('.mascot-row')).toHaveCount(0)
+})
+
+test('a chat step in a higher box is answered by building a fitting answer from tiles', async ({ page }) => {
+  const { question, answers } = await replyAnswers(PROEFWERK.id, CHAT_QUESTION)
+  // The question is due in box 4, so it is built from tiles; every other item is known well (box 5) and typed, so
+  // the round has no match step.
+  const known = { box: 5, due: '2026-10-30', last: YESTERDAY, seen: 6, wrong: 0 }
+  const items = Object.fromEntries((await keyOf(CHAT_EXERCISE)).items.map((item) => [item.key, known]))
+  items[`phrase-reply:${CHAT_QUESTION}`] = { box: 4, due: TODAY, last: YESTERDAY, seen: 4, wrong: 0 }
+  await seedStorage(page, { [PROGRESS_KEY]: stored({ xp: 0, items, rules: {}, exercises: {} }) })
+  await open(page, roundHash(CHAT_EXERCISE))
+  const asked = question.replace(' ?', '\u00a0?')
+  await playUntilChat(page, 'tiles', asked)
+  const question$ = page.locator('.question')
+  const bank = question$.getByRole('list', { name: 'Woorden' })
+  const shown = (await bank.getByRole('button').allInnerTexts()).map((text) => text.trim())
+  // Any answer of the question that the tiles hold is right; the drawn one always is among them.
+  const answer = answers.find((text) => tokenise(text).every((word) => shown.includes(word)))
+  if (answer === undefined) throw new Error(`no answer of the question in the tiles ${shown.join(', ')}`)
+  const words = tokenise(answer)
+  for (const word of words) await bank.getByRole('button', { name: word, exact: true }).first().click()
+  await expect(question$.getByRole('list', { name: 'Jouw zin' }).getByRole('button')).toHaveCount(words.length)
+  await question$.getByRole('button', { name: 'Controleer' }).click()
+  await expectChatAnswered(page, asked, answer.replace(',', '').replace(/\.$/, ''))
   await expect(page.locator('.xp')).toContainText('+')
 })
 

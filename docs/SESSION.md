@@ -49,6 +49,11 @@ interaction from those both the item (`item.interactions`) and the exercise list
   also fits `listen` (next to `type`) draws too, also with "Alleen typen", since a share of its typed steps can be
   listen steps ([Listening](#listening)).
 
+A reply item of an exercise that lists `chat` (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#chat)) is planned like any
+item that fits `choice` and `tiles`; `isChat(step)` (`src/core/session/mode.ts`) tells that its choice or tiles step is
+shown as a chat with Coco. The chat changes only how the step looks: its response, outcome and XP are those of the
+choice or tiles step.
+
 An item that fits none of `choice`, `truefalse`, `tiles` and `type` throws, and so does one that fits `listen` but not
 `type`, the mode a listen step falls back to.
 
@@ -225,8 +230,8 @@ xp = round(baseXp × OUTCOME_POLICY[kind].xpFactor × INTERACTION_XP[interaction
            × combo × discovery)
 ```
 
-rounded once at the end, with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, sort 0.5 per card,
-tiles 1.25, type and listen 1.5 (decision D5, see [CHECKER.md](CHECKER.md#xp-per-interaction)) and `HINT_XP_FACTOR` 1 without tips, 0.5
+rounded once at the end, with `INTERACTION_XP` choice 1 (a chosen chat answer too), truefalse 0.5, match 0.5 per
+pair, sort 0.5 per card, tiles 1.25 (a chat answer built from tiles too), type and listen 1.5 (decision D5, see [CHECKER.md](CHECKER.md#xp-per-interaction)) and `HINT_XP_FACTOR` 1 without tips, 0.5
 after the first and 0 after the second (see [Tips](#tips)). A card is weighted like a pair: one pick among 2 to 4
 groups, often two, is closer to a true/false guess than to a choice among four options. Without bonuses and with
 `baseXp` 10: a typed exact answer earns 15, a sentence built right from tiles 13, a typed
@@ -376,7 +381,10 @@ the real content through it.
    listen step shows the prompt (it tells apart forms that sound alike: *il se lève*, *ils se lèvent*), *Luister en
    typ in het Frans wat je hoort.*, the buttons *Speel af* and *Langzamer* and the text input of a typed step with
    the accent bar; once answered it shows *Zo schrijf je het:* with the written French, above the feedback with
-   *Beluister*.
+   *Beluister*. A chat step (`view.chat`) shows ChatThread instead of PromptView: Coco's question in a speech bubble
+   with *Wat betekent dit?* for its Dutch meaning, then the choice (as answer bubbles) or the tiles. Once answered,
+   the thread adds the student's bubble (`chatAnswer`: the chosen option or the built sentence, with the verdict)
+   and Coco's reaction, and the mascot under the question card is left out.
 3. **Answer.** `playAnswer` calls `answer` with the `baseXp` of the exercise the current step's item comes from
    (`stepBaseXp`; in a rule or mix round the items come from several exercises) and builds the feedback with the
    proefwerk's rule cards. The screen shows the earned XP briefly, with the combo and discovery factors that raised it
@@ -431,7 +439,7 @@ reads from the *Verder* or *Nog een ronde* click that showed it (a user gesture,
 *Verder*, a new round and leaving the screen cancel the speech (`src/ui/audio/speaker.svelte.ts`,
 see [PLAN.md](PLAN.md#motivation-first-avatar--audio)).
 
-**Coco.** The mascot sits under the question card and reacts with `src/ui/mascot/mascot.ts`: `onAnswer` after each
+**Coco.** The mascot sits under the question card (in a chat step: in the chat) and reacts with `src/ui/mascot/mascot.ts`: `onAnswer` after each
 judged step (happy, celebrating at every 5th step of `round.streak`, encouraging after a mistake), back to idle on
 *Verder*, `onRoundEnd` above the summary. See [PLAN.md](PLAN.md#motivation-first-avatar--audio).
 

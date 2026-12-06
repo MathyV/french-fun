@@ -1,5 +1,6 @@
 // The phrases generator: the expressions of the actes de parole in phrases.json. A phrase is translated from Dutch to
-// French (choice, match pair or typed), and a question with answers is also asked as "what do you answer?" (choice).
+// French (choice, match pair, tiles or typed), and a question with answers is also asked as "what do you answer?"
+// (choice, or in a chat with Coco: choice or tiles).
 // Slots are filled with words from vocab.json each time an item is built.
 // Node-runnable (see src/core/content/schema.ts). See docs/CONTENT-SCHEMA.md "phrases".
 import * as v from 'valibot'
@@ -11,7 +12,8 @@ import { withListen } from './answer.ts'
 import { ItemsPerRoundSchema } from './common.ts'
 import { defineGenerator } from './define.ts'
 import { pick, shuffle } from './rng.ts'
-import { tileSet, tilesOf } from './tiles.ts'
+import { tileSet, tilesOf, tokenise } from './tiles.ts'
+import type { TileSet } from './tiles.ts'
 import type { Distractor, Item, ItemKey, Rng, Seed } from './types.ts'
 
 const ConfigSchema = v.strictObject({
@@ -33,11 +35,13 @@ const MAX_DISTRACTORS = 6
 const PHRASE_INTERACTIONS = ['choice', 'match', 'type'] as const
 const PHRASE_TILE_INTERACTIONS = ['choice', 'match', 'tiles', 'type'] as const
 const REPLY_INTERACTIONS = ['choice'] as const
+const REPLY_CHAT_INTERACTIONS = ['choice', 'chat'] as const
+const REPLY_CHAT_TILE_INTERACTIONS = ['choice', 'tiles', 'chat'] as const
 
 export const phrasesGenerator = defineGenerator<Config>({
   name: 'phrases',
   configSchema: ConfigSchema,
-  interactions: [...PHRASE_TILE_INTERACTIONS, 'listen'],
+  interactions: [...PHRASE_TILE_INTERACTIONS, 'chat', 'listen'],
   seeds,
   build,
 })
@@ -247,6 +251,10 @@ function buildPhrase(context: Context, exercise: Exercise, key: ItemKey, phrase:
  * question (a country, an activity) could answer it too. First those of the same situation that have slots (an
  * answer without slots in the same situation, such as Moi aussi, could fit the conversation), then those of the
  * same topic, then the others.
+ *
+ * When the exercise lists chat, the item is asked in a chat with Coco: chosen, or built from tiles when the answer has
+ * enough words (the words of the wrong options are the last source of wrong tiles). Every answer that fits the
+ * question and can be built from the tiles is accepted (fittingReplies), not only the drawn one.
  */
 function buildReply(context: Context, exercise: Exercise, key: ItemKey, question: Phrase, rng: Rng): Item {
   const asked = fill(context, question, rng)
@@ -284,19 +292,91 @@ function buildReply(context: Context, exercise: Exercise, key: ItemKey, question
     new Set([option(context, answer.fr)]),
   )
 
+  const chat = exercise.interactions.includes('chat')
+  const tiles = chat ? tileSet(answer.fr, [], tilesOf(distractors.map((distractor) => distractor.text))) : null
+  const accepted = new Set([option(context, answer.fr)])
+  const alternatives: string[] = []
+  for (const text of tiles === null ? [] : fittingReplies(context, offered, own, tiles)) {
+    if (accepted.has(option(context, text))) continue
+    accepted.add(option(context, text))
+    alternatives.push(text)
+  }
+
   return {
     key,
     topic: question.topic,
     exerciseId: exercise.id,
     prompt: { kind: 'reply', text: asked.fr, nl: asked.nl, situation: question.situation },
-    check: { expected: answer.fr },
+    check: { expected: answer.fr, ...(alternatives.length === 0 ? {} : { alternatives }) },
     derivation: [],
     rules: [],
     distractors: enough(key, distractors),
     why: `${answer.fr} = ${answer.nl}`,
     french: answer.fr,
-    interactions: REPLY_INTERACTIONS,
+    ...(!chat
+      ? { interactions: REPLY_INTERACTIONS }
+      : tiles === null
+        ? { interactions: REPLY_CHAT_INTERACTIONS }
+        : { tiles, interactions: REPLY_CHAT_TILE_INTERACTIONS }),
   }
+}
+
+/** How tiles are counted: in lower case, as tokenise lowers the first word of a sentence. */
+function tileCounts(tiles: readonly string[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const tile of tiles) counts.set(tile.toLowerCase(), (counts.get(tile.toLowerCase()) ?? 0) + 1)
+  return counts
+}
+
+/** Whether every tile of `text` is among `available`, each as often as it is there. */
+function buildable(text: string, available: ReadonlyMap<string, number>): boolean {
+  const needed = tileCounts(tokenise(text))
+  return [...needed].every(([tile, count]) => (available.get(tile) ?? 0) >= count)
+}
+
+/**
+ * Every sentence that answers the question asked with `offered` and that can be built from `tiles`: each answer of
+ * the question (own) and its alternatives, with and without a leading Moi, filled in every way that fits. The first
+ * answer slot of a slot base the question has takes one of the question's words of that base that it lists (as
+ * linkedWords links it), any other slot any word it lists; the words of one sentence differ.
+ */
+function fittingReplies(context: Context, offered: SlotWords, own: readonly Phrase[], tiles: TileSet): string[] {
+  const available = tileCounts([...tiles.answer, ...tiles.distractors])
+  const texts: string[] = []
+  for (const answer of own) {
+    const slots = answer.slots ?? {}
+    const linkedBases = new Set<string>()
+    const choices = slotOrder(answer.fr).map((name) => {
+      const base = slotBase(name)
+      const asked = [...offered].filter(([slot]) => slotBase(slot) === base).map(([, word]) => word)
+      const linked = asked.length > 0 && !linkedBases.has(base)
+      if (linked) linkedBases.add(base)
+      const words = linked
+        ? asked.filter((word) => slots[name].vocab.includes(word.id))
+        : slots[name].vocab.map((id) => {
+            const word = context.vocab.get(id)
+            if (word === undefined) throw new Error(`phrase "${answer.id}": unknown vocab id "${id}"`)
+            return word
+          })
+      return { name, words: words.filter((word) => buildable(word.fr, available)) }
+    })
+    const fillings = (at: number, chosen: Map<string, VocabItem>): void => {
+      if (at === choices.length) {
+        for (const frame of [answer.fr, ...(answer.alternatives ?? [])]) {
+          const text = frenchSpacing(fillText(frame, chosen, 'fr'))
+          for (const variant of [text, withoutMoi(text)]) if (variant !== null && buildable(variant, available)) texts.push(variant)
+        }
+        return
+      }
+      const { name, words } = choices[at]
+      for (const word of words) {
+        if ([...chosen.values()].includes(word)) continue
+        fillings(at + 1, new Map(chosen).set(name, word))
+      }
+    }
+    fillings(0, new Map())
+  }
+  return texts
 }
 
 /** One distractor per option text, never an accepted one, each with its Dutch meaning; capped. */

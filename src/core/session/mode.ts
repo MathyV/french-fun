@@ -4,7 +4,7 @@
 // "Typing, tiles or choosing".
 import type { Interaction } from '../content/schema.ts'
 import type { Item } from '../generators/index.ts'
-import type { SingleInteraction } from './types.ts'
+import type { SingleInteraction, SingleStep } from './types.ts'
 
 /**
  * Chance that an item which can be typed or recognised is typed, by its Leitner box. New items are mostly
@@ -119,4 +119,13 @@ export function recognitionOf(fits: readonly SingleInteraction[]): 'choice' | 't
   if (fits.includes('choice')) return 'choice'
   if (fits.includes('truefalse')) return 'truefalse'
   return undefined
+}
+
+/**
+ * Whether a single step is asked in a chat with Coco: a choice or tiles step of an item that lists `chat`. The phrases
+ * generator lists it for a reply item when the item's exercise lists `chat`, so the chat is a presentation of the
+ * reply's choice or tiles step: its mode, check and XP are those of that step.
+ */
+export function isChat(step: SingleStep): boolean {
+  return (step.interaction === 'choice' || step.interaction === 'tiles') && step.item.interactions.includes('chat')
 }

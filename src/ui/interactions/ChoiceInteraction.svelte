@@ -5,7 +5,7 @@
    * Two to four options as a radio group: a tap or key 1 to 4 only selects, and "Controleer" (or Enter) submits the
    * selected option. After answering, the parent passes `selected` (the chosen index) and `correctIndex` to colour
    * the options, and sets `disabled`. Options in `removed` were struck out by a tip: they stay in place, crossed out,
-   * and cannot be picked.
+   * and cannot be picked. With `bubbles`, the options are answer bubbles of a chat, on the student's side.
    */
   let {
     options,
@@ -13,6 +13,7 @@
     selected,
     correctIndex,
     removed = [],
+    bubbles = false,
     onanswer,
   }: {
     /** `lang` marks French option text for screen readers; Dutch options such as waar / niet waar leave it out. */
@@ -21,6 +22,7 @@
     selected?: number
     correctIndex?: number
     removed?: readonly number[]
+    bubbles?: boolean
     onanswer: (index: number) => void
   } = $props()
 
@@ -72,7 +74,7 @@
 
 <svelte:window {onkeydown} />
 
-<ul class="options {layout}" role="radiogroup" aria-label="Kies een antwoord" bind:this={group} onkeydown={onarrow}>
+<ul class="options {layout}" class:bubbles role="radiogroup" aria-label="Kies een antwoord" bind:this={group} onkeydown={onarrow}>
   {#each options as option, index (index)}
     {@const state = optionState(index, selected, correctIndex, pending)}
     {@const checked = answered ? index === selected : index === pending}
@@ -200,6 +202,11 @@
 
   .option.removed .text {
     text-decoration: line-through;
+  }
+
+  /* A chat answer: a speech bubble on the student's side, with its tail at the bottom right. */
+  .bubbles .option {
+    border-radius: 1.25rem 1.25rem 0.375rem 1.25rem;
   }
 
   .submit {

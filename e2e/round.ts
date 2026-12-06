@@ -28,6 +28,19 @@ export function controls(page: Page) {
   } satisfies Record<RoundState, Locator>
 }
 
+/** Whether the open step is asked in a chat with Coco (a reply's choice or tiles step). */
+export async function isChatStep(page: Page): Promise<boolean> {
+  return (await page.locator('.question .chat').count()) > 0
+}
+
+/** Answers the open choice or tiles step with its first option or tile, right or wrong. */
+export async function answerAnything(page: Page, state: 'choice' | 'tiles'): Promise<void> {
+  const question = page.locator('.question')
+  if (state === 'choice') await question.locator('button.option').first().click()
+  else await question.locator('.bank button').first().click()
+  await question.getByRole('button', { name: 'Controleer' }).click()
+}
+
 /** Waits until the round screen shows a step, feedback or the summary, and says which. */
 export async function roundState(page: Page): Promise<RoundState> {
   const c = controls(page)

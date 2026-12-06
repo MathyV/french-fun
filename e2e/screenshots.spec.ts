@@ -14,6 +14,7 @@ import {
   seedChoiceOnly,
   seedOnlyTyping,
   seedTilesFirst,
+  tileItems,
 } from './scenarios.ts'
 
 const SCREENSHOTS = fileURLToPath(new URL('../e2e-screenshots/', import.meta.url))
@@ -106,7 +107,7 @@ test('screenshots: typed step with both tips', async ({ page }, testInfo) => {
 test('screenshots: tiles step and its feedback', async ({ page }, testInfo) => {
   const exercise = 'spreken-vakantie-verleden'
   const key = await keyOf(exercise)
-  await seedTilesFirst(page, exercise, key.items.filter((item) => item.interactions.includes('tiles')).map((item) => item.key))
+  await seedTilesFirst(page, exercise, tileItems(key))
   await open(page, roundHash(exercise))
   await playUntil(page, key, async (state) => state === 'tiles')
   const bank = page.locator('.question .bank button')

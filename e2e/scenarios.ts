@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { answerKey } from './answer-key.ts'
 import type { AnswerKey } from './answer-key.ts'
 import { expect, GLOBAL_KEY, PROEFWERK, PROGRESS_KEY, seedStorage, stored, TODAY, YESTERDAY } from './fixtures.ts'
-import { chooseCorrect, controls, expectedAnswer, roundState, withoutAccents } from './round.ts'
+import { answerAnything, chooseCorrect, controls, expectedAnswer, isChatStep, roundState, withoutAccents } from './round.ts'
 
 /** Most steps a round of these tests takes; a guard against a loop that never ends. */
 const MAX_STEPS = 60
@@ -55,6 +55,11 @@ export async function seedOnlyTyping(page: Page, due: readonly string[] = [], to
     [GLOBAL_KEY]: stored({ totalXp, settings: { muted: false, autoSpeak: true, onlyTyping: true } }),
     [PROGRESS_KEY]: stored({ xp: 0, items: dueItems(due), rules: {}, exercises: {} }),
   })
+}
+
+/** Keys of the items that can be built from tiles outside a chat, whose sentence the key knows. */
+export function tileItems(key: AnswerKey): string[] {
+  return key.items.filter((item) => item.interactions.includes('tiles') && !item.interactions.includes('chat')).map((item) => item.key)
 }
 
 /** Keys of the items that can be asked as a choice: enough of them fill a round with choices only. */
@@ -112,8 +117,8 @@ export async function playCorrectly(page: Page, key: AnswerKey, onStep?: (state:
 export type AskState = 'choice' | 'type' | 'tiles' | 'match' | 'sort'
 
 /**
- * Answers steps correctly until `stop` returns true for a step, and returns then. Throws when the round ends
- * first.
+ * Answers steps correctly until `stop` returns true for a step, and returns then; a chat step, whose answer the key
+ * does not know, is answered with anything and never stopped at. Throws when the round ends first.
  */
 export async function playUntil(
   page: Page,
@@ -127,6 +132,10 @@ export async function playUntil(
     if (state === 'retype') throw new Error('a correct answer led to a retype')
     if (state === 'feedback') {
       await c.feedback.click()
+      continue
+    }
+    if ((state === 'choice' || state === 'tiles') && (await isChatStep(page))) {
+      await answerAnything(page, state)
       continue
     }
     if (await stop(state)) return state

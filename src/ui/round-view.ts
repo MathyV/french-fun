@@ -4,7 +4,7 @@
 import * as v from 'valibot'
 import type { Exercise, Rule, Topic } from '../core/content/schema.ts'
 import { buildFeedback, hintExplanation } from '../core/feedback/index.ts'
-import type { Feedback, HintExplanation } from '../core/feedback/index.ts'
+import type { Feedback, HintExplanation, Verdict } from '../core/feedback/index.ts'
 import { ItemsPerRoundSchema } from '../core/generators/index.ts'
 import type { Item, ItemSort, PreparedExercise, Prompt, Rng, SortGroup } from '../core/generators/index.ts'
 import { exerciseFamily } from '../core/progress/index.ts'
@@ -16,6 +16,7 @@ import {
   buildRuleRound,
   buyHint,
   currentStep,
+  isChat,
   maskedAnswer,
   next,
   removedOptions,
@@ -263,6 +264,8 @@ export type StepView =
       kind: 'single'
       prompt: Prompt
       interaction: SingleInteraction
+      /** Asked in a chat with Coco (isChat): a reply's choice or tiles step. */
+      chat: boolean
       /** Options of a choice or true/false step; empty otherwise. */
       options: OptionView[]
       /** The shuffled tiles of a tiles step, in French; empty otherwise. */
@@ -359,6 +362,7 @@ export function stepView(play: Play): StepView {
     kind: 'single',
     prompt: step.item.prompt,
     interaction: step.interaction,
+    chat: isChat(step),
     options: options.map((option) => (lang === undefined ? { text: option.text } : { text: option.text, lang })),
     tiles: step.tiles ?? [],
     answerPrefix: step.item.answerPrefix,
@@ -408,6 +412,17 @@ function sortResults(play: Play, items: readonly Item[]): SortResult[] {
 function pairResults(play: Play, items: readonly Item[]): PairResult[] {
   const answers = stepAnswers(play, items)
   return items.map((item, index) => ({ given: answers[index].given, correct: pairOf(item).right, ok: answers[index].kind === 'exact' }))
+}
+
+/**
+ * The student's message in an answered chat step: what they chose or built as they gave it (the option's text, the
+ * tiles joined with a capital), with the verdict; null before the step is answered or for any other step.
+ */
+export function chatAnswer(play: Play): { text: string; verdict: Verdict } | null {
+  const step = currentStep(play.round)
+  const outcome = play.round.outcomes[play.stepStart]
+  if (step.kind !== 'single' || !isChat(step) || play.feedback === null || outcome === undefined) return null
+  return { text: outcome.given, verdict: play.feedback.verdict }
 }
 
 /** XP earned in the current step: one answer, or every pair or card of a match or sort step. */

@@ -5,6 +5,7 @@ export {
   fittingInteractions,
   LISTEN_MIN_BOX,
   LISTEN_SHARE,
+  isChat,
   mixedMode,
   recognitionOf,
   STRUGGLE_MIN_BOX,

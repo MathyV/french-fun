@@ -132,6 +132,16 @@ function unambiguous(map: ReadonlyMap<string, string | null>): Map<string, strin
   return result
 }
 
+/** A question of phrases.json and its answers, in French as written (slots unfilled); throws when it does not exist. */
+export async function replyAnswers(proefwerkId: string, questionId: string): Promise<{ question: string; answers: string[] }> {
+  const { proefwerken } = validateContentTree(await readContentTree())
+  const phrases = proefwerken.find((candidate) => candidate.entry.id === proefwerkId)?.phrases ?? []
+  const question = phrases.find((phrase) => phrase.id === questionId)
+  if (question?.answers === undefined) throw new Error(`no question "${questionId}" with answers in ${proefwerkId}`)
+  const answers = question.answers.map((id) => phrases.find((phrase) => phrase.id === id)?.fr ?? '')
+  return { question: question.fr, answers }
+}
+
 async function readContentTree(): Promise<Map<string, string>> {
   const entries = await readdir(CONTENT_ROOT, { recursive: true, withFileTypes: true })
   const files = new Map<string, string>()

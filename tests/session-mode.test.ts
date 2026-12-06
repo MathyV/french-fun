@@ -2,8 +2,14 @@
 // history, and which interactions an item fits.
 import { describe, expect, it } from 'vitest'
 import { appendTyped } from '../src/core/progress/index.ts'
+import { mulberry32 } from '../src/core/generators/index.ts'
+import { startingRound } from '../src/core/session/build.ts'
+import type { Item } from '../src/core/generators/index.ts'
 import {
+  answer,
   fittingInteractions,
+  isChat,
+  planStep,
   LISTEN_MIN_BOX,
   LISTEN_SHARE,
   mixedMode,
@@ -161,5 +167,55 @@ describe('mixedMode: listening', () => {
     expect(mixedMode(0.07, 4, bad, listening)).toBe('type')
     // Box 3 while struggling badly: nothing typed, so nothing listened to.
     expect(mixedMode(0, 3, bad, listening)).toBe('tiles')
+  })
+})
+
+/** A reply item asked in a chat: Tu préfères voyager à vélo ou en avion ?, with two fitting answers. */
+function chatItem(interactions: Item['interactions'] = ['choice', 'tiles', 'chat']): Item {
+  return {
+    key: 'phrase-reply:vervoer',
+    topic: 'vakantie',
+    exerciseId: 'spreken',
+    prompt: { kind: 'reply', text: 'Tu préfères voyager à vélo ou en avion ?', nl: 'Reis je liever met de fiets of met het vliegtuig?', situation: 'Over vakantie praten' },
+    check: { expected: 'Je préfère voyager à vélo.', alternatives: ['Je préfère voyager en avion.'] },
+    derivation: [],
+    rules: [],
+    distractors: [{ text: 'Je parle le français.', rules: [] }],
+    french: 'Je préfère voyager à vélo.',
+    tiles: { answer: ['je', 'préfère', 'voyager', 'à', 'vélo'], distractors: ['au', 'en', 'avion'] },
+    interactions,
+  }
+}
+
+describe('chat steps', () => {
+  const allowed = ['choice', 'match', 'tiles', 'type', 'chat'] as const
+  const settings = { onlyTyping: false }
+
+  it('are chosen in a low box and built from tiles from box 4, as any choice-or-tiles item', () => {
+    const low = planStep(chatItem(), allowed, 1, [], settings, () => 0.99)
+    expect(low.interaction).toBe('choice')
+    expect(isChat(low)).toBe(true)
+    const high = planStep(chatItem(), allowed, 4, [], settings, () => 0.99)
+    expect(high.interaction).toBe('tiles')
+    expect(isChat(high)).toBe(true)
+    // A draw below the tiles share of box 1 builds the answer too: chat follows mixedMode.
+    expect(planStep(chatItem(), allowed, 1, [], settings, () => 0.1).interaction).toBe('tiles')
+  })
+
+  it('are no chat without chat on the item, and a typed step is never one', () => {
+    expect(isChat(planStep(chatItem(['choice', 'tiles']), allowed, 1, [], settings, () => 0.99))).toBe(false)
+    const typed = { ...planStep(chatItem(), allowed, 1, [], settings, () => 0.99), interaction: 'type' as const }
+    expect(isChat(typed)).toBe(false)
+  })
+
+  it('accept any fitting answer built from tiles, with the XP of tiles; a chosen answer earns that of a choice', () => {
+    const tiles = planStep(chatItem(), allowed, 4, [], settings, mulberry32(3))
+    const order = ['je', 'préfère', 'voyager', 'en', 'avion'].map((word) => tiles.tiles!.indexOf(word))
+    const built = answer(startingRound([tiles], []), { kind: 'tiles', order }, 8)
+    expect(built.outcomes[0]).toMatchObject({ kind: 'alternative', interaction: 'tiles', xp: 10 })
+
+    const choice = planStep(chatItem(), allowed, 1, [], settings, () => 0.99)
+    const index = choice.options!.findIndex((option) => option.correct)
+    expect(answer(startingRound([choice], []), { kind: 'option', index }, 8).outcomes[0]).toMatchObject({ interaction: 'choice', xp: 8 })
   })
 })

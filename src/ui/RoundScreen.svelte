@@ -14,6 +14,7 @@
   import HintPanel from './feedback/HintPanel.svelte'
   import RoundSummary from './feedback/RoundSummary.svelte'
   import SortFeedback from './feedback/SortFeedback.svelte'
+  import ChatThread from './interactions/ChatThread.svelte'
   import ChoiceInteraction from './interactions/ChoiceInteraction.svelte'
   import ListenInteraction from './interactions/ListenInteraction.svelte'
   import MatchInteraction from './interactions/MatchInteraction.svelte'
@@ -22,6 +23,7 @@
   import TilesInteraction from './interactions/TilesInteraction.svelte'
   import TypeInteraction from './interactions/TypeInteraction.svelte'
   import {
+    chatAnswer,
     matchResponse,
     matchScore,
     playAnswer,
@@ -328,7 +330,18 @@
     {#key round.index}
       <section class="card question" aria-label="Vraag {bar.current} van {bar.total}">
         {#if view.kind === 'single'}
-          <PromptView prompt={view.prompt} answer={view.filled} typed={view.interaction === 'type'} />
+          {#if view.chat && view.prompt.kind === 'reply'}
+            <ChatThread
+              text={view.prompt.text}
+              nl={view.prompt.nl}
+              situation={view.prompt.situation}
+              answer={chatAnswer(play)}
+              reaction={view.answered ? mascot : null}
+              outfit={progress.global.coco}
+            />
+          {:else}
+            <PromptView prompt={view.prompt} answer={view.filled} typed={view.interaction === 'type'} />
+          {/if}
           {#if view.interaction === 'type'}
             {#if !view.answered}
               <TypeInteraction prefix={view.answerPrefix} onsubmit={(text) => respond({ kind: 'text', text })} />
@@ -351,6 +364,7 @@
               selected={view.selected}
               correctIndex={view.correctIndex}
               removed={view.removed}
+              bubbles={view.chat}
               onanswer={(index) => respond({ kind: 'option', index })}
             />
           {/if}
@@ -390,7 +404,9 @@
         {/if}
       </section>
 
-      <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} outfit={progress.global.coco} /></div>
+      {#if view.kind !== 'single' || !view.chat}
+        <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} outfit={progress.global.coco} /></div>
+      {/if}
 
       {#if view.answered}
         {@const xp = stepXp(play)}

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { checkAnswer, normalise } from '../src/core/checker/index.ts'
 import { validateContentTree } from '../src/core/content/validate.ts'
 import type { Exercise, Phrase, ProefwerkContent, VocabItem } from '../src/core/content/schema.ts'
-import { checkExercise, GENERATOR_MODULES, mulberry32, prepareExercise } from '../src/core/generators/index.ts'
+import { checkExercise, checkItemAnswer, GENERATOR_MODULES, joinTiles, mulberry32, prepareExercise, tokenise } from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
 import { TEST_GENERATORS } from './support/test-generator.ts'
 
@@ -284,6 +284,51 @@ describe('phrases generator on the real proefwerk-1 content', () => {
         expect(item.french).toBe(item.check.expected)
         expect(item.check.expected).not.toMatch(/[{}]/)
         expect(item.prompt.kind === 'translate' || item.prompt.kind === 'reply').toBe(true)
+      }
+    }
+  })
+})
+
+describe('questions in a chat with Coco on the real content', () => {
+  const chat = exercise({}, { interactions: ['choice', 'match', 'tiles', 'type', 'chat'] })
+  const bySeed = (key: string) => SEEDS.slice(0, 10).map((seed) => build(real, chat, key, seed))
+  const frame = (fr: string) =>
+    new RegExp(`^(Moi, )?${fr.replace(/^Moi, /, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{[a-zA-Z0-9]+\}/g, '.+').replace(/ /g, '\\s')}$`, 'i')
+
+  it('lists chat and tiles only when the exercise lists chat', () => {
+    const item = build(real, chat, 'phrase-reply:vakantie-waar-vraag')
+    expect(item.interactions).toEqual(['choice', 'tiles', 'chat'])
+    expect(joinTiles(item.tiles!.answer)).toBe(item.check.expected.replace(/[.?!]$/, '').replace(/,/g, ''))
+    expect(build(real, exercise(), 'phrase-reply:vakantie-waar-vraag').tiles).toBeUndefined()
+  })
+
+  it('accepts every fitting answer that the tiles can build: without Moi, and in another word order', () => {
+    for (const item of bySeed('phrase-reply:vakantie-waar-vraag')) {
+      const withoutMoi = item.tiles!.answer.filter((tile) => tile !== 'moi')
+      expect(checkItemAnswer(item, joinTiles(withoutMoi)).kind, item.check.expected).toBe('alternative')
+    }
+    for (const item of bySeed('phrase-reply:kamp-keuze-vraag')) {
+      const two = /sont (.+) et (.+)\.$/.exec(item.check.expected)
+      if (two === null) continue
+      const swapped = item.check.expected.replace(`${two[1]} et ${two[2]}`, `${two[2]} et ${two[1]}`)
+      expect(checkItemAnswer(item, swapped).kind).toBe('alternative')
+    }
+  })
+
+  it('accepts only answers of the question, each one built from the tiles', () => {
+    for (const question of real.phrases.filter((p) => p.answers !== undefined)) {
+      const frames = (question.answers ?? []).map(phrase).flatMap((answer) => [answer.fr, ...(answer.alternatives ?? [])]).map(frame)
+      for (const item of bySeed(`phrase-reply:${question.id}`)) {
+        if (item.tiles === undefined) continue
+        const tiles = [...item.tiles.answer, ...item.tiles.distractors].map((tile) => tile.toLowerCase())
+        for (const text of item.check.alternatives ?? []) {
+          expect(frames.some((pattern) => pattern.test(text.replace(/\u00a0/g, ' '))), text).toBe(true)
+          const left = [...tiles]
+          for (const tile of tokenise(text).map((word) => word.toLowerCase())) {
+            expect(left, `${text}: ${tile}`).toContain(tile)
+            left.splice(left.indexOf(tile), 1)
+          }
+        }
       }
     }
   })

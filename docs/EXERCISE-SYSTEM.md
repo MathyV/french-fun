@@ -21,6 +21,7 @@ flowchart TB
     G5[vocab]
     G6[template]
     G7[reading]
+    G9[phrases]
   end
   subgraph ui["Interactions (code, reusable)"]
     I1[multiple choice]
@@ -30,6 +31,7 @@ flowchart TB
     I5[sort into groups]
     I6[true / false]
     I7[listen]
+    I8[chat]
   end
   T1 --> G1
   T2 --> G2
@@ -42,6 +44,7 @@ flowchart TB
   G3 --> I1 & I6 & I4
   G3b --> I1 & I4 & I5
   G5 --> I1 & I2 & I4 & I5 & I7
+  G9 --> I1 & I2 & I3 & I4 & I7 & I8
 ```
 
 ## 1. Interactions (UI building blocks)
@@ -56,17 +59,17 @@ These are generic and know nothing about French:
 | `tiles` | build a sentence from word tiles (tap into a row, tap to take back), then *Controleer* | word order, negation, elision |
 | `type` | type the answer (with accent bar) | recall, conjugation |
 | `sort` | put every card (4 to 6) into one of 2 to 4 labelled groups (drag, tap-to-place or keyboard), then check all cards at once | gender, categories, avoir/être |
-| `chat` | answer the avatar's question in a chat layout (choice or tiles) | actes de parole |
+| `chat` | answer Coco's French question in a chat: pick an answer bubble or build the answer from tiles, then *Controleer* | actes de parole |
 | `listen` | hear French (text-to-speech, *Speel af*, *Langzamer*) and type it (with accent bar) | spelling, pronunciation |
 
-A round plays `choice`, `truefalse`, `match`, `sort`, `tiles`, `type` and `listen` (`src/ui/interactions/`). `truefalse` is shown by the choice
+A round plays all of them (`src/ui/interactions/`); `chat` is a presentation of a choice or tiles step (see
+[Chat](#chat)). `truefalse` is shown by the choice
 component with the options *waar* and *niet waar*. A tap or key 1 to 4 only selects an option (a radio group;
 arrow keys move the selection); *Controleer* or Enter submits it, so a misclick is not yet an answer. A `sort` step
 shows the cards of several items and the groups they share; an item fits `sort` when its generator gives it a card
 and a group (`Item.sort`, see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#sort-cards)): a verb into *avoir* or *être*
 (`theory-auto`, family `auxiliary`), a country into *le*, *la* or *les* (`theory-auto`, family `country-gender`), a
-noun into *un* or *une* (`vocab`), a piece of clothing into the weather it fits (`mapping`). TODO: a component for
-`chat`.
+noun into *un* or *une* (`vocab`), a piece of clothing into the weather it fits (`mapping`).
 
 ### Listen
 
@@ -82,6 +85,31 @@ prompt stays visible, as some forms sound alike (*il se lève*, *ils se lèvent*
 answer, with the same XP weight, retype and tips; once checked the step shows the written French, and the feedback
 offers *Beluister*. Proefwerk 1 lists `listen` in its vocab and conjugation exercises, not in its phrases ones (long
 sentences with names such as *Pierre Niney*).
+
+### Chat
+
+A chat step asks a question of the actes de parole the way a conversation goes (`ChatThread` in
+`src/ui/interactions/`): Coco asks the French question in a speech bubble, under the situation of the conversation,
+and *Wat betekent dit?* shows its Dutch meaning under it. The student answers below, as a choice step whose options
+are answer bubbles or as a tiles step that builds the answer; nothing is judged until *Controleer*. Then the answer
+appears as the student's bubble (marked ✓ or ✗ and coloured) and Coco reacts in the chat with a short line in a
+happy or encouraging mood (`onAnswer` in `src/ui/mascot/mascot.ts`), instead of under the question; the feedback
+follows as for any step. The conversation is a list (*Gesprek met Coco*) whose messages each start with their speaker
+for screen readers (*Coco:*, *Jij:*). Coco is drawn small, next to its latest message only, so the question, the
+answers and *Controleer* fit a phone screen.
+
+A chat step is a reply item of the `phrases` generator (a question with `answers`, see [4b](#4b-actes-de-parole-speaking-expressions))
+whose exercise lists `chat`: the item then lists `choice`, `tiles` (when the answer has four words or more) and
+`chat` (`isChat` in `src/core/session/mode.ts`). Whether it is chosen or built follows the same mode rule as every
+item that fits choice and tiles (see [SESSION.md](SESSION.md#typing-tiles-or-choosing)): mostly chosen in box 1,
+always built from box 4; with *Alleen typen* it is chosen, as it cannot be typed. It is checked and earns XP as the
+choice or tiles step it is (choice ×1, tiles ×1.25).
+
+A question has several answers that fit, and a built answer is right when it is any of them: the item accepts every
+answer of the question, and each of its other word orders, with and without a leading *Moi,*, filled with the words
+that fit the question (a slot the question shares takes one of the question's words, any other slot any word it
+lists), that the step's tiles can build. The wrong tiles are those of a tiles step, the words of the wrong options
+last.
 
 ### Tiles
 
@@ -281,15 +309,17 @@ in-scope words. They are practised at four levels:
    frames (`choice`, prompt *Wat antwoord je?* with the question's Dutch meaning and situation).
 2. **Bouwen**: build a sentence from tiles. Slots are filled with studied words, e.g.
    *Je ne recommande pas ce film parce qu'il est prévisible.* (`tiles`, see [Tiles](#tiles))
-3. **Chat met de avatar**: the avatar asks a question from the frames (*Tu préfères quels moyens de
-   transport ?*), and the student picks or builds a fitting answer. Question ↔ answer pairing is the skill
-   (`chat` interaction: choice or tiles inside a chat layout).
+3. **Chat met de avatar**: Coco asks a question from the frames (*Tu préfères voyager à vélo ou en avion ?*), and
+   the student picks or builds a fitting answer. Question ↔ answer pairing is the skill (`chat`: choice or tiles
+   inside a chat, see [Chat](#chat)).
 4. **Typen**: type the French phrase from a Dutch prompt, with full feedback including agreement
    (*acteur préféré* / *actrice préférée*) (`type`).
 
-The `phrases` generator builds levels 1, 2 and 4: one item per phrase (Dutch to French as `choice`, `match`, `tiles`
-for a sentence of four words or more, or `type`) and one per question with answers (`choice`), with the slots filled
-from vocab each time; see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#phrases). TODO: level 3 (`chat`).
+The `phrases` generator builds all four levels: one item per phrase (Dutch to French as `choice`, `match`, `tiles`
+for a sentence of four words or more, or `type`) and one per question with answers (`choice`, or a chat step when the
+exercise lists `chat`), with the slots filled from vocab each time; see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#phrases).
+Proefwerk 1 lists `chat` in every *spreken* exercise whose topic has questions with answers (all but *Een film
+aanraden of afraden*).
 
 ## 5. Menu & free choice
 

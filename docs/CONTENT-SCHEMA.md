@@ -683,13 +683,17 @@ Dutch to French, and a question with `answers` as "what do you answer?".
   more is also built from tiles. The wrong tiles, at most three, come from the French rules (the other auxiliary,
   *pas* next to *jamais* or *plus*, the unelided word, the other determiner or preposition) and then from the words
   of the wrong options.
-- **Question to answer** (`choice` only): the prompt (kind `reply`) is the French question with its Dutch meaning
+- **Question to answer** (`choice`, or `chat` when the exercise lists it): the prompt (kind `reply`) is the French question with its Dutch meaning
   and its situation, under *Wat antwoord je?*. The right option is one of its `answers` that fits the question's
   words, filled with them. The wrong options are answers of other questions, never an answer of this question and
   never one with a slot of the same kind as a slot of any of its answers (such an answer could answer it too): first
   those of the same situation that have slots, then those of the same topic in another situation, then those of other
   topics. An answer without slots in the same situation is not offered, as it may fit the conversation (*Moi aussi*
-  after *Et toi ?*). After the answer the student sees the right answer with its meaning.
+  after *Et toi ?*). After the answer the student sees the right answer with its meaning. When the exercise lists
+  `chat`, the question is asked in a chat with Coco (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#chat)): an answer of
+  four words or more is also built from tiles (wrong tiles as for a translation), and every answer of the question,
+  in any of its word orders and with or without a leading *Moi,*, that fits the question's words and that the tiles
+  can build is accepted.
 - **Diagnoses**: nothing. There are no engine rules behind a phrase; a wrong option shows its Dutch meaning.
 
 #### preposition
