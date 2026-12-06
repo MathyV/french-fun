@@ -17,7 +17,7 @@ export type {
   RuleProgress,
   Settings,
 } from './schema.ts'
-export { BACKUP_PREFIX, backupKey, loadDoc, saveDoc } from './storage.ts'
+export { BACKUP_PREFIX, MAX_BACKUP_CHARS, backupKey, loadDoc, saveDoc } from './storage.ts'
 export type { KeyValueStorage, LoadResult, ResetReason, StorageNotice, VersionedDoc } from './storage.ts'
 export { createProgressStore } from './store.ts'
 export type { AnswerRecord, AnswerUpdate, LearningState, ProgressStore, StoreEvent } from './store.ts'

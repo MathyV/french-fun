@@ -2,13 +2,13 @@
 // that went through three versions.
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { backupKey, loadDoc, saveDoc } from '../src/core/progress/index.ts'
+import { MAX_BACKUP_CHARS, backupKey, loadDoc, saveDoc } from '../src/core/progress/index.ts'
 import type { VersionedDoc } from '../src/core/progress/index.ts'
 import { FakeStorage } from './progress-fake-storage.ts'
 
 const NOW = new Date(Date.UTC(2026, 9, 12, 8, 30))
 const KEY = 'french-fun/test'
-const BACKUP = `french-fun/backup/${KEY}/2026-10-12T08:30:00.000Z`
+const BACKUP = `french-fun/backup/${KEY}`
 
 // Version 1: { name }. Version 2 renamed name to nickname. Version 3 added stars.
 const V3Schema = v.strictObject({ nickname: v.string(), stars: v.number() })
@@ -90,7 +90,7 @@ describe('loadDoc', () => {
         notices: [{ kind: 'reset', key: KEY, backupKey: BACKUP, reason }],
         writable: true,
       })
-      expect(storage.data.get(BACKUP)).toBe(raw)
+      expect(JSON.parse(storage.data.get(BACKUP) ?? '')).toEqual({ savedAt: '2026-10-12T08:30:00.000Z', raw })
       expect(storage.data.get(KEY)).toBe(raw)
     })
   }
@@ -112,6 +112,42 @@ describe('loadDoc', () => {
     })
     expect(storage.data.get(KEY)).toBe('garbage')
     expect(storage.keys('french-fun/backup/')).toEqual([])
+  })
+
+  it('writes the backup once when the same bad value is loaded again', () => {
+    const storage = new FakeStorage({ [KEY]: 'garbage' })
+    const first = loadDoc(storage, syntheticDoc(), NOW)
+    const slot = storage.data.get(BACKUP)
+    const again = loadDoc(storage, syntheticDoc(), new Date(NOW.getTime() + 60_000))
+    expect(again).toEqual(first)
+    expect(storage.data.get(BACKUP)).toBe(slot)
+    expect(storage.keys('french-fun/backup/')).toEqual([BACKUP])
+  })
+
+  it('replaces the backup when a different bad value is loaded', () => {
+    const storage = new FakeStorage({ [KEY]: 'garbage' })
+    loadDoc(storage, syntheticDoc(), NOW)
+    const later = new Date(NOW.getTime() + 60_000)
+    storage.data.set(KEY, 'other garbage')
+    loadDoc(storage, syntheticDoc(), later)
+    expect(storage.keys('french-fun/backup/')).toEqual([BACKUP])
+    expect(JSON.parse(storage.data.get(BACKUP) ?? '')).toEqual({ savedAt: later.toISOString(), raw: 'other garbage' })
+  })
+
+  it('does not back up an unreadable value above the size cap and starts fresh', () => {
+    const raw = 'x'.repeat(MAX_BACKUP_CHARS + 1)
+    const storage = new FakeStorage({ [KEY]: raw })
+    expect(loadDoc(storage, syntheticDoc(), NOW)).toEqual({
+      value: { nickname: '', stars: 0 },
+      notices: [{ kind: 'reset', key: KEY, backupKey: null, reason: 'too-large' }],
+      writable: true,
+    })
+    expect(storage.keys('french-fun/backup/')).toEqual([])
+  })
+
+  it('backs up an unreadable value of exactly the size cap', () => {
+    const storage = new FakeStorage({ [KEY]: 'x'.repeat(MAX_BACKUP_CHARS) })
+    expect(loadDoc(storage, syntheticDoc(), NOW).notices).toMatchObject([{ reason: 'unparsable', backupKey: BACKUP }])
   })
 
   it('reports unavailable storage when reading throws', () => {
@@ -157,7 +193,7 @@ describe('saveDoc', () => {
 })
 
 describe('backupKey', () => {
-  it('puts the key and the ISO time under the backup prefix', () => {
-    expect(backupKey('french-fun/global', NOW)).toBe('french-fun/backup/french-fun/global/2026-10-12T08:30:00.000Z')
+  it('puts the key under the backup prefix', () => {
+    expect(backupKey('french-fun/global')).toBe('french-fun/backup/french-fun/global')
   })
 })

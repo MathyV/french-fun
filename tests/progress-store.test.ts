@@ -157,9 +157,9 @@ describe('notices', () => {
   it('keeps a reset of the global document for subscribers that come later', () => {
     const storage = new FakeStorage({ [GLOBAL_KEY]: 'not json' })
     const store = createProgressStore(storage, clock, fakeUpdate())
-    const backupKey = `french-fun/backup/${GLOBAL_KEY}/${clock().toISOString()}`
+    const backupKey = `french-fun/backup/${GLOBAL_KEY}`
     expect(store.notices()).toEqual([{ kind: 'reset', key: GLOBAL_KEY, backupKey, reason: 'unparsable' }])
-    expect(storage.data.get(backupKey)).toBe('not json')
+    expect(JSON.parse(storage.data.get(backupKey) ?? '').raw).toBe('not json')
   })
 
   it('emits a reset of a proefwerk document when it is first used, and then saves over the original', () => {
@@ -170,13 +170,13 @@ describe('notices', () => {
     const notice: StorageNotice = {
       kind: 'reset',
       key: PW_KEY,
-      backupKey: `french-fun/backup/${PW_KEY}/${clock().toISOString()}`,
+      backupKey: `french-fun/backup/${PW_KEY}`,
       reason: 'newer-version',
     }
     expect(events).toEqual([{ type: 'notice', notice }])
     store.recordRoundEnd(PW, 'woordenschat')
     expect(stored(storage, PW_KEY)).toEqual({ version: 1, data: store.proefwerk(PW) })
-    expect(storage.data.get(notice.backupKey)).toBe(envelope(2, { xp: 1 }))
+    expect(JSON.parse(storage.data.get(notice.backupKey ?? '') ?? '').raw).toBe(envelope(2, { xp: 1 }))
   })
 
   it('never overwrites an original that could not be backed up, and reports the skipped save once', () => {

@@ -30,7 +30,8 @@ Cross-file checks live in `src/core/content/validate.ts`.
 
 - **Unknown fields are errors.** Every object is strict, so a typo such as `"gendre"` is reported.
 - **Ids** are lowercase kebab-case (`a-z`, `0-9`, single hyphens), e.g. `se-lever`, `pays-bas`. Progress is
-  stored per id, so ids stay stable once a proefwerk is published.
+  stored per id, so ids stay stable once a proefwerk is published. The ids `constructor` and `prototype` are
+  reserved (they cannot be object keys in the stored progress).
 - **Item ids** of vocab, verbs and phrases share one namespace per proefwerk and must be unique across these
   three files. Topic ids, rule ids and exercise ids are each unique within their own list. Theory question ids
   are unique across all rules of a proefwerk.

@@ -203,6 +203,13 @@ describe('validateContentTree', () => {
       })
       expectIssue(files, `${PW}/vocab.json`, '$[0].id', /kebab-case/)
     })
+
+    it.each(['constructor', 'prototype'])('rejects the reserved id %s', (id) => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).id = id
+      })
+      expectIssue(files, `${PW}/vocab.json`, '$[0].id', /reserved/)
+    })
   })
 
   describe('rules.json', () => {

@@ -5,10 +5,14 @@ import * as v from 'valibot'
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+/** Ids that valibot's `record` drops as keys, so progress stored per id would silently get lost. */
+const RESERVED_IDS: readonly string[] = ['constructor', 'prototype']
+
 /** Lowercase kebab-case identifier, stable across content edits (progress is stored per id). */
 export const IdSchema = v.pipe(
   v.string(),
   v.regex(ID_PATTERN, 'must be lowercase kebab-case (a-z, 0-9 and single hyphens)'),
+  v.check((id) => !RESERVED_IDS.includes(id), 'is reserved and cannot be used as an id'),
 )
 
 /** Non-empty text without leading or trailing whitespace. */

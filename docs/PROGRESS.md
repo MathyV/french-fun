@@ -20,7 +20,7 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 |---|---|---|
 | `french-fun/global` | Global progress, shared by all proefwerken | 1 |
 | `french-fun/progress/<schoolyear>/<id>` | Progress of one proefwerk, e.g. `french-fun/progress/2026-2027/proefwerk-1` | 1 |
-| `french-fun/backup/<key>/<ISO time>` | Raw value of `<key>` that could not be loaded, as it was | none |
+| `french-fun/backup/<key>` | The one backup slot of `<key>`: `{ "savedAt": ISO time, "raw": the unreadable value as it was }` | none |
 
 A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number (interaction factors make it fractional).
 
@@ -64,17 +64,23 @@ flowchart TD
   M --> S{schema}
   S -->|fails| B5[reason invalid]
   S -->|passes| OK[loaded]
-  B & B2 & B3 & B4 & B5 --> W{write raw text to backup key}
-  W -->|ok| R[reset notice with backupKey, start empty]
+  B & B2 & B3 & B4 & B5 --> L{longer than 256 KiB characters?}
+  L -->|yes| T[reset notice too-large, no backup, start empty]
+  L -->|no| W{slot already holds this raw text?}
+  W -->|yes| R
+  W -->|no, write slot| R[reset notice with backupKey, start empty]
   W -->|throws| F[backup-failed: start empty, key read-only]
 ```
 
 | Notice | When | Afterwards |
 |---|---|---|
-| `reset` (with `reason` and `backupKey`) | The stored value could not be loaded | The raw text is under `backupKey`; the document starts empty and the next save replaces the original |
+| `reset` (with `reason` and `backupKey`) | The stored value could not be loaded | The raw text is under `backupKey` (a later bad value replaces it; the same value is not written again); the document starts empty and the next save replaces the original |
+| `reset` with reason `too-large` and `backupKey` null | The unreadable value is longer than `MAX_BACKUP_CHARS` (256 KiB characters) | No backup, so unreadable or foreign values cannot fill the quota. The document starts empty and the next save replaces the original. A readable document is never affected by the cap |
 | `backup-failed` | As `reset`, but writing the backup threw | The document starts empty and the key is read-only for the session, so the original is never overwritten |
 | `save-failed` | `setItem` threw (quota exceeded, storage blocked), or a save of a read-only key was skipped | The value stays in memory. Reported once per key until a save of that key succeeds again; a read-only key reports its skipped saves once |
 | `unavailable` | No storage (`null`) or `getItem` threw (private mode, storage disabled) | Everything stays in memory for the session. Reported once |
+
+One slot per key bounds the backups to the key count times the cap. A practised item takes about 100 characters, so a real document stays far below 100 KB and the cap leaves room for about 2600 items per key. Backups of earlier formats (`french-fun/backup/<key>/<ISO time>`) are not pruned: the storage interface cannot list keys, and no released version wrote them.
 
 `ProgressStore.notices()` returns every notice of the session, including those raised while loading the global
 document when the store was created, before any subscriber existed. `subscribe` reports new notices and every

@@ -1,7 +1,7 @@
 // Versioned documents in a key-value storage (localStorage in the browser). A document is stored as
 // `{ "version": n, "data": ... }`. Loading migrates old versions step by step and validates the result; anything
-// that cannot be loaded is copied to a backup key before the app starts fresh, and every failure becomes a
-// StorageNotice for the UI. See docs/PROGRESS.md.
+// that cannot be loaded is copied to the key's single backup slot before the app starts fresh, and every failure
+// becomes a StorageNotice for the UI. See docs/PROGRESS.md.
 import * as v from 'valibot'
 
 /** The part of the Web Storage API this module uses. Our own interface, so src/core needs no DOM types. */
@@ -22,11 +22,14 @@ export interface VersionedDoc<T> {
   empty(): T
 }
 
-export type ResetReason = 'unparsable' | 'invalid' | 'newer-version' | 'migration-failed'
+export type ResetReason = 'unparsable' | 'invalid' | 'newer-version' | 'migration-failed' | 'too-large'
 
 export type StorageNotice =
-  /** The stored value could not be loaded: it was copied to `backupKey` and the document starts fresh. */
-  | { kind: 'reset'; key: string; backupKey: string; reason: ResetReason }
+  /**
+   * The stored value could not be loaded and the document starts fresh. The value was copied to `backupKey`, or
+   * dropped (`backupKey` null) when the reason is `too-large`.
+   */
+  | { kind: 'reset'; key: string; backupKey: string | null; reason: ResetReason }
   /** The stored value could not be loaded nor backed up: the document starts fresh and `key` is not written. */
   | { kind: 'backup-failed'; key: string }
   /** Writing `key` failed (quota exceeded, storage blocked) or was skipped because the key is read-only. */
@@ -43,8 +46,22 @@ export interface LoadResult<T> {
 
 export const BACKUP_PREFIX = 'french-fun/backup/'
 
-export function backupKey(key: string, now: Date): string {
-  return `${BACKUP_PREFIX}${key}/${now.toISOString()}`
+/**
+ * Longest unreadable value that is backed up, in characters. A proefwerk document holds about 100 characters per
+ * practised item (`"vocab:echarpe:nl-fr":{"box":3,"due":"2026-10-12","last":"2026-10-12","seen":12,"wrong":3}`),
+ * so real documents stay far below 100 KB; the cap leaves room for about 2600 items per key. A longer value is
+ * not ours or not sane, and storing it would eat the origin's quota (about 5 MB, shared with every page of the
+ * same github.io origin).
+ */
+export const MAX_BACKUP_CHARS = 256 * 1024
+
+/**
+ * The one backup slot of `key`. A slot holds `{ "savedAt": <ISO time of the backup>, "raw": <the value as it was> }`.
+ * Backups of earlier formats (one key per time under `<BACKUP_PREFIX><key>/`) are not pruned: the storage interface
+ * cannot list keys, and no such backups exist in a released version.
+ */
+export function backupKey(key: string): string {
+  return `${BACKUP_PREFIX}${key}`
 }
 
 /** Loads `doc` from `storage`. Throws only on a programming error in `doc` (a missing migration). */
@@ -60,16 +77,25 @@ export function loadDoc<T>(storage: KeyValueStorage, doc: VersionedDoc<T>, now: 
 
   const outcome = decode(raw, doc)
   if (outcome.ok) return { value: outcome.value, notices: [], writable: true }
+  const reason: ResetReason = raw.length > MAX_BACKUP_CHARS ? 'too-large' : outcome.reason
 
-  const backup = backupKey(doc.key, now)
+  if (reason === 'too-large') {
+    return {
+      value: doc.empty(),
+      notices: [{ kind: 'reset', key: doc.key, backupKey: null, reason: 'too-large' }],
+      writable: true,
+    }
+  }
+
+  const backup = backupKey(doc.key)
   try {
-    storage.setItem(backup, raw)
+    if (!holdsBackupOf(storage, backup, raw)) storage.setItem(backup, JSON.stringify({ savedAt: now.toISOString(), raw }))
   } catch {
     return { value: doc.empty(), notices: [{ kind: 'backup-failed', key: doc.key }], writable: false }
   }
   return {
     value: doc.empty(),
-    notices: [{ kind: 'reset', key: doc.key, backupKey: backup, reason: outcome.reason }],
+    notices: [{ kind: 'reset', key: doc.key, backupKey: backup, reason }],
     writable: true,
   }
 }
@@ -90,6 +116,20 @@ export function saveDoc<T>(storage: KeyValueStorage, doc: VersionedDoc<T>, value
 }
 
 type Decoded<T> = { ok: true; value: T } | { ok: false; reason: ResetReason }
+
+/** True when the slot already holds `raw`, so a repeated load of the same bad value writes nothing. */
+function holdsBackupOf(storage: KeyValueStorage, slot: string, raw: string): boolean {
+  const stored = storage.getItem(slot)
+  if (stored === null) return false
+  try {
+    const parsed = v.safeParse(BackupSchema, JSON.parse(stored))
+    return parsed.success && parsed.output.raw === raw
+  } catch {
+    return false
+  }
+}
+
+const BackupSchema = v.object({ savedAt: v.string(), raw: v.string() })
 
 function decode<T>(raw: string, doc: VersionedDoc<T>): Decoded<T> {
   let parsed: unknown

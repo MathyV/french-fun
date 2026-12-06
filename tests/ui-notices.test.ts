@@ -3,7 +3,7 @@ import type { StorageNotice } from '../src/core/progress/index.ts'
 import { banners, noticeText, type NoticeEntry } from '../src/ui/notices.ts'
 
 const ALL: StorageNotice[] = [
-  { kind: 'reset', key: 'french-fun/global', backupKey: 'french-fun/backup/french-fun/global/x', reason: 'invalid' },
+  { kind: 'reset', key: 'french-fun/global', backupKey: 'french-fun/backup/french-fun/global', reason: 'invalid' },
   { kind: 'backup-failed', key: 'french-fun/global' },
   { kind: 'save-failed', key: 'french-fun/global' },
   { kind: 'unavailable' },
@@ -18,6 +18,14 @@ describe('noticeText', () => {
     const texts = ALL.map(noticeText)
     expect(new Set(texts).size).toBe(ALL.length)
     for (const text of texts) expect(text).toMatch(/voortgang/)
+  })
+})
+
+describe('noticeText of a reset without backup', () => {
+  it('says the progress was cleared', () => {
+    const text = noticeText({ kind: 'reset', key: 'french-fun/global', backupKey: null, reason: 'too-large' })
+    expect(text).toMatch(/gewist/)
+    expect(text).not.toBe(noticeText(ALL[0]))
   })
 })
 

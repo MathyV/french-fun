@@ -14,6 +14,8 @@ export interface Banner {
   ids: number[]
 }
 
+const TOO_LARGE_TEXT = 'Je opgeslagen voortgang was beschadigd en is gewist. Geen zorgen: je kunt gewoon opnieuw beginnen!'
+
 const TEXTS: Record<StorageNotice['kind'], string> = {
   reset:
     'Je opgeslagen voortgang kon niet gelezen worden. We hebben een reservekopie bewaard en beginnen opnieuw.',
@@ -26,24 +28,27 @@ const TEXTS: Record<StorageNotice['kind'], string> = {
 }
 
 export function noticeText(notice: StorageNotice): string {
+  if (notice.kind === 'reset' && notice.backupKey === null) return TOO_LARGE_TEXT
   return TEXTS[notice.kind]
 }
 
 /**
- * One banner per notice kind, in the order the kinds first occurred. A `save-failed` of a key that also has a
+ * One banner per notice text (a kind, except that a reset without backup has its own text), in the order they first
+ * occurred. A `save-failed` of a key that also has a
  * `backup-failed` is left out: that banner already says nothing is saved.
  */
 export function banners(entries: readonly NoticeEntry[]): Banner[] {
   const readOnly = new Set(entries.flatMap(({ notice }) => (notice.kind === 'backup-failed' ? [notice.key] : [])))
-  const byKind = new Map<StorageNotice['kind'], Banner>()
+  const byText = new Map<string, Banner>()
   for (const { id, notice } of entries) {
     if (notice.kind === 'save-failed' && readOnly.has(notice.key)) continue
-    let banner = byKind.get(notice.kind)
+    const text = noticeText(notice)
+    let banner = byText.get(text)
     if (banner === undefined) {
-      banner = { kind: notice.kind, text: noticeText(notice), ids: [] }
-      byKind.set(notice.kind, banner)
+      banner = { kind: notice.kind, text, ids: [] }
+      byText.set(text, banner)
     }
     banner.ids.push(id)
   }
-  return [...byKind.values()]
+  return [...byText.values()]
 }
