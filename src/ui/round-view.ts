@@ -27,6 +27,7 @@ import {
 } from '../core/session/index.ts'
 import type { AnswerOutcome, HintLevel, Multiplier, Response, Round, SingleInteraction } from '../core/session/index.ts'
 import { discoveryOf, exerciseDiscovery } from './bonus.ts'
+import { matchVerdict, sortVerdict, verdictPhrase } from './feedback/messages.ts'
 import type { MatchPair } from './interactions/match.ts'
 import { gapFill } from './interactions/prompt-text.ts'
 import type { GapFill } from './interactions/prompt-text.ts'
@@ -451,6 +452,25 @@ export function sortScore(play: Play): { correct: number; cards: number } {
   if (step.kind !== 'sort') throw new Error('the current step is no sort step')
   const results = sortResults(play, step.items)
   return { correct: results.filter((result) => result.ok).length, cards: results.length }
+}
+
+/**
+ * What the round screen's live region announces: the verdict of the answered step, the empty string while the step is
+ * asked. The verdict phrase is the one the feedback panel shows (its phrase index is the step index).
+ */
+export function stepAnnouncement(play: Play): string {
+  const { round } = play
+  if (round.phase === 'ask' || round.phase === 'done') return ''
+  const step = currentStep(round)
+  if (step.kind === 'match') {
+    const score = matchScore(play)
+    return matchVerdict(score.correct, score.pairs)
+  }
+  if (step.kind === 'sort') {
+    const score = sortScore(play)
+    return sortVerdict(score.correct, score.cards)
+  }
+  return play.feedback === null ? '' : verdictPhrase(play.feedback.verdict, round.index)
 }
 
 /**

@@ -31,6 +31,16 @@ export function verdictPhrase(verdict: Verdict, index: number): string {
   return phrases[((index % phrases.length) + phrases.length) % phrases.length]
 }
 
+/** The verdict of a checked match step. */
+export function matchVerdict(correct: number, pairs: number): string {
+  return correct === pairs ? 'Alle paren goed!' : `${correct} van de ${pairs} paren goed.`
+}
+
+/** The verdict of a checked sort step. */
+export function sortVerdict(correct: number, cards: number): string {
+  return correct === cards ? 'Alles in de juiste groep!' : `${correct} van de ${cards} kaarten in de juiste groep.`
+}
+
 export interface ScoreMessage {
   title: string
   text: string

@@ -2,6 +2,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { promptId, resolveAnswer } from './answer-key.ts'
 import type { AnswerKey } from './answer-key.ts'
+import { auditScreen } from './audit.ts'
 import { expect, PROEFWERK } from './fixtures.ts'
 
 const ACCENT_LETTERS = new Set(['é', 'è', 'ê', 'à', 'â', 'ç', 'ù', 'û', 'î', 'ï', 'ô', 'ë', 'œ'])
@@ -41,13 +42,17 @@ export async function answerAnything(page: Page, state: 'choice' | 'tiles'): Pro
   await question.getByRole('button', { name: 'Controleer' }).click()
 }
 
-/** Waits until the round screen shows a step, feedback or the summary, and says which. */
+/** Waits until the round screen shows a step, feedback or the summary, audits that screen, and says which. */
 export async function roundState(page: Page): Promise<RoundState> {
   const c = controls(page)
   // Retype comes before feedback: during a retype the feedback panel is shown but "Verder" is not.
   const order: RoundState[] = ['summary', 'retype', 'feedback', 'match', 'sort', 'tiles', 'type', 'choice']
   await expect(c.summary.or(c.retype).or(c.feedback).or(c.match).or(c.sort).or(c.tiles).or(c.type).or(c.choice).first()).toBeVisible()
-  for (const state of order) if (await c[state].isVisible()) return state
+  for (const state of order) {
+    if (!(await c[state].isVisible())) continue
+    await auditScreen(page)
+    return state
+  }
   throw new Error('the round screen changed while it was read')
 }
 

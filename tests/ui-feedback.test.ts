@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Rule } from '../src/core/content/schema.ts'
 import { hintButtonLabel, hintEffect } from '../src/ui/feedback/hints.ts'
-import { dailyGoalMessage, questMessage, scoreMessage, unlockMessage, VERDICT_PHRASES, verdictPhrase, weakRuleTitles } from '../src/ui/feedback/messages.ts'
+import { dailyGoalMessage, matchVerdict, questMessage, scoreMessage, sortVerdict, unlockMessage, VERDICT_PHRASES, verdictPhrase, weakRuleTitles } from '../src/ui/feedback/messages.ts'
 import { WARDROBE } from '../src/core/progress/index.ts'
 
 describe('verdictPhrase', () => {
@@ -20,6 +20,15 @@ describe('verdictPhrase', () => {
   it('rejects an index that is not an integer', () => {
     expect(() => verdictPhrase('fout', 1.5)).toThrow(RangeError)
     expect(() => verdictPhrase('fout', Number.NaN)).toThrow(RangeError)
+  })
+})
+
+describe('matchVerdict and sortVerdict', () => {
+  it('praise a full score and count a partial one', () => {
+    expect(matchVerdict(4, 4)).toBe('Alle paren goed!')
+    expect(matchVerdict(1, 4)).toBe('1 van de 4 paren goed.')
+    expect(sortVerdict(6, 6)).toBe('Alles in de juiste groep!')
+    expect(sortVerdict(0, 6)).toBe('0 van de 6 kaarten in de juiste groep.')
   })
 })
 

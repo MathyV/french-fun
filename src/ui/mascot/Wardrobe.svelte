@@ -115,12 +115,13 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
     gap: 0.5rem;
   }
 
   .items li {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .item {
@@ -131,12 +132,13 @@
     gap: 0.25rem;
     min-height: 2.75rem;
     padding: 0.5rem 0.25rem;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-control-border);
     border-radius: 0.75rem;
     background: var(--color-surface);
     color: inherit;
     font: inherit;
     text-align: center;
+    overflow-wrap: break-word;
   }
 
   button.item {

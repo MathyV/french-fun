@@ -72,7 +72,7 @@
     max-width: 4rem;
     margin: 0 auto;
     padding: 0;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-control-border);
     border-radius: 0.75rem;
     background: var(--color-surface);
     cursor: pointer;

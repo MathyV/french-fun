@@ -42,7 +42,7 @@
     justify-content: center;
     min-width: 2.75rem;
     min-height: 2.75rem;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-control-border);
     border-radius: 999px;
     background: var(--color-surface);
     color: var(--color-text);

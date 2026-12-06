@@ -128,7 +128,7 @@
     min-width: 2.75rem;
     justify-content: center;
     padding: 0.25rem 0.875rem;
-    border: 2px solid var(--color-border);
+    border: 2px solid var(--color-control-border);
     border-radius: var(--radius);
     background: var(--color-surface);
     color: var(--color-text);

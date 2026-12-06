@@ -104,8 +104,9 @@
   }
 
   .logo {
-    display: inline-block;
-    padding: 0.25rem 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     font-size: 1.25rem;
     font-weight: 800;
     color: var(--color-primary);

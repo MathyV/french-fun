@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { verdictPhrase } from '../src/ui/feedback/messages.ts'
 import type { Rule } from '../src/core/content/schema.ts'
 import { mulberry32 } from '../src/core/generators/index.ts'
 import type { Item, ReadingPassage } from '../src/core/generators/index.ts'
@@ -23,6 +24,7 @@ import {
   sortScore,
   startPlay,
   startRound,
+  stepAnnouncement,
   stepView,
   stepXp,
   type Play,
@@ -84,6 +86,7 @@ describe('stepView and the play functions', () => {
     let p = play(words.slice(0, 1), ['choice'])
     const view = stepView(p)
     expect(view).toMatchObject({ kind: 'single', interaction: 'choice', answered: false, selected: undefined, correctIndex: undefined, filled: null })
+    expect(stepAnnouncement(p)).toBe('')
     if (view.kind !== 'single') throw new Error('single')
     expect(view.options.every((option) => option.lang === 'fr')).toBe(true)
 
@@ -93,11 +96,13 @@ describe('stepView and the play functions', () => {
     expect(result.records).toEqual([{ itemKey: 'vocab:bonnet', outcome: 'exact', xp: 10, rules: ['noun-gender'], brokenRules: [] }])
     expect(stepView(p)).toMatchObject({ answered: true, selected: index, correctIndex: index, filled: null })
     expect(p.feedback?.verdict).toBe('goed')
+    expect(stepAnnouncement(p)).toBe(verdictPhrase('goed', 0))
     expect(stepXp(p)).toBe(10)
     expect(roundProgress(p.round)).toEqual({ current: 1, total: 1, done: 1 })
 
     p = playNext(p)
     expect(p.round.phase).toBe('done')
+    expect(stepAnnouncement(p)).toBe('')
     expect(p.feedback).toBeNull()
   })
 
@@ -217,6 +222,7 @@ describe('stepView and the play functions', () => {
     expect(results.results[index('woord 0')]).toEqual({ given: 'un gant', correct: 'un bonnet', ok: false })
     expect(results.results[index('woord 3')]).toEqual({ given: 'un pull', correct: 'un pull', ok: true })
     expect(matchScore(after)).toEqual({ correct: 2, pairs: 4 })
+    expect(stepAnnouncement(after)).toBe('2 van de 4 paren goed.')
     expect(stepXp(after)).toBe(10)
     expect(roundProgress(after.round).total).toBe(3)
     expect(() => matchResponse(p, [{ leftIndex: 7, right: 'un gant' }])).toThrow(/does not exist/)
@@ -251,6 +257,7 @@ describe('stepView and the play functions', () => {
     expect(byCard.get('jupe')).toEqual({ group: 'm', correct: 'une (vrouwelijk)', ok: false, why: 'Jupe is vrouwelijk.' })
     expect(byCard.get('robe')).toEqual({ group: 'm', correct: 'une (vrouwelijk)', ok: false, why: undefined })
     expect(sortScore(after)).toEqual({ correct: 2, cards: 4 })
+    expect(stepAnnouncement(after)).toBe('2 van de 4 kaarten in de juiste groep.')
     expect(stepXp(after)).toBe(10)
     expect(sortRuleCards(after, RULES).map((rule) => rule.id)).toEqual(['noun-gender'])
     expect(() => sortRuleCards(after, new Map())).toThrow(/has no rule card/)

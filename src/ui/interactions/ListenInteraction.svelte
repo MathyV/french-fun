@@ -11,6 +11,7 @@
     french,
     prefix,
     answered,
+    refocus = 0,
     onsubmit,
   }: {
     /** The French that is read, which is also the answer (Item.french). */
@@ -18,6 +19,8 @@
     /** French text the answer starts with, shown before the input (Item.answerPrefix). */
     prefix: string | undefined
     answered: boolean
+    /** Any change takes the focus back to the input (TypeInteraction). */
+    refocus?: number
     onsubmit: (text: string) => void
   } = $props()
 </script>
@@ -37,7 +40,7 @@
       <span aria-hidden="true">🐢</span> Langzamer
     </button>
   </div>
-  <TypeInteraction {prefix} {onsubmit} />
+  <TypeInteraction {prefix} {refocus} {onsubmit} />
 {/if}
 
 <style>

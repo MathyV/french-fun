@@ -152,8 +152,8 @@
 
   .figures {
     display: grid;
-    /* minmax(0, 1fr): a long figure wraps inside its column instead of widening the page on a phone. */
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Two columns where a score of two-digit numbers fits on one line, one column on a narrow phone. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
     gap: 0.75rem;
     margin: 0 0 1rem;
   }

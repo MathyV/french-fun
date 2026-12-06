@@ -5,7 +5,8 @@
   /**
    * A French text input with the accent bar and a submit button; Enter submits. Used to answer and to retype the
    * correct answer. A blank text is not submitted. The input takes focus when it is enabled. A `prefix` is shown as
-   * fixed text in front of the input: the student types only the rest, and the input's description names it.
+   * fixed text in front of the input: the student types only the rest, and the input's description names it. A change
+   * of `refocus` gives the input focus again, as after a bought tip, so it is back in view and keyboard users go on typing.
    */
   let {
     value = $bindable(''),
@@ -14,6 +15,7 @@
     prefix,
     label = 'Jouw antwoord',
     submitLabel = 'Controleer',
+    refocus = 0,
     onsubmit,
   }: {
     value?: string
@@ -24,6 +26,8 @@
     /** Accessible name of the input. */
     label?: string
     submitLabel?: string
+    /** Any change takes the focus back to the input. */
+    refocus?: number
     onsubmit: (text: string) => void
   } = $props()
 
@@ -31,6 +35,7 @@
   const prefixId = $props.id()
 
   $effect(() => {
+    void refocus
     if (!disabled) input?.focus()
   })
 
@@ -95,7 +100,7 @@
     width: 100%;
     min-height: 3rem;
     padding: 0.5rem 0.875rem;
-    border: 2px solid var(--color-border);
+    border: 2px solid var(--color-control-border);
     border-radius: var(--radius);
     background: var(--color-surface);
     color: var(--color-text);

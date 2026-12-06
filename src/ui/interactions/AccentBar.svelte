@@ -62,7 +62,7 @@
     min-width: 2.75rem;
     min-height: 2.75rem;
     padding: 0 0.5rem;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-control-border);
     border-radius: 0.5rem;
     background: var(--color-surface);
     color: var(--color-text);

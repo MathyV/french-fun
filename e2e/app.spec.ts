@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, GLOBAL_KEY, open, PROEFWERK, PROGRESS_KEY, seedStorage, stored, test, TODAY, YESTERDAY } from './fixtures.ts'
 import { mergeKeys, replyAnswers } from './answer-key.ts'
+import { auditScreen } from './audit.ts'
 import { VERDICT_PHRASES } from '../src/ui/feedback/messages.ts'
 import { tokenise } from '../src/core/generators/tiles.ts'
 import { PHRASES } from '../src/ui/mascot/mascot.ts'
@@ -35,6 +36,7 @@ import {
 test('the start screen leads to the proefwerk home', async ({ page }) => {
   await open(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Kies een proefwerk' })).toBeVisible()
+  await auditScreen(page)
   await page.getByRole('link', { name: /Proefwerk 1/ }).click()
 
   await expect(page).toHaveURL(new RegExp(`${homeHash}$`))
@@ -42,6 +44,7 @@ test('the start screen leads to the proefwerk home', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Oefeningen' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Theorie-quiz/ })).toBeVisible()
   await expect(page.getByRole('switch', { name: /Alleen typen/ })).not.toBeChecked()
+  await auditScreen(page)
 })
 
 test('a round answered with multiple choice ends in a summary', async ({ page }) => {
@@ -90,6 +93,53 @@ test('a reading text stays visible next to the feedback', async ({ page }) => {
   } else await chooseCorrect(page, key)
   await expect(c.feedback).toBeVisible()
   await expect(page.getByRole('region', { name: 'Tekst' })).toBeVisible()
+})
+
+/** Presses Tab and asserts that the element it reaches shows a focus indicator; returns that element's text. */
+async function tabVisibly(page: Page): Promise<string> {
+  await page.keyboard.press('Tab')
+  const focused = await page.evaluate(() => {
+    const element = document.activeElement
+    if (element === null || element === document.body) return null
+    const style = getComputedStyle(element)
+    const ring = (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none'
+    return { text: `${element.tagName.toLowerCase()} "${(element.textContent ?? '').trim().slice(0, 30)}"`, ring, visible: element.matches(':focus-visible') }
+  })
+  expect(focused, 'Tab reaches an element').not.toBeNull()
+  expect(focused, 'focus indicator').toMatchObject({ ring: true, visible: true })
+  return focused?.text ?? ''
+}
+
+test('a round is played with the keyboard alone, with visible focus, and every verdict is announced', async ({ page }) => {
+  const key = await keyOf('theorie')
+  await seedChoiceOnly(page, 'theorie', choiceItems(key))
+  await open(page, roundHash('theorie'))
+  const announcer = page.locator('.announcer')
+  const radios = page.locator('.question').getByRole('radio')
+  for (const step of [1, 2, 3]) {
+    await expect(page.getByRole('region', { name: new RegExp(`^Vraag ${step} van`) })).toBeVisible()
+    await expect(announcer).toHaveText('')
+    // From the top of the page through the header and the round's controls to the options.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    let guard = 0
+    while (!(await radios.evaluateAll((all) => all.includes(document.activeElement as HTMLElement)))) {
+      await tabVisibly(page)
+      if (++guard > 15) throw new Error('Tab does not reach the options')
+    }
+    // Down selects the first option, the second Down the next one.
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(radios.nth(1)).toBeFocused()
+    await expect(radios.nth(1)).toBeChecked()
+    expect(await tabVisibly(page)).toContain('Controleer')
+    await page.keyboard.press('Enter')
+
+    const continueButton = page.getByRole('button', { name: 'Verder' })
+    await expect(continueButton).toBeFocused()
+    const verdict = (await page.locator('.feedback .verdict').innerText()).replace(/^\S+\s*/, '').trim()
+    await expect(announcer).toHaveText(verdict)
+    await page.keyboard.press('Enter')
+  }
 })
 
 test('a tapped option is only selected until Controleer submits it', async ({ page }) => {
@@ -187,6 +237,7 @@ test('a perfect round completes the daily quest of the day, with its reward', as
   await expect(quest).toContainText('Speel een ronde zonder fouten')
   await expect(quest).toContainText('0/1')
   await expect(page.getByText('Dagopdracht: Speel een ronde zonder fouten. 0 van 1, beloning 20 XP.')).toBeAttached()
+  await auditScreen(page)
 
   await page.getByRole('link', { name: /Theorie-quiz/ }).click()
   await playCorrectly(page, key)
@@ -197,6 +248,7 @@ test('a perfect round completes the daily quest of the day, with its reward', as
   await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
   await expect(quest).toContainText('✓ Gehaald! +20 XP')
   await expect(page.getByText('Dagopdracht: Speel een ronde zonder fouten. Gehaald, +20 XP verdiend.')).toBeAttached()
+  await auditScreen(page)
   expect(await xpOf(page.locator('.xp-total'))).toBe(earned + 20)
 })
 
@@ -220,6 +272,7 @@ test('the first finished round earns a badge, announced in the summary and shown
   await badge.click()
   await expect(badge).toHaveAttribute('aria-expanded', 'true')
   await expect(page.getByText(`Eerste ronde: Je hebt je eerste ronde helemaal uitgespeeld. Behaald op 5 oktober 2026.`)).toBeVisible()
+  await auditScreen(page)
   // The badges are no topic filters: every exercise stays listed.
   await expect(page.locator('.overall-button')).toHaveAttribute('aria-pressed', 'true')
 })
@@ -242,6 +295,7 @@ test('the first round unlocks the beret, which Coco then wears everywhere', asyn
   // A locked item is no button and says what unlocks it.
   await expect(wardrobe.getByRole('button', { name: 'Kroon' })).toHaveCount(0)
   await expect(wardrobe.getByText('Achievement: 7 dagen op rij')).toBeVisible()
+  await auditScreen(page)
 
   const beret = wardrobe.getByRole('button', { name: 'Baret' })
   await expect(beret).toHaveAttribute('aria-pressed', 'false')
@@ -402,7 +456,8 @@ test('a match step takes pairs by drag and drop and by tapping', async ({ page }
   await expect(page.locator('.question .pool button[data-card]')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Controleer' }).click()
-  await expect(page.getByText('Alle paren goed!')).toBeVisible()
+  await expect(page.locator('.match-done').getByText('Alle paren goed!')).toBeVisible()
+  await expect(page.locator('.announcer')).toHaveText('Alle paren goed!')
   await expect(slots.getByText('Goed')).toHaveCount(words.length)
   await page.getByRole('button', { name: 'Verder' }).click()
 })
@@ -421,6 +476,7 @@ test('"Mijn fouten" lists a missed rule, opens its card and practises it over se
   await title.click()
   await expect(title).toHaveAttribute('aria-expanded', 'true')
   await expect(section.getByText(/Sommige woorden staan in het Frans altijd in het meervoud/)).toBeVisible()
+  await auditScreen(page)
 
   await section.getByRole('link', { name: 'Oefen dit' }).click()
   await expect(page).toHaveURL(new RegExp(`${escape(homeHash)}/regel/noun-plural-only$`))
@@ -449,6 +505,7 @@ test('Mix asks the due items of the exercises of the selected topic first and co
   })
   await open(page, homeHash)
   await page.getByRole('button', { name: /^Ik kan landen, nationaliteiten en talen benoemen\./ }).click()
+  await auditScreen(page)
   await page.getByRole('link', { name: /Mix: een beetje van alles/ }).click()
   await expect(page).toHaveURL(new RegExp(`${escape(homeHash)}/mix\\?onderwerp=d1-er1-landen$`))
   await expect(page.getByRole('heading', { level: 1, name: /Mix/ })).toContainText('Ik kan landen, nationaliteiten en talen benoemen')
@@ -512,7 +569,9 @@ test('a sort step takes cards by drag and drop, by tapping and by keyboard, and 
   await expect(pool).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Controleer' }).click()
-  await expect(page.getByText(`${cards.length - 1} van de ${cards.length} kaarten in de juiste groep.`)).toBeVisible()
+  const verdict = `${cards.length - 1} van de ${cards.length} kaarten in de juiste groep.`
+  await expect(page.locator('.sort-done').getByText(verdict)).toBeVisible()
+  await expect(page.locator('.announcer')).toHaveText(verdict)
   await expect(question.locator('.result.ok')).toHaveCount(cards.length - 1)
   const wrong = question.locator('.result.wrong')
   await expect(wrong).toContainText(cards[0])

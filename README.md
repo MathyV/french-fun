@@ -30,10 +30,10 @@ Requires Node `^24.0.0 || >=26.0.0` (scripts run with Node's type stripping).
 | `npm run build` | Production build into `dist/`. Hidden proefwerken are left out. |
 | `npm run preview` | Serves the production build locally. |
 | `npm test` | Vitest: the logic in `src/core` and the pure `.ts` files of `src/ui`. |
-| `npm run check` | `svelte-check` and `tsc`. |
+| `npm run check` | `svelte-check` and `tsc` (app, Node scripts, end-to-end tests). |
 | `npm run validate-content` | Validates all files under `content/`. |
 | `npm run build:e2e` | End-to-end build into `dist-e2e/` (`vite build --mode e2e`). Includes hidden proefwerken, so it is only for the end-to-end tests and is never deployed. |
-| `npm run test:e2e` | Runs `build:e2e`, then the Playwright tests in `e2e/` in Chromium at a phone (390x844) and a desktop (1280x800) viewport. Screenshots of the main screens go to `e2e-screenshots/<viewport>/`. |
+| `npm run test:e2e` | Runs `build:e2e`, then the Playwright tests in `e2e/` in Chromium at a phone (360x780) and a desktop (1280x800) viewport. Every screen they visit is audited for layout and accessibility (`e2e/audit.ts`: no horizontal overflow, touch targets of 44px, text fields of 16px, named controls, headings). Screenshots of the main screens go to `e2e-screenshots/<viewport>/`. |
 
 The end-to-end tests serve `dist-e2e/` through Playwright's request interception, so they need no web server or
 open port. `@playwright/test` is pinned to an exact version because Playwright's browsers only work with the

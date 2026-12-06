@@ -63,7 +63,8 @@ flowchart LR
   or lose progress. No DOM environment is installed: Svelte components are checked by `svelte-check`, and the
   logic behind them lives in pure `.ts` files (`src/ui/route.ts`, `src/ui/home.ts`, `src/ui/round-view.ts`, …) that
   are unit tested, including whole rounds on the real content (`tests/ui-round-smoke.test.ts`).
-- **Playwright** for end-to-end tests in Chromium at a phone and a desktop viewport (`e2e/`, `npm run test:e2e`):
+- **Playwright** for end-to-end tests in Chromium at a phone (360px) and a desktop viewport (`e2e/`, `npm run test:e2e`),
+  with the layout and accessibility audit of milestone 6 on every screen they visit:
   start screen to proefwerk home, a multiple choice round, a typed answer with an accent error retyped with the
   accent bar, a match step by drag and drop and by tapping, a sort step by drag and drop, tapping and keyboard, XP, progress and "Alleen typen" surviving a
   reload, reading the answer aloud and a listen step (with `speechSynthesis` replaced by a recorder, since a headless browser has
@@ -446,3 +447,16 @@ See [CONTENT-PIPELINE.md](CONTENT-PIPELINE.md).
 5. **Gamification**: avatar with moods, audio feedback, XP per type, discovery bonus, quests, streaks, mastery, badges, unlockables.
 6. **Polish**: mobile layout, accessibility, and the guide for adding proefwerken
    ([CONTENT-PIPELINE.md](CONTENT-PIPELINE.md)).
+   - **Layout and accessibility audit** (`e2e/audit.ts`): every screen the end-to-end tests visit (start, proefwerk
+     home with Achievements, badges, the daily quest and "Mijn fouten", dressing Coco, every kind of step, feedback with
+     tips, the round summary with badges, unlocks and bonus) is checked at a 360px phone with mobile emulation and at a
+     desktop: nothing reaches past the screen's edge and no text runs out of its box, the page does not zoom out, touch
+     targets are at least 44x44px (a link inside running text excepted), text fields have a font size of at least
+     16px, every control and image has an accessible name, and there is one h1 with headings that skip no level.
+     The audit runs on each step of every round the tests play and on each screenshot.
+   - **Keyboard and screen readers**: a round can be played with the keyboard alone, with a visible focus ring on
+     every element Tab reaches (a solid ring in the primary colour with a gap). The round screen has one live
+     region, present from the first step on, that announces the verdict of each answered step (the phrase of the
+     feedback, or the score of a match or sort step). After a bought tip, the focus goes back to the answer field.
+   - **Contrast**: the palette in `src/app.css` meets WCAG AA, checked by `tests/node/palette-contrast.test.ts`: 4.5:1
+     for text on its backgrounds, 3:1 for the edge of a control (`--color-control-border`) and for the focus ring.

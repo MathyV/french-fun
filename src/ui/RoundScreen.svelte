@@ -7,6 +7,7 @@
   import type { Response } from '../core/session/index.ts'
   import { createRoundSounds } from './audio/round-sounds.ts'
   import { comboLabel, discoveryLabel, multiplierText } from './bonus.ts'
+  import { matchVerdict } from './feedback/messages.ts'
   import { speaker } from './audio/speaker.svelte.ts'
   import { canListen } from './audio/speech.ts'
   import ErrorScreen from './ErrorScreen.svelte'
@@ -43,6 +44,7 @@
     startPlay,
     startSourceRound,
     stepBaseXp,
+    stepAnnouncement,
     stepCombo,
     stepView,
     stepXp,
@@ -81,6 +83,7 @@
   const round = $derived(play?.round)
   const view = $derived(play !== null && play.round.phase !== 'done' ? stepView(play) : null)
   const bar = $derived(round === undefined ? null : roundProgress(round))
+  const announcement = $derived(play === null ? '' : stepAnnouncement(play))
   /** The combo the streak so far stands for; the next correct step earns at least this. */
   const combo = $derived(round === undefined ? 1 : comboMultiplier(round.streak))
   /** What the finished round did to the daily goal and streak; also the signal for the mascot's proud mood. */
@@ -344,13 +347,14 @@
           {/if}
           {#if view.interaction === 'type'}
             {#if !view.answered}
-              <TypeInteraction prefix={view.answerPrefix} onsubmit={(text) => respond({ kind: 'text', text })} />
+              <TypeInteraction prefix={view.answerPrefix} refocus={play.round.hints} onsubmit={(text) => respond({ kind: 'text', text })} />
             {/if}
           {:else if view.interaction === 'listen'}
             <ListenInteraction
               french={view.french}
               prefix={view.answerPrefix}
               answered={view.answered}
+              refocus={play.round.hints}
               onsubmit={(text) => respond({ kind: 'text', text })}
             />
           {:else if view.interaction === 'tiles'}
@@ -435,11 +439,11 @@
           />
         {:else if view.kind === 'match'}
           {@const score = matchScore(play)}
-          <section class="card match-done" aria-live="polite">
+          <section class="card match-done">
             {#if score.correct === score.pairs}
-              <p class="verdict"><span aria-hidden="true">✔</span> Alle paren goed!</p>
+              <p class="verdict"><span aria-hidden="true">✔</span> {matchVerdict(score.correct, score.pairs)}</p>
             {:else}
-              <p class="verdict partial">{score.correct} van de {score.pairs} paren goed.</p>
+              <p class="verdict partial">{matchVerdict(score.correct, score.pairs)}</p>
               <p>De andere woorden komen straks nog eens terug.</p>
             {/if}
             <button type="button" class="button continue" onclick={oncontinue}>Verder</button>
@@ -451,6 +455,8 @@
       {/if}
     {/key}
   {/if}
+  <!-- Present from the first step on, so screen readers announce each verdict as it is written in. -->
+  <p class="visually-hidden announcer" aria-live="polite">{announcement}</p>
 {/if}
 
 <style>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Rule } from '../../core/content/schema.ts'
+  import { sortVerdict } from './messages.ts'
   import RuleCard from './RuleCard.svelte'
 
   /**
@@ -29,11 +30,11 @@
   })
 </script>
 
-<section class="card sort-done" aria-live="polite">
+<section class="card sort-done">
   {#if correct === total}
-    <p class="verdict"><span aria-hidden="true">✔</span> Alles in de juiste groep!</p>
+    <p class="verdict"><span aria-hidden="true">✔</span> {sortVerdict(correct, total)}</p>
   {:else}
-    <p class="verdict partial">{correct} van de {total} kaarten in de juiste groep.</p>
+    <p class="verdict partial">{sortVerdict(correct, total)}</p>
     <p>De andere kaarten komen straks nog eens terug.</p>
     {#if cards.length > 0}
       <button type="button" class="button button-secondary" aria-expanded={showCards} aria-controls="{cardsId}-cards" onclick={() => (showCards = !showCards)}>

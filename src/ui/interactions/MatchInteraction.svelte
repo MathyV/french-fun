@@ -300,7 +300,7 @@
     display: grid;
     gap: 0.375rem;
     padding: 0.375rem;
-    border: 2px solid var(--color-border);
+    border: 2px solid var(--color-control-border);
     border-radius: var(--radius);
     background: var(--color-bg);
   }
@@ -332,7 +332,7 @@
     width: 100%;
     min-height: 3rem;
     padding: 0.5rem 0.75rem;
-    border: 2px solid var(--color-border);
+    border: 2px solid var(--color-control-border);
     border-radius: var(--radius);
     background: var(--color-surface);
     color: var(--color-text);

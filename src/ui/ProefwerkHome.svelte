@@ -138,8 +138,10 @@
       <span class="overall-label">{entry.title}</span>
       <ProgressBar progress={overall} />
     </button>
-    <XpTotal xp={progress.global.totalXp} />
-    <DailyGoal status={daily} />
+    <div class="stats">
+      <XpTotal xp={progress.global.totalXp} />
+      <DailyGoal status={daily} />
+    </div>
   </div>
   {#if quest !== null}<DailyQuest {quest} />{/if}
 
@@ -213,9 +215,10 @@
 
 <style>
   .back {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     margin-bottom: 0.75rem;
-    padding: 0.5rem 0;
   }
 
   .back::before {
@@ -230,20 +233,28 @@
     margin-bottom: 1rem;
   }
 
+  /* On a narrow phone the XP and the daily goal move under the progress button together. */
   .overall {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
     margin-top: 1rem;
   }
 
+  .stats {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
   .overall-button {
-    flex: 1;
+    flex: 1 1 12rem;
     display: grid;
     gap: 0.25rem;
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-control-border);
     border-radius: 0.625rem;
     background: var(--color-surface);
     color: inherit;

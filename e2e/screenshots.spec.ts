@@ -1,6 +1,7 @@
 // Screenshots of the main screens for review, at every viewport project, in e2e-screenshots/<project>/.
 import { fileURLToPath } from 'node:url'
 import type { Page, TestInfo } from '@playwright/test'
+import { auditScreen } from './audit.ts'
 import { expect, GLOBAL_KEY, open, seedStorage, stored, test } from './fixtures.ts'
 import { controls, homeHash, roundHash, roundState, shownPromptId } from './round.ts'
 import {
@@ -20,7 +21,9 @@ import {
 
 const SCREENSHOTS = fileURLToPath(new URL('../e2e-screenshots/', import.meta.url))
 
+/** Takes the screenshot of a screen and audits it. */
 async function shoot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+  await auditScreen(page)
   // Finite animations are fast-forwarded, so the picture shows the screen at rest.
   await page.screenshot({ path: `${SCREENSHOTS}${testInfo.project.name}/${name}.png`, fullPage: true, animations: 'disabled' })
 }

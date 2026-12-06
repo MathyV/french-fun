@@ -53,7 +53,7 @@
 </script>
 
 <section class="card feedback {feedback.verdict}" aria-labelledby="{cardsId}-verdict">
-  <p class="verdict" id="{cardsId}-verdict" aria-live="polite">
+  <p class="verdict" id="{cardsId}-verdict">
     <span class="icon" aria-hidden="true">{VERDICT_ICONS[feedback.verdict]}</span>
     {phrase}
   </p>
