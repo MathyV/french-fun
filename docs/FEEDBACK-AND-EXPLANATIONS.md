@@ -76,15 +76,21 @@ The note names what differs. The checker marks each difference as `accent`, `cas
 ## 3. What the feedback screen shows
 
 1. **A verdict** with an encouraging phrase that varies (*Goed zo!*, *Bijna goed!*, *Geen probleem, hiervan leer
-   je!*), never mocking (`src/ui/feedback/messages.ts`).
-2. **Your answer vs. the correct answer**, with the differing part highlighted: the characters with a wrong accent
-   or capital, otherwise the words the two texts do not share.
-3. For *bijna*, the **note** that the test counts it as wrong.
-4. **The explanation** of the specific mistake (table above).
-5. **"Zo kom je eraan"**, collapsed: the derivation steps of the correct answer.
-6. A **"Meer uitleg"** button that opens the **rule cards** inline, below the button: a short theory summary in our
+   je!*), never mocking (`src/ui/feedback/messages.ts`), the **+N XP** and the button *Verder*. For a right answer
+   (*goed*) this is all: no comparison, no explanation, no steps, no cards.
+2. For *bijna* and *fout*, everything below. Which parts show is decided by `feedbackSections`
+   (`src/ui/feedback/sections.ts`) from the verdict, the interaction and the kind of prompt.
+3. **Your answer vs. the correct answer**, with the differing part highlighted: the characters with a wrong accent
+   or capital, otherwise the words the two texts do not share. An answer that is already visible is not repeated:
+   - Choice and true/false: the options show the chosen and the correct one, so there is no comparison.
+   - Typed answers: both lines, because the marks show where the mistake is.
+   - Gap prompts: the correct answer is already in the gap, so only the line *Jouw antwoord* (with its marks).
+4. For *bijna*, the **note** that the test counts it as wrong.
+5. **The explanation** of the specific mistake (table above).
+6. **"Zo kom je eraan"**, collapsed: the derivation steps of the correct answer.
+7. A **"Meer uitleg"** button that opens the **rule cards** inline, below the button: a short theory summary in our
    own words with examples and exceptions, the broken rules first.
-7. For an accent error or typo, a field to **retype** the correct answer; otherwise the button *Verder*.
+8. For an accent error or typo, a field to **retype** the correct answer; otherwise the button *Verder*.
 
 The fields behind each part are in [SESSION.md](SESSION.md#feedback-model).
 

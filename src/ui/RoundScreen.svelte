@@ -212,9 +212,11 @@
         {#if xp > 0}
           <p class="xp">+{xp} XP</p>
         {/if}
-        {#if play.feedback !== null}
+        {#if play.feedback !== null && view.kind === 'single'}
           <FeedbackPanel
             feedback={play.feedback}
+            interaction={view.interaction}
+            promptKind={view.prompt.kind}
             phraseIndex={round.index}
             retype={round.phase === 'retype'}
             retypeRejected={play.retypeRejected}

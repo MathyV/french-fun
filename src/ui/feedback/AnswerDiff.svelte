@@ -1,7 +1,12 @@
 <script lang="ts">
   import type { Span } from '../../core/feedback/index.ts'
 
-  let { given, correct }: { given: readonly Span[]; correct: readonly Span[] } = $props()
+  /** `showCorrect` is off where the correct answer is already visible, for example in the gap of a gap prompt. */
+  let {
+    given,
+    correct,
+    showCorrect = true,
+  }: { given: readonly Span[]; correct: readonly Span[]; showCorrect?: boolean } = $props()
 </script>
 
 {#snippet line(label: string, spans: readonly Span[], kind: 'given' | 'correct')}
@@ -19,7 +24,9 @@
 
 <dl class="diff">
   {@render line('Jouw antwoord', given, 'given')}
-  {@render line('Juist', correct, 'correct')}
+  {#if showCorrect}
+    {@render line('Juist', correct, 'correct')}
+  {/if}
 </dl>
 
 <style>

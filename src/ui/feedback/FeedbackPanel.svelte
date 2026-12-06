@@ -1,12 +1,17 @@
 <script lang="ts">
   import type { Feedback } from '../../core/feedback/index.ts'
+  import type { Prompt } from '../../core/generators/index.ts'
+  import type { SingleInteraction } from '../../core/session/index.ts'
   import TypeInteraction from '../interactions/TypeInteraction.svelte'
   import AnswerDiff from './AnswerDiff.svelte'
   import { VERDICT_ICONS, verdictPhrase } from './messages.ts'
   import RuleCard from './RuleCard.svelte'
+  import { feedbackSections } from './sections.ts'
 
   let {
     feedback,
+    interaction,
+    promptKind,
     phraseIndex,
     retype,
     retypeRejected = false,
@@ -14,6 +19,9 @@
     oncontinue,
   }: {
     feedback: Feedback
+    /** How the step was answered and what kind of prompt it had: together they decide which parts are shown. */
+    interaction: SingleInteraction
+    promptKind: Prompt['kind']
     /** Which encouraging phrase to show; the caller varies it, for example with the step index. */
     phraseIndex: number
     /** The student must type the correct answer before going on; "Verder" appears once it is accepted. */
@@ -25,6 +33,7 @@
   } = $props()
 
   const phrase = $derived(verdictPhrase(feedback.verdict, phraseIndex))
+  const sections = $derived(feedbackSections(feedback.verdict, interaction, promptKind))
   const cardsId = $props.id()
 
   let showCards = $state(false)
@@ -42,8 +51,11 @@
     {phrase}
   </p>
 
-  <AnswerDiff given={feedback.highlight.given} correct={feedback.highlight.correct} />
+  {#if sections.diff !== 'none'}
+    <AnswerDiff given={feedback.highlight.given} correct={feedback.highlight.correct} showCorrect={sections.diff === 'both'} />
+  {/if}
 
+  {#if sections.explanation}
   {#if feedback.note !== undefined}
     <p class="note">{feedback.note}</p>
   {/if}
@@ -79,6 +91,7 @@
         <RuleCard {rule} />
       {/each}
     </div>
+  {/if}
   {/if}
 
   {#if retype}
