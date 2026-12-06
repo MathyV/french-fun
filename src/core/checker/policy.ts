@@ -17,9 +17,9 @@ export const OUTCOME_POLICY: Readonly<Record<OutcomeKind, Readonly<OutcomePolicy
   exact: { xpFactor: 1, retype: false, countsAsMistake: false },
   alternative: { xpFactor: 1, retype: false, countsAsMistake: false },
   accent: { xpFactor: 0.5, retype: true, countsAsMistake: true },
-  // TODO: provisional, awaits the owner's decision on how a recognised grammar mistake is scored.
+  // A recognised grammar mistake earns nothing and is not retyped: the feedback explains the rule instead.
   diagnosis: { xpFactor: 0, retype: false, countsAsMistake: true },
-  // TODO: provisional, awaits the owner's decision on how a typo is scored.
+  // Only an accent-only answer or a typo is "bijna goed": half XP, and the student retypes it.
   typo: { xpFactor: 0.5, retype: true, countsAsMistake: true },
   wrong: { xpFactor: 0, retype: false, countsAsMistake: true },
 }
@@ -29,7 +29,6 @@ export const OUTCOME_POLICY: Readonly<Record<OutcomeKind, Readonly<OutcomePolicy
  * characters. Short answers get no tolerance: one letter turns au into aux or de into du.
  */
 export function maxTypoDistance(length: number): number {
-  // TODO: provisional thresholds, awaiting the owner's decision together with the typo policy above.
   if (length <= 4) return 0
   if (length <= 12) return 1
   return 2

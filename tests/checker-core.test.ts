@@ -200,14 +200,14 @@ describe('checkAnswer', () => {
   it('diagnoses "Il vient de Brésil"', () => {
     const request = {
       expected: 'il vient du Brésil',
-      candidates: [{ text: 'il vient de brésil', rules: ['contraction-de-le'] }],
+      candidates: [{ text: 'il vient de brésil', rules: ['prep-du-masculine'] }],
     }
-    expect(checkAnswer(request, 'Il vient de Brésil')).toMatchObject({ kind: 'diagnosis', rules: ['contraction-de-le'] })
+    expect(checkAnswer(request, 'Il vient de Brésil')).toMatchObject({ kind: 'diagnosis', rules: ['prep-du-masculine'] })
   })
 
   it('diagnoses a one-word answer without typo tolerance', () => {
-    const request = { expected: 'du', candidates: [{ text: 'de', rules: ['contraction-de-le'] }] }
-    expect(checkAnswer(request, 'de')).toMatchObject({ kind: 'diagnosis', rules: ['contraction-de-le'] })
+    const request = { expected: 'du', candidates: [{ text: 'de', rules: ['prep-du-masculine'] }] }
+    expect(checkAnswer(request, 'de')).toMatchObject({ kind: 'diagnosis', rules: ['prep-du-masculine'] })
     expect(checkAnswer(request, 'des').kind).toBe('wrong')
   })
 

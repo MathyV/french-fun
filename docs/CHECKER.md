@@ -10,7 +10,7 @@ The checker has two layers:
   answers, each tagged with the rule ids it reverses. It knows nothing about grammar, so every engine (conjugation,
   prepositions) feeds it the same way.
 - **Adapters** per engine. `conjugation.ts` builds the inputs from the conjugation engine
-  (see [ENGINE.md](ENGINE.md)).
+  and `preposition.ts` from the preposition engine (see [ENGINE.md](ENGINE.md)).
 
 Like the engine, the checker is plain TypeScript that runs in the browser and in Node with type stripping. Invalid
 input throws an `Error`.
@@ -80,6 +80,19 @@ A form equal to an accepted answer or to an earlier candidate is left out, so a 
 fewest rules. A rule whose single flip gives an accepted answer (`stem-payer` for -ayer verbs, *je paye*) is not a
 mistake and is left out of the combinations too.
 
+### `checkPreposition(request, answer, options?): PrepositionCheck`
+
+Builds the correct `PlacePreposition` for `request` (a `PlacePrepositionRequest` without `flip`), the candidates
+with `prepositionCandidates` and calls `checkAnswer`. The result is the `CheckResult` plus `correct`, whose `steps`
+explain the answer. `options.target` selects what the student types: `'preposition'` (default, the gap `au`) or
+`'phrase'` (`aux Pays-Bas`).
+
+### `prepositionCandidates(request, options?): PrepositionCandidate[]`
+
+One candidate per variant of `placePrepositionVariants` (single-rule flips; variants with the same text are already
+reduced to the most specific rule), with the text of the chosen target. A candidate's `preposition` holds the wrong
+form's derivation with the flipped step marked.
+
 ## Normalisation
 
 `normalise(text)` is applied to the answer and to every accepted and candidate text before comparing:
@@ -88,7 +101,7 @@ mistake and is left out of the combinations too.
 |---|---|---|
 | Unicode NFC | `e` + combining grave → `è` | Keyboards and phones may send decomposed accents. |
 | Lower case | `Je` → `je` | Capitals are not practised; a sentence start would otherwise be an error. |
-| Ligatures written out | `œuf` → `oeuf`, `æ` → `ae` | *oe* is accepted as fully correct: the ligature is a typographic convention, not an accent, and neither Dutch nor French keyboards have a key for it. TODO: confirm with the owner whether the teacher counts *oeuf* as wrong on the test; if so, treat it as an accent-only error instead. |
+| Ligatures written out | `œuf` → `oeuf`, `æ` → `ae` | *oe* is accepted as fully correct: the ligature is a typographic convention, not an accent, and neither Dutch nor French keyboards have a key for it. The owner decided that *oe* stays fully correct. |
 | Apostrophes | `’ ‘ ʼ ′ ´ \`` → `'` | Phones type curly apostrophes; dead-key layouts produce ´ or \`. |
 | Whitespace | runs of spaces, tabs, non-breaking spaces → one space; trimmed | |
 | Space after an apostrophe dropped | `j' achète` → `j'achète` | The elision is right; the space is a typing habit. |
@@ -111,8 +124,7 @@ and still sees the rule.
 **Typo** is the Damerau-Levenshtein distance (`damerauLevenshtein`, unrestricted: insertions, deletions,
 substitutions and transpositions of adjacent characters each cost 1) to the expected answer or an alternative,
 within `maxTypoDistance(length)` of that text: 0 up to 4 characters (one letter turns *au* into *aux*), 1 up to 12,
-2 above. An accented letter typed without its accent counts as one edit. TODO: the thresholds are provisional and
-await the owner's decision with the typo policy below.
+2 above. An accented letter typed without its accent counts as one edit.
 
 ## Outcome policy
 
@@ -127,7 +139,9 @@ await the owner's decision with the typo policy below.
 | `typo` | 0.5 | yes | yes |
 | `wrong` | 0 | no | yes |
 
-TODO: the `diagnosis` and `typo` rows are provisional and await the owner's decision.
+Only accent-only answers and typos are "bijna goed" (half XP, retype). Every recognised grammar mistake
+(`diagnosis`) earns 0 XP, is not retyped and counts as a mistake; a gentler tone for some diagnoses is a UI
+concern, not a policy difference.
 
 ## Open points
 

@@ -3,6 +3,13 @@ export { checkAnswer } from './check.ts'
 export type { Candidate, CheckRequest, CheckResult } from './check.ts'
 export { checkConjugation, conjugationCandidates } from './conjugation.ts'
 export type { ConjugationCandidate, ConjugationCheck } from './conjugation.ts'
+export { checkPreposition, prepositionCandidates } from './preposition.ts'
+export type {
+  PrepositionCandidate,
+  PrepositionCheck,
+  PrepositionCheckOptions,
+  PrepositionTarget,
+} from './preposition.ts'
 export { damerauLevenshtein } from './distance.ts'
 export { accentDiff, normalise, stripAccents } from './normalise.ts'
 export type { AccentDiff } from './normalise.ts'
