@@ -25,7 +25,7 @@ export interface TopicBox {
   topic: Topic
   /** The topic's icon, or DEFAULT_TOPIC_ICON. */
   icon: string
-  /** Over the seeds of every exercise with this topic; a seed shared by two exercises counts once. */
+  /** Over the seeds of this topic of every exercise shown as a tile for it; a seed shared by two exercises counts once. */
   progress: Progress
 }
 
@@ -36,14 +36,22 @@ export interface Tile {
 }
 
 /**
- * One box per topic of the proefwerk that has exercise seeds, in the order of meta.json. A topic without seeds has
- * nothing to practise, so it gets no box.
+ * One box per topic of the proefwerk that has exercise seeds, in the order of meta.json. A box counts the seeds of
+ * the tiles its topic shows, so a proefwerk-wide exercise with too few items of the topic does not count there. A
+ * topic without such seeds has nothing to practise, so it gets no box.
  */
 export function topicBoxes(topics: readonly Topic[], exercises: readonly HomeExercise[], progress: Items): TopicBox[] {
-  const seeds = exercises.flatMap((prepared) => prepared.seeds)
   return topics
-    .map((topic) => ({ topic, icon: topic.icon ?? DEFAULT_TOPIC_ICON, progress: progressOf(seeds, progress, topic.id) }))
+    .map((topic) => {
+      const seeds = shownFor(exercises, topic.id).flatMap((prepared) => prepared.seeds)
+      return { topic, icon: topic.icon ?? DEFAULT_TOPIC_ICON, progress: progressOf(seeds, progress, topic.id) }
+    })
     .filter((box) => box.progress.total > 0)
+}
+
+/** The exercises with at least MIN_SEEDS seeds of the topic, since a round of fewer would repeat items right away. */
+function shownFor(exercises: readonly HomeExercise[], topicId: string): readonly HomeExercise[] {
+  return exercises.filter((prepared) => prepared.seeds.filter((seed) => seed.topic === topicId).length >= MIN_SEEDS)
 }
 
 /** Progress over every seed of the proefwerk, for the bar of all topics. */
@@ -59,10 +67,7 @@ export function overallProgress(exercises: readonly HomeExercise[], progress: It
  * that topic is left out, since a round of it would repeat items right away.
  */
 export function tiles(exercises: readonly HomeExercise[], topicId: string | null, progress: Items): Tile[] {
-  const shown =
-    topicId === null
-      ? exercises
-      : exercises.filter((prepared) => prepared.seeds.filter((seed) => seed.topic === topicId).length >= MIN_SEEDS)
+  const shown = topicId === null ? exercises : shownFor(exercises, topicId)
   return shown.map((prepared) => ({
     exercise: prepared.exercise,
     progress: progressOf(prepared.seeds, progress, topicId ?? undefined),

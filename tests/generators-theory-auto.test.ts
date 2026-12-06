@@ -21,10 +21,13 @@ const real = load(
   '../content/',
 )
 
+// Every family together: the noun-gender questions follow the topics of their nouns, a few of which have fewer than
+// MIN_SEEDS nouns, so the exercise is proefwerk-wide.
 const ex: Exercise = {
   id: 'regels',
   title: 'Regels',
   icon: '🧩',
+  scope: 'proefwerk',
   generator: 'theory-auto',
   interactions: ['choice', 'type'],
   config: {},
@@ -85,6 +88,8 @@ function engineAnswer(key: string): string {
       return part(present().parts, 'reflexive') ?? ''
     case 'elision-article':
       return nounArticle({ item: vocab(id), kind: 'definite' }).text
+    case 'noun-gender':
+      return nounArticle({ item: vocab(id), kind: 'indefinite' }).text
     default:
       throw new Error(`unknown family in ${key}`)
   }
@@ -105,7 +110,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
     for (const e of used) expect(checkExercise(real, e)).toEqual([])
   })
 
-  it('every seed builds, with the engine answer, one asked rule with a card, and the card topic', () => {
+  it('every seed builds, with the engine answer, one asked rule with a card, and the card topic or the word topic', () => {
     for (const seed of prepared.seeds) {
       const item = prepared.build(seed.key, mulberry32(1))
       expect(item.key).toBe(seed.key)
@@ -114,8 +119,9 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       expect(seed.rules).toHaveLength(1)
       const card = cards.get(seed.rules[0])
       expect(card, seed.rules[0]).toBeDefined()
-      expect(seed.topic).toBe(card?.topic)
-      const sortable = seed.key.startsWith('theory-auto:auxiliary:') || seed.key.startsWith('theory-auto:country-gender:')
+      const [, family, id] = seed.key.split(':')
+      expect(seed.topic).toBe(family === 'noun-gender' ? vocab(id).topic : card?.topic)
+      const sortable = ['auxiliary', 'country-gender', 'noun-gender'].includes(family)
       expect(item.interactions).toEqual(sortable ? ['choice', 'sort', 'type'] : ['choice', 'type'])
       expect(item.sort !== undefined).toBe(sortable)
       if (item.sort !== undefined) {
@@ -156,18 +162,19 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
     }
   })
 
-  it('has at least MIN_SEEDS items per family and per topic', () => {
+  it('has at least MIN_SEEDS items per family, and per topic apart from the proefwerk-wide noun-gender family', () => {
     const perFamily = new Map<string, number>()
     const perTopic = new Map<string, number>()
     for (const seed of prepared.seeds) {
       const family = seed.key.split(':')[1]
       perFamily.set(family, (perFamily.get(family) ?? 0) + 1)
-      perTopic.set(seed.topic, (perTopic.get(seed.topic) ?? 0) + 1)
+      if (family !== 'noun-gender') perTopic.set(seed.topic, (perTopic.get(seed.topic) ?? 0) + 1)
     }
     expect([...perFamily.keys()]).toEqual([
       'auxiliary',
       'agreement',
       'country-gender',
+      'noun-gender',
       'preposition',
       'elision-je',
       'elision-ne',
@@ -316,6 +323,43 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
     expect(() => build('theory-auto:elision-reflexive:habiter')).toThrow('unknown item key')
   })
 
+  it('asks un or une before a singular noun with one gender, in the topic of the noun', () => {
+    const item = build('theory-auto:noun-gender:echarpe')
+    expect(item).toMatchObject({
+      topic: 'd1-er2-kleding-weer',
+      prompt: { kind: 'question', text: 'Vul un of une in: … écharpe' },
+      check: { expected: 'une' },
+      rules: ['noun-gender'],
+      why: 'Écharpe is vrouwelijk: une écharpe.',
+      sort: {
+        card: 'écharpe',
+        group: 'une',
+        groups: [
+          { id: 'un', label: 'un (mannelijk)' },
+          { id: 'une', label: 'une (vrouwelijk)' },
+        ],
+        wrong: { un: ['noun-gender'] },
+      },
+    })
+    expect(item.distractors.map((d) => [d.text, d.rules])).toEqual([['un', ['noun-gender']]])
+    expect(build('theory-auto:noun-gender:pantalon').check.expected).toBe('un')
+    // Plural-only, a noun whose gender follows the person, and a noun learnt with le, la or l'.
+    for (const id of ['vacances', 'acteur', 'neige']) {
+      expect(() => build(`theory-auto:noun-gender:${id}`)).toThrow('unknown item key')
+    }
+  })
+
+  it('needs the proefwerk scope for the noun-gender family, whose small topics fail the per-topic minimum', () => {
+    const nouns = exercise({ scope: undefined }, { families: ['noun-gender'] })
+    expect(checkExercise(real, nouns).map((issue) => issue.message)).toContain(
+      'topic "d2-er1-film-kiezen" has 1 items; each topic needs at least 4',
+    )
+    expect(checkExercise(real, { ...nouns, scope: 'proefwerk' })).toEqual([])
+    expect(checkExercise(real, { ...nouns, scope: 'proefwerk', topic: 'd1-er2-kleding-weer' })).toEqual([
+      { path: ['scope'], message: 'a proefwerk-wide exercise practises every topic, so it has no topic' },
+    ])
+  })
+
   it('asks le, la or l\' only before nouns that start with a vowel or an h', () => {
     expect(build('theory-auto:elision-article:echarpe')).toMatchObject({
       topic: 'd1-er2-kleding-weer',
@@ -345,7 +389,7 @@ describe('theory-auto generator config', () => {
     const limited = exercise({ topic: 'd1-er1-voorzetsels' })
     const seeds = prepareExercise(real, limited).seeds
     expect(new Set(seeds.map((s) => s.topic))).toEqual(new Set(['d1-er1-voorzetsels']))
-    expect(new Set(seeds.map((s) => s.key.split(':')[1]))).toEqual(new Set(['country-gender', 'preposition']))
+    expect(new Set(seeds.map((s) => s.key.split(':')[1]))).toEqual(new Set(['country-gender', 'noun-gender', 'preposition']))
     expect(() => build('theory-auto:auxiliary:se-lever', real, limited)).toThrow('unknown item key')
   })
 

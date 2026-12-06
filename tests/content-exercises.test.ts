@@ -1,7 +1,7 @@
 // The exercises of every registered proefwerk (hidden ones too), run through the shipped generators and the session as a round would be.
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { ItemsPerRoundSchema, mulberry32, NO_TOPIC, prepareExercise } from '../src/core/generators/index.ts'
+import { ItemsPerRoundSchema, MIN_SEEDS, mulberry32, NO_TOPIC, prepareExercise } from '../src/core/generators/index.ts'
 import { buildRound, selectSeeds } from '../src/core/session/index.ts'
 import type { ProefwerkProgress } from '../src/core/progress/index.ts'
 import { ALL_PROEFWERKEN, proefwerkKey } from './support/real-content.ts'
@@ -19,7 +19,12 @@ describe.each(ALL_PROEFWERKEN.map((content) => [proefwerkKey(content), content] 
     describe(exercise.id, () => {
       const prepared = prepareExercise(content, exercise)
       const n = v.parse(ItemsPerRoundSchema, (exercise.config as { itemsPerRound?: unknown }).itemsPerRound)
-      const topics = [undefined, ...new Set(prepared.seeds.map((seed) => seed.topic).filter((topic) => topic !== NO_TOPIC))]
+      // The topics the home offers the exercise for: those with MIN_SEEDS of its items.
+      const count = (topic: string) => prepared.seeds.filter((seed) => seed.topic === topic).length
+      const topics = [
+        undefined,
+        ...new Set(prepared.seeds.map((seed) => seed.topic).filter((topic) => topic !== NO_TOPIC && count(topic) >= MIN_SEEDS)),
+      ]
 
       it.each(topics)('builds full rounds for topic %s', (topic) => {
         for (const rngSeed of RNG_SEEDS) {

@@ -66,11 +66,23 @@ const exercises = [woorden, vervoegen]
 const progress = { items: { l1: inBox(4), l2: inBox(3), w1: inBox(5) } }
 
 describe('topicBoxes', () => {
-  it('aggregates progress per topic over all exercises, counting a shared seed once', () => {
+  it('aggregates progress per topic over the exercises shown for it, counting a shared seed once', () => {
     const boxes = topicBoxes(topics, exercises, progress)
     expect(boxes.map((box) => box.topic.id)).toEqual(['landen', 'werkwoorden'])
     expect(boxes[0].progress).toEqual({ practised: 2, total: 4, share: 1.25 / 4 })
-    expect(boxes[1].progress).toEqual({ practised: 1, total: 6, share: 1 / 6 })
+    // woorden has too few werkwoorden seeds to be shown for that topic, so w2 does not count there.
+    expect(boxes[1].progress).toEqual({ practised: 1, total: 5, share: 1 / 5 })
+  })
+
+  it('leaves out a topic whose seeds belong only to exercises not shown for it', () => {
+    const wide = exercise('wide', [
+      ['a1', 'landen'],
+      ['a2', 'landen'],
+      ['a3', 'landen'],
+      ['a4', 'landen'],
+      ['b1', 'leeg'],
+    ])
+    expect(topicBoxes(topics, [wide], progress).map((box) => box.topic.id)).toEqual(['landen'])
   })
 
   it('leaves out topics without seeds', () => {

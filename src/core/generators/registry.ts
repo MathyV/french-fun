@@ -24,7 +24,11 @@ import type {
   Seed,
 } from './types.ts'
 
-/** An exercise needs this many items, also per topic it covers, so a round never repeats an item right away. */
+/**
+ * An exercise needs this many items, also per topic it covers, so a round never repeats an item right away. An
+ * exercise with `scope: "proefwerk"` needs them overall only: the home and the mix round take it for a topic only
+ * when it has this many items of that topic.
+ */
 export const MIN_SEEDS = 4
 
 /** Seed of the random generator checkExercise builds every item with. */
@@ -82,7 +86,8 @@ export function circumflexTenses(content: ProefwerkContent): CircumflexTense[] {
 
 /**
  * Checks one exercise against its generator: the generator exists, the config fits its schema and its own
- * check, the generator supports every interaction, there are enough seeds overall and per topic, every seed
+ * check, the generator supports every interaction, there are enough seeds overall and per topic (overall only with
+ * `scope: "proefwerk"`, which excludes `topic`), every seed
  * builds, also for every rule it lists so that the item practises that rule, and every rule the exercise can
  * diagnose has a rule card. An exercise that lists `sort` needs sound sort
  * data on every item that fits it, and SORT_MIN_CARDS items with different cards that share their groups, so a
@@ -101,6 +106,9 @@ export function checkExercise(
     return [{ path: ['generator'], message: `generator "${exercise.generator}" is not implemented` }]
   }
   const issues: ExerciseIssue[] = []
+  if (exercise.scope === 'proefwerk' && exercise.topic !== undefined) {
+    issues.push({ path: ['scope'], message: 'a proefwerk-wide exercise practises every topic, so it has no topic' })
+  }
   exercise.interactions.forEach((interaction, i) => {
     if (!module.interactions.includes(interaction)) {
       issues.push({
@@ -123,7 +131,7 @@ export function checkExercise(
   if (own.length > 0) return [...issues, ...own]
 
   const seeds = generator.seeds()
-  issues.push(...checkSeeds(seeds))
+  issues.push(...checkSeeds(seeds, exercise.scope !== 'proefwerk'))
   const sorting = exercise.interactions.includes('sort')
   /** Different cards per set of groups, and the rules a wrong card can break. */
   const sortCards = new Map<string, Set<string>>()
@@ -190,19 +198,20 @@ function lookup(registry: GeneratorRegistry, exercise: Exercise): RegisteredGene
   return module
 }
 
-function checkSeeds(seeds: readonly Seed[]): ExerciseIssue[] {
+/** Unique keys and MIN_SEEDS seeds overall, and with `perTopic` also per topic. */
+function checkSeeds(seeds: readonly Seed[], perTopic: boolean): ExerciseIssue[] {
   const issues: ExerciseIssue[] = []
   const keys = new Set<string>()
-  const perTopic = new Map<string, number>()
+  const counts = new Map<string, number>()
   for (const seed of seeds) {
     if (keys.has(seed.key)) issues.push({ path: [], message: `item "${seed.key}" occurs more than once` })
     keys.add(seed.key)
-    perTopic.set(seed.topic, (perTopic.get(seed.topic) ?? 0) + 1)
+    counts.set(seed.topic, (counts.get(seed.topic) ?? 0) + 1)
   }
   if (seeds.length < MIN_SEEDS) {
     issues.push({ path: [], message: `has ${seeds.length} items; an exercise needs at least ${MIN_SEEDS}` })
-  } else {
-    for (const [topic, count] of perTopic) {
+  } else if (perTopic) {
+    for (const [topic, count] of counts) {
       if (topic !== NO_TOPIC && count < MIN_SEEDS) {
         issues.push({ path: [], message: `topic "${topic}" has ${count} items; each topic needs at least ${MIN_SEEDS}` })
       }

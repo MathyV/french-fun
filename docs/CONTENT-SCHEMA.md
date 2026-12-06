@@ -576,6 +576,7 @@ The exercise types the student can pick, as in [EXERCISE-SYSTEM.md](EXERCISE-SYS
 | `title` | text | Dutch tile label. |
 | `icon` | text | Emoji on the tile. |
 | `topic` | topic id, optional | Limits the exercise to one topic. |
+| `scope` | `proefwerk`, optional | The exercise is proefwerk-wide: its items keep the topics of their words and count as one pool, so only the overall minimum of 4 items applies, not the one per topic. A topic selection on the home and its mix round take the exercise only for topics with at least 4 of its items. Not with `topic`. |
 | `generator` | `vocab`, `conjugation`, `preposition`, `template`, `theory`, `theory-auto`, `mapping`, `reading`, `phrases` | Item source. |
 | `interactions` | list, at least one, unique | `choice`, `truefalse`, `match`, `tiles`, `type`, `sort`, `chat`, `listen`. |
 | `config` | object | Generator settings. |
@@ -595,9 +596,9 @@ problem is reported in `exercises.json` at the exercise:
   `$[0].config.itemsPerRound`. A config schema is a strict object, so a misspelt field is reported; optional fields get their default.
 - Every listed interaction must be one the generator supports.
 - The generator's own cross-checks against the content must pass, e.g. that an id in `config` exists.
-- The exercise must have at least 4 items, and so must every topic its items belong to. Items without a topic
-  (such as questions on a rule card without `topic`) appear only in a round over all topics and need no minimum
-  of their own.
+- The exercise must have at least 4 items, and so must every topic its items belong to, unless the exercise has
+  `scope: "proefwerk"`. Items without a topic (such as questions on a rule card without `topic`) appear only in a
+  round over all topics and need no minimum of their own. A proefwerk-wide exercise must not have `topic`.
 - Every item must build, also with each rule its seed lists, and then practise that rule (see
   [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#2-generators-item-sources)): a seed lists only rules some item of it practises.
 - Every rule id the exercise can diagnose needs a rule card in `rules.json` with that id, so that every diagnosed
@@ -621,6 +622,7 @@ there (`wrong`, at least one rule each). A sort step joins only items with equal
 |---|---|---|---|---|
 | `theory-auto`, `auxiliary` | every item | the verb (*se lever*) | *avoir*, *être* | the rule the question asks (`pc-auxiliary-pronominal`) |
 | `theory-auto`, `country-gender` | every item | the country (*Mexique*) | *le (mannelijk)*, *la (vrouwelijk)*, *les (meervoud)* | the rule of the wrong option with that answer (`country-gender-exceptions`, `country-plural`) |
+| `theory-auto`, `noun-gender` | every item | the noun without article (*écharpe*) | *un (mannelijk)*, *une (vrouwelijk)* | `noun-gender` |
 | `vocab` | Dutch to French items of a singular noun with one form and its article | the noun without article (*écharpe*) | *un (mannelijk)*, *une (vrouwelijk)* | `noun-gender` |
 | `mapping` | items of a situation in a `contrasts` pair whose item clashes with the other situation | the item with its article (*une écharpe*) | the two situations (*Il fait chaud. Il y a du soleil.*, *Il fait froid.*) | the table's `rule` |
 
@@ -811,6 +813,7 @@ Asks theory questions derived by the engines from `verbs.json` and `vocab.json` 
 | `auxiliary` | every verb with `passe-compose` in its `tenses` | `theory-auto:auxiliary:<verb id>` | *Welk hulpwerkwoord gebruik je bij {verb} in de passé composé?* | *avoir* or *être* |
 | `agreement` | every verb whose participle agrees with the subject (être, no `directObject`), for *il*, *elle*, *ils* and *elles* | `theory-auto:agreement:<verb id>:<pronoun>` | *Vul de juiste vorm van het voltooid deelwoord in: {Elles sont} … ({verb})* | the participle (*parties*) |
 | `country-gender` | every country | `theory-auto:country-gender:<country id>` | *Is {Mexique} mannelijk, vrouwelijk of meervoud?* | *mannelijk*, *vrouwelijk* or *meervoud* |
+| `noun-gender` | every singular noun without `feminine` and without `article: "definite"`: not a plural-only noun, a noun whose gender follows the person (*un* or *une élève*, *acteur*), or a noun learnt with *le*, *la* or *l'* | `theory-auto:noun-gender:<noun id>` | *Vul un of une in: … {écharpe}* | *un* or *une* |
 | `preposition` | every kind of place and direction with at least one country or city: `feminine`, `masculine`, `masculine-vowel`, `plural`, `city` (both directions), `feminine-vowel` and `city-vowel` (coming from only, where *de* elides) | `theory-auto:preposition:<kind>:<to or from>` | *Je gaat naar {een land in het meervoud} of je bent er. Welk voorzetsel gebruik je?* / *Je komt uit {…}. Welk voorzetsel gebruik je?* | the preposition (*aux*, *d'*) |
 | `elision-je` | every verb with `present`, subject *je* | `theory-auto:elision-je:<verb id>` | *Vul je of j' in: … {habite}* | *je* or *j'* |
 | `elision-ne` | every verb with `present`, subject *je*, negated with *pas* | `theory-auto:elision-ne:<verb id>` | *Vul ne of n' in: Je … {m'amuse pas}* | *ne* or *n'* |
@@ -819,15 +822,16 @@ Asks theory questions derived by the engines from `verbs.json` and `vocab.json` 
 
 - **Items** are listed family by family, in the order of the content files. Keys are built from content ids, so
   keep those ids stable: progress is stored per key.
-- **Topic**: the topic of the rule card of the rule the item asks about, as for the `theory` generator. An exercise
-  with `topic` asks only the items of that topic.
+- **Topic**: the topic of the rule card of the rule the item asks about, as for the `theory` generator; for
+  `noun-gender` the topic of the noun. An exercise with `topic` asks only the items of that topic. The nouns of some
+  topics are fewer than 4, so an exercise with `noun-gender` and without `topic` needs `scope: "proefwerk"`.
 - **Rule**: each item has one rule, the engine rule that decides its answer (`pc-auxiliary-pronominal` for *se
   lever*, `country-gender-exceptions` for *Mexique*, `elision-de` for *d'* before a vowel).
-- **Interactions**: `choice` and `type`, both on every item, and `sort` on the items of `auxiliary` and
-  `country-gender` ([sort cards](#sort-cards)).
+- **Interactions**: `choice` and `type`, both on every item, and `sort` on the items of `auxiliary`,
+  `country-gender` and `noun-gender` ([sort cards](#sort-cards)).
 - **Wrong options** come from the engines: the answer with the deciding rule reversed (*avoir* for *se lever*), the
   other agreed forms of the participle, the gender the reversed -e rule or exception gives, the article with
-  elision or gender reversed. Each is diagnosed with the rule reversed, also when typed. Options no rule produces
+  elision or gender reversed, *un* for *une* and back. Each is diagnosed with the rule reversed, also when typed. Options no rule produces
   (*meervoud* for a singular country, the other prepositions of the direction) carry the rule of their card
   (`country-plural`) or the rule asked.
 - **First tip**: a fixed Dutch sentence per family (`THEORY_AUTO_TIPS`) that says what to look at and names neither

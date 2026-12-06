@@ -38,6 +38,7 @@ export const THEORY_AUTO_FAMILIES = [
   'auxiliary',
   'agreement',
   'country-gender',
+  'noun-gender',
   'preposition',
   'elision-je',
   'elision-ne',
@@ -78,6 +79,8 @@ interface Question {
   why: string
   /** For a question whose answer is one of a fixed set of groups: the card the sort interaction shows. */
   sort?: { card: string; groups: readonly SortGroup[] }
+  /** The topic of the word the question asks about, for a family whose questions follow their word's topic. */
+  topic?: string
 }
 
 interface Family {
@@ -311,6 +314,51 @@ const countryGender: Family = {
   },
 }
 
+// Noun gender: un or une before a noun whose gender the learner can only know from learning it.
+
+/** The groups of the noun-gender family's sort: the answers, with the gender each one names. */
+const NOUN_GENDER_GROUPS: readonly SortGroup[] = [
+  { id: 'un', label: 'un (mannelijk)' },
+  { id: 'une', label: 'une (vrouwelijk)' },
+]
+
+/**
+ * Whether the noun is learnt with un or une and has one gender: a singular noun without `feminine` (whose gender
+ * follows the person: un or une élève) and without `article: "definite"` (learnt with le, la or l').
+ */
+function hasOneGender(noun: Noun): boolean {
+  return noun.number !== 'pl' && noun.feminine === undefined && noun.article === undefined
+}
+
+function genderNounOf(content: ProefwerkContent, ids: readonly string[]): Noun {
+  const item = ids.length === 1 ? content.vocab.find((word) => word.id === ids[0]) : undefined
+  if (item?.pos !== 'noun' || !hasOneGender(item)) throw unknown('noun-gender', ids)
+  return item
+}
+
+const nounGender: Family = {
+  ids: (content) =>
+    content.vocab.filter((item): item is Noun => item.pos === 'noun' && hasOneGender(item)).map((noun) => [noun.id]),
+  question(content, ids) {
+    const noun = genderNounOf(content, ids)
+    const rule = ARTICLE_RULES.nounGender
+    const correct = nounArticle({ item: noun, kind: 'indefinite' })
+    const wrong = nounArticle({ item: noun, kind: 'indefinite', flip: [rule] })
+    const step = stepOf(correct.steps, rule)
+    return {
+      key: keyOf('noun-gender', ids),
+      rule,
+      text: `Vul un of une in: … ${noun.fr}`,
+      expected: correct.text,
+      distractors: [{ text: wrong.text, rules: [rule], derivation: wrong.steps.filter((s) => s.rule === rule) }],
+      derivation: [step],
+      why: `${capitalise(noun.fr)} is ${GENDER_NL[step.output]}: ${correct.phrase}.`,
+      sort: { card: noun.fr, groups: NOUN_GENDER_GROUPS },
+      topic: noun.topic,
+    }
+  },
+}
+
 // Preposition: the preposition for a kind of place, such as a plural country, in general terms.
 
 /**
@@ -518,6 +566,7 @@ const FAMILIES: Readonly<Record<TheoryAutoFamily, Family>> = {
   auxiliary,
   agreement,
   'country-gender': countryGender,
+  'noun-gender': nounGender,
   preposition,
   'elision-je': verbElisionFamily({
     family: 'elision-je',
@@ -559,12 +608,16 @@ export const THEORY_AUTO_TIPS: Readonly<Record<TheoryAutoFamily, string>> = {
   'elision-je': ELISION_TIP,
   'elision-ne': ELISION_TIP,
   'elision-reflexive': ELISION_TIP,
+  'noun-gender': 'Hoe heb je het woord geleerd, met welk lidwoord? Kijk ook naar het einde: woorden op -tion, -té of -ette zijn meestal vrouwelijk.',
   'elision-article': 'Kijk naar de eerste letter van het woord: een klinker, een stomme h of een medeklinker? En is het woord mannelijk of vrouwelijk?',
 }
 
-/** The topic of a question: that of the card of the rule it asks about, as for the hand-written theory questions. */
-function topicOf(content: ProefwerkContent, rule: string): string {
-  return content.rules.find((card) => card.id === rule)?.topic ?? NO_TOPIC
+/**
+ * The topic of a question: that of its word for a family that follows the word's topic, else that of the card of
+ * the rule it asks about, as for the hand-written theory questions.
+ */
+function topicOf(content: ProefwerkContent, question: Question): string {
+  return question.topic ?? content.rules.find((card) => card.id === question.rule)?.topic ?? NO_TOPIC
 }
 
 /** Every question of the configured families, in family order, limited to the exercise's topic when it has one. */
@@ -575,7 +628,7 @@ function questions(content: ProefwerkContent, exercise: Exercise, config: Config
       .ids(content)
       .map((ids) => {
         const question = family.question(content, ids)
-        return { question, topic: topicOf(content, question.rule) }
+        return { question, topic: topicOf(content, question) }
       })
       .filter(({ topic }) => exercise.topic === undefined || topic === exercise.topic)
   })
@@ -603,7 +656,7 @@ function build(content: ProefwerkContent, exercise: Exercise, config: Config, ke
   const family = config.families.find((f) => f === name)
   if (prefix !== PREFIX || family === undefined) throw new Error(`unknown item key "${key}"`)
   const question = FAMILIES[family].question(content, ids)
-  const topic = topicOf(content, question.rule)
+  const topic = topicOf(content, question)
   if (exercise.topic !== undefined && topic !== exercise.topic) throw new Error(`unknown item key "${key}"`)
   const sort = sortOf(question)
   return {

@@ -437,6 +437,11 @@ export const ExerciseSchema = v.strictObject({
   title: TextSchema,
   icon: TextSchema,
   topic: v.optional(IdSchema),
+  /**
+   * `proefwerk`: the exercise practises the words of every topic as one pool, so the per-topic minimum of items
+   * does not apply (see checkExercise). Not with `topic`.
+   */
+  scope: v.optional(v.literal('proefwerk')),
   generator: v.picklist(GENERATORS),
   interactions: v.pipe(v.array(v.picklist(INTERACTIONS)), v.minLength(1, 'must list at least one interaction')),
   // Each generator validates its own config: checkExercise in src/core/generators/registry.ts.
