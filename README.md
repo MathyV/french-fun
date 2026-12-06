@@ -14,6 +14,7 @@ browser and is hosted on GitHub Pages. There are no accounts, and progress is st
 - [Answer checker](docs/CHECKER.md): normalisation, outcome kinds, outcome policy
 - [Content pipeline](docs/CONTENT-PIPELINE.md): how to add a new proefwerk
 - [Content schema](docs/CONTENT-SCHEMA.md): every content file and field
+- [Progress storage](docs/PROGRESS.md): stored keys and versions, failure notices, migrations
 - Scope per proefwerk: [Frans 2026-2027 Proefwerk 1](docs/scope/frans-2026-2027-proefwerk-1.md)
 
 ## Development

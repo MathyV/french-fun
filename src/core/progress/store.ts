@@ -1,0 +1,194 @@
+// The progress store: loads the documents of docs/PROGRESS.md on first use, applies answers and round ends, saves
+// after every change and reports every storage failure to its subscribers. Values it returns are replaced, never
+// mutated, so a caller can compare them by identity; callers must not mutate them either.
+import * as v from 'valibot'
+import type { OutcomeKind } from '../checker/policy.ts'
+import { localDay } from './day.ts'
+import type { Day } from './day.ts'
+import { GLOBAL_DOC, proefwerkDoc } from './schema.ts'
+import type { GlobalProgress, ProefwerkProgress, Settings } from './schema.ts'
+import { loadDoc, saveDoc } from './storage.ts'
+import type { KeyValueStorage, StorageNotice, VersionedDoc } from './storage.ts'
+
+/** One checked answer of a round. */
+export interface AnswerRecord {
+  itemKey: string
+  outcome: OutcomeKind
+  /** XP earned for this answer, already scaled by the outcome and the interaction. */
+  xp: number
+  /** Rule ids the item practises. */
+  rules: readonly string[]
+  /** Rule ids the checker diagnosed as broken in this answer. */
+  brokenRules: readonly string[]
+}
+
+/** The spaced-repetition part of a proefwerk's progress. */
+export type LearningState = Pick<ProefwerkProgress, 'items' | 'rules'>
+
+/** Pure spaced-repetition update for one answer (the Leitner rules). Must return new objects, not mutate. */
+export type AnswerUpdate = (state: LearningState, record: AnswerRecord, today: Day) => LearningState
+
+export type StoreEvent = { type: 'changed' } | { type: 'notice'; notice: StorageNotice }
+
+export interface ProgressStore {
+  global(): GlobalProgress
+  /** Progress of one proefwerk; `pwKey` is `<schoolyear>/<proefwerk id>`. */
+  proefwerk(pwKey: string): ProefwerkProgress
+  recordAnswer(pwKey: string, record: AnswerRecord): void
+  recordRoundEnd(pwKey: string, exerciseId: string): void
+  updateSettings(patch: Partial<Settings>): void
+  /** Every notice of this session so far, oldest first, including those raised before anyone subscribed. */
+  notices(): readonly StorageNotice[]
+  /**
+   * Re-reads a storage key another tab changed (the browser `storage` event). A key the store has not loaded is
+   * ignored; `null` (the other tab cleared the storage) re-reads every loaded key.
+   */
+  reload(key: string | null): void
+  subscribe(listener: (event: StoreEvent) => void): () => void
+}
+
+interface Entry<T> {
+  doc: VersionedDoc<T>
+  value: T
+  /** False when the stored original could not be backed up: it is never overwritten this session. */
+  writable: boolean
+  /** The skipped save of a read-only key has been reported. */
+  skipReported: boolean
+  /** The last write failed and was reported; the next failure is reported again only after a success. */
+  saveFailing: boolean
+}
+
+/**
+ * Creates the store. `storage` is null when the browser offers none. `applyAnswer` is the spaced-repetition
+ * update (leitner.ts); the store itself keeps XP.
+ */
+export function createProgressStore(
+  storage: KeyValueStorage | null,
+  clock: () => Date,
+  applyAnswer: AnswerUpdate,
+): ProgressStore {
+  const listeners = new Set<(event: StoreEvent) => void>()
+  const raised: StorageNotice[] = []
+  const proefwerken = new Map<string, Entry<ProefwerkProgress>>()
+  // Set to false by the first `unavailable` notice (below for a null storage), which is reported once.
+  let available = true
+
+  function emit(event: StoreEvent): void {
+    if (event.type === 'notice') raised.push(event.notice)
+    for (const listener of [...listeners]) listener(event)
+  }
+
+  function notice(n: StorageNotice): void {
+    if (n.kind === 'unavailable') {
+      if (!available) return
+      available = false
+    }
+    emit({ type: 'notice', notice: n })
+  }
+
+  function load<T>(doc: VersionedDoc<T>): Entry<T> {
+    const entry: Entry<T> = { doc, value: doc.empty(), writable: true, skipReported: false, saveFailing: false }
+    if (storage === null || !available) return entry
+    const result = loadDoc(storage, doc, clock())
+    entry.value = result.value
+    entry.writable = result.writable
+    for (const n of result.notices) notice(n)
+    return entry
+  }
+
+  /** Validates `next` before it replaces the entry's value: an invalid value is a bug and throws. */
+  function commit<T>(entry: Entry<T>, next: T): void {
+    entry.value = v.parse(entry.doc.schema, next)
+  }
+
+  function save<T>(entry: Entry<T>): void {
+    if (storage === null || !available) return
+    if (!entry.writable) {
+      if (!entry.skipReported) {
+        entry.skipReported = true
+        notice({ kind: 'save-failed', key: entry.doc.key })
+      }
+      return
+    }
+    const failure = saveDoc(storage, entry.doc, entry.value)
+    if (failure === null) {
+      entry.saveFailing = false
+    } else if (!entry.saveFailing) {
+      entry.saveFailing = true
+      notice(failure)
+    }
+  }
+
+  function proefwerkEntry(pwKey: string): Entry<ProefwerkProgress> {
+    let entry = proefwerken.get(pwKey)
+    if (entry === undefined) {
+      entry = load(proefwerkDoc(pwKey))
+      proefwerken.set(pwKey, entry)
+    }
+    return entry
+  }
+
+  function reloadEntry<T>(entry: Entry<T>): void {
+    const fresh = load(entry.doc)
+    // Storage that just became unavailable has nothing to offer: keep what this session holds.
+    if (!available) return
+    entry.value = fresh.value
+    entry.writable = fresh.writable
+    entry.skipReported = false
+    entry.saveFailing = false
+  }
+
+  if (storage === null) notice({ kind: 'unavailable' })
+  const globalEntry = load(GLOBAL_DOC)
+
+  return {
+    global: () => globalEntry.value,
+    proefwerk: (pwKey) => proefwerkEntry(pwKey).value,
+
+    recordAnswer(pwKey, record) {
+      if (!Number.isFinite(record.xp) || record.xp < 0) throw new Error(`invalid xp ${record.xp}`)
+      const entry = proefwerkEntry(pwKey)
+      const today = localDay(clock())
+      const { items, rules } = applyAnswer({ items: entry.value.items, rules: entry.value.rules }, record, today)
+      const nextGlobal = { ...globalEntry.value, totalXp: globalEntry.value.totalXp + record.xp }
+      commit(entry, { ...entry.value, xp: entry.value.xp + record.xp, items, rules })
+      commit(globalEntry, nextGlobal)
+      save(entry)
+      save(globalEntry)
+      emit({ type: 'changed' })
+    },
+
+    recordRoundEnd(pwKey, exerciseId) {
+      const entry = proefwerkEntry(pwKey)
+      const plays = (entry.value.exercises[exerciseId]?.plays ?? 0) + 1
+      const exercises = { ...entry.value.exercises, [exerciseId]: { plays, last: localDay(clock()) } }
+      commit(entry, { ...entry.value, exercises })
+      save(entry)
+      emit({ type: 'changed' })
+    },
+
+    updateSettings(patch) {
+      commit(globalEntry, { ...globalEntry.value, settings: { ...globalEntry.value.settings, ...patch } })
+      save(globalEntry)
+      emit({ type: 'changed' })
+    },
+
+    notices: () => raised,
+
+    reload(key) {
+      if (storage === null || !available) return
+      const entries: Entry<unknown>[] = [globalEntry, ...proefwerken.values()]
+      const matching = entries.filter((entry) => key === null || entry.doc.key === key)
+      if (matching.length === 0) return
+      for (const entry of matching) reloadEntry(entry)
+      emit({ type: 'changed' })
+    },
+
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+  }
+}

@@ -1,0 +1,23 @@
+// Public API of the progress store. See docs/PROGRESS.md.
+export { addDays, daysBetween, isDay, localDay } from './day.ts'
+export type { Day } from './day.ts'
+export {
+  GLOBAL_DOC,
+  GLOBAL_KEY,
+  PROEFWERK_DOC_VERSION,
+  PROGRESS_PREFIX,
+  proefwerkDoc,
+  progressKey,
+} from './schema.ts'
+export type {
+  ExerciseProgress,
+  GlobalProgress,
+  ItemProgress,
+  ProefwerkProgress,
+  RuleProgress,
+  Settings,
+} from './schema.ts'
+export { BACKUP_PREFIX, backupKey, loadDoc, saveDoc } from './storage.ts'
+export type { KeyValueStorage, LoadResult, ResetReason, StorageNotice, VersionedDoc } from './storage.ts'
+export { createProgressStore } from './store.ts'
+export type { AnswerRecord, AnswerUpdate, LearningState, ProgressStore, StoreEvent } from './store.ts'
