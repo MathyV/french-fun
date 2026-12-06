@@ -211,7 +211,7 @@ use these items is a product decision; generators can filter on the flag.
 
 Not modelled: pronominal verbs whose reflexive pronoun is always indirect without a direct object
 (*elles se sont parlé*, *se téléphoner*, *se plaire*). `verbs.json` has no field for them; the engine would make
-them agree. Do not add such verbs until the schema covers them.
+them agree. The content validator rejects such verbs (see CONTENT-SCHEMA.md, verbs.json).
 
 ## Sources
 

@@ -25,7 +25,7 @@
 5. **Validate**: `npm run validate-content` checks every file against the schemas and the cross-file checks
    (ids, topics, references between files). It reports every problem as file plus JSON path and exits non-zero
    if there is any. CI runs it before the build.
-   TODO: also check that every verb conjugates in every required tense and that templates only reference
+   TODO: also check that templates only reference
    existing data, once the engines and templates exist.
 6. **Review**: you preview the proefwerk with `npm run dev`, which includes hidden proefwerken, and spot-check
    a generated sample session.

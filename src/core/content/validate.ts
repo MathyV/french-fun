@@ -12,6 +12,8 @@ import {
   VerbsSchema,
   VocabSchema,
 } from './schema.ts'
+import { conjugate, ruleVariants, SUBJECT_PRONOUNS } from '../engine/index.ts'
+import type { Subject } from '../engine/index.ts'
 import type { ContentIndex, ProefwerkContent, ProefwerkEntry, Tense, Verb } from './schema.ts'
 
 export const INDEX_FILE = 'index.json'
@@ -194,6 +196,7 @@ function collectProefwerk(
 }
 
 function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void {
+  const before = issues.issues.length
   const dir = proefwerkDir(content.entry)
   const file = (name: string): string => `${dir}/${name}`
 
@@ -240,6 +243,12 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
     checkVerb(verb, (segments, message) => issues.add(file('verbs.json'), [i, ...segments], message))
   })
   checkHelperVerbs(content.verbs, (segments, message) => issues.add(file('verbs.json'), segments, message))
+  // Conjugating needs consistent verbs and the helper verbs, so it only runs once those checks passed.
+  if (issues.issues.length === before) {
+    content.verbs.forEach((verb, i) => {
+      checkConjugation(content.verbs, verb, (segments, message) => issues.add(file('verbs.json'), [i, ...segments], message))
+    })
+  }
 
   const phraseIds = new Set(content.phrases.map((phrase) => phrase.id))
   content.phrases.forEach((phrase, i) => {
@@ -353,20 +362,83 @@ function checkVerb(verb: Verb, report: Report): void {
   if (verb.directObject !== undefined && !verb.pronominal) {
     report(['directObject'], 'only pronominal verbs have a direct object (se brosser les dents)')
   }
+  if (verb.pronominal && verb.directObject === undefined && ALWAYS_INDIRECT_PRONOMINALS.has(verb.infinitive)) {
+    report(
+      ['infinitive'],
+      `the pronominal verb "se ${verb.infinitive}" has an indirect reflexive pronoun, so its past participle never agrees; this is not supported yet`,
+    )
+  }
+}
+
+/**
+ * Infinitives of pronominal verbs whose reflexive pronoun is always an indirect object (parler à, plaire à),
+ * so the participle stays invariable (elles se sont parlé). The engine would make them agree.
+ * Se rendre compte is not listed: it cannot be told apart from se rendre by infinitive, and it is covered by
+ * `directObject: "compte"`.
+ */
+const ALWAYS_INDIRECT_PRONOMINALS: ReadonlySet<string> = new Set([
+  'parler',
+  'téléphoner',
+  'plaire',
+  'sourire',
+  'mentir',
+  'ressembler',
+  'succéder',
+  'nuire',
+  'dire',
+  'écrire',
+  'demander',
+])
+
+/** One valid gender and number per pronoun, which the passé composé needs, mixed so each value is exercised. */
+const CONJUGATION_SUBJECTS: readonly Subject[] = SUBJECT_PRONOUNS.map((pronoun): Subject => {
+  switch (pronoun) {
+    case 'je':
+      return { pronoun, gender: 'm' }
+    case 'tu':
+      return { pronoun, gender: 'f' }
+    case 'nous':
+      return { pronoun, gender: 'f' }
+    case 'vous':
+      return { pronoun, gender: 'm', number: 'pl' }
+    default:
+      return { pronoun }
+  }
+})
+
+/** Conjugates the verb in each of its tenses for every subject pronoun, plus the rule variants. */
+function checkConjugation(verbs: readonly Verb[], verb: Verb, report: Report): void {
+  const reported = new Set<string>()
+  for (const tense of verb.tenses) {
+    for (const subject of CONJUGATION_SUBJECTS) {
+      try {
+        conjugate(verbs, { verb, tense, subject })
+        ruleVariants(verbs, { verb, tense, subject })
+      } catch (error) {
+        if (!(error instanceof Error)) throw error
+        const message = `cannot conjugate in "${tense}": ${error.message}`
+        if (!reported.has(message)) {
+          reported.add(message)
+          report([], message)
+        }
+      }
+    }
+  }
 }
 
 /** Verbs the conjugation engine needs as helpers, by verb id. */
 const HELPERS: Record<'aller' | 'venir' | 'avoir' | 'etre', { infinitive: string; purpose: string }> = {
   aller: { infinitive: 'aller', purpose: 'the futur proche' },
   venir: { infinitive: 'venir', purpose: 'the passé récent' },
-  avoir: { infinitive: 'avoir', purpose: 'the passé composé with avoir' },
-  etre: { infinitive: 'être', purpose: 'the passé composé with être' },
+  avoir: { infinitive: 'avoir', purpose: 'the passé composé, which needs both avoir and être' },
+  etre: { infinitive: 'être', purpose: 'the passé composé, which needs both avoir and être' },
 }
 
-function helpersFor(verb: Verb, tense: Tense): (keyof typeof HELPERS)[] {
+function helpersFor(tense: Tense): (keyof typeof HELPERS)[] {
   if (tense === 'futur-proche') return ['aller']
   if (tense === 'passe-recent') return ['venir']
-  if (tense === 'passe-compose') return [verb.auxiliary]
+  // ruleVariants builds the wrong-auxiliary variant from the other helper, so both are needed.
+  if (tense === 'passe-compose') return ['avoir', 'etre']
   return []
 }
 
@@ -374,7 +446,7 @@ function checkHelperVerbs(verbs: readonly Verb[], report: Report): void {
   const needed = new Map<keyof typeof HELPERS, number>()
   verbs.forEach((verb, i) => {
     for (const tense of verb.tenses) {
-      for (const helper of helpersFor(verb, tense)) {
+      for (const helper of helpersFor(tense)) {
         if (!needed.has(helper)) needed.set(helper, i)
       }
     }

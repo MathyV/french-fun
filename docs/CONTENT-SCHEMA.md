@@ -219,10 +219,12 @@ with their `present` forms:
 |---|---|---|
 | `futur-proche` | `aller` | aller |
 | `passe-recent` | `venir` | venir |
-| `passe-compose` with `auxiliary: "avoir"` | `avoir` | avoir |
-| `passe-compose` with `auxiliary: "etre"` | `etre` | être |
+| `passe-compose` | `avoir` | avoir |
+| `passe-compose` | `etre` | être |
 
-TODO: once the conjugation engine exists, the validator conjugates every verb in each of its tenses.
+**Conjugation check.** Once the schema and helper-verb checks pass, the validator conjugates every verb in each of its tenses for every subject pronoun (passé composé with one valid gender and number per pronoun) and builds the `ruleVariants`. An error thrown by the engine becomes an issue at the verb, with the engine's message.
+
+**Always-indirect pronominal verbs.** The validator rejects pronominal verbs whose reflexive pronoun is always an indirect object, because their participle never agrees and the engine would make it agree: *parler*, *téléphoner*, *plaire*, *sourire*, *mentir*, *ressembler*, *succéder*, *nuire*, *dire*, *écrire*, *demander* (*se parler*, *se plaire*, ...). A verb with a `directObject` is not rejected. *Se rendre compte* is not on the list: it is written as *rendre* with `directObject: "compte"`.
 
 ## phrases.json
 

@@ -373,7 +373,62 @@ describe('validateContentTree', () => {
         delete v.present
         v.tenses = ['passe-compose']
       })
-      expectIssue(files, `${PW}/verbs.json`, '$[1].present', /helper verb for the passé composé with être/)
+      expectIssue(files, `${PW}/verbs.json`, '$[1].present', /helper verb for the passé composé/)
+    })
+
+    it('requires both avoir and être as soon as a verb practises the passé composé', () => {
+      for (const [id, infinitive] of [['avoir', 'avoir'], ['etre', 'être']]) {
+        const files = withJson(`${PW}/verbs.json`, (json) => {
+          const list = json as unknown as Record<string, unknown>[]
+          list.splice(list.findIndex((v) => v.id === id), 1)
+        })
+        expectIssue(files, `${PW}/verbs.json`, '$', new RegExp(`verb "${id}" \\(${infinitive}\\) is required for the passé composé.*used by \\$\\[`))
+      }
+    })
+
+    it('does not require avoir and être when no verb practises the passé composé', () => {
+      const files = withJson(`${PW}/verbs.json`, (json) => {
+        const list = json as unknown as Record<string, unknown>[]
+        for (const v of list) v.tenses = (v.tenses as string[]).filter((t) => t !== 'passe-compose')
+        json.splice(0, 2)
+      })
+      expect(() => validateContentTree(files)).not.toThrow()
+    })
+
+    it('rejects pronominal verbs whose reflexive pronoun is always indirect', () => {
+      const files = verb(5, (v) => {
+        Object.assign(v, { id: 'se-parler', infinitive: 'parler', participle: 'parlé' })
+      })
+      expectIssue(files, `${PW}/verbs.json`, '$[5].infinitive', /"se parler".*not supported yet/)
+    })
+
+    it('accepts the same infinitive when it is not pronominal or has a direct object', () => {
+      const plain = verb(9, (v) => {
+        Object.assign(v, { id: 'parler', group: 'er', infinitive: 'parler', participle: 'parlé' })
+      })
+      expect(() => validateContentTree(plain)).not.toThrow()
+      const withObject = verb(10, (v) => {
+        Object.assign(v, { id: 'se-parler-poliment', infinitive: 'parler', participle: 'parlé', directObject: 'bonjour' })
+      })
+      expect(() => validateContentTree(withObject)).not.toThrow()
+    })
+
+    it('reports the engine error of a verb that cannot be conjugated, once per message', () => {
+      const files = verb(9, (v) => {
+        Object.assign(v, { group: 'er', infinitive: 'yoler', participle: 'yolé' })
+      })
+      const issues = issuesOf(files).filter((i) => i.path === '$[9]')
+      expect(issues.length).toBeGreaterThan(0)
+      expect(issues[0].message).toMatch(/cannot decide elision before "yole/)
+      expect(new Set(issues.map((i) => i.message)).size).toBe(issues.length)
+    })
+
+    it('skips the conjugation check when another check failed', () => {
+      const files = verb(3, (v) => {
+        delete v.present
+      })
+      const issues = issuesOf(files)
+      expect(issues.every((i) => !i.message.startsWith('cannot conjugate'))).toBe(true)
     })
   })
 })
