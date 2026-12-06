@@ -35,7 +35,7 @@ const segmenter = new Intl.Segmenter('fr', { granularity: 'grapheme' })
 const LETTER = /\p{L}/u
 
 /**
- * The second tip of a typed step: every word of the answer (without its prefix) with its first half of letters
+ * The second tip of a typed or listen step: every word of the answer (without its prefix) with its first half of letters
  * shown, rounded down but at least one, and each further letter replaced by `_`. Apostrophes, hyphens and other
  * characters that are no letters stay visible: `je me lève` becomes `j_ m_ lè__`, `d'Italie` becomes `d'It____`.
  */
@@ -95,6 +95,7 @@ export function hintLevels(step: Step): 0 | 1 | 2 {
     case 'choice':
       return removedOptions(step).length > 0 ? 2 : 1
     case 'type':
+    case 'listen':
       return maskedAnswer(step.item).includes('_') ? 2 : 1
   }
 }

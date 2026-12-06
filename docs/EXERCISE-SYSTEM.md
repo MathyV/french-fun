@@ -29,6 +29,7 @@ flowchart TB
     I4[typing]
     I5[sort into groups]
     I6[true / false]
+    I7[listen]
   end
   T1 --> G1
   T2 --> G2
@@ -36,10 +37,10 @@ flowchart TB
   T4 --> G3b
   G1 --> I1 & I4 & I5
   G2 --> I1 & I4
-  G4 --> I1 & I3 & I4
+  G4 --> I1 & I3 & I4 & I7
   G3 --> I1 & I6 & I4
   G3b --> I1 & I4 & I5
-  G5 --> I1 & I2 & I4 & I5
+  G5 --> I1 & I2 & I4 & I5 & I7
 ```
 
 ## 1. Interactions (UI building blocks)
@@ -55,16 +56,31 @@ These are generic and know nothing about French:
 | `type` | type the answer (with accent bar) | recall, conjugation |
 | `sort` | put every card (4 to 6) into one of 2 to 4 labelled groups (drag, tap-to-place or keyboard), then check all cards at once | gender, categories, avoir/être |
 | `chat` | answer the avatar's question in a chat layout (choice or tiles) | actes de parole |
-| `listen` | hear French (text-to-speech) and type it | spelling, pronunciation |
+| `listen` | hear French (text-to-speech, *Speel af*, *Langzamer*) and type it (with accent bar) | spelling, pronunciation |
 
-A round plays `choice`, `truefalse`, `match`, `sort`, `tiles` and `type` (`src/ui/interactions/`). `truefalse` is shown by the choice
+A round plays `choice`, `truefalse`, `match`, `sort`, `tiles`, `type` and `listen` (`src/ui/interactions/`). `truefalse` is shown by the choice
 component with the options *waar* and *niet waar*. A tap or key 1 to 4 only selects an option (a radio group;
 arrow keys move the selection); *Controleer* or Enter submits it, so a misclick is not yet an answer. A `sort` step
 shows the cards of several items and the groups they share; an item fits `sort` when its generator gives it a card
 and a group (`Item.sort`, see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#sort-cards)): a verb into *avoir* or *être*
 (`theory-auto`, family `auxiliary`), a country into *le*, *la* or *les* (`theory-auto`, family `country-gender`), a
-noun into *un* or *une* (`vocab`), a piece of clothing into the weather it fits (`mapping`). TODO: components for
-`chat` and `listen`.
+noun into *un* or *une* (`vocab`), a piece of clothing into the weather it fits (`mapping`). TODO: a component for
+`chat`.
+
+### Listen
+
+A listen step reads the item's French and the student types what they hear, in French (`ListenInteraction`). An item
+fits `listen` when its French is its own answer and is written in words: Dutch to French words (`vocab`), verb forms
+(`conjugation`) and phrases (`phrases`), not a text with digits (*il fait 20 degrés*), a French to Dutch word, a
+theory question or a preposition in a gap. An exercise offers it when it lists `listen` next to `type`. It is a
+modest share of the typed steps of items from box 3 on (15%), never of a new item, and only while a French voice is
+available and the sound is on; otherwise the step is typed (see [SESSION.md](SESSION.md#listening)).
+
+The step reads the French once by itself when it appears, again with *Speel af* and slower with *Langzamer*. The
+prompt stays visible, as some forms sound alike (*il se lève*, *ils se lèvent*). The answer is checked as a typed
+answer, with the same XP weight, retype and tips; once checked the step shows the written French, and the feedback
+offers *Beluister*. Proefwerk 1 lists `listen` in its vocab and conjugation exercises, not in its phrases ones (long
+sentences with names such as *Pierre Niney*).
 
 ### Tiles
 
@@ -299,7 +315,8 @@ item that can be typed as well as recognised is typed by chance, more often the 
 the exercise go badly (below 60% correct), typing is halved, and below 40% only items from box 4 on are still typed;
 this adapts within the round as well. An item that can also be built from tiles is built in a share of the steps
 it is not typed in, growing with its box (40% in box 1 to all of them from box 4), so tiles are the step between
-choosing and typing, and the typing a struggling student loses goes to tiles first. With *Alleen typen* every item
+choosing and typing, and the typing a struggling student loses goes to tiles first. From box 3 on, 15% of the typed steps of an item that
+fits `listen` are listen steps, while a French voice is available and the sound is on. With *Alleen typen* every item
 that can be typed is typed, there are no tiles and there is no match or sort step. Items that fit only one
 interaction keep it. When the exercise lists `sort`, 4 to 6 choice items
 with a card in the same groups are joined into one sort step; otherwise, when it lists `match`, four choice items

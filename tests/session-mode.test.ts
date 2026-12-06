@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { appendTyped } from '../src/core/progress/index.ts'
 import {
   fittingInteractions,
+  LISTEN_MIN_BOX,
+  LISTEN_SHARE,
   mixedMode,
   recognitionOf,
   TILES_SHARE_BY_BOX,
@@ -88,7 +90,7 @@ describe('fittingInteractions and recognitionOf', () => {
 })
 
 describe('mixedMode: typing, tiles or choosing', () => {
-  const all = { type: true, tiles: true, recognise: true }
+  const all = { type: true, tiles: true, recognise: true, listen: false }
 
   it('builds tiles from a share of the steps not typed that grows with the box', () => {
     expect(TILES_SHARE_BY_BOX).toEqual({ 1: 0.4, 2: 0.6, 3: 0.8, 4: 1, 5: 1 })
@@ -113,9 +115,51 @@ describe('mixedMode: typing, tiles or choosing', () => {
   })
 
   it('splits between the modes an item has', () => {
-    expect(mixedMode(0.9, 1, [], { type: true, tiles: false, recognise: true })).toBe('recognise')
-    expect(mixedMode(0.9, 1, [], { type: true, tiles: true, recognise: false })).toBe('tiles')
-    expect(mixedMode(0.1, 1, [], { type: false, tiles: true, recognise: true })).toBe('tiles')
-    expect(mixedMode(0.5, 1, [], { type: false, tiles: true, recognise: true })).toBe('recognise')
+    expect(mixedMode(0.9, 1, [], { type: true, tiles: false, recognise: true, listen: false })).toBe('recognise')
+    expect(mixedMode(0.9, 1, [], { type: true, tiles: true, recognise: false, listen: false })).toBe('tiles')
+    expect(mixedMode(0.1, 1, [], { type: false, tiles: true, recognise: true, listen: false })).toBe('tiles')
+    expect(mixedMode(0.5, 1, [], { type: false, tiles: true, recognise: true, listen: false })).toBe('recognise')
+  })
+})
+
+describe('mixedMode: listening', () => {
+  const listening = { type: true, tiles: true, recognise: true, listen: true }
+
+  it('makes LISTEN_SHARE of the typed steps listen steps from box LISTEN_MIN_BOX', () => {
+    expect(LISTEN_SHARE).toBe(0.15)
+    expect(LISTEN_MIN_BOX).toBe(3)
+    // Box 3: typed below 0.7, listened to below 0.15 x 0.7 = 0.105.
+    expect(mixedMode(0.1, 3, [], listening)).toBe('listen')
+    expect(mixedMode(0.11, 3, [], listening)).toBe('type')
+    expect(mixedMode(0.9, 3, [], listening)).toBe('tiles')
+    // Box 5: always typed, listened to below 0.15.
+    expect(mixedMode(0.149, 5, [], listening)).toBe('listen')
+    expect(mixedMode(0.15, 5, [], listening)).toBe('type')
+  })
+
+  it('never listens to a new item or one in box 2', () => {
+    expect(mixedMode(0, 1, [], listening)).toBe('type')
+    expect(mixedMode(0, 2, [], listening)).toBe('type')
+  })
+
+  it('types instead without listen (no French voice or sound off)', () => {
+    expect(mixedMode(0.1, 3, [], { ...listening, listen: false })).toBe('type')
+    expect(mixedMode(0.01, 5, [], { ...listening, listen: false })).toBe('type')
+  })
+
+  it('takes the share of the whole range for an item that can only be typed', () => {
+    const typeOnly = { type: true, tiles: false, recognise: false, listen: true }
+    expect(mixedMode(0.14, 3, [], typeOnly)).toBe('listen')
+    expect(mixedMode(0.16, 3, [], typeOnly)).toBe('type')
+    expect(mixedMode(0.9, 3, [], typeOnly)).toBe('type')
+  })
+
+  it('listens less while the student struggles, as it types less', () => {
+    const bad = history(1, 4)
+    // Box 4 while struggling: typed below 0.425, listened to below 0.06375.
+    expect(mixedMode(0.06, 4, bad, listening)).toBe('listen')
+    expect(mixedMode(0.07, 4, bad, listening)).toBe('type')
+    // Box 3 while struggling badly: nothing typed, so nothing listened to.
+    expect(mixedMode(0, 3, bad, listening)).toBe('tiles')
   })
 })

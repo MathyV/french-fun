@@ -107,7 +107,7 @@ describe('phrases generator on the fixture', () => {
       french: "Je recommande ce film parce qu'il est drôle.",
       rules: [],
       derivation: [],
-      interactions: ['choice', 'match', 'tiles', 'type'],
+      interactions: ['choice', 'match', 'tiles', 'type', 'listen'],
       tiles: {
         answer: ['je', 'recommande', 'ce', 'film', 'parce', "qu'", 'il', 'est', 'drôle'],
         distractors: ['a', 'que', 'cette'],

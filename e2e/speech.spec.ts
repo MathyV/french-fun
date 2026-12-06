@@ -1,16 +1,16 @@
 // Reading the French aloud. The browser's speechSynthesis is replaced by a recorder, since a headless browser has no
 // voices: it lists its voices only after the page loaded, as Chrome does, and logs every speak and cancel.
 import type { Page } from '@playwright/test'
-import { expect, GLOBAL_KEY, open, PROGRESS_KEY, seedStorage, stored, test } from './fixtures.ts'
-import { controls, expectedAnswer, homeHash, roundHash } from './round.ts'
-import { accentStep, accentedTypedItems, keyOf, playUntil } from './scenarios.ts'
+import { expect, GLOBAL_KEY, open, PROGRESS_KEY, seedStorage, stored, test, TODAY, YESTERDAY } from './fixtures.ts'
+import { controls, expectedAnswer, homeHash, roundHash, typeWithAccentBar } from './round.ts'
+import { accentStep, accentedTypedItems, keyOf, playCorrectly, playUntil } from './scenarios.ts'
 
 interface FakeVoice {
   name: string
   lang: string
 }
 
-type SpeechCall = { kind: 'speak'; text: string; lang: string; voice: string | null } | { kind: 'cancel' }
+type SpeechCall = { kind: 'speak'; text: string; lang: string; voice: string | null; rate: number } | { kind: 'cancel' }
 
 const DUTCH: FakeVoice = { name: 'Xander', lang: 'nl-NL' }
 const CANADIAN: FakeVoice = { name: 'Amélie', lang: 'fr-CA' }
@@ -22,8 +22,8 @@ async function fakeSpeech(page: Page, voices: readonly FakeVoice[]): Promise<voi
     let available: unknown[] = []
     const synth = new EventTarget() as EventTarget & Record<string, unknown>
     synth.getVoices = () => available
-    synth.speak = (utterance: { text: string; lang: string; voice: { name: string } | null }) =>
-      calls.push({ kind: 'speak', text: utterance.text, lang: utterance.lang, voice: utterance.voice?.name ?? null })
+    synth.speak = (utterance: { text: string; lang: string; voice: { name: string } | null; rate: number }) =>
+      calls.push({ kind: 'speak', text: utterance.text, lang: utterance.lang, voice: utterance.voice?.name ?? null, rate: utterance.rate })
     synth.cancel = () => calls.push({ kind: 'cancel' })
     Object.defineProperty(globalThis, 'speechSynthesis', { value: synth })
     Object.defineProperty(globalThis, 'SpeechSynthesisUtterance', {
@@ -31,6 +31,7 @@ async function fakeSpeech(page: Page, voices: readonly FakeVoice[]): Promise<voi
         text: string
         lang = ''
         voice: unknown = null
+        rate = 1
         constructor(text: string) {
           this.text = text
         }
@@ -85,7 +86,7 @@ test('a wrong answer is read in French by itself, again with Beluister, and stop
   const before = (await speechCalls(page)).length
   const answer = await answerWrongly(page)
 
-  const read = { kind: 'speak', text: answer, lang: 'fr-FR', voice: 'Thomas' }
+  const read = { kind: 'speak', text: answer, lang: 'fr-FR', voice: 'Thomas', rate: 1 }
   // A correct step earlier in the round also read its answer; this step's answer is read once, after a cancel.
   const afterAnswer = (await speechCalls(page)).slice(before)
   expect(afterAnswer.at(-2)).toEqual({ kind: 'cancel' })
@@ -124,7 +125,7 @@ test('with the switch off, the answer is read only with Beluister', async ({ pag
   const answer = await answerWrongly(page)
   expect((await speechCalls(page)).filter((call) => call.kind === 'speak')).toEqual([])
   await page.getByRole('button', { name: 'Beluister' }).click()
-  expect((await speechCalls(page)).at(-1)).toEqual({ kind: 'speak', text: answer, lang: 'fr-FR', voice: 'Thomas' })
+  expect((await speechCalls(page)).at(-1)).toEqual({ kind: 'speak', text: answer, lang: 'fr-FR', voice: 'Thomas', rate: 1 })
 })
 
 test('without a French voice there is no Beluister and no switch', async ({ page }) => {
@@ -139,5 +140,63 @@ test('without a French voice there is no Beluister and no switch', async ({ page
   await voicesListed(page)
   await answerWrongly(page)
   await expect(page.getByRole('button', { name: 'Beluister' })).toHaveCount(0)
+  expect((await speechCalls(page)).filter((call) => call.kind === 'speak')).toEqual([])
+})
+
+test('a listen step reads the French by itself, again and slower, and shows it written once answered', async ({ page }) => {
+  await fakeSpeech(page, [FRENCH])
+  const key = await keyOf('landen-talen')
+  const listening = key.items.filter((item) => item.interactions.includes('listen')).map((item) => item.key)
+  // Items in box 5, due today, with "Alleen typen": every step is typed, and 15% of them are listen steps.
+  await seedStorage(page, {
+    [GLOBAL_KEY]: stored({ totalXp: 0, settings: { muted: false, autoSpeak: false, onlyTyping: true } }),
+    [PROGRESS_KEY]: stored({
+      xp: 0,
+      items: Object.fromEntries(listening.map((k) => [k, { box: 5, due: TODAY, last: YESTERDAY, seen: 6, wrong: 0 }])),
+      rules: {},
+      exercises: {},
+    }),
+  })
+  await open(page, roundHash('landen-talen'))
+  await voicesListed(page)
+  const play = page.getByRole('button', { name: 'Speel af' })
+  await playUntil(page, key, async (state) => state === 'type' && (await play.isVisible()))
+
+  const answer = await expectedAnswer(page, key)
+  const read = { kind: 'speak', text: answer, lang: 'fr-FR', voice: 'Thomas', rate: 1 }
+  // "Verder" showed the step and read it in the same click.
+  expect((await speechCalls(page)).slice(-2)).toEqual([{ kind: 'cancel' }, read])
+  await play.click()
+  expect((await speechCalls(page)).slice(-2)).toEqual([{ kind: 'cancel' }, read])
+  await page.getByRole('button', { name: 'Langzamer' }).click()
+  expect((await speechCalls(page)).at(-1)).toEqual({ ...read, rate: 0.7 })
+
+  const c = controls(page)
+  await typeWithAccentBar(page, c.type, answer)
+  await c.type.press('Enter')
+  await expect(page.locator('.feedback .verdict')).toContainText(/./)
+  await expect(page.locator('.question .written')).toContainText(`Zo schrijf je het: ${answer}`)
+  await expect(page.locator('.feedback').getByRole('button', { name: 'Beluister' })).toBeVisible()
+  await expect(play).toBeHidden()
+})
+
+test('muted, a round has no listen step', async ({ page }) => {
+  await fakeSpeech(page, [FRENCH])
+  const key = await keyOf('landen-talen')
+  const listening = key.items.filter((item) => item.interactions.includes('listen')).map((item) => item.key)
+  await seedStorage(page, {
+    [GLOBAL_KEY]: stored({ totalXp: 0, settings: { muted: true, autoSpeak: false, onlyTyping: true } }),
+    [PROGRESS_KEY]: stored({
+      xp: 0,
+      items: Object.fromEntries(listening.map((k) => [k, { box: 5, due: TODAY, last: YESTERDAY, seen: 6, wrong: 0 }])),
+      rules: {},
+      exercises: {},
+    }),
+  })
+  await open(page, roundHash('landen-talen'))
+  await voicesListed(page)
+  await playCorrectly(page, key, async () => {
+    await expect(page.getByRole('button', { name: 'Speel af' })).toHaveCount(0)
+  })
   expect((await speechCalls(page)).filter((call) => call.kind === 'speak')).toEqual([])
 })

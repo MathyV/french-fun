@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { INTERACTION_XP } from '../src/core/checker/index.ts'
 import { mulberry32 } from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
-import { answer, buildRound, currentStep, next, retype, summary } from '../src/core/session/index.ts'
+import { answer, buildMultiRound, buildRound, buyHint, currentStep, hintLevels, next, retype, setListening, summary } from '../src/core/session/index.ts'
 import type { Round, Step } from '../src/core/session/index.ts'
 import {
   EMPTY_PROGRESS,
@@ -45,7 +45,7 @@ function typedRound(item: Item = echarpe): Round {
 
 describe('INTERACTION_XP', () => {
   it('weights the interactions as decided (D5)', () => {
-    expect(INTERACTION_XP).toEqual({ choice: 1, truefalse: 0.5, match: 0.5, sort: 0.5, tiles: 1.25, type: 1.5 })
+    expect(INTERACTION_XP).toEqual({ choice: 1, truefalse: 0.5, match: 0.5, sort: 0.5, tiles: 1.25, type: 1.5, listen: 1.5 })
   })
 })
 
@@ -679,6 +679,99 @@ describe('tiles', () => {
     round = answer(round, { kind: 'text', text: 'iets' }, BASE_XP).round
     // Box 3 below 40% correct: no typing, tiles below 0.8.
     expect(single(round.steps[1]).interaction).toBe('tiles')
+  })
+})
+
+describe('listen', () => {
+  const LISTEN = ['choice', 'type', 'listen'] as const
+  const items = ['a', 'b', 'c'].map((id) => vocabItem(id, `une écharpe ${id}`, id, LISTEN))
+  const p = prepared(items, LISTEN)
+  const inBox = (box: number) => progressWith(Object.fromEntries(items.map((item) => [item.key, box])))
+  const plan = (round: Round) => round.steps.map((step) => (step.kind === 'single' ? step.interaction : step.kind))
+  /** Box 3 and a draw of 0.05: below 0.15 x 0.7, so a listen step when the round can listen. */
+  const listenRound = (canListen = true): Round => buildRound(p, seedsOf(p), inBox(3), () => 0.05, { onlyTyping: false, canListen })
+
+  it('asks a share of the typed steps of items from box 3 as listen steps, only when the round can listen', () => {
+    expect(plan(listenRound())).toEqual(['listen', 'listen', 'listen'])
+    expect(listenRound().canListen).toBe(true)
+    expect(plan(listenRound(false))).toEqual(['type', 'type', 'type'])
+    expect(plan(buildRound(p, seedsOf(p), inBox(3), () => 0.05))).toEqual(['type', 'type', 'type'])
+    expect(plan(buildRound(p, seedsOf(p), inBox(3), () => 0.2, { onlyTyping: false, canListen: true }))).toEqual(['type', 'type', 'type'])
+  })
+
+  it('never asks a new item or one in box 2 as a listen step', () => {
+    for (const progress of [EMPTY_PROGRESS, inBox(2)]) {
+      expect(plan(buildRound(p, seedsOf(p), progress, () => 0, { onlyTyping: false, canListen: true }))).toEqual(['type', 'type', 'type'])
+    }
+  })
+
+  it('asks no listen step when the exercise does not list listen', () => {
+    const typing = prepared(items, ['choice', 'type'])
+    expect(plan(buildRound(typing, seedsOf(typing), inBox(3), () => 0.05, { onlyTyping: false, canListen: true }))).toEqual(['type', 'type', 'type'])
+  })
+
+  it('also asks listen steps with "Alleen typen", from the whole typed range', () => {
+    const only = (draw: number) => buildRound(p, seedsOf(p), inBox(5), () => draw, { onlyTyping: true, canListen: true })
+    expect(plan(only(0.1))).toEqual(['listen', 'listen', 'listen'])
+    expect(plan(only(0.2))).toEqual(['type', 'type', 'type'])
+    expect(single(only(0.1).steps[0]).mix).toEqual({ draw: 0.1, box: 5, type: true, listen: true })
+  })
+
+  it('throws for an item that fits listen but not type', () => {
+    const listenOnly = prepared(items, ['choice', 'listen'])
+    expect(() => buildRound(listenOnly, seedsOf(listenOnly), inBox(3), () => 0.05, { onlyTyping: false, canListen: true })).toThrow(
+      /fits listen but not type/,
+    )
+  })
+
+  it('checks a listen step as a typed answer: weight 1.5, retype, a typed record, the tips of a typed step', () => {
+    let round = listenRound()
+    expect(hintLevels(currentStep(round))).toBe(2)
+    const right = answer(round, { kind: 'text', text: 'une écharpe a' }, BASE_XP)
+    expect(right.outcomes[0]).toMatchObject({ interaction: 'listen', kind: 'exact', xp: 15 })
+    expect(right.records[0].typed).toEqual({ exerciseId: 'woorden', correct: true })
+    expect(right.round.typedHistory).toEqual([true])
+
+    round = answer(next(right.round), { kind: 'text', text: 'une echarpe b' }, BASE_XP).round
+    expect(round.phase).toBe('retype')
+    expect(retype(round, 'une écharpe b').round.phase).toBe('feedback')
+    expect(() => answer(listenRound(), { kind: 'option', index: 0 }, BASE_XP)).toThrow(/a listen step needs a text response/)
+    expect(buyHint(listenRound(), BASE_XP).cost).toBe(8)
+  })
+
+  it('types the steps not answered yet once the round can no longer listen, and listens again later on', () => {
+    let round = listenRound()
+    round = answer(round, { kind: 'text', text: 'iets' }, BASE_XP).round
+    expect(plan(round)).toEqual(['listen', 'listen', 'listen', 'listen'])
+
+    // The answered step keeps its mode; the step not answered yet and the repeat are typed.
+    const muted = setListening(round, false)
+    expect(muted.canListen).toBe(false)
+    expect(plan(muted)).toEqual(['listen', 'type', 'type', 'type'])
+    expect(setListening(muted, false)).toBe(muted)
+
+    // On the next step, still unanswered: listening again plans the steps after it, the one on screen stays typed.
+    const onScreen = next(muted)
+    expect(plan(setListening(onScreen, true))).toEqual(['listen', 'type', 'listen', 'type'])
+  })
+
+  it('types the listen step on screen when the round can no longer listen before it is answered', () => {
+    const muted = setListening(listenRound(), false)
+    expect(plan(muted)).toEqual(['type', 'type', 'type'])
+    expect(muted.phase).toBe('ask')
+  })
+
+  it('carries canListen into a round over several exercises', () => {
+    const round = buildMultiRound({
+      pools: [{ prepared: p, seeds: seedsOf(p) }],
+      progress: inBox(3),
+      today: '2026-12-06',
+      rng: () => 0.05,
+      n: 3,
+      settings: { onlyTyping: false, canListen: true },
+    })
+    expect(round.canListen).toBe(true)
+    expect(plan(round)).toEqual(['listen', 'listen', 'listen'])
   })
 })
 

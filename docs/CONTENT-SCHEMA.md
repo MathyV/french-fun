@@ -461,6 +461,10 @@ problem is reported in `exercises.json` at the exercise:
   [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#2-generators-item-sources)): a seed lists only rules some item of it practises.
 - Every rule id the exercise can diagnose needs a rule card in `rules.json` with that id, so that every diagnosed
   mistake can be explained.
+- An exercise that lists `listen` must list `type` too, the mode a listen step falls back to without a French voice
+  or with the sound off, and every item that fits `listen` must read its own answer (`french` equals the expected
+  answer). Generators give `listen` only to items whose French is written in words (`withListen` in
+  `src/core/generators/answer.ts`): a number such as *20* is read *vingt*, so *il fait 20 degrés* is not offered.
 - An exercise that lists `sort` needs a sound [sort card](#sort-cards) on every item that fits `sort`, at least 4
   such items with different cards and the same groups (so a round can build a sort step), and a rule card for every
   rule a wrong group breaks.
@@ -528,7 +532,7 @@ Dutch to French, and a question with `answers` as "what do you answer?".
   so progress is kept per phrase, whatever words fill it.
 - **Item key**: `phrase:<phrase id>` for the translation, `phrase-reply:<phrase id>` for the question to answer
   (`phrase:film-aanraden`, `phrase-reply:vakantie-wie-vraag`). Keep phrase ids stable: progress is stored per key.
-- **Translation** (`choice`, `match`, `tiles`, `type`): the prompt is the Dutch text, the answer the French text with the
+- **Translation** (`choice`, `match`, `tiles`, `type`, `listen`): the prompt is the Dutch text, the answer the French text with the
   same words. In every French text the space before `?` `!` `:` `;` becomes a no-break space, so a line never starts
   with the mark. Only from Dutch to French: the actes de parole are for speaking, so the French is what the student
   must produce, and choice and match prepare typing it; one direction keeps one key per phrase. A match pair has the
@@ -662,7 +666,7 @@ Asks theory questions derived by the engines from `verbs.json` and `vocab.json` 
 #### `conjugation`
 
 Asks for a verb form in a tense, as the whole form with its subject (*elle s'est levée*). Interactions: `choice`,
-`tiles`, `type`.
+`tiles`, `type`, `listen` (the form read aloud is the answer).
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -755,8 +759,9 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
   in `cues` and the form in `form`; the screen shows them in one bracket after the text.
 - **French text**: the word with its article (see `articles`); a pronominal verb with *se*, elided to *s'* before a
   vowel or mute h (*se lever*, *s'habiller*); other verbs as the infinitive.
-- **Interactions**: Dutch to French is `choice`, `match` or `type`, and `sort` for a singular noun with one form
-  and its article ([sort cards](#sort-cards)); French to Dutch is `choice` or `match`. A match
+- **Interactions**: Dutch to French is `choice`, `match`, `type` or `listen` (the French read aloud is the answer;
+  not for a text with digits), and `sort` for a singular noun with one form and its article
+  ([sort cards](#sort-cards)); French to Dutch is `choice` or `match`. A match
   pair is the Dutch text (with its cues and the form in brackets) on the left and the French text on the right, in
   both directions.
 - **Accepted answers** (typed, Dutch to French): the French text, and that of every other word of the same part of

@@ -1,5 +1,6 @@
 // The answer mode of an item that fits several: a typing share per Leitner box, lowered while the student's recent
-// first typed answers in the exercise go badly, and a share of the rest built from tiles. Pure. See docs/SESSION.md,
+// first typed answers in the exercise go badly, a share of the rest built from tiles, and a share of the typed steps
+// of well-known items typed from what a French voice reads. Pure. See docs/SESSION.md,
 // "Typing, tiles or choosing".
 import type { Interaction } from '../content/schema.ts'
 import type { Item } from '../generators/index.ts'
@@ -59,36 +60,48 @@ export function typedByDraw(draw: number, box: number, history: readonly boolean
 export const TILES_SHARE_BY_BOX: Readonly<Record<1 | 2 | 3 | 4 | 5, number>> = { 1: 0.4, 2: 0.6, 3: 0.8, 4: 1, 5: 1 }
 
 /** The answer mode of a step whose item fits several. */
-export type MixMode = 'type' | 'tiles' | 'recognise'
+export type MixMode = 'type' | 'listen' | 'tiles' | 'recognise'
 
 /** The modes a step's item fits. */
 export interface MixModes {
   type: boolean
   tiles: boolean
   recognise: boolean
+  /** The item can be typed from what a French voice reads, and the round can read it now (a voice, sound on). */
+  listen: boolean
 }
+
+/** Share of the typed steps that are listen steps, for an item in box LISTEN_MIN_BOX or higher. */
+export const LISTEN_SHARE = 0.15
+
+/** Lowest box whose typed steps can be listen steps: the student has seen the written word or form a few times. */
+export const LISTEN_MIN_BOX = 3
 
 /**
  * The mode of a step whose item fits several, from its uniform draw in [0, 1): typed while the draw is below the
  * typing share t (0 when it cannot be typed); built from tiles while it is below t plus the tiles share of the rest,
  * (1 - t) x TILES_SHARE_BY_BOX[box] (all of the rest when it cannot be recognised); recognised otherwise. A struggling
- * typist's lower typing share thus goes to tiles first. Throws for a box outside 1 to 5.
+ * typist's lower typing share thus goes to tiles first. A typed step is a listen step while the draw is below
+ * LISTEN_SHARE of the typed range ([0, t), or [0, 1) for an item that can only be typed), for an item that fits
+ * listen in box LISTEN_MIN_BOX or higher. Throws for a box outside 1 to 5.
  */
 export function mixedMode(draw: number, box: number, history: readonly boolean[], modes: MixModes): MixMode {
   const typed = modes.type ? typeShare(box, history) : 0
-  if (draw < typed) return 'type'
-  if (!modes.tiles) return modes.recognise ? 'recognise' : 'type'
+  const typedRange = modes.tiles || modes.recognise ? typed : 1
+  const listen = modes.type && modes.listen && box >= LISTEN_MIN_BOX && draw < LISTEN_SHARE * typedRange
+  if (draw < typed) return listen ? 'listen' : 'type'
+  if (!modes.tiles) return modes.recognise ? 'recognise' : listen ? 'listen' : 'type'
   if (!modes.recognise) return 'tiles'
   const share = (TILES_SHARE_BY_BOX as Readonly<Record<number, number>>)[box]
   if (share === undefined) throw new Error(`no tiles share for box ${box}`)
   return draw < typed + (1 - typed) * share ? 'tiles' : 'recognise'
 }
 
-const SINGLE_ORDER: readonly SingleInteraction[] = ['choice', 'truefalse', 'tiles', 'type']
+const SINGLE_ORDER: readonly SingleInteraction[] = ['choice', 'truefalse', 'tiles', 'type', 'listen']
 
 /**
  * The single-step interactions that both the item and the exercise list, in the order choice, truefalse, tiles,
- * type. Theory items list only their question's kind. Throws when there is none.
+ * type, listen. Theory items list only their question's kind. Throws when there is none.
  */
 export function fittingInteractions(item: Item, allowed: readonly Interaction[]): SingleInteraction[] {
   const fits = SINGLE_ORDER.filter((interaction) => item.interactions.includes(interaction) && allowed.includes(interaction))

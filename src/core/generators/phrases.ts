@@ -7,6 +7,7 @@ import { normalise } from '../checker/index.ts'
 import type { Exercise, Phrase, ProefwerkContent, VocabItem } from '../content/schema.ts'
 import { fillText, linkedWords, slotBase, slotOrder } from '../content/slots.ts'
 import type { SlotWords } from '../content/slots.ts'
+import { withListen } from './answer.ts'
 import { ItemsPerRoundSchema } from './common.ts'
 import { defineGenerator } from './define.ts'
 import { pick, shuffle } from './rng.ts'
@@ -36,7 +37,7 @@ const REPLY_INTERACTIONS = ['choice'] as const
 export const phrasesGenerator = defineGenerator<Config>({
   name: 'phrases',
   configSchema: ConfigSchema,
-  interactions: PHRASE_TILE_INTERACTIONS,
+  interactions: [...PHRASE_TILE_INTERACTIONS, 'listen'],
   seeds,
   build,
 })
@@ -232,7 +233,10 @@ function buildPhrase(context: Context, exercise: Exercise, key: ItemKey, phrase:
     distractors: enough(key, distractors),
     pair: { left: own.nl, right: own.fr },
     french: own.fr,
-    ...(tiles === null ? { interactions: PHRASE_INTERACTIONS } : { tiles, interactions: PHRASE_TILE_INTERACTIONS }),
+    // The item reads its own answer, so it can also be typed from what a French voice reads.
+    ...(tiles === null
+      ? { interactions: withListen(PHRASE_INTERACTIONS, own.fr) }
+      : { tiles, interactions: withListen(PHRASE_TILE_INTERACTIONS, own.fr) }),
   }
 }
 

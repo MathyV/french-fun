@@ -43,8 +43,8 @@ export interface AnswerRecord {
    */
   hints?: 1 | 2
   /**
-   * Set for an item's first answer in a round when it was typed: the exercise it was asked in and whether it was
-   * exact or an alternative. It goes into the exercise's typing history.
+   * Set for an item's first answer in a round when it was typed (in a type or listen step): the exercise it was
+   * asked in and whether it was exact or an alternative. It goes into the exercise's typing history.
    */
   typed?: { exerciseId: string; correct: boolean }
 }

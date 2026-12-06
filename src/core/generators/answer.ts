@@ -3,7 +3,17 @@
 import { checkAnswer, normalise, OUTCOME_POLICY, significantAccentDiff, stripAccents } from '../checker/index.ts'
 import type { CheckResult, OutcomeKind } from '../checker/index.ts'
 import type { AccentDiff } from '../checker/normalise.ts'
+import type { Interaction } from '../content/schema.ts'
 import type { DiagnosedCandidate, Item } from './types.ts'
+
+/**
+ * `interactions` with `listen` added when `french`, the item's answer, can be typed from what a French voice reads:
+ * written in words, since a number such as 20 is read as vingt. Only for an item whose `french` is its expected
+ * answer.
+ */
+export function withListen(interactions: readonly Interaction[], french: string): readonly Interaction[] {
+  return french.trim() !== '' && !/\d/u.test(french) ? [...interactions, 'listen'] : interactions
+}
 
 export interface ItemAnswer {
   result: CheckResult<DiagnosedCandidate>

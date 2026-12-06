@@ -16,8 +16,8 @@ export interface Option {
 }
 
 /**
- * How a step whose item fits two or more answer modes (typing, building from tiles, recognising) decides between
- * them (docs/SESSION.md, "Typing, tiles or choosing"): `draw` against the shares of `box` for the round's typing
+ * How a step whose item fits two or more answer modes (typing, listening, building from tiles, recognising) decides
+ * between them (docs/SESSION.md, "Typing, tiles or choosing"): `draw` against the shares of `box` for the round's typing
  * history (mixedMode in mode.ts). Every mode's data is built up front, so the round can switch modes.
  */
 export interface StepMix {
@@ -27,6 +27,8 @@ export interface StepMix {
   box: number
   /** Whether the step can be typed. */
   type: boolean
+  /** Whether the step can be typed from what a French voice reads; it is, when the round can listen (mixedMode). */
+  listen: boolean
   /** The recognising step with its options, when the step can be recognised. */
   recognise?: { interaction: 'choice' | 'truefalse'; options: readonly Option[] }
   /** The shuffled tiles, when the step can be built from tiles. */
@@ -87,7 +89,7 @@ export interface PlacementResponse {
 }
 
 /**
- * What the student did: typed a text, picked an option by index, put tiles in a row (`order`: indices into the
+ * What the student did: typed a text (also what a listen step read), picked an option by index, put tiles in a row (`order`: indices into the
  * step's tiles, each at most once), put a right side next to every left side of a match step, or put every card of
  * a sort step into a group.
  */
@@ -162,6 +164,11 @@ export interface Round {
   streak: number
   /** The exercise's discovery bonus, fixed when the round was built. */
   discovery: Multiplier
+  /**
+   * A French voice can read the items and sound is on: typed steps of items that fit listen can be listen steps.
+   * Changed with setListening.
+   */
+  canListen: boolean
 }
 
 /** End-of-round figures. */

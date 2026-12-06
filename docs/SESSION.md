@@ -16,7 +16,8 @@ import { answer, buildRound, buyHint, hintOffer, next, retype, summary } from '.
 import { buildFeedback, hintExplanation } from '../core/feedback/index.ts'
 
 const bonus = discoveryMultipliers(exerciseIds, progress.exercises, today)   // Map: exercise id -> 1, 1.5 or 2
-let round = buildRound(prepared, seeds, progress, rng, { onlyTyping: settings.onlyTyping, discovery: bonus.get(id) })
+let round = buildRound(prepared, seeds, progress, rng, { onlyTyping: settings.onlyTyping, discovery: bonus.get(id), canListen })
+round = setListening(round, false)                 // the voice is gone or the sound is off: listen steps are typed
 hintOffer(round, exercise.baseXp, totalXp)         // { level: 1, cost: 8, affordable: true }, or null
 const tip = buyHint(round, exercise.baseXp)        // { round, level: 1, cost: 8 }
 store.spendXp(pwKey, tip.cost)
@@ -44,9 +45,12 @@ interaction from those both the item (`item.interactions`) and the exercise list
   `tiles` unless nothing else fits;
 - of the three modes typing (`type`), building from tiles (`tiles`) and recognising (`choice`, else `truefalse`),
   the only one if there is one (theory questions list only their own kind; with two recognising ones, `choice`);
-- otherwise the mode is drawn as described in [Typing, tiles or choosing](#typing-tiles-or-choosing).
+- otherwise the mode is drawn as described in [Typing, tiles or choosing](#typing-tiles-or-choosing). An item that
+  also fits `listen` (next to `type`) draws too, also with "Alleen typen", since a share of its typed steps can be
+  listen steps ([Listening](#listening)).
 
-An item that fits none of `choice`, `truefalse`, `tiles` and `type` throws.
+An item that fits none of `choice`, `truefalse`, `tiles` and `type` throws, and so does one that fits `listen` but not
+`type`, the mode a listen step falls back to.
 
 Tiles of a step: the item's `tiles` (the answer's words and the wrong tiles, see
 [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#tiles)) shuffled with `rng`, and shuffled again (up to 10 times) while the
@@ -122,10 +126,39 @@ switch from typing to tiles or choosing as soon as the student struggles, and ba
 A repeated step and the current one keep their mode. The draw stays the same, so the re-planning is pure and
 reproducible. A tiles answer adds nothing to the typing history.
 
+### Listening
+
+A listen step reads the item's French aloud and the student types what they hear (`listen`, see
+[EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#listen)). It is a share of the typed steps of items the student has seen
+written a few times: when the item fits `listen` (its `french` is its expected answer, see
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config)), the exercise lists `listen`, the item is in box
+`LISTEN_MIN_BOX` (3) or higher and the round can listen, a typed step is a listen step while
+
+```
+draw < LISTEN_SHARE × typed range
+```
+
+with `LISTEN_SHARE` 0.15 and the typed range the typing share `t` ([0, t)), or the whole [0, 1) for an item that
+can only be typed (or with "Alleen typen"). So 15% of the typed steps of such an item are listen steps, at most 10.5%
+of its steps in box 3, 12.75% in box 4 and 15% in box 5; a new item never is one, and the share falls with the
+typing share while the student struggles. The draw is the step's own draw, so no extra random number is taken.
+
+Whether the round can listen is not core knowledge: the screen knows whether a French voice exists and the sound is
+on, and passes it as `RoundSettings.canListen` (false when left out); the round keeps it as `round.canListen`.
+`setListening(round, canListen)` changes it during the round, as a voice can turn up after the round started or the
+student can switch the sound off: the steps after the current one are re-planned as by a typed answer (an
+unanswered item gets its mode again; a repeat keeps its mode, except that a listen step is typed without
+listening), and the current step, while it is in `ask`, is typed when the round can no longer listen. A typed step on
+screen stays typed when listening becomes possible, so the step does not change under the student's hands.
+
+A listen answer counts as a typed answer: its first answer carries `typed` in its record, appends to the typing
+history and re-plans the round, as a type answer does. It is checked, weighted, retyped and tipped as a typed step.
+
 ### Alleen typen
 
 The global setting `onlyTyping` (default off, switch *Alleen typen* on the proefwerk home) types every item that
-fits `type`, without drawing or adapting; an item that cannot be typed (a French to Dutch word) stays a choice. A
+fits `type`, without adapting; an item that cannot be typed (a French to Dutch word) stays a choice. A share of the
+typed steps of items in box 3 or higher can still be listen steps ([Listening](#listening)), which are typed too. A
 round with "Alleen typen" has no tiles (unless an item fits nothing else) and no match or sort step.
 
 ### Rounds over several exercises
@@ -177,6 +210,7 @@ items, so a round without due items asks each item from another exercise; due it
 | Step | Response | Outcome |
 |---|---|---|
 | `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, typedAnswer(item, text))`: any of the seven kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer equal to a bare word in the item's `withoutArticle` (a noun without its article, up to accents and letter case) is `article`, even when the checker finds a typo. |
+| `listen` | `{ kind: 'text', text }` | As `type`: what the student typed after hearing the item's French. |
 | `choice`, `truefalse` | `{ kind: 'option', index }` | `exact` for a correct option; `diagnosis` for a distractor with rules (those are the broken rules); `wrong` otherwise. |
 | `tiles` | `{ kind: 'tiles', order }` (indices into the step's tiles, at least one, each once) | The tiles joined into a sentence (`joinTiles`) and checked with `checkItemAnswer` like a typed answer: `exact`, `alternative` or `diagnosis` (the checker's rules); any other result is `wrong`, without a retype. |
 | `match` | `{ kind: 'pairs', pairs: [{ itemKey, right }] }` | All pairs at once, one per item, each right side used once: per item `exact` or `wrong`, one outcome and one record each. |
@@ -192,7 +226,7 @@ xp = round(baseXp × OUTCOME_POLICY[kind].xpFactor × INTERACTION_XP[interaction
 ```
 
 rounded once at the end, with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, sort 0.5 per card,
-tiles 1.25, type 1.5 (decision D5, see [CHECKER.md](CHECKER.md#xp-per-interaction)) and `HINT_XP_FACTOR` 1 without tips, 0.5
+tiles 1.25, type and listen 1.5 (decision D5, see [CHECKER.md](CHECKER.md#xp-per-interaction)) and `HINT_XP_FACTOR` 1 without tips, 0.5
 after the first and 0 after the second (see [Tips](#tips)). A card is weighted like a pair: one pick among 2 to 4
 groups, often two, is closer to a true/false guess than to a choice among four options. Without bonuses and with
 `baseXp` 10: a typed exact answer earns 15, a sentence built right from tiles 13, a typed
@@ -224,7 +258,7 @@ the checker rates higher counts, the joined one on a tie: after `nous`, `nous re
 
 **Records.** Every answer returns an `AnswerRecord` (`{ itemKey, outcome, xp, rules: item.rules, brokenRules }`)
 for the progress store, with `hints: 1 | 2` when tips were bought for it. An item's first answer in the round that
-was typed also carries `typed: { exerciseId, correct }` (correct for `exact` and `alternative` without the second
+was typed (a `type` or `listen` step) also carries `typed: { exerciseId, correct }` (correct for `exact` and `alternative` without the second
 tip), which the store appends to the exercise's typing history. Only an item's first answer in the round updates the Leitner boxes; a later answer to the
 same item is marked `repeat: true`: it earns XP, stored and shown in the summary alike, and changes no box.
 
@@ -239,14 +273,14 @@ anything else leaves the round in `retype`. Retyping earns no XP.
 
 ## Tips
 
-`src/core/session/hints.ts`. A single step (choice, true/false, tiles, typed) offers tips while the round is in `ask`; a
+`src/core/session/hints.ts`. A single step (choice, true/false, tiles, typed, listen) offers tips while the round is in `ask`; a
 match or sort step offers none. `round.hints` counts the tips bought for the current step (0, 1 or 2) and `next` resets it;
 `round.spent` adds up their cost.
 
 | | First tip | Second tip |
 |---|---|---|
 | Cost (`hintCost`) | `round(full × 0.5)` | `full` minus the first |
-| Shows | `hintExplanation` (see [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md#3b-tips)) | typed: `maskedAnswer`; choice: `removedOptions` struck out |
+| Shows | `hintExplanation` (see [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md#3b-tips)) | typed and listen: `maskedAnswer`; choice: `removedOptions` struck out |
 | The answer then earns | half its XP | no XP |
 
 `full` is `fullXp(baseXp, interaction)` = `round(baseXp × INTERACTION_XP[interaction])`, the XP of a correct answer
@@ -260,7 +294,7 @@ without tips, so both tips together cost exactly that. With `baseXp` 10 a typed 
   first (a distractor later in `item.distractors`, a fixed option before those). The option indices stay as they
   are; answering a struck-out option throws.
 - `hintLevels(step)`: 0 for a match or sort step, 1 for true/false, for tiles (the tiles already show every word),
-  for a choice with one wrong option and for a typed answer the mask would show whole (such as *à*), 2 otherwise.
+  for a choice with one wrong option and for a typed or listen answer the mask would show whole (such as *à*), 2 otherwise.
 - `hintOffer(round, baseXp, totalXp)`: the next tip of the current step with its cost and whether the total XP pays
   it; null outside `ask` or when there is none.
 - `buyHint(round, baseXp)`: records the tip and returns its level and cost. The caller pays it with
@@ -338,7 +372,11 @@ the real content through it.
    screen readers *Ontdekbonus: dubbele XP*), a progress bar (step x of n; n grows when a mistake comes back), the
    combo once the streak reaches 3 (*🔥 ×1,5*, then *🔥 ×2*; for screen readers *Combo: anderhalve keer XP*) and
    *Stoppen*, which asks for confirmation inline and goes back to the proefwerk home. `stepView` turns the current
-   step into what PromptView and ChoiceInteraction, TypeInteraction or MatchInteraction show.
+   step into what PromptView and ChoiceInteraction, TypeInteraction, ListenInteraction or MatchInteraction show. A
+   listen step shows the prompt (it tells apart forms that sound alike: *il se lève*, *ils se lèvent*), *Luister en
+   typ in het Frans wat je hoort.*, the buttons *Speel af* and *Langzamer* and the text input of a typed step with
+   the accent bar; once answered it shows *Zo schrijf je het:* with the written French, above the feedback with
+   *Beluister*.
 3. **Answer.** `playAnswer` calls `answer` with the `baseXp` of the exercise the current step's item comes from
    (`stepBaseXp`; in a rule or mix round the items come from several exercises) and builds the feedback with the
    proefwerk's rule cards. The screen shows the earned XP briefly, with the combo and discovery factors that raised it
@@ -386,7 +424,11 @@ summary when the round is done (`src/ui/audio/round-sounds.ts`, see [PLAN.md](PL
 
 **Speech.** Right after a single step is judged the screen calls `speaker.afterAnswer` with the step's `french`
 (from `stepView`), which reads it when auto-speak is on and the sound is not muted; FeedbackPanel shows the
-*Beluister* button. *Verder*, a new round and leaving the screen cancel the speech (`src/ui/audio/speaker.svelte.ts`,
+*Beluister* button. A listen step is read once when it appears: `listenText(play)` gives its French, which the screen
+reads from the *Verder* or *Nog een ronde* click that showed it (a user gesture, see
+[PLAN.md](PLAN.md#motivation-first-avatar--audio)). The screen derives `canListen(speaker.available, settings)`
+(`src/ui/audio/speech.ts`), passes it when it starts a round and calls `playListening` whenever it changes.
+*Verder*, a new round and leaving the screen cancel the speech (`src/ui/audio/speaker.svelte.ts`,
 see [PLAN.md](PLAN.md#motivation-first-avatar--audio)).
 
 **Coco.** The mascot sits under the question card and reacts with `src/ui/mascot/mascot.ts`: `onAnswer` after each

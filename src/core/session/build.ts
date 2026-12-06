@@ -1,4 +1,5 @@
-// Builds a round from the seeds chosen for it: one item per seed, its answer mode (typing, tiles or recognising, by
+// Builds a round from the seeds chosen for it: one item per seed, its answer mode (typing, listening, tiles or
+// recognising, by
 // its Leitner box and the exercise's typing history), the options of recognising steps, the shuffled tiles, and one
 // match or sort step when enough items fit. Node-runnable. See docs/SESSION.md.
 import { normalise } from '../checker/index.ts'
@@ -24,6 +25,11 @@ export interface RoundSettings {
   onlyTyping: boolean
   /** The exercise's discovery bonus (discoveryMultipliers); none when left out. */
   discovery?: Multiplier
+  /**
+   * A French voice can read the items and sound is on, so typed steps can be listen steps; false when left out. The
+   * round keeps it (Round.canListen), and setListening changes it while the round is played.
+   */
+  canListen?: boolean
 }
 
 /**
@@ -45,7 +51,7 @@ export function buildRound(
   const planned = seeds.map((seed) => {
     const item = prepared.build(seed.key, rng)
     const box = progress.items[item.key]?.box ?? NEW_BOX
-    return planStep(item, allowed, box, typedHistory, settings.onlyTyping, rng)
+    return planStep(item, allowed, box, typedHistory, settings, rng)
   })
 
   // One step of several items per round, so the round keeps enough single steps. A sort step needs more fitting
@@ -73,14 +79,18 @@ export function buildRound(
       steps.push({ kind: 'sort', items, groups: sortOf(items[0]).groups, retries })
     }
   }
-  return startingRound(steps, typedHistory, settings.discovery)
+  return startingRound(steps, typedHistory, settings)
 }
 
 /**
- * A round at its first step with `steps`, the typing history it starts with and its discovery bonus (none when left
- * out); `done` without steps.
+ * A round at its first step with `steps`, the typing history it starts with, its discovery bonus (none when left
+ * out) and whether it can ask listen steps (not when left out); `done` without steps.
  */
-export function startingRound(steps: readonly Step[], typedHistory: readonly boolean[], discovery: Multiplier = 1): Round {
+export function startingRound(
+  steps: readonly Step[],
+  typedHistory: readonly boolean[],
+  { discovery = 1, canListen = false }: Pick<RoundSettings, 'discovery' | 'canListen'> = {},
+): Round {
   return {
     steps,
     index: 0,
@@ -93,51 +103,70 @@ export function startingRound(steps: readonly Step[], typedHistory: readonly boo
     spent: 0,
     streak: 0,
     discovery,
+    canListen,
   }
 }
 
 /**
  * The step of one item. Of the interactions both the item and the exercise list: with "Alleen typen", `type`
  * whenever it fits, and never tiles unless nothing else fits. Of the modes typing, tiles and recognising (choice,
- * else truefalse), the only one if there is one; otherwise the item draws a number with `rng` that decides the mode
- * by its box (mixedMode in mode.ts). Such a step carries the draw, the recognising step's options and the shuffled
- * tiles, so the round can re-plan it.
+ * else truefalse), the only one if there is one; otherwise, or when the item can also be listened to (it fits
+ * `listen` next to `type`), the item draws a number with `rng` that decides the mode by its box (mixedMode in
+ * mode.ts). Such a step carries the draw, the recognising step's options and the shuffled tiles, so the round can
+ * re-plan it. Throws when the item fits `listen` but not `type`, the mode a listen step falls back to.
  */
 export function planStep(
   item: Item,
   allowed: readonly Interaction[],
   box: number,
   typedHistory: readonly boolean[],
-  onlyTyping: boolean,
+  settings: RoundSettings,
   rng: Rng,
 ): SingleStep {
-  const fits = fittingInteractions(item, allowed)
-  if (onlyTyping && fits.includes('type')) return singleStep(item, 'type', rng)
+  const all = fittingInteractions(item, allowed)
+  const fits = all.filter((interaction) => interaction !== 'listen')
+  if (fits.length < all.length && !fits.includes('type')) {
+    throw new Error(`item "${item.key}" fits listen but not type, which a listen step falls back to`)
+  }
+  const listen = fits.length < all.length
+  const canListen = settings.canListen ?? false
+  if (settings.onlyTyping && fits.includes('type')) {
+    return listen ? mixedStep(item, { draw: rng(), box, type: true, listen }, typedHistory, canListen) : singleStep(item, 'type', rng)
+  }
   const withoutTiles = fits.filter((interaction) => interaction !== 'tiles')
-  const modes = onlyTyping && withoutTiles.length > 0 ? withoutTiles : fits
+  const modes = settings.onlyTyping && withoutTiles.length > 0 ? withoutTiles : fits
   const recognise = recognitionOf(modes)
   const type = modes.includes('type')
   const tiles = modes.includes('tiles')
-  if ([type, tiles, recognise !== undefined].filter(Boolean).length < 2) return singleStep(item, recognise ?? modes[0], rng)
+  if ([type, tiles, recognise !== undefined, listen].filter(Boolean).length < 2) return singleStep(item, recognise ?? modes[0], rng)
   const draw = rng()
   const mix: StepMix = {
     draw,
     box,
     type,
+    listen,
     ...(recognise === undefined ? {} : { recognise: { interaction: recognise, options: buildOptions(item, recognise, rng) } }),
     ...(tiles ? { tiles: shuffleTiles(item, rng) } : {}),
   }
-  return mixedStep(item, mix, typedHistory)
+  return mixedStep(item, mix, typedHistory, canListen)
 }
 
-/** The step a mixed item is asked as for the typing history: typed, built from tiles or recognised. */
-export function mixedStep(item: Item, mix: StepMix, typedHistory: readonly boolean[]): SingleStep {
-  const mode = mixedMode(mix.draw, mix.box, typedHistory, { type: mix.type, tiles: mix.tiles !== undefined, recognise: mix.recognise !== undefined })
+/**
+ * The step a mixed item is asked as for the typing history and whether the round can listen: typed, listened to,
+ * built from tiles or recognised.
+ */
+export function mixedStep(item: Item, mix: StepMix, typedHistory: readonly boolean[], canListen: boolean): SingleStep {
+  const mode = mixedMode(mix.draw, mix.box, typedHistory, {
+    type: mix.type,
+    tiles: mix.tiles !== undefined,
+    recognise: mix.recognise !== undefined,
+    listen: mix.listen && canListen,
+  })
   if (mode === 'tiles' && mix.tiles !== undefined) return { kind: 'single', item, interaction: 'tiles', tiles: mix.tiles, mix }
   if (mode === 'recognise' && mix.recognise !== undefined) {
     return { kind: 'single', item, interaction: mix.recognise.interaction, options: mix.recognise.options, mix }
   }
-  return { kind: 'single', item, interaction: 'type', mix }
+  return { kind: 'single', item, interaction: mode === 'listen' ? 'listen' : 'type', mix }
 }
 
 /** Shuffles of the tiles tried at most, so the answer's words do not lie in order. */
@@ -215,7 +244,7 @@ function pairOf(item: Item): { left: string; right: string } {
 }
 
 function singleStep(item: Item, interaction: SingleInteraction, rng: Rng): SingleStep {
-  if (interaction === 'type') return { kind: 'single', item, interaction }
+  if (interaction === 'type' || interaction === 'listen') return { kind: 'single', item, interaction }
   if (interaction === 'tiles') return { kind: 'single', item, interaction, tiles: shuffleTiles(item, rng) }
   return { kind: 'single', item, interaction, options: buildOptions(item, interaction, rng) }
 }

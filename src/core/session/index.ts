@@ -3,6 +3,8 @@ export { buildOptions, buildRound, CHOICE_DISTRACTORS, MATCH_PAIRS, mixedStep, p
 export type { RoundSettings } from './build.ts'
 export {
   fittingInteractions,
+  LISTEN_MIN_BOX,
+  LISTEN_SHARE,
   mixedMode,
   recognitionOf,
   STRUGGLE_MIN_BOX,
@@ -15,7 +17,7 @@ export {
   typeShare,
   typingFactor,
 } from './mode.ts'
-export { answer, currentStep, next, notKnown, REQUEUE_DISTANCE, retype, summary } from './round.ts'
+export { answer, currentStep, next, notKnown, REQUEUE_DISTANCE, retype, setListening, summary } from './round.ts'
 export {
   answerRest,
   buyHint,

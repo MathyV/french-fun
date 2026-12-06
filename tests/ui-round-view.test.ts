@@ -5,10 +5,12 @@ import type { Item } from '../src/core/generators/index.ts'
 import { currentStep } from '../src/core/session/index.ts'
 import {
   answerLang,
+  listenText,
   matchResponse,
   matchScore,
   playAnswer,
   playHint,
+  playListening,
   playNext,
   playRetype,
   questCatalogue,
@@ -243,6 +245,48 @@ describe('stepView and the play functions', () => {
   it('counts a requeued step in the progress total', () => {
     const answered = playAnswer(play(words.slice(0, 2), ['type']), { kind: 'text', text: 'iets anders' }, 10, RULES).play
     expect(roundProgress(answered.round)).toEqual({ current: 1, total: 3, done: 1 })
+  })
+})
+
+describe('listen steps', () => {
+  const LISTEN = ['choice', 'type', 'listen'] as const
+  const items = ['a', 'b'].map((id) => vocabItem(id, `un ${id}`, id, LISTEN))
+  /** Items in box 5 and a draw of 0.1: listen steps while the round can listen. */
+  const listenPlay = (canListen: boolean): Play =>
+    startPlay(
+      startRound({
+        prepared: prepared(items, LISTEN),
+        progress: progressWith(Object.fromEntries(items.map((item) => [item.key, 5]))),
+        today: TODAY,
+        rng: () => 0.1,
+        topic: null,
+        onlyTyping: false,
+        canListen,
+      }),
+    )
+
+  it('reads the French of a listen step waiting for its answer, and nothing for another step or once answered', () => {
+    const p = listenPlay(true)
+    expect(stepView(p)).toMatchObject({ kind: 'single', interaction: 'listen', french: 'un a' })
+    expect(listenText(p)).toBe('un a')
+    expect(listenText(listenPlay(false))).toBeNull()
+    const answered = playAnswer(p, { kind: 'text', text: 'un a' }, 10, RULES).play
+    expect(answered.feedback?.verdict).toBe('goed')
+    expect(listenText(answered)).toBeNull()
+    expect(listenText(playNext(answered))).toBe('un b')
+  })
+
+  it('shows the second tip of a listen step as for a typed one', () => {
+    const hinted = playHint(playHint(listenPlay(true), 10, RULES).play, 10, RULES).play
+    expect(stepView(hinted)).toMatchObject({ masked: 'u_ a' })
+  })
+
+  it('types the listen steps once the round can no longer listen, and keeps the play when nothing changes', () => {
+    const p = listenPlay(true)
+    expect(playListening(p, true)).toBe(p)
+    const muted = playListening(p, false)
+    expect(stepView(muted)).toMatchObject({ interaction: 'type' })
+    expect(listenText(muted)).toBeNull()
   })
 })
 

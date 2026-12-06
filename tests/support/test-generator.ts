@@ -21,6 +21,8 @@ const TestConfigSchema = v.object({
    * group n modulo groups, each wrong group breaking `rule`.
    */
   sort: v.optional(v.object({ rule: v.string(), groups: v.optional(v.number(), 2), cards: v.optional(v.number()) })),
+  /** Every item fits listen, reading its answer (`answer`) or another text (`other`). */
+  listen: v.optional(v.picklist(['answer', 'other'])),
 })
 
 const PREFIX = 'test:'
@@ -29,7 +31,7 @@ export function testGenerator(name: Generator): RegisteredGenerator {
   return defineGenerator({
     name,
     configSchema: TestConfigSchema,
-    interactions: ['choice', 'sort', 'truefalse', 'type'],
+    interactions: ['choice', 'sort', 'truefalse', 'type', 'listen'],
     seeds: (content, exercise, config) =>
       content.vocab
         .filter((word) => exercise.topic === undefined || word.topic === exercise.topic)
@@ -52,9 +54,9 @@ export function testGenerator(name: Generator): RegisteredGenerator {
         derivation: [],
         rules: [],
         distractors: [],
-        french: word.fr,
+        french: config.listen === 'other' ? word.nl : word.fr,
         ...(sorted ? { sort: { card: word.fr, group, groups, wrong } } : {}),
-        interactions: sorted ? ['choice', 'sort', 'type'] : ['choice', 'type'],
+        interactions: [...(sorted ? ['choice', 'sort', 'type'] as const : ['choice', 'type'] as const), ...(config.listen === undefined ? [] : ['listen' as const])],
       }
     },
     check: (content, config) =>

@@ -23,16 +23,17 @@ export const speaker = {
   },
 
   /**
-   * Reads `french` in French, cutting off what was still being read. Call it from a click or key handler: Safari on
-   * iOS and Chrome only start speech from a user gesture.
+   * Reads `french` in French at `rate` (1 is the voice's normal rate), cutting off what was still being read. Call it
+   * from a click or key handler: Safari on iOS and Chrome only start speech from a user gesture.
    */
-  speak(french: string): void {
+  speak(french: string, rate = 1): void {
     const text = speechText(french)
     if (synth === null || voice === null || text === '') return
     synth.cancel()
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.voice = voice
     utterance.lang = utteranceLang(voice)
+    utterance.rate = rate
     synth.speak(utterance)
   },
 

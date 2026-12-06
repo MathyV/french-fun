@@ -95,6 +95,17 @@ export function canSpeak(text: string, voiceAvailable: boolean, settings: Pick<S
 }
 
 /**
+ * Whether a round can ask listen steps: a French voice reads the item and sound is on. Without, every listen step is
+ * typed (setListening in src/core/session/round.ts).
+ */
+export function canListen(voiceAvailable: boolean, settings: Pick<SpeechSettings, 'muted'>): boolean {
+  return voiceAvailable && !settings.muted
+}
+
+/** Speech rate of the "Langzamer" button of a listen step; 1 is the voice's normal rate. */
+export const SLOW_RATE = 0.7
+
+/**
  * Whether the answer is read out by itself right after it is judged: whenever it could be read with the button and
  * the student left "Antwoord automatisch voorlezen" on. Right or wrong alike, so the student always hears the
  * correct French.

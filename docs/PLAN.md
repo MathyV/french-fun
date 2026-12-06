@@ -66,7 +66,7 @@ flowchart LR
 - **Playwright** for end-to-end tests in Chromium at a phone and a desktop viewport (`e2e/`, `npm run test:e2e`):
   start screen to proefwerk home, a multiple choice round, a typed answer with an accent error retyped with the
   accent bar, a match step by drag and drop and by tapping, a sort step by drag and drop, tapping and keyboard, XP, progress and "Alleen typen" surviving a
-  reload, and reading the answer aloud (with `speechSynthesis` replaced by a recorder, since a headless browser has
+  reload, reading the answer aloud and a listen step (with `speechSynthesis` replaced by a recorder, since a headless browser has
   no voices), without console or page errors. They run on `dist-e2e/`, a build that includes hidden proefwerken
   (`vite build --mode e2e`; the content plugin refuses that mode for any other output directory), served through
   request interception, with a fixed clock and progress seeded in `localStorage` instead of test hooks in the app.
@@ -75,7 +75,8 @@ flowchart LR
 - Drag and drop uses **Pointer Events** so it works on touch screens, with tap-to-place as a fallback.
 - **Web Speech API** (`speechSynthesis`) for pronunciation: a *Beluister* button in the feedback of every answer
   and auto-speak right after the answer (default on, switch on the proefwerk home, silenced by mute). It is hidden
-  when no French voice is available. See section 7, "Speech". TODO: a "Luister en typ" exercise type (`listen`).
+  when no French voice is available, and listen steps (the French is read, the student types it). See section 7,
+  "Speech".
 
 ### 3.2 Repository layout
 
@@ -368,8 +369,17 @@ button) with the browser's `speechSynthesis`. Match steps are not read.
   alike**: after a mistake the student hears the correct form, which is when it matters most. It is started from
   the same click or key press that submits the answer, because Safari on iOS and Chrome only start speech from a
   user gesture. A retype or *Beluister* does not repeat it by itself.
-- **Mute.** The mute button silences speech too: while muted the answer is not read, *Beluister* is hidden, and
-  muting cuts off what is being read. *Geluid uit* means everything is quiet.
+- **Listen steps.** A listen step ([SESSION.md](SESSION.md#listening)) reads the item's French once by itself
+  when it appears, whatever the auto-speak switch says, and again with *Speel af* or slower with *Langzamer*. The
+  automatic reading is started from the click or key press on *Verder* (or *Nog een ronde*) that shows the step,
+  synchronously in its handler: Safari on iOS ignores `speak()` outside a user gesture until the page has spoken
+  once from a gesture, without an error or event, and Chrome refuses speech before the page had a user activation.
+  A listen step that opens a round entered from another screen has no such click, so on an iPhone that has not
+  spoken yet it may stay silent until *Speel af* is tapped. Listen steps exist only while a French voice is
+  available and the sound is on (`canListen`); otherwise, also when the voice turns up late or the student mutes in
+  the middle of a round, they are typed steps (`setListening`).
+- **Mute.** The mute button silences speech too: while muted the answer is not read, *Beluister* is hidden, listen
+  steps are typed steps, and muting cuts off what is being read. *Geluid uit* means everything is quiet.
 - **Stopping.** *Beluister* and every new answer cut off what was still being read. *Verder*, *Nog een ronde* and
   leaving the round screen (*Stoppen*, the back button) cancel the speech.
 - **Voice.** `pickFrenchVoice` takes the best French voice of `speechSynthesis.getVoices()`: French of France or
@@ -378,7 +388,8 @@ button) with the browser's `speechSynthesis`. Match steps are not read.
   one (it works offline and starts at once), and among equals the browser's order. Language tags are normalised
   first, as Chrome on Android reports `fr_FR`. The utterance gets the voice and the voice's own tag as `lang`
   (`fr-FR` for a voice without a region), so engine and voice agree. The voice is chosen again on every
-  `voiceschanged` event, without polling. Speech uses the browser's default rate and pitch.
+  `voiceschanged` event, without polling. Speech uses the browser's default rate and pitch, except *Langzamer* in a
+  listen step (rate 0.7, `SLOW_RATE`).
 - **No French voice, no speech.** Without `speechSynthesis` or without any French voice, *Beluister* and the
   auto-speak switch are hidden and nothing is read, instead of French read with a Dutch or English voice. How the
   browsers behave:

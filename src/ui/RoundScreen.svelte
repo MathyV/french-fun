@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte'
+  import { onDestroy, untrack } from 'svelte'
   import { mulberry32 } from '../core/generators/index.ts'
   import { localDay, newBadges, newUnlocks, QUEST_REWARD_XP, roundDaily, roundQuest } from '../core/progress/index.ts'
   import type { AnswerRecord, GlobalProgress } from '../core/progress/index.ts'
@@ -8,12 +8,14 @@
   import { createRoundSounds } from './audio/round-sounds.ts'
   import { comboLabel, discoveryLabel, multiplierText } from './bonus.ts'
   import { speaker } from './audio/speaker.svelte.ts'
+  import { canListen } from './audio/speech.ts'
   import ErrorScreen from './ErrorScreen.svelte'
   import FeedbackPanel from './feedback/FeedbackPanel.svelte'
   import HintPanel from './feedback/HintPanel.svelte'
   import RoundSummary from './feedback/RoundSummary.svelte'
   import SortFeedback from './feedback/SortFeedback.svelte'
   import ChoiceInteraction from './interactions/ChoiceInteraction.svelte'
+  import ListenInteraction from './interactions/ListenInteraction.svelte'
   import MatchInteraction from './interactions/MatchInteraction.svelte'
   import PromptView from './interactions/PromptView.svelte'
   import SortInteraction from './interactions/SortInteraction.svelte'
@@ -23,8 +25,10 @@
     matchResponse,
     matchScore,
     playAnswer,
+    listenText,
     playHint,
     playedExerciseId,
+    playListening,
     playNext,
     playRetype,
     questContext,
@@ -70,6 +74,8 @@
   let mascot = $state.raw(IDLE)
 
   const rules = $derived(rulesById(loaded.content.rules))
+  /** A French voice can read the items and sound is on: typed steps can be listen steps. */
+  const listening = $derived(canListen(speaker.available, progress.global.settings))
   const round = $derived(play?.round)
   const view = $derived(play !== null && play.round.phase !== 'done' ? stepView(play) : null)
   const bar = $derived(round === undefined ? null : roundProgress(round))
@@ -111,14 +117,33 @@
           today: localDay(now),
           rng: mulberry32(now.getTime()),
           onlyTyping: progress.global.settings.onlyTyping,
+          canListen: listening,
         }),
       )
       sounds = createRoundSounds()
       speaker.cancel()
       confirmingStop = false
       mascot = IDLE
+      readListenStep(play)
     })
   }
+
+  /**
+   * Reads the French of a listen step that has just appeared, once. Called from the click that showed it: Safari on
+   * iOS and Chrome start speech only from a user gesture.
+   */
+  function readListenStep(shown: Play): void {
+    const french = listenText(shown)
+    if (french !== null) speaker.speak(french)
+  }
+
+  // A voice that turns up late, or the sound switched off or on, changes the listen steps not answered yet.
+  $effect(() => {
+    const can = listening
+    untrack(() => {
+      if (play !== null) play = playListening(play, can)
+    })
+  })
 
   newRound()
 
@@ -161,6 +186,7 @@
       if (play === null) return
       speaker.cancel()
       play = playNext(play)
+      readListenStep(play)
       if (play.round.phase === 'done') {
         progress.store.recordRoundEnd(
           loaded.pwKey,
@@ -307,6 +333,13 @@
             {#if !view.answered}
               <TypeInteraction prefix={view.answerPrefix} onsubmit={(text) => respond({ kind: 'text', text })} />
             {/if}
+          {:else if view.interaction === 'listen'}
+            <ListenInteraction
+              french={view.french}
+              prefix={view.answerPrefix}
+              answered={view.answered}
+              onsubmit={(text) => respond({ kind: 'text', text })}
+            />
           {:else if view.interaction === 'tiles'}
             {#if !view.answered}
               <TilesInteraction tiles={view.tiles} disabled={confirmingStop} oncheck={(order) => respond({ kind: 'tiles', order })} />

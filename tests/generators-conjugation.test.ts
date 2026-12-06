@@ -231,7 +231,7 @@ describe('conjugation generator', () => {
         exerciseId: 'vervoegen',
         prompt: { kind: 'conjugate', subject: { pronoun: 'elle' }, verbLabel: 'se lever', verbNl: 'opstaan', tense: 'passe-compose', negation: null },
         french: "elle s'est levée",
-        interactions: ['choice', 'tiles', 'type'],
+        interactions: ['choice', 'tiles', 'type', 'listen'],
         // The words of the wrong forms that the answer lacks, in their order: s'a levé, s'est levé, se est levée.
         tiles: { answer: ['elle', "s'", 'est', 'levée'], distractors: ['a', 'levé', 'se'] },
       })
@@ -258,7 +258,7 @@ describe('conjugation generator', () => {
       expect(item.interactions).toContain('tiles')
       const plain = build(fixture, exercise({ tenses: ['passe-compose'], pronouns: ['il'] }), 'conj:finir:passe-compose')
       expect(plain.tiles).toBeUndefined()
-      expect(plain.interactions).toEqual(['choice', 'type'])
+      expect(plain.interactions).toEqual(['choice', 'type', 'listen'])
       const short = build(fixture, exercise({ tenses: ['present'], pronouns: ['il'] }), 'conj:se-lever:present')
       expect(short.french).toBe('il se lève')
       expect(short.tiles).toBeUndefined()

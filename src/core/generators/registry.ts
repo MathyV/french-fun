@@ -63,7 +63,9 @@ export function prepareExercise(
  * builds, also for every rule it lists so that the item practises that rule, and every rule the exercise can
  * diagnose has a rule card. An exercise that lists `sort` needs sound sort
  * data on every item that fits it, and SORT_MIN_CARDS items with different cards that share their groups, so a
- * round can build a sort step. Paths are relative to the exercise.
+ * round can build a sort step. An exercise that lists `listen` lists `type` too, the mode a listen step falls back
+ * to without a French voice, and an item that fits listen reads its answer (`french` is `check.expected`). Paths are
+ * relative to the exercise.
  * `registry` is replaceable for tests.
  */
 export function checkExercise(
@@ -84,6 +86,12 @@ export function checkExercise(
       })
     }
   })
+  if (exercise.interactions.includes('listen') && !exercise.interactions.includes('type')) {
+    issues.push({
+      path: ['interactions', exercise.interactions.indexOf('listen')],
+      message: 'lists listen but not type, which a listen step falls back to without a French voice',
+    })
+  }
   const bound = module.bind(content, exercise)
   if (!bound.ok) return [...issues, ...bound.issues]
   const { generator } = bound
@@ -119,6 +127,9 @@ export function checkExercise(
         if (!(error instanceof Error)) throw error
         issues.push({ path: [], message: `item "${seed.key}" lists rule "${rule}" but no build practises it: ${error.message}` })
       }
+    }
+    if (item.interactions.includes('listen') && (item.french === '' || item.french !== item.check.expected)) {
+      issues.push({ path: [], message: `item "${seed.key}" fits listen, but what it reads ("${item.french}") is not its answer` })
     }
     if (!sorting || !item.interactions.includes('sort')) continue
     if (item.sort === undefined) {

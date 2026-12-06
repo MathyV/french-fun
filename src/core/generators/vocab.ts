@@ -16,7 +16,7 @@ import {
 import type { ArticleKind, ArticleRequest, DerivationStep, GrammaticalNumber, NounForm } from '../engine/index.ts'
 import { step } from '../engine/derivation.ts'
 import { allowsElision, initialSound } from '../engine/sound.ts'
-import { bareKey } from './answer.ts'
+import { bareKey, withListen } from './answer.ts'
 import { ItemsPerRoundSchema } from './common.ts'
 import { defineGenerator } from './define.ts'
 import { shuffle } from './rng.ts'
@@ -140,7 +140,7 @@ const pools = new WeakMap<VocabConfig, WeakMap<Exercise, Pool>>()
 export const vocabGenerator = defineGenerator<VocabConfig>({
   name: 'vocab',
   configSchema: VocabConfigSchema,
-  interactions: ['choice', 'match', 'sort', 'type'],
+  interactions: ['choice', 'match', 'sort', 'type', 'listen'],
   seeds: (content, exercise, config) => [...poolOf(content, exercise, config).seeds.values()].map(({ seed }) => seed),
   build: (content, exercise, config, key, rng) => build(poolOf(content, exercise, config), exercise, config, key, rng),
   check,
@@ -532,7 +532,8 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
     ...(withoutArticle.length === 0 ? {} : { withoutArticle }),
     distractors: enough(key, distractors),
     ...(sort === undefined ? {} : { sort }),
-    interactions: sort === undefined ? NL_FR_INTERACTIONS : NL_FR_SORT_INTERACTIONS,
+    // The item reads its own answer, so it can also be typed from what a French voice reads.
+    interactions: withListen(sort === undefined ? NL_FR_INTERACTIONS : NL_FR_SORT_INTERACTIONS, entry.fr),
   }
 }
 

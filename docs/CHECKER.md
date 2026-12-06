@@ -226,7 +226,8 @@ is a UI concern, not a policy difference.
 
 `INTERACTION_XP` in `policy.ts` weights the XP by how the item was answered: recalling and typing the answer is
 harder than recognising it, building it from word tiles sits between the two (every word is given, but the order and
-the wrong tiles are the student's), and a true/false guess, one pair of a match step or one card of a sort step (a
+the wrong tiles are the student's), typing what a French voice reads (`listen`) weighs as much as typing, and a
+true/false guess, one pair of a match step or one card of a sort step (a
 pick among 2 to 4 groups) is easier still.
 
 | Interaction | Weight |
@@ -237,6 +238,7 @@ pick among 2 to 4 groups) is easier still.
 | `sort` | 0.5 per card |
 | `tiles` | 1.25 |
 | `type` | 1.5 |
+| `listen` | 1.5 |
 
 An answer earns `round(baseXp × xpFactor × weight)`, with `baseXp` from the exercise, before tips and the combo and
 discovery bonus ([SESSION.md](SESSION.md#xp-and-bonuses)). A choice answer is `exact`,

@@ -8,6 +8,7 @@ import {
   GENERATOR_MODULES,
   missingArticleMatch,
   mulberry32,
+  withListen,
   prepareExercise,
   sortIssues,
 } from '../src/core/generators/index.ts'
@@ -98,7 +99,7 @@ describe('vocab generator on the fixture', () => {
     expect(item.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'Mexico', cues: ['met lidwoord'] })
     expect(item.french).toBe('le Mexique')
     expect(item.pair).toEqual({ left: 'Mexico (met lidwoord)', right: 'le Mexique' })
-    expect(item.interactions).toEqual(['choice', 'match', 'type'])
+    expect(item.interactions).toEqual(['choice', 'match', 'type', 'listen'])
     expect(item.check.expected).toBe('le Mexique')
     // l'Mexique: elision-article toggled, as the article engine derives it.
     expect(item.check.candidates?.map((c) => [c.text, c.rules])).toEqual([
@@ -180,7 +181,7 @@ describe('vocab generator on the fixture', () => {
   it('sorts a singular noun with one form by gender, un or une, from Dutch to French only', () => {
     const ex = exercise({ pos: ['noun'] }, { topic: 'kleding' })
     const echarpe = build(clothing, ex, 'vocab:echarpe:nl-fr')
-    expect(echarpe.interactions).toEqual(['choice', 'match', 'sort', 'type'])
+    expect(echarpe.interactions).toEqual(['choice', 'match', 'sort', 'type', 'listen'])
     expect(echarpe.sort).toEqual({
       card: 'écharpe',
       group: 'f',
@@ -657,11 +658,34 @@ describe('vocab generator on the real content of proefwerk 1', () => {
     expect(checkExercise(real, exercise())).toEqual([])
   })
 
+  it('offers listen for the Dutch to French items written in words, which read their answer', () => {
+    const prepared = prepareExercise(real, exercise())
+    const items = prepared.seeds.map((seed) => prepared.build(seed.key, mulberry32(1)))
+    const listening = items.filter((item) => item.interactions.includes('listen'))
+    expect(listening.length).toBeGreaterThan(0)
+    for (const item of listening) {
+      expect(item.prompt).toMatchObject({ kind: 'translate', from: 'nl' })
+      expect(item.french).toBe(item.check.expected)
+    }
+    const fait20 = items.find((item) => item.french === 'il fait 20 degrés')
+    expect(fait20).toBeDefined()
+    expect(fait20?.interactions).not.toContain('listen')
+    expect(items.filter((item) => item.prompt.kind === 'translate' && item.prompt.from === 'fr').every((item) => !item.interactions.includes('listen'))).toBe(true)
+  })
+
   it('yields at least 4 items in every topic with words', () => {
     const counts = new Map<string, number>()
     for (const seed of prepareExercise(real, exercise()).seeds) counts.set(seed.topic, (counts.get(seed.topic) ?? 0) + 1)
     expect(Math.min(...counts.values())).toBeGreaterThanOrEqual(4)
     const plurals = real.vocab.filter((item) => item.pos === 'noun' && item.plural !== undefined).length
     expect([...counts.values()].reduce((a, b) => a + b)).toBe(2 * (real.vocab.length + plurals))
+  })
+})
+
+describe('withListen', () => {
+  it('adds listen for French written in words, not for digits or nothing', () => {
+    expect(withListen(['choice', 'type'], "je m'habille")).toEqual(['choice', 'type', 'listen'])
+    expect(withListen(['choice', 'type'], 'il fait 20 degrés')).toEqual(['choice', 'type'])
+    expect(withListen(['choice', 'type'], ' ')).toEqual(['choice', 'type'])
   })
 })

@@ -40,7 +40,8 @@ export function maxTypoDistance(length: number): number {
 /**
  * XP weight of the interaction an item was answered with. Typing the answer from memory is the hardest and earns
  * most; recognising it among options is the reference; building it from word tiles sits between them (every word
- * is given, but the order and the wrong tiles are the student's to get right); a true/false guess, one pair of a
+ * is given, but the order and the wrong tiles are the student's to get right); typing what a French voice reads
+ * (listen) weighs as much as typing, for spelling it from the sound; a true/false guess, one pair of a
  * match step and one card of a sort step (a pick among 2 to 4 groups) are half as hard to get right. An answer earns
  * round(baseXp x OUTCOME_POLICY[kind].xpFactor x INTERACTION_XP[interaction]),
  * with baseXp from the exercise. See docs/SESSION.md.
@@ -54,6 +55,7 @@ export const INTERACTION_XP = {
   sort: 0.5,
   tiles: 1.25,
   type: 1.5,
+  listen: 1.5,
 } as const
 
 /** Interactions a round can be answered with. */

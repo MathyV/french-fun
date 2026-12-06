@@ -12,6 +12,6 @@ export function hintButtonLabel(offer: Pick<HintOffer, 'level' | 'cost'>): strin
 /** What buying the tip of `level` shows and means for the question's XP and the streak. */
 export function hintEffect(level: 1 | 2, interaction: SingleInteraction): string {
   if (level === 1) return 'Je krijgt uitleg die je op weg helpt. Deze vraag levert dan nog de helft van de XP op.'
-  const shows = interaction === 'type' ? 'Je ziet hoe het antwoord begint.' : 'De helft van de foute antwoorden wordt weggestreept.'
+  const shows = interaction === 'type' || interaction === 'listen' ? 'Je ziet hoe het antwoord begint.' : 'De helft van de foute antwoorden wordt weggestreept.'
   return `${shows} Deze vraag levert dan geen XP meer op, maar met een goed antwoord blijft je reeks staan.`
 }

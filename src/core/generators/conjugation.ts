@@ -11,6 +11,7 @@ import type { Exercise, ProefwerkContent, Tense, Verb } from '../content/schema.
 import { conjugate, CONJUGATION_RULES, FLIPPABLE_RULES, NEGATION_WORDS, SUBJECT_PRONOUNS } from '../engine/index.ts'
 import type { Conjugation, ConjugationRequest, NegationWord, Subject, SubjectPronoun } from '../engine/index.ts'
 import { allowsElision, initialSound } from '../engine/sound.ts'
+import { withListen } from './answer.ts'
 import { ItemsPerRoundSchema } from './common.ts'
 import { defineGenerator } from './define.ts'
 import { pick } from './rng.ts'
@@ -52,7 +53,7 @@ const PREFIX = 'conj'
 export const conjugationGenerator = defineGenerator<ConjugationConfig>({
   name: 'conjugation',
   configSchema: ConjugationConfigSchema,
-  interactions: ['choice', 'tiles', 'type'],
+  interactions: ['choice', 'tiles', 'type', 'listen'],
   seeds: (content, exercise, config) =>
     pool(content, config).map(({ verb, tense }) => ({
       key: itemKey(verb, tense),
@@ -293,7 +294,10 @@ function build(
     rules: flippableRules(correct),
     distractors: wrong,
     french: correct.text,
-    ...(tiles === null ? { interactions: ['choice', 'type'] } : { tiles, interactions: ['choice', 'tiles', 'type'] }),
+    // The form read aloud is the answer, so it can also be typed from what a French voice reads.
+    ...(tiles === null
+      ? { interactions: withListen(['choice', 'type'], correct.text) }
+      : { tiles, interactions: withListen(['choice', 'tiles', 'type'], correct.text) }),
   }
 }
 

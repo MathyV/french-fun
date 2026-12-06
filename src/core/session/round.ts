@@ -59,8 +59,8 @@ export function answer(round: Round, response: Response, baseXp: number): Answer
 function answerSingle(round: Round, step: SingleStep, response: Response, baseXp: number): AnswerResult {
   const { item, interaction } = step
   let judged: Judged
-  if (interaction === 'type') {
-    if (response.kind !== 'text') throw new Error(`a typed step needs a text response, got "${response.kind}"`)
+  if (interaction === 'type' || interaction === 'listen') {
+    if (response.kind !== 'text') throw new Error(`a ${interaction} step needs a text response, got "${response.kind}"`)
     const given = typedAnswer(item, response.text)
     const { result: check, kind } = checkItemAnswer(item, given)
     const diagnosedRules = check.kind === 'diagnosis' || check.kind === 'accent' ? check.rules : []
@@ -91,7 +91,7 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
   let { typedHistory } = round
   if (record.typed !== undefined) {
     typedHistory = appendTyped(typedHistory, record.typed.correct)
-    steps = replan(steps, round.index, attempted, typedHistory)
+    steps = replan(steps, round.index + 1, attempted, typedHistory, round.canListen)
   }
   const next: Round = {
     ...round,
@@ -223,15 +223,39 @@ function requeue(round: Round, answered: readonly { outcome: AnswerOutcome; step
 }
 
 /**
- * Decides again, for the new typing history, the mode of every mixed step after `index` whose item has not been
- * answered yet; a repeat keeps the mode it was asked with. A step whose mode stays the same is kept as it is.
+ * Decides again, for the typing history and whether the round can listen, the mode of every mixed step from `from`
+ * on whose item has not been answered yet; a repeat keeps the mode it was asked with, except that a listen step is
+ * typed when the round cannot listen. A step whose mode stays the same is kept as it is.
  */
-function replan(steps: readonly Step[], index: number, attempted: ReadonlySet<string>, typedHistory: readonly boolean[]): readonly Step[] {
+function replan(
+  steps: readonly Step[],
+  from: number,
+  attempted: ReadonlySet<string>,
+  typedHistory: readonly boolean[],
+  canListen: boolean,
+): readonly Step[] {
   return steps.map((step, at) => {
-    if (at <= index || step.kind !== 'single' || step.mix === undefined || attempted.has(step.item.key)) return step
-    const planned = mixedStep(step.item, step.mix, typedHistory)
+    if (at < from || step.kind !== 'single') return step
+    if (step.interaction === 'listen' && !canListen) return { ...step, interaction: 'type' }
+    if (step.mix === undefined || attempted.has(step.item.key)) return step
+    const planned = mixedStep(step.item, step.mix, typedHistory, canListen)
     return planned.interaction === step.interaction ? step : planned
   })
+}
+
+/**
+ * The round once a French voice can read the items and sound is on (`canListen`), or no longer: the steps not shown
+ * yet are planned again (replan), and a listen step on screen and not answered yet is typed when the round can no
+ * longer listen. A typed step on screen stays typed, so the step does not change under the student's hands.
+ */
+export function setListening(round: Round, canListen: boolean): Round {
+  if (round.canListen === canListen) return round
+  let steps = replan(round.steps, round.index + 1, round.attempted, round.typedHistory, canListen)
+  const current = round.steps[round.index]
+  if (round.phase === 'ask' && !canListen && current?.kind === 'single' && current.interaction === 'listen') {
+    steps = steps.map((step, at) => (at === round.index ? { ...current, interaction: 'type' } : step))
+  }
+  return { ...round, steps, canListen }
 }
 
 /**
@@ -269,7 +293,7 @@ function conclude(
     brokenRules: outcome.diagnosedRules,
     ...(firstAttempt ? {} : { repeat: true as const }),
     ...(hints === 0 ? {} : { hints }),
-    ...(firstAttempt && interaction === 'type'
+    ...(firstAttempt && (interaction === 'type' || interaction === 'listen')
       ? { typed: { exerciseId: item.exerciseId, correct: !notKnown(outcome) } }
       : {}),
   }

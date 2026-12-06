@@ -28,6 +28,11 @@ describe('feedbackSections', () => {
     expect(feedbackSections('fout', 'type', 'gap').diff).toBe('given')
   })
 
+  it('compares what was typed in a listen step as a typed answer', () => {
+    expect(feedbackSections('fout', 'listen', 'translate')).toEqual({ diff: 'both', explanation: true })
+    expect(feedbackSections('goed', 'listen', 'conjugate')).toEqual({ diff: 'none', explanation: false })
+  })
+
   it('compares a sentence built from tiles with the right one', () => {
     expect(feedbackSections('fout', 'tiles', 'conjugate')).toEqual({ diff: 'both', explanation: true })
     expect(feedbackSections('goed', 'tiles', 'translate').diff).toBe('none')

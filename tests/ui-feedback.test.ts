@@ -75,6 +75,7 @@ describe('tip texts', () => {
 
   it('says what the second tip shows for the interaction', () => {
     expect(hintEffect(2, 'type')).toMatch(/^Je ziet hoe het antwoord begint\./)
+    expect(hintEffect(2, 'listen')).toMatch(/^Je ziet hoe het antwoord begint\./)
     expect(hintEffect(2, 'choice')).toMatch(/^De helft van de foute antwoorden wordt weggestreept\./)
   })
 })

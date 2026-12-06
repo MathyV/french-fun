@@ -74,9 +74,9 @@ export function buildMultiRound(request: MultiRoundRequest): Round {
   const steps = shuffle([...chosen.values()], rng).map(({ prepared, seed }) => {
     const item = build(prepared, seed.key, rng)
     const box = progress.items[item.key]?.box ?? NEW_BOX
-    return planStep(item, prepared.exercise.interactions, box, typedHistory, settings.onlyTyping, rng)
+    return planStep(item, prepared.exercise.interactions, box, typedHistory, settings, rng)
   })
-  return startingRound(steps, typedHistory)
+  return startingRound(steps, typedHistory, { canListen: settings.canListen ?? false })
 }
 
 /**

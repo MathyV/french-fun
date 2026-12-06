@@ -169,6 +169,24 @@ describe('checkExercise', () => {
     )
   })
 
+  describe('an exercise that lists listen', () => {
+    it('accepts items that read their answer', () => {
+      expect(checkExercise(content, { ...withConfig(landen, { listen: 'answer' }), interactions: ['choice', 'type', 'listen'] }, registry)).toEqual([])
+    })
+
+    it('reports listen without type, which a listen step falls back to', () => {
+      expect(checkExercise(content, { ...withConfig(landen, { listen: 'answer' }), interactions: ['choice', 'listen'] }, registry)).toEqual([
+        { path: ['interactions', 1], message: 'lists listen but not type, which a listen step falls back to without a French voice' },
+      ])
+    })
+
+    it('reports an item that fits listen but reads something else than its answer', () => {
+      const issues = checkExercise(content, { ...withConfig(landen, { listen: 'other' }), interactions: ['choice', 'type', 'listen'] }, registry)
+      expect(issues.length).toBeGreaterThan(0)
+      expect(issues[0]?.message).toMatch(/^item "test:.*" fits listen, but what it reads \(".*"\) is not its answer$/)
+    })
+  })
+
   it('reports duplicate seed keys', () => {
     const base = testGenerator('preposition')
     const duplicating: GeneratorRegistry = {

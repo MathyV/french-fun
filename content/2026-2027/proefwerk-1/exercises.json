@@ -1,7 +1,7 @@
 [
   {
     "id": "landen-talen", "title": "Landen, nationaliteiten & talen", "icon": "🗺️", "topic": "d1-er1-landen",
-    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "forms": ["m", "f"] }, "baseXp": 8
+    "generator": "vocab", "interactions": ["choice", "match", "type", "listen"], "config": { "forms": ["m", "f"] }, "baseXp": 8
   },
   {
     "id": "voorzetsels", "title": "Naar en van: landen & steden", "icon": "✈️", "topic": "d1-er1-voorzetsels",
@@ -16,7 +16,7 @@
   },
   {
     "id": "kleding-weer", "title": "Kleding & weer", "icon": "🧣", "topic": "d1-er2-kleding-weer",
-    "generator": "vocab", "interactions": ["choice", "match", "sort", "type"], "config": {}, "baseXp": 8
+    "generator": "vocab", "interactions": ["choice", "match", "sort", "type", "listen"], "config": {}, "baseXp": 8
   },
   {
     "id": "wat-trek-je-aan", "title": "Wat trek je aan bij dit weer?", "icon": "🌦️", "topic": "d1-er2-kleding-weer",
@@ -25,11 +25,11 @@
   {
     "id": "routine-werkwoorden", "title": "Dagelijkse routine: wat betekenen de werkwoorden?", "icon": "📖",
     "topic": "d1-er2-wederkerende-werkwoorden",
-    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "sources": ["verbs"] }, "baseXp": 8
+    "generator": "vocab", "interactions": ["choice", "match", "type", "listen"], "config": { "sources": ["verbs"] }, "baseXp": 8
   },
   {
     "id": "wederkerende-werkwoorden", "title": "Wederkerende werkwoorden vervoegen", "icon": "🪥",
-    "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "tiles", "type"],
+    "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "tiles", "type", "listen"],
     "config": {
       "tenses": ["present", "futur-proche", "passe-recent"],
       "verbs": { "pronominal": true },
@@ -39,7 +39,7 @@
   },
   {
     "id": "werkwoorden-vervoegen", "title": "Werkwoorden vervoegen", "icon": "✍️",
-    "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "tiles", "type"],
+    "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "tiles", "type", "listen"],
     "config": {
       "tenses": ["present", "futur-proche", "passe-recent"],
       "verbs": { "pronominal": false },
@@ -50,10 +50,10 @@
   {
     "id": "verleden-woorden", "title": "Werkwoorden & tijdwoorden: wat betekenen ze?", "icon": "🕰️",
     "topic": "d1-er3-passe-compose",
-    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
+    "generator": "vocab", "interactions": ["choice", "match", "type", "listen"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
   },
   {
-    "id": "passe-compose", "title": "Passé composé", "icon": "⏪", "topic": "d1-er3-passe-compose", "generator": "conjugation", "interactions": ["choice", "tiles", "type"],
+    "id": "passe-compose", "title": "Passé composé", "icon": "⏪", "topic": "d1-er3-passe-compose", "generator": "conjugation", "interactions": ["choice", "tiles", "type", "listen"],
     "config": {
       "tenses": ["passe-compose"],
       "negation": { "share": 0.2, "words": ["pas"] }
@@ -62,11 +62,11 @@
   },
   {
     "id": "vakantieactiviteiten", "title": "Vakantieactiviteiten", "icon": "🏄", "topic": "d1-er3-activiteiten",
-    "generator": "vocab", "interactions": ["choice", "match", "sort", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
+    "generator": "vocab", "interactions": ["choice", "match", "sort", "type", "listen"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
   },
   {
     "id": "filmwoorden", "title": "Woorden over film", "icon": "🎬", "topic": "d2-er1-film-woordenschat",
-    "generator": "vocab", "interactions": ["choice", "match", "sort", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
+    "generator": "vocab", "interactions": ["choice", "match", "sort", "type", "listen"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
   },
   {
     "id": "spreken-droomvakantie", "title": "Over je droomvakantie praten", "icon": "🏝️", "topic": "d1-er1-droombestemming",

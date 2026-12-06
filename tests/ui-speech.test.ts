@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canSpeak, normaliseLang, pickFrenchVoice, shouldAutoSpeak, speechText, utteranceLang } from '../src/ui/audio/speech.ts'
+import { canListen, canSpeak, normaliseLang, pickFrenchVoice, shouldAutoSpeak, speechText, utteranceLang } from '../src/ui/audio/speech.ts'
 import type { VoiceInfo } from '../src/ui/audio/speech.ts'
 
 function voice(name: string, lang: string, localService = true, voiceURI = name): VoiceInfo {
@@ -101,5 +101,13 @@ describe('canSpeak and shouldAutoSpeak', () => {
     expect(shouldAutoSpeak('je me lève', false, on)).toBe(false)
     expect(canSpeak('', true, on)).toBe(false)
     expect(shouldAutoSpeak('  ', true, on)).toBe(false)
+  })
+})
+
+describe('canListen', () => {
+  it('asks listen steps only with a French voice and the sound on', () => {
+    expect(canListen(true, { muted: false })).toBe(true)
+    expect(canListen(true, { muted: true })).toBe(false)
+    expect(canListen(false, { muted: false })).toBe(false)
   })
 })

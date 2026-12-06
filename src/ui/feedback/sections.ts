@@ -9,7 +9,7 @@ import type { SingleInteraction } from '../../core/session/index.ts'
  * How much of the answer comparison to show: `none`, only the student's answer (`given`) or both lines (`both`).
  * Choice and true/false steps colour the options (chosen and correct), so they need no comparison. A gap prompt
  * shows the correct answer in the gap, so only the student's own answer, with its marks, is added. Other typed
- * answers and sentences built from tiles need both lines: the marks show where the mistake is.
+ * answers (also those of a listen step) and sentences built from tiles need both lines: the marks show where the mistake is.
  */
 export type DiffMode = 'none' | 'given' | 'both'
 
@@ -21,6 +21,6 @@ export interface FeedbackSections {
 
 export function feedbackSections(verdict: Verdict, interaction: SingleInteraction, promptKind: Prompt['kind']): FeedbackSections {
   if (verdict === 'goed') return { diff: 'none', explanation: false }
-  if (interaction !== 'type' && interaction !== 'tiles') return { diff: 'none', explanation: true }
+  if (interaction !== 'type' && interaction !== 'listen' && interaction !== 'tiles') return { diff: 'none', explanation: true }
   return { diff: promptKind === 'gap' ? 'given' : 'both', explanation: true }
 }

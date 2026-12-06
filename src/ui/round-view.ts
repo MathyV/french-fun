@@ -21,6 +21,7 @@ import {
   removedOptions,
   retype,
   selectSeeds,
+  setListening,
   summary,
 } from '../core/session/index.ts'
 import type { AnswerOutcome, HintLevel, Multiplier, Response, Round, SingleInteraction } from '../core/session/index.ts'
@@ -47,6 +48,8 @@ export interface RoundRequest {
   topic: string | null
   /** The "Alleen typen" setting. */
   onlyTyping: boolean
+  /** A French voice can read the items and sound is on, so typed steps can be listen steps; false when left out. */
+  canListen?: boolean
   /** The exercise's discovery bonus at the start of the round (discoveryMultipliers); none when left out. */
   discovery?: Multiplier
 }
@@ -56,7 +59,7 @@ export interface RoundRequest {
  * was empty: no seed of the exercise fits the topic.
  */
 export function startRound(request: RoundRequest): Round {
-  const { prepared, progress, today, rng, topic, onlyTyping, discovery } = request
+  const { prepared, progress, today, rng, topic, onlyTyping, canListen, discovery } = request
   const seeds = selectSeeds({
     seeds: prepared.seeds,
     progress,
@@ -65,7 +68,7 @@ export function startRound(request: RoundRequest): Round {
     n: roundSize(prepared.exercise),
     ...(topic === null ? {} : { filter: { topic } }),
   })
-  return buildRound(prepared, seeds, progress, rng, { onlyTyping, discovery })
+  return buildRound(prepared, seeds, progress, rng, { onlyTyping, canListen, discovery })
 }
 
 /**
@@ -85,14 +88,14 @@ export type RoundSource =
 export function startSourceRound(
   source: RoundSource,
   exercises: readonly PreparedExercise[],
-  request: Pick<RoundRequest, 'progress' | 'today' | 'rng' | 'onlyTyping'>,
+  request: Pick<RoundRequest, 'progress' | 'today' | 'rng' | 'onlyTyping' | 'canListen'>,
 ): Round {
-  const { progress, today, rng, onlyTyping } = request
+  const { progress, today, rng, onlyTyping, canListen } = request
   if (source.kind === 'rule') {
-    return buildRuleRound({ exercises, ruleId: source.rule.id, progress, today, rng, settings: { onlyTyping } })
+    return buildRuleRound({ exercises, ruleId: source.rule.id, progress, today, rng, settings: { onlyTyping, canListen } })
   }
   if (source.kind === 'mix') {
-    return buildMixRound({ exercises, topicId: source.topic?.id ?? null, progress, today, rng, settings: { onlyTyping } })
+    return buildMixRound({ exercises, topicId: source.topic?.id ?? null, progress, today, rng, settings: { onlyTyping, canListen } })
   }
   const discovery = discoveryOf(exerciseDiscovery(exercises, progress, today), source.exercise.id)
   return startRound({ ...request, prepared: preparedOf(exercises, source.exercise.id), topic: source.topic?.id ?? null, discovery })
@@ -205,6 +208,25 @@ export function playRetype(play: Play, text: string): Play {
   return { ...play, round: result.round, retypeRejected: !result.accepted }
 }
 
+/**
+ * The play once a French voice can read the items and sound is on, or no longer: the round's listen steps follow
+ * (setListening). The same play when nothing changes.
+ */
+export function playListening(play: Play, canListen: boolean): Play {
+  const round = setListening(play.round, canListen)
+  return round === play.round ? play : { ...play, round }
+}
+
+/**
+ * The French a step on screen reads by itself: that of a listen step waiting for its answer, null for any other
+ * step. The caller reads it from the click that showed the step (a user gesture, which speech needs).
+ */
+export function listenText(play: Play): string | null {
+  if (play.round.phase !== 'ask') return null
+  const step = currentStep(play.round)
+  return step.kind === 'single' && step.interaction === 'listen' ? step.item.french : null
+}
+
 /** Goes on to the next step, or to `done` after the last one. */
 export function playNext(play: Play): Play {
   return startPlay(next(play.round))
@@ -257,7 +279,7 @@ export type StepView =
       answered: boolean
       /** Tips bought for the step. */
       hints: HintLevel
-      /** The second tip of a typed step: the answer with the first half of each word's letters, null before. */
+      /** The second tip of a typed or listen step: the answer with the first half of each word's letters, null before. */
       masked: string | null
       /** Options the second tip of a choice step struck out. */
       removed: number[]
@@ -343,7 +365,7 @@ export function stepView(play: Play): StepView {
     filled: answered && play.feedback !== null ? play.feedback.correct : null,
     answered,
     hints: round.hints,
-    masked: round.hints === 2 && step.interaction === 'type' ? maskedAnswer(step.item) : null,
+    masked: round.hints === 2 && (step.interaction === 'type' || step.interaction === 'listen') ? maskedAnswer(step.item) : null,
     removed: round.hints === 2 ? removedOptions(step) : [],
   }
 }
