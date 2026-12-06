@@ -12,10 +12,12 @@ Sources (in `assets/2026-2027/proefwerk-1/`, private):
    even if they fit the topic.
 2. "Déjà vu" content from last year's book (*Coup de main 5*) is
    only used where it actually appears in the PDFs on the listed pages.
-3. **Irregular verbs (passé composé):** the "bundel" is the PDF. The PDF has no irregular-verb table (it refers
-   to last year's book), so only irregular verbs that **occur on the listed pages** are included
-   (e.g. aller, partir, voir, boire, faire, prendre, vivre, construire, …). The final list is
-   made during extraction.
+3. **Known verbs in all tenses:** a verb in scope is practised in all four tenses (présent, futur proche,
+   passé récent, passé composé). The "bundel" for irregular verbs is the PDF. The PDF has no irregular-verb table
+   (it refers to last year's book), so only irregular verbs that **occur on the listed pages** are included
+   (e.g. aller, partir, voir, boire, faire, prendre, vivre, construire, …; the list is
+   `content/2026-2027/proefwerk-1/verbs.json`). The présent of *voir*, *mettre* and *lire* is left out by rule 4;
+   their other tenses are practised.
 4. Grammar from Dossier 2 after p. 106 (voir/devoir/mettre/lire, ce/cet/cette, pp. 110–116) is
    **out of scope**.
 5. Reading skills are practised with **original short texts** (questionnaires, ads, infographics
@@ -48,6 +50,9 @@ tiles, templates and the weather → clothing mapping (milestone 4 and later).
 Rules to drill: reflexive pronoun per person; `me/te/se → m'/t'/s'` before a vowel or mute h; stem changes
 (type *répéter* é→è, *payer* y→i, *appeler* l→ll, *acheter* e→è); negation
 `ne + pronom + verbe + pas/jamais/plus`; futur proche `je vais me lever`; passé récent `je viens de me lever`.
+
+The other verbs in scope (rule 3) are practised in these three tenses in a separate exercise, which counts towards
+this row because this is where the book teaches the futur proche and passé récent (p. 55).
 
 ### En route 3: Des vacances pour tous les gouts
 

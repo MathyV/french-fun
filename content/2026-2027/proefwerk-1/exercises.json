@@ -28,7 +28,17 @@
     "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "type"],
     "config": {
       "tenses": ["present", "futur-proche", "passe-recent"],
-      "verbs": { "pronominal": true, "topics": ["d1-er2-wederkerende-werkwoorden"] },
+      "verbs": { "pronominal": true },
+      "negation": { "share": 0.25, "words": ["pas", "jamais", "plus"] }
+    },
+    "baseXp": 12
+  },
+  {
+    "id": "werkwoorden-vervoegen", "title": "Werkwoorden vervoegen", "icon": "✍️",
+    "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "type"],
+    "config": {
+      "tenses": ["present", "futur-proche", "passe-recent"],
+      "verbs": { "pronominal": false },
       "negation": { "share": 0.25, "words": ["pas", "jamais", "plus"] }
     },
     "baseXp": 12
