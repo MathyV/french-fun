@@ -647,9 +647,166 @@
           "J'aime le chocolat Belge.",
           "J'aime le Chocolat Belge."
         ]
+      },
+      {
+        "id": "er1-hoofdletter-allemand",
+        "kind": "truefalse",
+        "q": "Un Allemand krijgt een hoofdletter, want het is iemand uit Duitsland.",
+        "a": true,
+        "why": "Inwoners krijgen een hoofdletter: un Allemand. De taal niet: l'allemand."
       }
     ],
     "topic": "d1-er1-landen"
+  },
+  {
+    "id": "noun-gender",
+    "title": "le of la? Leer het woord met zijn lidwoord",
+    "summary": "Elk Frans zelfstandig naamwoord is mannelijk (le, un) of vrouwelijk (la, une). Het Nederlands helpt je niet: de broek is le pantalon, de rok is la jupe. Leer daarom elk woord samen met zijn lidwoord.",
+    "examples": [
+      {
+        "fr": "le chapeau, un chapeau",
+        "nl": "hoed: mannelijk"
+      },
+      {
+        "fr": "la cravate, une cravate",
+        "nl": "das: vrouwelijk"
+      },
+      {
+        "fr": "une écharpe",
+        "nl": "bij l'écharpe zie je het geslacht niet, bij une wel"
+      }
+    ],
+    "related": [
+      "elision-article",
+      "noun-plural-only"
+    ],
+    "questions": [
+      {
+        "id": "er2-geslacht-montre",
+        "kind": "choice",
+        "q": "Kies het juiste lidwoord: … montre",
+        "a": "une",
+        "options": [
+          "une",
+          "un",
+          "des"
+        ]
+      },
+      {
+        "id": "er2-geslacht-pantalon",
+        "kind": "truefalse",
+        "q": "Je zegt la pantalon.",
+        "a": false,
+        "why": "Pantalon is mannelijk: le pantalon."
+      },
+      {
+        "id": "er2-geslacht-echarpe",
+        "kind": "type",
+        "q": "Vul un of une in: … écharpe",
+        "a": "une",
+        "why": "Écharpe is vrouwelijk. Bij l'écharpe zie je dat niet, daarom leer je une écharpe."
+      }
+    ],
+    "topic": "d1-er2-kleding-weer"
+  },
+  {
+    "id": "noun-plural-only",
+    "title": "Woorden die altijd meervoud zijn",
+    "summary": "Sommige woorden staan in het Frans altijd in het meervoud, ook als het Nederlands enkelvoud gebruikt. Ze krijgen dus les of des: les lunettes de soleil is de zonnebril.",
+    "examples": [
+      {
+        "fr": "Il porte des lunettes de soleil.",
+        "nl": "een zonnebril: toch des"
+      },
+      {
+        "fr": "les vêtements",
+        "nl": "de kleding: meervoud in het Frans"
+      }
+    ],
+    "related": [
+      "noun-gender"
+    ],
+    "questions": [
+      {
+        "id": "er2-meervoud-zonnebril",
+        "kind": "choice",
+        "q": "Hoe zeg je 'een zonnebril'?",
+        "a": "des lunettes de soleil",
+        "options": [
+          "des lunettes de soleil",
+          "une lunette de soleil",
+          "une lunettes de soleil"
+        ]
+      },
+      {
+        "id": "er2-meervoud-la-lunettes",
+        "kind": "truefalse",
+        "q": "Je zegt la lunettes de soleil, want het is één zonnebril.",
+        "a": false,
+        "why": "Lunettes de soleil is altijd meervoud: les lunettes de soleil."
+      },
+      {
+        "id": "er2-meervoud-kleding",
+        "kind": "type",
+        "q": "Vertaal met het bepaald lidwoord: de kleding",
+        "a": "les vêtements"
+      }
+    ],
+    "topic": "d1-er2-kleding-weer"
+  },
+  {
+    "id": "elision-article",
+    "title": "le en la worden l' voor een klinker",
+    "summary": "Begint het woord met een klinker of een stomme h, dan worden le en la ingekort tot l': l'écharpe, l'accessoire. Les, un en une worden nooit ingekort.",
+    "examples": [
+      {
+        "fr": "l'écharpe",
+        "nl": "la + écharpe: écharpe begint met een klinker"
+      },
+      {
+        "fr": "l'orage",
+        "nl": "le + orage wordt ook l'"
+      },
+      {
+        "fr": "le pull, la montre",
+        "nl": "medeklinker: le en la blijven staan"
+      }
+    ],
+    "exceptions": [
+      "Voor een h aspiré blijft le of la staan, ook al begint het woord met een h: le haricot."
+    ],
+    "related": [
+      "noun-gender",
+      "elision-de",
+      "elision-je"
+    ],
+    "questions": [
+      {
+        "id": "er2-elisie-lidwoord-kies",
+        "kind": "choice",
+        "q": "Kies het juiste lidwoord: … accessoire",
+        "a": "l'",
+        "options": [
+          "l'",
+          "le",
+          "la"
+        ]
+      },
+      {
+        "id": "er2-elisie-lidwoord-une",
+        "kind": "truefalse",
+        "q": "Voor een klinker wordt une ook ingekort, net als la.",
+        "a": false,
+        "why": "Alleen le en la worden l'. Une blijft une: une écharpe."
+      },
+      {
+        "id": "er2-elisie-lidwoord-vul-in",
+        "kind": "type",
+        "q": "Vul le, la of l' in: … éclaircie",
+        "a": "l'"
+      }
+    ],
+    "topic": "d1-er2-kleding-weer"
   },
   {
     "id": "reflexive-pronoun",
@@ -757,6 +914,109 @@
         "kind": "type",
         "q": "Vul in: Je … habille.",
         "a": "m'"
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "elision-je",
+    "title": "je wordt j' voor een klinker",
+    "summary": "Begint het woord na je met een klinker of een stomme h, dan wordt je ingekort tot j'. Je schrijft het zonder spatie vast aan het volgende woord.",
+    "examples": [
+      {
+        "fr": "J'habite à Gand.",
+        "nl": "habiter begint met een stomme h"
+      },
+      {
+        "fr": "J'ai fait du kayak.",
+        "nl": "ai begint met een klinker"
+      },
+      {
+        "fr": "Je m'amuse.",
+        "nl": "geen j': na je komt m'"
+      }
+    ],
+    "related": [
+      "elision-ne",
+      "elision-reflexive",
+      "elision-de"
+    ],
+    "questions": [
+      {
+        "id": "er2-elisie-je-wanneer",
+        "kind": "choice",
+        "q": "Wanneer wordt je ingekort tot j'?",
+        "a": "voor een klinker of een stomme h",
+        "options": [
+          "voor een klinker of een stomme h",
+          "voor elke medeklinker",
+          "alleen in de passé composé"
+        ]
+      },
+      {
+        "id": "er2-elisie-je-vul-in",
+        "kind": "type",
+        "q": "Vul je of j' in: … habite à Bruxelles.",
+        "a": "J'"
+      },
+      {
+        "id": "er2-elisie-je-me",
+        "kind": "truefalse",
+        "q": "Voor me wordt je ook ingekort: j'me lave.",
+        "a": false,
+        "why": "Me begint met een medeklinker, dus je blijft je: je me lave."
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "elision-ne",
+    "title": "ne wordt n' voor een klinker",
+    "summary": "In een ontkenning wordt ne ingekort tot n' als het woord erna met een klinker of een stomme h begint. Kijk naar het woord direct na ne: bij een wederkerend werkwoord is dat het voornaamwoord.",
+    "examples": [
+      {
+        "fr": "Je n'habite pas à Paris.",
+        "nl": "habite begint met een stomme h"
+      },
+      {
+        "fr": "Nous n'allons pas nous raser.",
+        "nl": "allons begint met een klinker"
+      },
+      {
+        "fr": "Elle ne s'est pas levée.",
+        "nl": "geen n': na ne komt s'"
+      }
+    ],
+    "related": [
+      "elision-je",
+      "negation-reflexive",
+      "negation-compound"
+    ],
+    "questions": [
+      {
+        "id": "er2-elisie-ne-kies",
+        "kind": "choice",
+        "q": "Welke zin is juist?",
+        "a": "Tu ne t'amuses pas ?",
+        "options": [
+          "Tu ne t'amuses pas ?",
+          "Tu n't'amuses pas ?",
+          "Tu n'te amuses pas ?"
+        ],
+        "why": "Na ne komt t', een medeklinker: ne blijft ne."
+      },
+      {
+        "id": "er2-elisie-ne-vul-in",
+        "kind": "type",
+        "q": "Maak ontkennend: J'habite à Gand.",
+        "a": "Je n'habite pas à Gand."
+      },
+      {
+        "id": "er2-elisie-ne-habiller",
+        "kind": "truefalse",
+        "q": "In ils ne s'habillent pas wordt ne n', want habillent begint met een h.",
+        "a": false,
+        "why": "Na ne komt s', niet het werkwoord. S' is een medeklinker, dus ne blijft ne."
       }
     ],
     "topic": "d1-er2-wederkerende-werkwoorden"
@@ -1189,6 +1449,58 @@
     "topic": "d1-er2-wederkerende-werkwoorden"
   },
   {
+    "id": "person-form",
+    "title": "Elke persoon heeft zijn eigen vorm",
+    "summary": "Het werkwoord past zich aan bij het onderwerp: je m'amuse, maar tu t'amuses. Schrijf je de vorm van een andere persoon, dan zie je in de uitleg van welke persoon die vorm is.",
+    "examples": [
+      {
+        "fr": "Je m'amuse.",
+        "nl": "je: -e"
+      },
+      {
+        "fr": "Tu t'amuses.",
+        "nl": "tu: -es"
+      },
+      {
+        "fr": "Ils vont se coucher.",
+        "nl": "futur proche: ook aller past zich aan (ils vont)"
+      }
+    ],
+    "related": [
+      "reflexive-pronoun",
+      "futur-proche",
+      "passe-compose"
+    ],
+    "questions": [
+      {
+        "id": "er2-persoon-tu",
+        "kind": "choice",
+        "q": "Kies de juiste vorm: Tu te … tard. (se coucher)",
+        "a": "couches",
+        "options": [
+          "couches",
+          "couche",
+          "couchez",
+          "couchent"
+        ]
+      },
+      {
+        "id": "er2-persoon-nous",
+        "kind": "truefalse",
+        "q": "Nous nous amusez is juist.",
+        "a": false,
+        "why": "Amusez is de vorm van vous. Bij nous hoort -ons: nous nous amusons."
+      },
+      {
+        "id": "er2-persoon-elles",
+        "kind": "type",
+        "q": "Vervoeg: elles (se reposer)",
+        "a": "elles se reposent"
+      }
+    ],
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
     "id": "passe-compose",
     "title": "De passé composé: zo bouw je hem",
     "summary": "Met de passé composé vertel je wat er al gebeurd is. Je neemt de présent van een hulpwerkwoord (avoir of être) en zet er het voltooid deelwoord achter.",
@@ -1561,6 +1873,117 @@
       }
     ],
     "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "negation-before-auxiliary",
+    "title": "pas komt na het hulpwerkwoord",
+    "summary": "In de passé composé staat pas (of jamais, plus) na avoir of être, nooit ervoor. In de futur proche en de passé récent is het net zo: pas komt na aller of venir.",
+    "examples": [
+      {
+        "fr": "Elle ne s'est pas levée.",
+        "nl": "pas na est, niet: ne se pas est"
+      },
+      {
+        "fr": "Je n'ai jamais vu le lac.",
+        "nl": "jamais na ai"
+      },
+      {
+        "fr": "Tu ne vas pas te coucher ?",
+        "nl": "futur proche: pas na vas"
+      }
+    ],
+    "related": [
+      "negation-compound",
+      "negation-reflexive",
+      "passe-compose",
+      "futur-proche",
+      "passe-recent"
+    ],
+    "questions": [
+      {
+        "id": "er3-pas-na-hulpww-kies",
+        "kind": "choice",
+        "q": "Welke zin is juist?",
+        "a": "Ils ne se sont pas reposés.",
+        "options": [
+          "Ils ne se sont pas reposés.",
+          "Ils ne se pas sont reposés.",
+          "Ils ne pas se sont reposés."
+        ]
+      },
+      {
+        "id": "er3-pas-na-hulpww-fp",
+        "kind": "truefalse",
+        "q": "Je ne pas vais me doucher is juist.",
+        "a": false,
+        "why": "Pas komt na de vorm van aller: je ne vais pas me doucher."
+      },
+      {
+        "id": "er3-pas-na-hulpww-vul-in",
+        "kind": "type",
+        "q": "Maak ontkennend met jamais: Tu as visité Paris.",
+        "a": "Tu n'as jamais visité Paris."
+      }
+    ],
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "spelling-ger",
+    "title": "nous voyageons: de e blijft staan",
+    "summary": "Bij werkwoorden op -ger schrijf je bij nous een e voor -ons: nous voyageons, nous logeons. Door die e klinkt de g zacht, zoals in je voyage.",
+    "examples": [
+      {
+        "fr": "Nous voyageons en Espagne.",
+        "nl": "nous: ge + ons"
+      },
+      {
+        "fr": "Nous logeons dans une auberge de jeunesse.",
+        "nl": "logeons, niet logons"
+      },
+      {
+        "fr": "Vous voyagez beaucoup ?",
+        "nl": "bij vous geen extra e"
+      }
+    ],
+    "questions": [
+      {
+        "id": "er3-ger-voyager",
+        "kind": "type",
+        "q": "Vervoeg: nous (voyager)",
+        "a": "nous voyageons"
+      },
+      {
+        "id": "er3-ger-loger",
+        "kind": "truefalse",
+        "q": "Nous logons dans un camp is juist.",
+        "a": false,
+        "why": "Bij -ger blijft de e voor -ons staan: nous logeons."
+      },
+      {
+        "id": "er3-ger-waarom",
+        "kind": "choice",
+        "q": "Waarom schrijf je nous voyageons met een e?",
+        "a": "zo klinkt de g zacht",
+        "options": [
+          "zo klinkt de g zacht",
+          "nous krijgt altijd een e",
+          "voyager is onregelmatig"
+        ]
+      },
+      {
+        "id": "er3-ger-vous",
+        "kind": "choice",
+        "q": "Welke vorm is juist?",
+        "a": "vous voyagez",
+        "options": [
+          "vous voyagez",
+          "vous voyageez",
+          "vous voyageons"
+        ],
+        "why": "De extra e komt alleen voor -ons. Bij vous schrijf je voyagez."
+      }
+    ],
+    "topic": "d1-er3-activiteiten"
   },
   {
     "id": "tijdsaanduidingen-pc",

@@ -348,13 +348,8 @@ describe('vocab generator on the real content of proefwerk 1', () => {
     })
   }
 
-  it('can diagnose noun-gender, noun-plural-only, elision-article and the country rules, of which only the country rules have a card', () => {
-    const issues = checkExercise(real, exercise())
-    expect(issues.map((issue) => issue.message)).toEqual([
-      'rule "elision-article" can be diagnosed in this exercise but has no rule card in rules.json',
-      'rule "noun-gender" can be diagnosed in this exercise but has no rule card in rules.json',
-      'rule "noun-plural-only" can be diagnosed in this exercise but has no rule card in rules.json',
-    ])
+  it('is a valid exercise: every rule it can diagnose has a card', () => {
+    expect(checkExercise(real, exercise())).toEqual([])
   })
 
   it('yields at least 4 items in every topic with words', () => {

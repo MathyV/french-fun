@@ -168,12 +168,8 @@ describe('theory generator on the real proefwerk-1 content', () => {
     baseXp: 8,
   }
 
-  it('is a valid exercise apart from the topic with too few questions', () => {
-    // TODO: rules.json has 3 theory questions for d1-er1-landen (card hoofdletters-landen-talen); a fourth makes
-    // this exercise valid.
-    expect(checkExercise(real, ex)).toEqual([
-      { path: [], message: 'topic "d1-er1-landen" has 3 items; each topic needs at least 4' },
-    ])
+  it('is a valid exercise', () => {
+    expect(checkExercise(real, ex)).toEqual([])
   })
 
   it('builds every seed with distinct distractors that differ from the answer', () => {
@@ -202,9 +198,11 @@ describe('theory generator on the real proefwerk-1 content', () => {
     expect(perTopic.has(NO_TOPIC)).toBe(false)
     expect(Object.fromEntries(perTopic)).toEqual({
       'd1-er1-voorzetsels': 32,
-      'd1-er1-landen': 3,
-      'd1-er2-wederkerende-werkwoorden': 30,
-      'd1-er3-passe-compose': 24,
+      'd1-er1-landen': 4,
+      'd1-er2-kleding-weer': 9,
+      'd1-er2-wederkerende-werkwoorden': 39,
+      'd1-er3-activiteiten': 4,
+      'd1-er3-passe-compose': 27,
     })
   })
 })

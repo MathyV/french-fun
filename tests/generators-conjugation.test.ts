@@ -240,7 +240,7 @@ describe('conjugation generator', () => {
 
     it('passes checkExercise apart from missing rule cards', () => {
       const issues = checkExercise(real, ex)
-      expect(issues.filter((issue) => !issue.message.includes('has no rule card'))).toEqual([])
+      expect(issues).toEqual([])
     })
 
     it('yields at least 4 items per topic it covers', () => {
