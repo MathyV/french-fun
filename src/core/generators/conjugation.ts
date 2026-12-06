@@ -20,7 +20,7 @@ const ConjugationConfigSchema = v.strictObject({
   itemsPerRound: ItemsPerRoundSchema,
   /** Tenses to practise; a verb is asked only in the tenses verbs.json lists for it. */
   tenses: v.pipe(v.array(v.picklist(TENSES)), v.minLength(1, 'must list at least one tense')),
-  /** Which verbs to practise; every given filter must match. Without filters, all verbs (of the exercise's topic). */
+  /** Which verbs to practise; every given filter must match. Without filters, all verbs; the exercise's topic does not select verbs. */
   verbs: v.optional(
     v.strictObject({
       pronominal: v.optional(v.boolean()),
@@ -53,16 +53,16 @@ export const conjugationGenerator = defineGenerator<ConjugationConfig>({
   configSchema: ConjugationConfigSchema,
   interactions: ['choice', 'type'],
   seeds: (content, exercise, config) =>
-    pool(content, config, exercise.topic).map(({ verb, tense }) => ({
+    pool(content, config).map(({ verb, tense }) => ({
       key: itemKey(verb, tense),
-      topic: verb.topic,
+      topic: topicOf(exercise, verb),
       rules: practisedRules(content.verbs, verb, tense, config),
     })),
   build,
   check,
-  diagnosableRules: (content, exercise, config) => {
+  diagnosableRules: (content, _exercise, config) => {
     const rules = new Set<string>()
-    for (const { verb, tense } of pool(content, config, exercise.topic)) {
+    for (const { verb, tense } of pool(content, config)) {
       for (const rule of practisedRules(content.verbs, verb, tense, config)) rules.add(rule)
     }
     rules.add(CONJUGATION_RULES.personForm)
@@ -77,14 +77,13 @@ export const conjugationGenerator = defineGenerator<ConjugationConfig>({
  * The passé composé of a verb with a direct object (se brosser les dents) is left out: its participle does not
  * agree, an exception the book does not teach.
  */
-function pool(
-  content: ProefwerkContent,
-  config: ConjugationConfig,
-  topic: string | undefined,
-): { verb: Verb; tense: Tense }[] {
-  return selectedVerbs(content, config)
-    .filter((verb) => topic === undefined || verb.topic === topic)
-    .flatMap((verb) => verbTenses(verb, config).map((tense) => ({ verb, tense })))
+function pool(content: ProefwerkContent, config: ConjugationConfig): { verb: Verb; tense: Tense }[] {
+  return selectedVerbs(content, config).flatMap((verb) => verbTenses(verb, config).map((tense) => ({ verb, tense })))
+}
+
+/** An exercise's item topic: its own topic when it has one, else the topic of the verb. It does not select verbs. */
+function topicOf(exercise: Exercise, verb: Verb): string {
+  return exercise.topic ?? verb.topic
 }
 
 function selectedVerbs(content: ProefwerkContent, config: ConjugationConfig): Verb[] {
@@ -165,7 +164,7 @@ function build(
   key: ItemKey,
   rng: Rng,
 ): Item {
-  const entry = pool(content, config, exercise.topic).find(({ verb, tense }) => itemKey(verb, tense) === key)
+  const entry = pool(content, config).find(({ verb, tense }) => itemKey(verb, tense) === key)
   if (entry === undefined) throw new Error(`unknown item key "${key}" in exercise "${exercise.id}"`)
   const { verb, tense } = entry
 
@@ -179,7 +178,7 @@ function build(
   const candidates = conjugationCandidates(content.verbs, request)
   return {
     key,
-    topic: verb.topic,
+    topic: topicOf(exercise, verb),
     exerciseId: exercise.id,
     prompt: {
       kind: 'conjugate',

@@ -74,7 +74,7 @@ describe('conjugation generator', () => {
       ])
     })
 
-    it('filters by tense, pronominal, verb topic, verb id and the exercise topic', () => {
+    it('filters by tense, pronominal, verb topic and verb id', () => {
       expect(keys(fixture, exercise({ tenses: ['futur-proche', 'passe-recent'] }))).toEqual([
         'conj:se-lever:futur-proche',
         'conj:se-lever:passe-recent',
@@ -89,8 +89,17 @@ describe('conjugation generator', () => {
       const ids = { tenses: ['present'], verbs: { ids: ['payer', 'finir'], topics: ['routine'] } }
       expect(keys(fixture, exercise(ids))).toEqual(['conj:payer:present', 'conj:finir:present'])
       expect(keys(fixture, exercise({ tenses: ['present'], verbs: { topics: ['film'] } }))).toEqual([])
-      expect(keys(fixture, exercise({ tenses: ['present'] }, 'film'))).toEqual([])
-      expect(keys(fixture, exercise({ tenses: ['present'] }, 'routine'))).toHaveLength(11)
+    })
+
+    it('sets the topic of every seed and item to the exercise topic without filtering verbs', () => {
+      const config = { tenses: ['present'] }
+      const plain = prepareExercise(fixture, exercise(config))
+      const topical = prepareExercise(fixture, exercise(config, 'film'))
+      expect(topical.seeds.map((seed) => seed.key)).toEqual(plain.seeds.map((seed) => seed.key))
+      expect(topical.seeds.length).toBeGreaterThan(0)
+      expect(new Set(topical.seeds.map((seed) => seed.topic))).toEqual(new Set(['film']))
+      const ex = exercise({ tenses: ['passe-compose'] }, 'film')
+      expect(build(fixture, ex, 'conj:se-lever:passe-compose').topic).toBe('film')
     })
 
     it('lists the flippable rules over every configured pronoun, and the negation rules only with negation', () => {

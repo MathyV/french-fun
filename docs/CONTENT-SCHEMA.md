@@ -452,8 +452,9 @@ Asks for a verb form in a tense, as the whole form with its subject (*elle s'est
   in the tenses that both its `tenses` in `verbs.json` and the config list, in the order of `verbs.json`. The
   helper verbs (`aller`, `venir`, `avoir`, `etre`) are asked like any verb, only in the tenses their own `tenses`
   list; being the helper of another verb's form adds no item. The passé composé of a verb with a `directObject` is
-  left out: its participle does not agree, an exception the book does not teach. With an exercise `topic`, only
-  verbs of that topic take part. The item's topic is the verb's topic.
+  left out: its participle does not agree, an exception the book does not teach. Only the `verbs` filters select
+  verbs; the exercise `topic` does not. The item's topic is the exercise's `topic`, or the verb's topic when the
+  exercise has none.
 - **Each time an item is built**, the subject is drawn from `pronouns`; in the passé composé je, tu, nous and vous
   also get a gender and vous a number (singular for the polite form), which the prompt shows. The negation is
   added with probability `negation.share`.
