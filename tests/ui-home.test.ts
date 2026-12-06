@@ -126,10 +126,10 @@ describe('selectionText', () => {
   const boxes = topicBoxes(topics, exercises, progress)
 
   it('names the selected topic', () => {
-    expect(selectionText(boxes, 'werkwoorden')).toBe('Gekozen: Werkwoorden')
+    expect(selectionText(boxes, 'werkwoorden', 'Proefwerk 1')).toBe('Gekozen: Werkwoorden')
   })
 
-  it('names all topics when none is selected', () => {
-    expect(selectionText(boxes, null)).toBe('Gekozen: alle onderwerpen')
+  it('names the proefwerk when no topic is selected', () => {
+    expect(selectionText(boxes, null, 'Proefwerk 1')).toBe('Gekozen: Proefwerk 1')
   })
 })

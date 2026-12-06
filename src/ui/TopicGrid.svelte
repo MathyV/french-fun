@@ -8,9 +8,12 @@
   let {
     boxes,
     selected,
+    proefwerkTitle,
     onSelect,
   }: {
     boxes: readonly TopicBox[]
+    /** Named under the grid when no topic is selected. */
+    proefwerkTitle: string
     /** The selected topic id, null for all topics. */
     selected: string | null
     /** Called with the tapped topic, or null when the selected topic is tapped again. */
@@ -46,7 +49,7 @@
     </li>
   {/each}
 </ul>
-<p class="selection muted">{selectionText(boxes, selected)}</p>
+<p class="selection muted">{selectionText(boxes, selected, proefwerkTitle)}</p>
 
 <style>
   ul {

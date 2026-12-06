@@ -49,7 +49,7 @@
 {:else}
   <div class="overall">
     <button type="button" class="overall-button" aria-pressed={selected === null} onclick={() => (selected = null)}>
-      <span class="overall-label">Alle onderwerpen</span>
+      <span class="overall-label">{entry.title}</span>
       <ProgressBar progress={overall} />
     </button>
     <XpTotal xp={progress.global.totalXp} />
@@ -58,7 +58,7 @@
   <!-- "Achievements" is the one English word in the UI, on purpose: the owner chose it as a known motivator. -->
   <section aria-labelledby="topics-heading">
     <h2 id="topics-heading">Achievements</h2>
-    <TopicGrid {boxes} {selected} onSelect={(topicId) => (selected = topicId)} />
+    <TopicGrid {boxes} {selected} proefwerkTitle={entry.title} onSelect={(topicId) => (selected = topicId)} />
   </section>
 
   <section aria-labelledby="exercises-heading">

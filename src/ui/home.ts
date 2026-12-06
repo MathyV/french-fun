@@ -69,8 +69,8 @@ export function percentText(progress: Progress): string {
   return `${progress.share > 0 && percent === 0 ? 1 : percent}%`
 }
 
-/** The line under the topic boxes that names the selection. */
-export function selectionText(boxes: readonly TopicBox[], selected: string | null): string {
+/** The line under the topic boxes that names the selection; without a topic it names the whole proefwerk. */
+export function selectionText(boxes: readonly TopicBox[], selected: string | null, proefwerkTitle: string): string {
   const box = boxes.find((candidate) => candidate.topic.id === selected)
-  return box === undefined ? 'Gekozen: alle onderwerpen' : `Gekozen: ${box.topic.label}`
+  return `Gekozen: ${box === undefined ? proefwerkTitle : box.topic.label}`
 }
