@@ -17,7 +17,7 @@
    **You confirm the scope.**
 3. **Register** the proefwerk in `content/index.json` with `"visible": false` (and `current` as wanted). The
    validator rejects a content folder that is not registered, so this comes before extraction and validation.
-   A hidden proefwerk is not deployed: `npm run build` leaves it out and its title is not published.
+   A hidden proefwerk is not deployed: `npm run build` leaves it out of the app, title included.
 4. **Extraction**: Claude reads the referenced pages and fills
    `content/<schoolyear>/<proefwerk-N>/*.json` following the schema
    (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md)):

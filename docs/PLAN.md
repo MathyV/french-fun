@@ -135,8 +135,8 @@ flowchart LR
 - The **start screen** is the choice of a proefwerk. The **current** proefwerk is on top. **Older proefwerken stay
   available** under "Vorige proefwerken" for revision (e.g. before exams).
 - Proefwerken marked `visible: false` in `content/index.json` are **not deployed**: the production build
-  (`npm run build`) leaves them out through the `virtual:content` module (`plugins/content.ts`), so students cannot
-  see them and not even their title is published. `npm run dev` includes them for preview, so the next
+  (`npm run build`) leaves them out through the `virtual:content` module (`plugins/content.ts`), so they do not appear
+  in the app, not even their title. Their content files are in the repository like all content. `npm run dev` includes them for preview, so the next
   proefwerk can be prepared and tried out. See [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#indexjson).
 - The French engines (conjugation, prepositions, articles) and error diagnosis are shared by all proefwerken. Generic
   generators (vocab, theory, mapping, reading, phrases) read the proefwerk's data.
