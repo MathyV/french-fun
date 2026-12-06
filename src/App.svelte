@@ -51,7 +51,9 @@
             {#if round === undefined}
               <NotFound message="Deze oefening bestaat niet in dit proefwerk." onBack={toHome} />
             {:else}
-              <RoundScreen exercise={round.exercise} topic={round.topic} onBack={toHome} />
+              {#key `${entry.schoolyear}/${entry.id}/${round.exercise.id}/${round.topic?.id ?? ''}`}
+                <RoundScreen {loaded} exercise={round.exercise} topic={round.topic} onBack={toHome} />
+              {/key}
             {/if}
           {/if}
         {:catch error}

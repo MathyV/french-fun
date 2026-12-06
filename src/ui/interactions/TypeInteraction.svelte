@@ -94,4 +94,13 @@
     opacity: 0.5;
     cursor: default;
   }
+
+  /* On a phone the main action stays in reach at the bottom of the screen. */
+  @media (max-width: 40rem) {
+    .submit {
+      position: sticky;
+      bottom: 0.75rem;
+      box-shadow: var(--shadow);
+    }
+  }
 </style>

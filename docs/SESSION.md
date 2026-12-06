@@ -120,3 +120,27 @@ proefwerk's rule cards by id.
 
 A broken rule without a rule card throws: content validation guarantees a card for every rule an exercise can
 diagnose (decision D7), so a missing one is a bug.
+
+## Round screen
+
+`src/ui/RoundScreen.svelte` plays one round of the route `#/p/<schoolyear>/<id>/oefen/<exerciseId>?onderwerp=<topicId>`.
+App keys it per exercise and topic, so a new route starts a new round. The glue between the reducer and the screen
+is pure and lives in `src/ui/round-view.ts`; `tests/ui-round-smoke.test.ts` plays whole rounds of every exercise on
+the real content through it.
+
+1. **Start.** `startRound` selects the seeds (`selectSeeds` with `n` = the exercise's `itemsPerRound`, today's local
+   day, an rng seeded from the clock, the route's topic as filter) from the progress that `loadPrepared` opened, and
+   builds the round. A round without steps (no seed fits the topic) shows a Dutch message with *Terug*.
+2. **Ask.** The header shows the exercise, a progress bar (step x of n; n grows when a mistake comes back) and
+   *Stoppen*, which asks for confirmation inline and goes back to the proefwerk home. `stepView` turns the current
+   step into what PromptView and ChoiceInteraction, TypeInteraction or MatchInteraction show.
+3. **Answer.** `playAnswer` calls `answer` with the exercise's `baseXp` and builds the feedback with the
+   proefwerk's rule cards. The screen shows the earned XP briefly and FeedbackPanel; an accent error or typo asks to
+   retype the answer first (`playRetype`). A match step is judged pair by pair and ends with the pairs right the
+   first time.
+4. **Verder.** `playNext` goes to the next step. After the last one the round is `done`: the screen calls
+   `recordRoundEnd` and shows RoundSummary, with *Nog een ronde* (a new round) and *Terug naar het overzicht*.
+
+**Where progress is saved.** Every record `answer` returns goes to `progress.store.recordAnswer` the moment the
+answer is judged, so an answer counts even when the student stops halfway or closes the tab. Only a finished round
+adds a play (`recordRoundEnd`); stopping saves no play.

@@ -1,15 +1,366 @@
 <script lang="ts">
   import type { Exercise, Topic } from '../core/content/schema.ts'
+  import { mulberry32 } from '../core/generators/index.ts'
+  import type { PreparedExercise } from '../core/generators/index.ts'
+  import { localDay } from '../core/progress/index.ts'
+  import type { AnswerRecord } from '../core/progress/index.ts'
+  import { summary } from '../core/session/index.ts'
+  import type { Response } from '../core/session/index.ts'
+  import ErrorScreen from './ErrorScreen.svelte'
+  import FeedbackPanel from './feedback/FeedbackPanel.svelte'
+  import RoundSummary from './feedback/RoundSummary.svelte'
+  import ChoiceInteraction from './interactions/ChoiceInteraction.svelte'
+  import MatchInteraction from './interactions/MatchInteraction.svelte'
+  import PromptView from './interactions/PromptView.svelte'
+  import TypeInteraction from './interactions/TypeInteraction.svelte'
+  import {
+    matchScore,
+    playAnswer,
+    playNext,
+    playRetype,
+    roundProgress,
+    rulesById,
+    startPlay,
+    startRound,
+    stepView,
+    stepXp,
+    type Play,
+  } from './round-view.ts'
+  import type { LoadedProefwerk } from './state/content.ts'
+  import { progress } from './state/progress.svelte.ts'
 
-  let { exercise, topic, onBack }: { exercise: Exercise; topic: Topic | null; onBack: () => void } = $props()
+  /**
+   * One round of an exercise, from the first question to the summary. Every answer's progress is saved as soon as
+   * it is judged; a finished round also counts as a play. The parent keys this screen per exercise and topic, so a
+   * new route starts a new round.
+   */
+  let {
+    loaded,
+    exercise,
+    topic,
+    onBack,
+  }: { loaded: LoadedProefwerk; exercise: Exercise; topic: Topic | null; onBack: () => void } = $props()
+
+  /** A bug in the content or the code: the round cannot go on. */
+  let failure = $state<{ error: unknown } | null>(null)
+  let play = $state.raw<Play | null>(null)
+  let confirmingStop = $state(false)
+  let stayButton: HTMLButtonElement | undefined = $state()
+
+  const rules = $derived(rulesById(loaded.content.rules))
+  const round = $derived(play?.round)
+  const view = $derived(play !== null && play.round.phase !== 'done' ? stepView(play) : null)
+  const bar = $derived(round === undefined ? null : roundProgress(round))
+
+  function guarded(action: () => void): void {
+    try {
+      action()
+    } catch (error) {
+      failure = { error }
+    }
+  }
+
+  function preparedExercise(): PreparedExercise {
+    const prepared = loaded.exercises.find((candidate) => candidate.exercise.id === exercise.id)
+    if (prepared === undefined) throw new Error(`exercise "${exercise.id}" is not prepared`)
+    return prepared
+  }
+
+  function newRound(): void {
+    guarded(() => {
+      const now = new Date()
+      play = startPlay(
+        startRound({
+          prepared: preparedExercise(),
+          progress: progress.proefwerk(loaded.pwKey),
+          today: localDay(now),
+          rng: mulberry32(now.getTime()),
+          topic: topic?.id ?? null,
+        }),
+      )
+      confirmingStop = false
+    })
+  }
+
+  newRound()
+
+  function save(records: readonly AnswerRecord[]): void {
+    for (const record of records) progress.store.recordAnswer(loaded.pwKey, record)
+  }
+
+  function respond(response: Response): void {
+    guarded(() => {
+      if (play === null) return
+      const result = playAnswer(play, response, exercise.baseXp, rules)
+      play = result.play
+      save(result.records)
+    })
+  }
+
+  function onretype(text: string): void {
+    guarded(() => {
+      if (play !== null) play = playRetype(play, text)
+    })
+  }
+
+  function oncontinue(): void {
+    guarded(() => {
+      if (play === null) return
+      play = playNext(play)
+      if (play.round.phase === 'done') progress.store.recordRoundEnd(loaded.pwKey, exercise.id)
+    })
+  }
+
+  function onpair(leftIndex: number, right: string): void {
+    if (play === null) return
+    const step = play.round.steps[play.round.index]
+    if (step?.kind !== 'match') return
+    respond({ kind: 'pair', itemKey: step.items[leftIndex].key, right })
+  }
+
+  $effect(() => {
+    if (confirmingStop) stayButton?.focus()
+  })
 </script>
 
-<h1><span aria-hidden="true">{exercise.icon}</span> {exercise.title}</h1>
-{#if topic !== null}
-  <p class="muted">{topic.label}</p>
+{#snippet heading()}
+  <h1 class="title">
+    <span aria-hidden="true">{exercise.icon}</span>
+    {exercise.title}
+    {#if topic !== null}<span class="topic">{topic.label}</span>{/if}
+  </h1>
+{/snippet}
+
+{#if failure !== null}
+  <ErrorScreen error={failure.error} />
+{:else if play !== null && round !== undefined && bar !== null}
+  {#if round.steps.length === 0}
+    {@render heading()}
+    <div class="card">
+      <p>Voor dit onderwerp staan er in deze oefening nog geen vragen klaar. Kies een ander onderwerp of een andere oefening.</p>
+      <button type="button" class="button" onclick={onBack}>Terug</button>
+    </div>
+  {:else if round.phase === 'done'}
+    <RoundSummary summary={summary(round)} {rules} onagain={newRound} onhome={onBack} />
+  {:else if view !== null}
+    <div class="top">
+      {@render heading()}
+      <div class="bar-row">
+        <div
+          class="progress"
+          role="progressbar"
+          aria-label="Voortgang van de ronde"
+          aria-valuemin={0}
+          aria-valuemax={bar.total}
+          aria-valuenow={bar.done}
+          aria-valuetext="Vraag {bar.current} van {bar.total}"
+        >
+          <div class="fill" style:width="{(bar.done / bar.total) * 100}%"></div>
+        </div>
+        <span class="count" aria-hidden="true">{bar.current}/{bar.total}</span>
+        {#if !confirmingStop}
+          <button type="button" class="stop" onclick={() => (confirmingStop = true)}>Stoppen</button>
+        {/if}
+      </div>
+      {#if confirmingStop}
+        <div class="card confirm" role="group" aria-label="Stoppen met deze ronde">
+          <p>Wil je stoppen? Wat je al hebt beantwoord, is bewaard.</p>
+          <div class="confirm-actions">
+            <button type="button" class="button button-secondary" onclick={onBack}>Ja, stoppen</button>
+            <button type="button" class="button" bind:this={stayButton} onclick={() => (confirmingStop = false)}>
+              Verder oefenen
+            </button>
+          </div>
+        </div>
+      {/if}
+    </div>
+
+    {#key round.index}
+      <section class="card question" aria-label="Vraag {bar.current} van {bar.total}">
+        {#if view.kind === 'single'}
+          <PromptView prompt={view.prompt} answer={view.filled} />
+          {#if view.interaction === 'type'}
+            {#if !view.answered}
+              <TypeInteraction onsubmit={(text) => respond({ kind: 'text', text })} />
+            {/if}
+          {:else}
+            <ChoiceInteraction
+              options={view.options}
+              disabled={view.answered || confirmingStop}
+              selected={view.selected}
+              correctIndex={view.correctIndex}
+              onanswer={(index) => respond({ kind: 'option', index })}
+            />
+          {/if}
+        {:else}
+          <p class="instruction">Tik de woorden aan die bij elkaar horen.</p>
+          <MatchInteraction
+            left={view.left}
+            right={view.right}
+            matched={view.matched}
+            lastResult={view.lastPair}
+            disabled={view.answered}
+            leftLang={view.leftLang}
+            rightLang={view.rightLang}
+            {onpair}
+          />
+        {/if}
+      </section>
+
+      {#if view.answered}
+        {@const xp = stepXp(play)}
+        {#if xp > 0}
+          <p class="xp">+{xp} XP</p>
+        {/if}
+        {#if play.feedback !== null}
+          <FeedbackPanel
+            feedback={play.feedback}
+            phraseIndex={round.index}
+            retype={round.phase === 'retype'}
+            retypeRejected={play.retypeRejected}
+            {onretype}
+            {oncontinue}
+          />
+        {:else if view.kind === 'match'}
+          {@const score = matchScore(play)}
+          <section class="card match-done" aria-live="polite">
+            <p class="verdict"><span aria-hidden="true">✔</span> Alle paren gevonden!</p>
+            <p>{score.firstTry} van de {score.pairs} in één keer goed.{xp > 0 ? ` +${xp} XP` : ''}</p>
+            <button type="button" class="button continue" onclick={oncontinue}>Verder</button>
+          </section>
+        {/if}
+      {/if}
+    {/key}
+  {/if}
 {/if}
 
-<div class="card">
-  <p>Deze oefening is nog in de maak. Kom snel terug!</p>
-  <button type="button" class="button" onclick={onBack}>Terug</button>
-</div>
+<style>
+  .title {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .topic {
+    display: block;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+
+  .top {
+    margin-bottom: 1rem;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .progress {
+    flex: 1;
+    height: 0.75rem;
+    border-radius: 999px;
+    background: var(--color-border);
+    overflow: hidden;
+  }
+
+  .fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--color-primary);
+    transition: width 0.3s ease;
+  }
+
+  .count {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stop {
+    min-height: 2.75rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .stop:hover {
+    border-color: var(--color-primary);
+  }
+
+  .confirm {
+    margin-top: 0.75rem;
+  }
+
+  .confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .question {
+    margin-bottom: 1rem;
+  }
+
+  .instruction {
+    color: var(--color-muted);
+  }
+
+  .xp {
+    width: fit-content;
+    margin: 0 0 0.75rem auto;
+    padding: 0.125rem 0.75rem;
+    border-radius: 999px;
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+    font-weight: 700;
+    animation: xp-flash 2.5s ease-out forwards;
+  }
+
+  @keyframes xp-flash {
+    0% {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+    15%,
+    70% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .xp {
+      animation: none;
+    }
+  }
+
+  .verdict {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-success-text);
+  }
+
+  .continue {
+    display: flex;
+    width: 100%;
+  }
+
+  /* On a phone the main action stays in reach at the bottom of the screen. */
+  @media (max-width: 40rem) {
+    .continue {
+      position: sticky;
+      bottom: 0.75rem;
+      box-shadow: var(--shadow);
+    }
+  }
+</style>

@@ -1,0 +1,204 @@
+// Plays whole rounds of every exercise on the real proefwerk-1 content through the same glue functions the round
+// screen uses (src/ui/round-view.ts), with three kinds of student, and stores every answer in a real progress store.
+// Besides the exercises of exercises.json, one exercise per generator with the configs of the generator tests is
+// played, so every generator is covered on the real content even before exercises.json lists it.
+import { describe, expect, it } from 'vitest'
+import { OUTCOME_POLICY, stripAccents } from '../src/core/checker/index.ts'
+import { validateContentTree } from '../src/core/content/validate.ts'
+import type { Exercise, ProefwerkContent } from '../src/core/content/schema.ts'
+import { mulberry32, prepareExercise } from '../src/core/generators/index.ts'
+import type { Item, PreparedExercise } from '../src/core/generators/index.ts'
+import { createProgressStore, leitnerUpdate, PROEFWERK_DOC_VERSION, progressKey } from '../src/core/progress/index.ts'
+import type { AnswerRecord, ProefwerkProgress } from '../src/core/progress/index.ts'
+import { currentStep, summary } from '../src/core/session/index.ts'
+import type { Response, Round } from '../src/core/session/index.ts'
+import { playAnswer, playNext, playRetype, roundSize, rulesById, startPlay, startRound, stepView, type Play } from '../src/ui/round-view.ts'
+import { FakeStorage } from './progress-fake-storage.ts'
+
+const PREFIX = '../content/'
+const content: ProefwerkContent | undefined = validateContentTree(
+  new Map(
+    Object.entries(import.meta.glob<string>('../content/**/*.json', { query: '?raw', import: 'default', eager: true })).map(
+      ([path, text]) => [path.slice(PREFIX.length), text],
+    ),
+  ),
+).proefwerken.find((candidate) => candidate.entry.schoolyear === '2026-2027' && candidate.entry.id === 'proefwerk-1')
+if (content === undefined) throw new Error('content/2026-2027/proefwerk-1 is missing')
+
+const PW_KEY = '2026-2027/proefwerk-1'
+const TODAY = '2026-12-06'
+const rules = rulesById(content.rules)
+
+function synthetic(id: string, generator: Exercise['generator'], interactions: Exercise['interactions'], config: Record<string, unknown>): Exercise {
+  return { id: `rooktest-${id}`, title: id, icon: '*', generator, interactions, config, baseXp: 10 }
+}
+
+const SYNTHETIC: Exercise[] = [
+  synthetic('vocab', 'vocab', ['choice', 'match', 'type'], {}),
+  synthetic('vocab-vormen', 'vocab', ['choice', 'match', 'type'], { forms: ['m', 'f'] }),
+  synthetic('vervoegen', 'conjugation', ['choice', 'type'], {
+    tenses: ['present', 'futur-proche', 'passe-recent', 'passe-compose'],
+    verbs: { topics: ['d1-er2-wederkerende-werkwoorden', 'd1-er3-passe-compose', 'd1-er3-activiteiten', 'd2-er1-film-woordenschat'] },
+    negation: { share: 0.5, words: ['pas', 'jamais', 'plus'] },
+  }),
+  synthetic('voorzetsels', 'preposition', ['choice', 'type'], {
+    frames: {
+      to: [
+        { fr: "J'habite {place}.", nl: 'Ik woon in {place}.' },
+        { fr: 'Je vais {place}.', nl: 'Ik ga naar {place}.' },
+      ],
+      from: [{ fr: 'Je viens {place}.', nl: 'Ik kom uit {place}.' }],
+    },
+  }),
+  synthetic('theorie', 'theory', ['choice', 'truefalse', 'type'], {}),
+]
+
+const EXERCISES = [...content.exercises, ...SYNTHETIC]
+
+/** How a simulated student answers a single step, and how a match step's pairs are tried. */
+interface Student {
+  name: string
+  /** Puts every item in box 3 first, so typing is asked wherever an item allows it. */
+  recall: boolean
+  single(step: Extract<ReturnType<typeof currentStep>, { kind: 'single' }>): Response
+  /** Tries a wrong right side before the correct one. */
+  wrongPairFirst: boolean
+}
+
+function correctOption(options: readonly { correct: boolean }[] | undefined): number {
+  const index = options?.findIndex((option) => option.correct) ?? -1
+  if (index === -1) throw new Error('no correct option')
+  return index
+}
+
+const STUDENTS: Student[] = [
+  {
+    name: 'always correct',
+    recall: false,
+    wrongPairFirst: false,
+    single: (step) =>
+      step.interaction === 'type' ? { kind: 'text', text: step.item.check.expected } : { kind: 'option', index: correctOption(step.options) },
+  },
+  {
+    name: 'always the first distractor',
+    recall: false,
+    wrongPairFirst: true,
+    single: (step) => {
+      if (step.interaction === 'type') return { kind: 'text', text: step.item.distractors[0]?.text ?? 'je ne sais pas' }
+      const index = step.options?.findIndex((option) => !option.correct) ?? -1
+      if (index === -1) throw new Error(`item "${step.item.key}" has no wrong option`)
+      return { kind: 'option', index }
+    },
+  },
+  {
+    name: 'typing with an accent error',
+    recall: true,
+    wrongPairFirst: false,
+    single: (step) =>
+      step.interaction === 'type'
+        ? { kind: 'text', text: stripAccents(step.item.check.expected) }
+        : { kind: 'option', index: correctOption(step.options) },
+  },
+]
+
+function inBox3(prepared: PreparedExercise): ProefwerkProgress {
+  const item = { box: 3, due: '2026-12-01', last: '2026-11-28', seen: 2, wrong: 0 }
+  return { xp: 0, items: Object.fromEntries(prepared.seeds.map((seed) => [seed.key, item])), rules: {}, exercises: {} }
+}
+
+/** Plays one round to the end as the screen does; returns the final round and every record stored. */
+function playRound(exercise: Exercise, student: Student, seed: number): { round: Round; records: AnswerRecord[]; items: Map<string, Item> } {
+  const prepared = prepareExercise(content!, exercise)
+  const start = student.recall ? inBox3(prepared) : { xp: 0, items: {}, rules: {}, exercises: {} }
+  const storage = new FakeStorage(
+    student.recall ? { [progressKey(PW_KEY)]: JSON.stringify({ version: PROEFWERK_DOC_VERSION, data: start }) } : {},
+  )
+  const store = createProgressStore(storage, () => new Date(`${TODAY}T12:00:00`), leitnerUpdate)
+  const records: AnswerRecord[] = []
+  const items = new Map<string, Item>()
+  const save = (answered: readonly AnswerRecord[]) => {
+    for (const record of answered) {
+      records.push(record)
+      store.recordAnswer(PW_KEY, record)
+    }
+  }
+
+  let play: Play = startPlay(
+    startRound({ prepared, progress: store.proefwerk(PW_KEY), today: TODAY, rng: mulberry32(seed), topic: null }),
+  )
+  expect(play.round.steps.length).toBeGreaterThan(0)
+  for (let turn = 0; play.round.phase !== 'done'; turn++) {
+    if (turn > 200) throw new Error('the round does not end')
+    const step = currentStep(play.round)
+    stepView(play)
+    if (step.kind === 'match') {
+      for (const item of step.items) {
+        items.set(item.key, item)
+        if (student.wrongPairFirst) {
+          const wrong = step.right.find((right) => right !== item.pair?.right && !play.round.matched.has(item.key))
+          if (wrong !== undefined) {
+            const result = playAnswer(play, { kind: 'pair', itemKey: item.key, right: wrong }, exercise.baseXp, rules)
+            play = result.play
+            save(result.records)
+          }
+        }
+        const result = playAnswer(play, { kind: 'pair', itemKey: item.key, right: item.pair?.right ?? '' }, exercise.baseXp, rules)
+        play = result.play
+        save(result.records)
+      }
+      expect(play.round.phase).toBe('feedback')
+    } else {
+      items.set(step.item.key, step.item)
+      const result = playAnswer(play, student.single(step), exercise.baseXp, rules)
+      play = result.play
+      save(result.records)
+      expect(play.feedback).not.toBeNull()
+      if (play.round.phase === 'retype') play = playRetype(play, step.item.check.expected)
+      expect(play.round.phase).toBe('feedback')
+    }
+    play = playNext(play)
+  }
+  store.recordRoundEnd(PW_KEY, exercise.id)
+  expect(store.proefwerk(PW_KEY).exercises[exercise.id]?.plays).toBe(1)
+  expect(store.notices()).toEqual([])
+  for (const record of records) expect(store.proefwerk(PW_KEY).items[record.itemKey]).toBeDefined()
+  return { round: play.round, records, items }
+}
+
+describe('a full round on the real proefwerk-1 content', () => {
+  for (const exercise of EXERCISES) {
+    for (const student of STUDENTS) {
+      it(`${exercise.id}: ${student.name}`, () => {
+        for (const seed of [1, 2]) {
+          const { round, records, items } = playRound(exercise, student, seed)
+          expect(round.phase).toBe('done')
+
+          // One record per item asked, each valid for the store.
+          expect(records.map((record) => record.itemKey).sort()).toEqual([...items.keys()].sort())
+          expect(items.size).toBeLessThanOrEqual(roundSize(exercise))
+          for (const record of records) {
+            const item = items.get(record.itemKey)
+            expect(item).toBeDefined()
+            expect(Object.keys(OUTCOME_POLICY)).toContain(record.outcome)
+            expect(Number.isInteger(record.xp) && record.xp >= 0).toBe(true)
+            expect(record.rules).toEqual(item?.rules)
+            for (const rule of record.brokenRules) expect(rules.has(rule)).toBe(true)
+          }
+
+          const kinds = new Set(records.map((record) => record.outcome))
+          if (student.name === 'always correct') {
+            expect([...kinds].every((kind) => kind === 'exact')).toBe(true)
+            expect(summary(round).correct).toBe(summary(round).total)
+          }
+          if (student.name === 'always the first distractor') {
+            expect([...kinds].every((kind) => OUTCOME_POLICY[kind].countsAsMistake)).toBe(true)
+          }
+          if (student.name === 'typing with an accent error') {
+            // A missing accent is an accent error, or a diagnosis when it matches a known mistake (je me leve).
+            expect([...kinds].every((kind) => ['exact', 'accent', 'diagnosis'].includes(kind))).toBe(true)
+          }
+        }
+      })
+    }
+  }
+})

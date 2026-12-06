@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Feedback } from '../../core/feedback/index.ts'
+  import TypeInteraction from '../interactions/TypeInteraction.svelte'
   import AnswerDiff from './AnswerDiff.svelte'
   import { VERDICT_ICONS, verdictPhrase } from './messages.ts'
   import RuleCard from './RuleCard.svelte'
@@ -15,9 +16,9 @@
     feedback: Feedback
     /** Which encouraging phrase to show; the caller varies it, for example with the step index. */
     phraseIndex: number
-    /** The student must type the correct answer before going on. */
+    /** The student must type the correct answer before going on; "Verder" appears once it is accepted. */
     retype: boolean
-    /** The last retyped answer was not accepted. */
+    /** The last retyped answer was not accepted. The caller keys the panel per step, so the input starts empty. */
     retypeRejected?: boolean
     onretype: (text: string) => void
     oncontinue: () => void
@@ -27,12 +28,12 @@
   const cardsId = $props.id()
 
   let showCards = $state(false)
-  let retyped = $state('')
+  let continueButton: HTMLButtonElement | undefined = $state()
 
-  function submitRetype(event: SubmitEvent) {
-    event.preventDefault()
-    if (retyped.trim() !== '') onretype(retyped)
-  }
+  // Keyboard users go on with Enter; the scroll stays put so the verdict remains in view.
+  $effect(() => {
+    continueButton?.focus({ preventScroll: true })
+  })
 </script>
 
 <section class="card feedback {feedback.verdict}" aria-labelledby="{cardsId}-verdict">
@@ -81,31 +82,16 @@
   {/if}
 
   {#if retype}
-    <form class="retype" onsubmit={submitRetype}>
-      <label for="{cardsId}-retype">Typ het juiste antwoord over om verder te gaan.</label>
-      <div class="retype-row">
-        <input
-          id="{cardsId}-retype"
-          type="text"
-          lang="fr"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="off"
-          spellcheck="false"
-          enterkeyhint="done"
-          aria-invalid={retypeRejected}
-          aria-describedby={retypeRejected ? `${cardsId}-rejected` : undefined}
-          bind:value={retyped}
-        />
-        <button type="submit" class="button">Controleer</button>
-      </div>
+    <div class="retype">
+      <p class="retype-label">Typ het juiste antwoord over om verder te gaan.</p>
+      <TypeInteraction label="Typ het juiste antwoord over" onsubmit={onretype} />
       {#if retypeRejected}
-        <p class="rejected" id="{cardsId}-rejected" role="alert">Nog niet helemaal. Kijk goed naar het juiste antwoord hierboven.</p>
+        <p class="rejected" role="alert">Nog niet helemaal. Kijk goed naar het juiste antwoord hierboven.</p>
       {/if}
-    </form>
+    </div>
+  {:else}
+    <button type="button" class="button continue" bind:this={continueButton} onclick={oncontinue}>Verder</button>
   {/if}
-
-  <button type="button" class="button continue" disabled={retype} onclick={oncontinue}>Verder</button>
 </section>
 
 <style>
@@ -214,29 +200,9 @@
     margin-top: 1rem;
   }
 
-  .retype label {
-    display: block;
+  .retype-label {
     margin-bottom: 0.25rem;
     font-weight: 600;
-  }
-
-  .retype-row {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .retype input {
-    flex: 1;
-    min-width: 0;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
-    border: 2px solid var(--color-border);
-    border-radius: 0.5rem;
-    font-size: max(1rem, 16px);
-  }
-
-  .retype input[aria-invalid='true'] {
-    border-color: var(--color-danger-text);
   }
 
   .rejected {
@@ -250,9 +216,13 @@
     margin-top: 1rem;
   }
 
-  .continue:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  /* On a phone the explanation can be long: the main action stays in reach at the bottom of the screen. */
+  @media (max-width: 40rem) {
+    .continue {
+      position: sticky;
+      bottom: 0.75rem;
+      box-shadow: var(--shadow);
+    }
   }
 
   .visually-hidden {
