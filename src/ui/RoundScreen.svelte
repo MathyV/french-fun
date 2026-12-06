@@ -2,8 +2,8 @@
   import type { Exercise, Topic } from '../core/content/schema.ts'
   import { mulberry32 } from '../core/generators/index.ts'
   import type { PreparedExercise } from '../core/generators/index.ts'
-  import { localDay } from '../core/progress/index.ts'
-  import type { AnswerRecord } from '../core/progress/index.ts'
+  import { localDay, roundDaily } from '../core/progress/index.ts'
+  import type { AnswerRecord, GlobalProgress } from '../core/progress/index.ts'
   import { summary } from '../core/session/index.ts'
   import type { Response } from '../core/session/index.ts'
   import { createRoundSounds } from './audio/round-sounds.ts'
@@ -48,6 +48,8 @@
   /** A bug in the content or the code: the round cannot go on. */
   let failure = $state<{ error: unknown } | null>(null)
   let play = $state.raw<Play | null>(null)
+  /** The global progress when the round started: the summary compares it with the end to see the goal reached. */
+  let startGlobal = $state.raw<GlobalProgress>(progress.global)
   let confirmingStop = $state(false)
   let stayButton: HTMLButtonElement | undefined = $state()
   let sounds = createRoundSounds()
@@ -56,6 +58,8 @@
   const round = $derived(play?.round)
   const view = $derived(play !== null && play.round.phase !== 'done' ? stepView(play) : null)
   const bar = $derived(round === undefined ? null : roundProgress(round))
+  /** What the finished round did to the daily goal and streak; also the signal for the mascot's proud mood. */
+  const daily = $derived(round?.phase === 'done' ? roundDaily(startGlobal, progress.global, localDay(new Date())) : null)
 
   function guarded(action: () => void): void {
     try {
@@ -74,6 +78,7 @@
   function newRound(): void {
     guarded(() => {
       const now = new Date()
+      startGlobal = progress.global
       play = startPlay(
         startRound({
           prepared: preparedExercise(),
@@ -151,7 +156,7 @@
       <button type="button" class="button" onclick={onBack}>Terug</button>
     </div>
   {:else if round.phase === 'done'}
-    <RoundSummary summary={summary(round)} {rules} onagain={newRound} onhome={onBack} />
+    <RoundSummary summary={summary(round)} {daily} {rules} onagain={newRound} onhome={onBack} />
   {:else if view !== null}
     <div class="top">
       <div class="head-row">

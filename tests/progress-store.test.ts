@@ -51,7 +51,12 @@ function record(store: ProgressStore): StoreEvent[] {
 describe('createProgressStore', () => {
   it('starts empty on an empty storage, without notices', () => {
     const store = createProgressStore(new FakeStorage(), clock, fakeUpdate())
-    expect(store.global()).toEqual({ totalXp: 0, settings: { muted: false, autoSpeak: true, onlyTyping: false } })
+    expect(store.global()).toEqual({
+      totalXp: 0,
+      settings: { muted: false, autoSpeak: true, onlyTyping: false },
+      daily: null,
+      streak: { current: 0, best: 0, last: null },
+    })
     expect(store.proefwerk(PW)).toEqual({ xp: 0, items: {}, rules: {}, exercises: {} })
     expect(store.notices()).toEqual([])
   })
@@ -67,7 +72,12 @@ describe('createProgressStore', () => {
       }),
     })
     const store = createProgressStore(storage, clock, fakeUpdate())
-    expect(store.global()).toEqual({ totalXp: 50, settings: { muted: true, autoSpeak: false, onlyTyping: false } })
+    expect(store.global()).toEqual({
+      totalXp: 50,
+      settings: { muted: true, autoSpeak: false, onlyTyping: false },
+      daily: null,
+      streak: { current: 0, best: 0, last: null },
+    })
     expect(store.proefwerk(PW).exercises).toEqual({ woordenschat: { plays: 2, last: '2026-10-01', typed: [] } })
     expect(store.notices()).toEqual([])
   })

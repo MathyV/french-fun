@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Rule } from '../src/core/content/schema.ts'
-import { scoreMessage, VERDICT_PHRASES, verdictPhrase, weakRuleTitles } from '../src/ui/feedback/messages.ts'
+import { dailyGoalMessage, scoreMessage, VERDICT_PHRASES, verdictPhrase, weakRuleTitles } from '../src/ui/feedback/messages.ts'
 
 describe('verdictPhrase', () => {
   it('picks the phrase at the index and wraps around the list', () => {
@@ -34,6 +34,18 @@ describe('scoreMessage', () => {
     expect(() => scoreMessage(0, 0)).toThrow(RangeError)
     expect(() => scoreMessage(11, 10)).toThrow(RangeError)
     expect(() => scoreMessage(-1, 10)).toThrow(RangeError)
+  })
+})
+
+describe('dailyGoalMessage', () => {
+  it('celebrates only the round that reached the goal', () => {
+    expect(dailyGoalMessage({ goalReachedThisRound: false, streak: 4, newBest: false })).toBeNull()
+  })
+
+  it('names the start of a streak, its length and a new best', () => {
+    expect(dailyGoalMessage({ goalReachedThisRound: true, streak: 1, newBest: true })).toBe('Dagdoel gehaald! Je reeks is begonnen: 1 dag.')
+    expect(dailyGoalMessage({ goalReachedThisRound: true, streak: 3, newBest: false })).toBe('Dagdoel gehaald! Al 3 dagen op rij.')
+    expect(dailyGoalMessage({ goalReachedThisRound: true, streak: 7, newBest: true })).toBe('Dagdoel gehaald! 7 dagen op rij: je langste reeks ooit!')
   })
 })
 

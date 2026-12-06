@@ -10,6 +10,7 @@ tests.
 | `schema.ts` | Keys, current versions, Valibot schemas and migrations of the stored documents |
 | `store.ts` | `createProgressStore`: loads on first use, records answers and rounds, saves, reports notices |
 | `day.ts` | Local calendar days (`localDay`, `addDays`, `daysBetween`) |
+| `daily.ts` | Daily XP goal and streak: `DAILY_GOAL_XP`, `addDailyXp`, `dailyStatus`, `roundDaily` |
 | `leitner.ts` | Spaced repetition: `leitnerUpdate`, `LEITNER_INTERVALS`, `dueDay`, `isDue`, `progressOf`, `masteryOf` |
 
 ## Keys and documents
@@ -18,23 +19,31 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 
 | Key | Document | Current version |
 |---|---|---|
-| `french-fun/global` | Global progress, shared by all proefwerken | 2 |
+| `french-fun/global` | Global progress, shared by all proefwerken | 3 |
 | `french-fun/progress/<schoolyear>/<id>` | Progress of one proefwerk, e.g. `french-fun/progress/2026-2027/proefwerk-1` | 2 |
 | `french-fun/backup/<key>` | The one backup slot of `<key>`: `{ "savedAt": ISO time, "raw": the unreadable value as it was }` | none |
 
 A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round awards whole numbers (see [SESSION.md](SESSION.md#answering)).
 
-### Global, version 2
+### Global, version 3
 
 ```ts
 {
   totalXp: number
   settings: { muted: boolean; autoSpeak: boolean; onlyTyping: boolean }   // empty: false, true, false
+  daily: { day: Day; xp: number } | null                                  // empty: null
+  streak: { current: number; best: number; last: Day | null }             // empty: 0, 0, null
 }
 ```
 
-`onlyTyping` is the switch *Alleen typen* (see [SESSION.md](SESSION.md#alleen-typen)). Migration from version 1:
-adds `onlyTyping: false`.
+`onlyTyping` is the switch *Alleen typen* (see [SESSION.md](SESSION.md#alleen-typen)). `daily` is the XP earned
+over all proefwerken on `day`, the day of the last recorded answer. `streak.current` counts the consecutive days on
+which the daily goal was reached, the last of them `streak.last`; `best` is the longest streak so far. The schema
+requires `best >= current`, and `last` to be null exactly when `current` is 0 (see
+[Daily goal and streak](#daily-goal-and-streak)).
+
+Migration from version 1: adds `onlyTyping: false`. Migration from version 2: adds `daily: null` and an empty
+streak; earlier days are not counted, as version 2 kept no XP per day.
 
 ### Proefwerk, version 2
 
@@ -111,8 +120,30 @@ the key as on first use, with the same notices, and emits `changed`.
 the Leitner rules in `leitner.ts`. The store adds `record.xp` to the proefwerk's `xp` and to the global
 `totalXp`, appends `record.typed.correct` to the typing history of `record.typed.exerciseId` when the record has
 `typed` (an item's first typed answer in a round; the exercise's entry is created with 0 plays when it has none),
-saves both documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId)` counts a play of the
+updates the global daily XP and streak with `addDailyXp`, saves both documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId)` counts a play of the
 exercise. `clock` gives the current time: `today` is its local day.
+
+## Daily goal and streak
+
+The pure functions of `daily.ts` keep the daily goal and the streak, global over all proefwerken. Days are local
+calendar days (`day.ts`).
+
+- **Goal.** `DAILY_GOAL_XP` is 60 XP in one day, about one good round. A round of 10 items with every answer right
+  earns on the proefwerk-1 content 67 to 80 XP on a vocabulary exercise, 60 on the theory quiz with choices only, 112
+  to 135 on prepositions and 131 to 163 on conjugation (the lower figure for new items, the higher for items in
+  box 3, which are typed more often).
+- **`addDailyXp(state, xp, today)`** adds an answer's XP to `daily`, starting from 0 when `daily.day` is not today.
+  The answer that brings today's XP to the goal counts the day: `streak.current` grows by 1 when `streak.last` is
+  yesterday and is 1 otherwise, `last` becomes today and `best` keeps the maximum. A day is counted once; a clock
+  that went back to before `last` leaves the streak as it is.
+- **`dailyStatus(state, today)`** is what the home shows: today's XP, the goal, whether it is reached, the streak
+  and the best. The streak shows `current` while `last` is today or yesterday and 0 after a missed day, so it is not
+  shown as lost before today is over. The stored `current` is replaced only by the next counted day.
+- **`roundDaily(before, after, today)`** compares the global progress at the start of a round with its end:
+  `goalReachedThisRound` is true when today's goal was not reached before and is now (also for a round across
+  midnight), `streak` is the streak after the round and `newBest` says the round made it the longest ever. Reaching
+  the goal is exactly what extends the streak, so `goalReachedThisRound` is also the signal that the streak grew.
+  The round summary shows a line for it.
 
 ## Spaced repetition
 

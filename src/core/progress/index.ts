@@ -1,4 +1,6 @@
 // Public API of the progress store. See docs/PROGRESS.md.
+export { addDailyXp, DAILY_GOAL_XP, dailyStatus, roundDaily } from './daily.ts'
+export type { DailyState, DailyStatus, RoundDaily } from './daily.ts'
 export { addDays, daysBetween, isDay, localDay } from './day.ts'
 export type { Day } from './day.ts'
 export {
@@ -13,12 +15,14 @@ export {
   TYPED_HISTORY_LENGTH,
 } from './schema.ts'
 export type {
+  DailyXp,
   ExerciseProgress,
   GlobalProgress,
   ItemProgress,
   ProefwerkProgress,
   RuleProgress,
   Settings,
+  Streak,
 } from './schema.ts'
 export { BACKUP_PREFIX, MAX_BACKUP_CHARS, backupKey, loadDoc, saveDoc } from './storage.ts'
 export type { KeyValueStorage, LoadResult, ResetReason, StorageNotice, VersionedDoc } from './storage.ts'

@@ -30,7 +30,7 @@ const XpSchema = v.pipe(v.number(), v.finite(), v.minValue(0))
 const BoxSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(5))
 const ItemKeySchema = v.pipe(v.string(), v.nonEmpty())
 
-// Global progress, shared by all proefwerken: version 2.
+// Global progress, shared by all proefwerken: version 3.
 
 export const SettingsSchema = v.strictObject({
   muted: v.boolean(),
@@ -39,12 +39,34 @@ export const SettingsSchema = v.strictObject({
   onlyTyping: v.boolean(),
 })
 
+/** XP earned over all proefwerken on `day`, the last day an answer was recorded. */
+export const DailyXpSchema = v.strictObject({
+  day: DaySchema,
+  xp: XpSchema,
+})
+
+/** The daily streak: `current` consecutive days on which the daily goal was reached, the last of them `last`. */
+export const StreakSchema = v.pipe(
+  v.strictObject({
+    current: CountSchema,
+    best: CountSchema,
+    last: v.nullable(DaySchema),
+  }),
+  v.check((streak) => streak.best >= streak.current, 'best must be at least current'),
+  v.check((streak) => (streak.last === null) === (streak.current === 0), 'last is set exactly when current is above 0'),
+)
+
 export const GlobalProgressSchema = v.strictObject({
   totalXp: XpSchema,
   settings: SettingsSchema,
+  /** Null before the first answer. */
+  daily: v.nullable(DailyXpSchema),
+  streak: StreakSchema,
 })
 
 export type Settings = v.InferOutput<typeof SettingsSchema>
+export type DailyXp = v.InferOutput<typeof DailyXpSchema>
+export type Streak = v.InferOutput<typeof StreakSchema>
 export type GlobalProgress = v.InferOutput<typeof GlobalProgressSchema>
 
 const GlobalProgressV1Schema = v.strictObject({
@@ -52,7 +74,14 @@ const GlobalProgressV1Schema = v.strictObject({
   settings: v.strictObject({ muted: v.boolean(), autoSpeak: v.boolean() }),
 })
 
-export const GLOBAL_DOC_VERSION = 2
+const GlobalProgressV2Schema = v.strictObject({
+  totalXp: XpSchema,
+  settings: SettingsSchema,
+})
+
+export const GLOBAL_DOC_VERSION = 3
+
+const NO_STREAK: Streak = { current: 0, best: 0, last: null }
 
 export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
   key: GLOBAL_KEY,
@@ -63,8 +92,17 @@ export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
       const data = v.parse(GlobalProgressV1Schema, old)
       return { ...data, settings: { ...data.settings, onlyTyping: false } }
     },
+    2: (old) => {
+      const data = v.parse(GlobalProgressV2Schema, old)
+      return { ...data, daily: null, streak: { ...NO_STREAK } }
+    },
   },
-  empty: () => ({ totalXp: 0, settings: { muted: false, autoSpeak: true, onlyTyping: false } }),
+  empty: () => ({
+    totalXp: 0,
+    settings: { muted: false, autoSpeak: true, onlyTyping: false },
+    daily: null,
+    streak: { ...NO_STREAK },
+  }),
 }
 
 // Progress of one proefwerk: version 2.

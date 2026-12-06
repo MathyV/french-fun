@@ -171,8 +171,9 @@ in-scope words. They are practised at four levels:
 ## 5. Menu & free choice
 
 - The proefwerk home (`src/ui/ProefwerkHome.svelte`) shows, top to bottom:
-  - a full-width bar with the progress over all topics and the student's total XP (`totalXp`, over all
-    proefwerken); tapping the bar selects all topics;
+  - a full-width bar with the progress over all topics, the student's total XP (`totalXp`, over all
+    proefwerken) and a pill with a ring for today's XP goal and 🔥 with the daily streak (see
+    [PROGRESS.md](PROGRESS.md#daily-goal-and-streak)); tapping the bar selects all topics;
   - the section "Achievements" (the one English word in the UI, chosen as a known motivator): a grid of small
     squares, one per topic with exercise items, each with the topic's `icon` inside a progress ring. The label is the
     square's name and tooltip; the selected topic is named once under the grid, and tapping it again selects all

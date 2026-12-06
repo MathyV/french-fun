@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { LoadedEntry } from '../core/content/loader.ts'
+  import { dailyStatus, localDay } from '../core/progress/index.ts'
+  import DailyGoal from './DailyGoal.svelte'
   import ExerciseTile from './ExerciseTile.svelte'
   import { overallProgress, tiles, topicBoxes } from './home.ts'
   import ProgressBar from './ProgressBar.svelte'
@@ -18,6 +20,7 @@
   const boxes = $derived(topicBoxes(loaded.content.meta.topics, loaded.exercises, stored))
   const overall = $derived(overallProgress(loaded.exercises, stored))
   const shown = $derived(tiles(loaded.exercises, selected, stored))
+  const daily = $derived(dailyStatus(progress.global, localDay(new Date())))
 
   function setOnlyTyping(event: Event & { currentTarget: HTMLInputElement }): void {
     progress.store.updateSettings({ onlyTyping: event.currentTarget.checked })
@@ -53,6 +56,7 @@
       <ProgressBar progress={overall} />
     </button>
     <XpTotal xp={progress.global.totalXp} />
+    <DailyGoal status={daily} />
   </div>
 
   <!-- "Achievements" is the one English word in the UI, on purpose: the owner chose it as a known motivator. -->

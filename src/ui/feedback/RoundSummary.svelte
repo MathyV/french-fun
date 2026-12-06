@@ -1,21 +1,26 @@
 <script lang="ts">
   import type { Rule } from '../../core/content/schema.ts'
+  import type { RoundDaily } from '../../core/progress/index.ts'
   import type { RoundSummary } from '../../core/session/index.ts'
-  import { scoreMessage, weakRuleTitles } from './messages.ts'
+  import { dailyGoalMessage, scoreMessage, weakRuleTitles } from './messages.ts'
 
   let {
     summary,
+    daily,
     rules,
     onagain,
     onhome,
   }: {
     summary: RoundSummary
+    /** What the round did to the daily goal; null when unknown. */
+    daily: RoundDaily | null
     rules: ReadonlyMap<string, Rule>
     onagain: () => void
     onhome: () => void
   } = $props()
 
   const message = $derived(scoreMessage(summary.correct, summary.total))
+  const goalLine = $derived(daily === null ? null : dailyGoalMessage(daily))
   const weak = $derived(weakRuleTitles(summary.weakRules, rules))
   const titleId = $props.id()
 </script>
@@ -23,6 +28,9 @@
 <section class="card summary" aria-labelledby={titleId}>
   <h1 id={titleId}>{message.title}</h1>
   <p>{message.text}</p>
+  {#if goalLine !== null}
+    <p class="goal"><span aria-hidden="true">🔥</span> {goalLine}</p>
+  {/if}
 
   <dl class="figures">
     <div>
@@ -51,6 +59,14 @@
 </section>
 
 <style>
+  .goal {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--color-accent-bg);
+    color: var(--color-accent-text);
+    font-weight: 700;
+  }
+
   .figures {
     display: grid;
     grid-template-columns: 1fr 1fr;

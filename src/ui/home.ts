@@ -3,7 +3,7 @@
 import type { Exercise, Topic } from '../core/content/schema.ts'
 import { MIN_SEEDS } from '../core/generators/registry.ts'
 import type { PreparedExercise } from '../core/generators/types.ts'
-import { progressOf, type LearningState, type Progress } from '../core/progress/index.ts'
+import { progressOf, type DailyStatus, type LearningState, type Progress } from '../core/progress/index.ts'
 
 /** The parts of a prepared exercise the home needs. */
 export type HomeExercise = Pick<PreparedExercise, 'exercise' | 'seeds'>
@@ -67,6 +67,17 @@ export function tiles(exercises: readonly HomeExercise[], topicId: string | null
 export function percentText(progress: Progress): string {
   const percent = Math.floor(progress.share * 100)
   return `${progress.share > 0 && percent === 0 ? 1 : percent}%`
+}
+
+/** The screen-reader text of today's goal ring. */
+export function dailyGoalText(status: DailyStatus): string {
+  return `${status.reached ? 'Dagdoel gehaald' : 'Dagdoel'}: ${status.xp} van ${status.goal} XP`
+}
+
+/** The screen-reader text of the streak. */
+export function streakText(streak: number): string {
+  if (streak === 0) return 'Nog geen reeks'
+  return `Reeks: ${streak} ${streak === 1 ? 'dag' : 'dagen'} op rij`
 }
 
 /** The line under the topic boxes that names the selection; without a topic it names the whole proefwerk. */

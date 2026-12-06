@@ -3,10 +3,12 @@ import type { Exercise, Topic } from '../src/core/content/schema.ts'
 import type { Seed } from '../src/core/generators/types.ts'
 import type { ItemProgress } from '../src/core/progress/index.ts'
 import {
+  dailyGoalText,
   DEFAULT_TOPIC_ICON,
   overallProgress,
   percentText,
   selectionText,
+  streakText,
   tiles,
   topicBoxes,
   type HomeExercise,
@@ -131,5 +133,18 @@ describe('selectionText', () => {
 
   it('names the proefwerk when no topic is selected', () => {
     expect(selectionText(boxes, null, 'Proefwerk 1')).toBe('Gekozen: Proefwerk 1')
+  })
+})
+
+describe('daily goal and streak texts', () => {
+  it('reads today\'s goal', () => {
+    expect(dailyGoalText({ xp: 25, goal: 60, reached: false, streak: 0, best: 0 })).toBe('Dagdoel: 25 van 60 XP')
+    expect(dailyGoalText({ xp: 72, goal: 60, reached: true, streak: 1, best: 1 })).toBe('Dagdoel gehaald: 72 van 60 XP')
+  })
+
+  it('reads the streak', () => {
+    expect(streakText(0)).toBe('Nog geen reeks')
+    expect(streakText(1)).toBe('Reeks: 1 dag op rij')
+    expect(streakText(5)).toBe('Reeks: 5 dagen op rij')
   })
 })

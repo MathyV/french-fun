@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "data": {
+    "totalXp": 1234.5,
+    "settings": { "muted": true, "autoSpeak": false, "onlyTyping": true },
+    "daily": { "day": "2026-10-11", "xp": 72 },
+    "streak": { "current": 3, "best": 5, "last": "2026-10-11" }
+  }
+}

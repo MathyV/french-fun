@@ -18,10 +18,16 @@ function dueItems(keys: readonly string[]): Record<string, unknown> {
 
 /**
  * Progress in which the exercise's recent first typed answers all went wrong, so every step that can be a choice
- * is one (docs/SESSION.md, "Typing or choosing"), with `due` items asked first.
+ * is one (docs/SESSION.md, "Typing or choosing"), with `due` items asked first. `global` adds the global document.
  */
-export async function seedChoiceOnly(page: Page, exerciseId: string, due: readonly string[] = []): Promise<void> {
+export async function seedChoiceOnly(
+  page: Page,
+  exerciseId: string,
+  due: readonly string[] = [],
+  global: Readonly<Record<string, string>> = {},
+): Promise<void> {
   await seedStorage(page, {
+    ...global,
     [PROGRESS_KEY]: stored({
       xp: 0,
       items: dueItems(due),

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, GLOBAL_KEY, open, test } from './fixtures.ts'
+import { expect, GLOBAL_KEY, open, stored, test, TODAY, YESTERDAY } from './fixtures.ts'
 import { VERDICT_PHRASES } from '../src/ui/feedback/messages.ts'
 import { controls, expectedAnswer, homeHash, roundHash, typeWithAccentBar } from './round.ts'
 import {
@@ -91,6 +91,28 @@ test('XP and progress persist after a reload', async ({ page }) => {
   await expect(overall).toHaveText(percent)
   expect(await xpOf(xp)).toBe(earned)
   expect(await fillWidth(page)).toBeGreaterThan(0)
+})
+
+test('the round that reaches the daily goal extends the streak', async ({ page }) => {
+  const key = await keyOf('theorie')
+  const global = {
+    totalXp: 300,
+    settings: { muted: false, autoSpeak: true, onlyTyping: false },
+    daily: { day: TODAY, xp: 55 },
+    streak: { current: 2, best: 2, last: YESTERDAY },
+  }
+  await seedChoiceOnly(page, 'theorie', choiceItems(key), { [GLOBAL_KEY]: stored(global, 3) })
+  await open(page, homeHash)
+  await expect(page.getByText('Dagdoel: 55 van 60 XP.')).toBeAttached()
+  await expect(page.getByText('Reeks: 2 dagen op rij.')).toBeAttached()
+
+  await page.getByRole('link', { name: /Theorie-quiz/ }).click()
+  await playCorrectly(page, key)
+  await expect(page.getByText('Dagdoel gehaald! 3 dagen op rij: je langste reeks ooit!')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
+  await expect(page.getByText(/^Dagdoel gehaald: \d+ van 60 XP\.$/)).toBeAttached()
+  await expect(page.getByText('Reeks: 3 dagen op rij.')).toBeAttached()
 })
 
 test('an answer without its accent is bijna goed and is retyped with the accent bar', async ({ page }) => {

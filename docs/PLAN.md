@@ -210,7 +210,12 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
 - **Ontdekbonus** (discovery bonus): exercise types the student played least recently/least often show a
   **×1.5 / ×2 badge** on their tile in the menu. This nudges them to try everything.
 - **Daily quest**, e.g. "Speel 3 verschillende soorten oefeningen", "Typ 10 antwoorden zonder hint".
-- **Daily streak** 🔥 and a daily XP goal.
+- **Daily XP goal and daily streak** 🔥, over all proefwerken. The goal is `DAILY_GOAL_XP` (60) XP in one calendar
+  day, about one good round. A day counts for the streak when its goal is reached; the streak is the run of counted
+  days ending today or yesterday, so it is not shown as lost before today is over. The best streak is kept. The
+  proefwerk home shows a ring for today's goal (with a check mark once reached) and 🔥 with the streak next to the
+  total XP; the round summary of the round that reaches the goal says so in one line. See
+  [PROGRESS.md](PROGRESS.md#daily-goal-and-streak).
 - **Progress per topic** (studiewijzer row) as progress rings, i.e. "wat moet ik nog studeren".
 - **Spaced repetition** per item and per rule: mistakes come back sooner.
 - **"Mijn fouten"**: the rules you get wrong most often, each with a "Oefen dit" button.

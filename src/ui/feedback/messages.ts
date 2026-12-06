@@ -2,6 +2,7 @@
 // stay presentational and the choice of words is unit tested.
 import type { Rule } from '../../core/content/schema.ts'
 import type { Verdict } from '../../core/feedback/index.ts'
+import type { RoundDaily } from '../../core/progress/index.ts'
 
 /** Opening phrases per verdict; the caller passes an index so the choice stays deterministic. */
 export const VERDICT_PHRASES: Readonly<Record<Verdict, readonly string[]>> = {
@@ -45,6 +46,14 @@ export function scoreMessage(correct: number, total: number): ScoreMessage {
   if (share >= 0.8) return { title: 'Heel goed!', text: 'Bijna alles in één keer goed. Ga zo door!' }
   if (share >= 0.5) return { title: 'Goed bezig!', text: 'Je bent goed op weg. Nog een ronde maakt het sterker.' }
   return { title: 'Lekker geoefend!', text: 'Van elke fout leer je iets. Met nog een ronde gaat het al beter.' }
+}
+
+/** The line of the round summary when the round reached today's goal; null when it did not. */
+export function dailyGoalMessage(daily: RoundDaily): string | null {
+  if (!daily.goalReachedThisRound) return null
+  if (daily.streak <= 1) return 'Dagdoel gehaald! Je reeks is begonnen: 1 dag.'
+  if (daily.newBest) return `Dagdoel gehaald! ${daily.streak} dagen op rij: je langste reeks ooit!`
+  return `Dagdoel gehaald! Al ${daily.streak} dagen op rij.`
 }
 
 /** Titles of the rule cards of `weakRules`, in order. Throws on an id without a card (D7 guarantees one). */

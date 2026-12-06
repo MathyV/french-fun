@@ -3,6 +3,7 @@
 // mutated, so a caller can compare them by identity; callers must not mutate them either.
 import * as v from 'valibot'
 import type { OutcomeKind } from '../checker/policy.ts'
+import { addDailyXp } from './daily.ts'
 import { localDay } from './day.ts'
 import type { Day } from './day.ts'
 import { appendTyped, GLOBAL_DOC, proefwerkDoc } from './schema.ts'
@@ -80,7 +81,7 @@ interface Entry<T> {
 
 /**
  * Creates the store. `storage` is null when the browser offers none. `applyAnswer` is the spaced-repetition
- * update (leitner.ts); the store itself keeps XP.
+ * update (leitner.ts); the store itself keeps XP, the daily goal and the streak (daily.ts).
  */
 export function createProgressStore(
   storage: KeyValueStorage | null,
@@ -170,7 +171,11 @@ export function createProgressStore(
       const entry = proefwerkEntry(pwKey)
       const today = localDay(clock())
       const { items, rules } = applyAnswer({ items: entry.value.items, rules: entry.value.rules }, record, today)
-      const nextGlobal = { ...globalEntry.value, totalXp: globalEntry.value.totalXp + record.xp }
+      const nextGlobal = {
+        ...globalEntry.value,
+        totalXp: globalEntry.value.totalXp + record.xp,
+        ...addDailyXp(globalEntry.value, record.xp, today),
+      }
       const exercises = record.typed === undefined ? entry.value.exercises : withTyped(entry.value.exercises, record.typed, today)
       commit(entry, { ...entry.value, xp: entry.value.xp + record.xp, items, rules, exercises })
       commit(globalEntry, nextGlobal)
