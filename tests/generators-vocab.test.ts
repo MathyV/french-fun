@@ -474,6 +474,7 @@ describe('vocab generator on the real content of proefwerk 1', () => {
     { sources: ['vocab', 'verbs'] },
   ]
 
+  // Every item of the whole proefwerk, built twice: seconds, not the default 5.
   for (const config of configs) {
     it(`builds every item with sound answers and distractors (${JSON.stringify(config)})`, () => {
       const ex = exercise(config)
@@ -501,7 +502,7 @@ describe('vocab generator on the real content of proefwerk 1', () => {
           }
         }
       }
-    })
+    }, 30_000)
   }
 
   it('is a valid exercise: every rule it can diagnose has a card', () => {

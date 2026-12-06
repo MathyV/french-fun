@@ -27,5 +27,5 @@
   { "id": "hache", "pos": "noun", "fr": "hache", "nl": "bijl", "gender": "f", "aspiratedH": true, "topic": "landen", "page": 1 },
   { "id": "hotel", "pos": "noun", "fr": "hôtel", "nl": "hotel", "gender": "m", "topic": "landen", "page": 1 },
   { "id": "yaourt", "pos": "noun", "fr": "yaourt", "nl": "yoghurt", "gender": "m", "topic": "landen", "page": 1 },
-  { "id": "vacances", "pos": "noun", "fr": "les vacances", "nl": "vakantie", "gender": "f", "number": "pl", "topic": "landen", "page": 1 }
+  { "id": "les-vacances", "pos": "noun", "fr": "les vacances", "nl": "vakantie", "gender": "f", "number": "pl", "topic": "landen", "page": 1 }
 ]

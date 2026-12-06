@@ -197,7 +197,7 @@ describe('invalid input', () => {
   })
 
   it('rejects a word that starts with an article', () => {
-    expect(() => article('vacances', 'definite')).toThrow(/starts with an article/)
+    expect(() => article('les-vacances', 'definite')).toThrow(/starts with an article/)
   })
 })
 

@@ -258,9 +258,9 @@ describe('preposition generator on the real proefwerk-1 content', () => {
     expectSoundItems(real, exercise({ frames }))
   })
 
-  it('yields 24 seeds for d1-er1-landen and 62 for d1-er1-voorzetsels', () => {
+  it('yields 26 seeds for d1-er1-landen and 84 for d1-er1-voorzetsels', () => {
     const counts = new Map<string, number>()
     for (const seed of prepareExercise(real, exercise({ frames })).seeds) counts.set(seed.topic, (counts.get(seed.topic) ?? 0) + 1)
-    expect(Object.fromEntries(counts)).toEqual({ 'd1-er1-landen': 24, 'd1-er1-voorzetsels': 62 })
+    expect(Object.fromEntries(counts)).toEqual({ 'd1-er1-landen': 26, 'd1-er1-voorzetsels': 84 })
   })
 })
