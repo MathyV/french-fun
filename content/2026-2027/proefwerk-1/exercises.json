@@ -1,0 +1,62 @@
+[
+  {
+    "id": "landen-talen", "title": "Landen, nationaliteiten & talen", "icon": "🗺️", "topic": "d1-er1-landen",
+    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "forms": ["m", "f"] }, "baseXp": 8
+  },
+  {
+    "id": "voorzetsels", "title": "Naar en van: landen & steden", "icon": "✈️", "topic": "d1-er1-voorzetsels",
+    "generator": "preposition", "interactions": ["choice", "type"],
+    "config": {
+      "frames": {
+        "to": [{ "fr": "J'habite {place}.", "nl": "Ik woon in {place}." }, { "fr": "Je vais {place}.", "nl": "Ik ga naar {place}." }],
+        "from": [{ "fr": "Je viens {place}.", "nl": "Ik kom uit {place}." }]
+      }
+    },
+    "baseXp": 10
+  },
+  {
+    "id": "kleding-weer", "title": "Kleding & weer", "icon": "🧣", "topic": "d1-er2-kleding-weer",
+    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": {}, "baseXp": 8
+  },
+  {
+    "id": "routine-werkwoorden", "title": "Dagelijkse routine: wat betekenen de werkwoorden?", "icon": "📖",
+    "topic": "d1-er2-wederkerende-werkwoorden",
+    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "sources": ["verbs"] }, "baseXp": 8
+  },
+  {
+    "id": "wederkerende-werkwoorden", "title": "Wederkerende werkwoorden vervoegen", "icon": "🪥",
+    "topic": "d1-er2-wederkerende-werkwoorden", "generator": "conjugation", "interactions": ["choice", "type"],
+    "config": {
+      "tenses": ["present", "futur-proche", "passe-recent"],
+      "verbs": { "pronominal": true },
+      "negation": { "share": 0.25, "words": ["pas", "jamais", "plus"] }
+    },
+    "baseXp": 12
+  },
+  {
+    "id": "verleden-woorden", "title": "Werkwoorden & tijdwoorden: wat betekenen ze?", "icon": "🕰️",
+    "topic": "d1-er3-passe-compose",
+    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
+  },
+  {
+    "id": "passe-compose", "title": "Passé composé", "icon": "⏪", "generator": "conjugation", "interactions": ["choice", "type"],
+    "config": {
+      "tenses": ["passe-compose"],
+      "verbs": { "topics": ["d1-er2-wederkerende-werkwoorden", "d1-er3-passe-compose", "d2-er1-film-woordenschat"] },
+      "negation": { "share": 0.2, "words": ["pas"] }
+    },
+    "baseXp": 12
+  },
+  {
+    "id": "vakantieactiviteiten", "title": "Vakantieactiviteiten", "icon": "🏄", "topic": "d1-er3-activiteiten",
+    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
+  },
+  {
+    "id": "filmwoorden", "title": "Woorden over film", "icon": "🎬", "topic": "d2-er1-film-woordenschat",
+    "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
+  },
+  {
+    "id": "theorie", "title": "Theorie-quiz", "icon": "📘",
+    "generator": "theory", "interactions": ["choice", "truefalse", "type"], "config": {}, "baseXp": 8
+  }
+]
