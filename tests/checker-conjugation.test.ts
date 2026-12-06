@@ -87,18 +87,10 @@ describe('diagnosis table (FEEDBACK-AND-EXPLANATIONS.md section 2)', () => {
 
   const maquillee = request('se-maquiller', 'passe-compose', { pronoun: 'elle' }, 'pas')
 
-  it('"Elle ne se pas est maquillée": falls back to wrong with the correct derivation', () => {
+  it('"Elle ne se pas est maquillée": negation in the wrong place', () => {
     const result = checkConjugation(verbs, maquillee, 'Elle ne se pas est maquillée')
-    expect(result.kind).toBe('wrong')
+    expect(result).toMatchObject({ kind: 'diagnosis', rules: [R.negationBeforeAuxiliary] })
     expect(result.correct.text).toBe("elle ne s'est pas maquillée")
-    expect(result.correct.steps.some((s) => s.rule === R.negationCompound)).toBe(true)
-  })
-
-  // The engine has no variant with pas before the auxiliary: the negation-compound flip puts it after the
-  // participle (elle ne s'est maquillée pas). Remove `.fails` once the engine produces this form.
-  it.fails('"Elle ne se pas est maquillée": negation in the wrong place', () => {
-    const result = checkConjugation(verbs, maquillee, 'Elle ne se pas est maquillée')
-    expect(result).toMatchObject({ kind: 'diagnosis', rules: [R.negationCompound] })
   })
 })
 
@@ -112,6 +104,15 @@ describe('checkConjugation', () => {
     const payer = request('payer', 'present', { pronoun: 'je' })
     expect(checkConjugation(verbs, payer, 'je paie').kind).toBe('exact')
     expect(checkConjugation(verbs, payer, 'Je paye')).toMatchObject({ kind: 'alternative', matched: 'je paye' })
+  })
+
+  it('never pairs the two placements of the negation word', () => {
+    for (const tense of ['passe-compose', 'futur-proche', 'passe-recent'] as const) {
+      const candidates = conjugationCandidates(verbs, request('se-lever', tense, { pronoun: 'elle' }, 'pas'))
+      const both = candidates.filter((c) => c.rules.includes(R.negationCompound) && c.rules.includes(R.negationBeforeAuxiliary))
+      expect(both).toEqual([])
+      expect(candidates.some((c) => c.rules.length === 2 && c.rules.includes(R.negationBeforeAuxiliary))).toBe(true)
+    }
   })
 
   it('does not treat the kept y of -ayer verbs as a mistake in combinations', () => {

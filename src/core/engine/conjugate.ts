@@ -124,6 +124,11 @@ function build(verbs: readonly Verb[], request: ConjugationRequest): Conjugation
   for (const rule of flip) {
     if (!FLIPPABLE_RULES.has(rule)) throw new Error(`rule "${rule}" cannot be flipped`)
   }
+  if (flip.has(CONJUGATION_RULES.negationCompound) && flip.has(CONJUGATION_RULES.negationBeforeAuxiliary)) {
+    throw new Error(
+      `rules "${CONJUGATION_RULES.negationCompound}" and "${CONJUGATION_RULES.negationBeforeAuxiliary}" each move the negation word to another place and cannot be flipped together`,
+    )
+  }
   if (verb.directObject !== undefined && !verb.pronominal) {
     throw new Error(`verb "${verb.id}" has a direct object but is not pronominal`)
   }
@@ -194,6 +199,7 @@ function build(verbs: readonly Verb[], request: ConjugationRequest): Conjugation
   let ne: Token | undefined
   let negationWord: Token | undefined
   let negationAfterNonFinite = false
+  let negationBeforeFinite = false
   let reflexiveBeforeNe = false
   if (negation !== null) {
     ne = { role: 'ne', text: 'ne', aspiratedH: false }
@@ -201,13 +207,20 @@ function build(verbs: readonly Verb[], request: ConjugationRequest): Conjugation
     if (tense === 'present') {
       steps.push(step(CONJUGATION_RULES.negation, 'negation', negation, `ne ... ${negation}`, true, 'tense', false))
     } else {
-      const flipped = flip.has(CONJUGATION_RULES.negationCompound)
-      negationAfterNonFinite = flipped
-      steps.push(
-        step(CONJUGATION_RULES.negationCompound, 'negation', negation, `ne ... ${negation}`, !flipped, 'tense', flipped, {
-          around: finite.text,
-        }),
-      )
+      // The negation word has one place: each placement rule applies only while the other one leaves the word
+      // next to the helper, so a flipped placement leaves out the other rule's step.
+      negationAfterNonFinite = flip.has(CONJUGATION_RULES.negationCompound)
+      negationBeforeFinite = flip.has(CONJUGATION_RULES.negationBeforeAuxiliary)
+      const facts = { around: finite.text }
+      if (!negationBeforeFinite) {
+        const after = negationAfterNonFinite
+        steps.push(step(CONJUGATION_RULES.negationCompound, 'negation', negation, `ne ... ${negation}`, !after, 'tense', after, facts))
+      }
+      if (!negationAfterNonFinite) {
+        const before = negationBeforeFinite
+        const output = before ? `${negation} ${finite.text}` : `${finite.text} ${negation}`
+        steps.push(step(CONJUGATION_RULES.negationBeforeAuxiliary, 'negation', negation, output, !before, 'tense', before, facts))
+      }
     }
     if (reflexiveBeforeFinite) {
       reflexiveBeforeNe = flip.has(CONJUGATION_RULES.negationReflexive)
@@ -225,8 +238,9 @@ function build(verbs: readonly Verb[], request: ConjugationRequest): Conjugation
   } else if (ne !== undefined) {
     tokens.push(ne)
   }
+  if (negationWord !== undefined && negationBeforeFinite) tokens.push(negationWord)
   tokens.push(finite)
-  if (negationWord !== undefined && !negationAfterNonFinite) tokens.push(negationWord)
+  if (negationWord !== undefined && !negationAfterNonFinite && !negationBeforeFinite) tokens.push(negationWord)
   if (de !== undefined) tokens.push(de)
   if (reflexive !== undefined && !reflexiveBeforeFinite) tokens.push(reflexive)
   if (nonFinite !== undefined) tokens.push(nonFinite)

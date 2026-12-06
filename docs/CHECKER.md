@@ -142,9 +142,3 @@ within `maxTypoDistance(length)` of that text: 0 up to 4 characters (one letter 
 Only accent-only answers and typos are "bijna goed" (half XP, retype). Every recognised grammar mistake
 (`diagnosis`) earns 0 XP, is not retyped and counts as a mistake; a gentler tone for some diagnoses is a UI
 concern, not a policy difference.
-
-## Open points
-
-- TODO: *Elle ne se pas est maquillée* (pas between the reflexive pronoun and the auxiliary) is not diagnosed: the
-  engine's `negation-compound` flip only produces *pas* after the participle. The checker falls back to `wrong` with
-  the derivation of the correct answer.

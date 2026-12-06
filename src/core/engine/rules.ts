@@ -53,6 +53,8 @@ export const CONJUGATION_RULES = {
   negation: 'negation',
   /** Compound tenses: ne ... pas around the auxiliary, aller or venir. */
   negationCompound: 'negation-compound',
+  /** Compound tenses: pas/jamais/plus comes after the auxiliary, aller or venir, not before it. */
+  negationBeforeAuxiliary: 'negation-before-auxiliary',
   /** Ne comes before the reflexive pronoun: je ne me lève pas. */
   negationReflexive: 'negation-reflexive',
   /** je becomes j' before a vowel or mute h. */
@@ -90,6 +92,7 @@ export const FLIPPABLE_RULES: ReadonlySet<ConjugationRuleId> = new Set<Conjugati
   CONJUGATION_RULES.noAgreementAvoir,
   CONJUGATION_RULES.noAgreementDirectObject,
   CONJUGATION_RULES.negationCompound,
+  CONJUGATION_RULES.negationBeforeAuxiliary,
   CONJUGATION_RULES.negationReflexive,
   CONJUGATION_RULES.elisionJe,
   CONJUGATION_RULES.elisionNe,

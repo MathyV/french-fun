@@ -147,6 +147,7 @@ Example, *elle ne s'est pas levée*:
 | `pc-agreement-etre` | participle | levé → levée | subject | gender: f, number: sg, ending: e, genderSource: pronoun |
 | `reflexive-pronoun` | reflexive | elle → se | pronominal | |
 | `negation-compound` | negation | pas → ne ... pas | tense | around: est |
+| `negation-before-auxiliary` | negation | pas → est pas | tense | around: est |
 | `negation-reflexive` | ne | ne → ne | pronominal | |
 | `elision-ne` | ne | ne → ne (not applied) | consonant | next: s' |
 | `elision-reflexive` | reflexive | se → s' | vowel | next: est |
@@ -183,6 +184,7 @@ The conjugation rules are exported as `CONJUGATION_RULES` (keys in camelCase, va
 | `pc-no-agreement-direct-object` | pronominal verb + direct object: no agreement | *elle s'est brossée les dents* |
 | `negation` | présent: ne before the verb (and reflexive), pas after it | (fact) |
 | `negation-compound` | ne ... pas around the auxiliary / aller / venir | pas after the participle or infinitive: *je ne vais me lever pas* |
+| `negation-before-auxiliary` | compound tenses: pas after the auxiliary / aller / venir, not before it | pas before the helper: *je ne pas ai mangé*, *elle ne se pas est maquillée*, *je ne pas vais me lever*, *je ne pas viens de manger* |
 | `negation-reflexive` | ne before the reflexive pronoun (présent, passé composé) | *je me ne lève pas*, *elle se n'est pas levée* |
 | `elision-je` | je → j' | toggled: *je achète* |
 | `elision-ne` | ne → n' | toggled: *je ne achète pas* |
@@ -196,6 +198,14 @@ apply to the changed form (flipping the auxiliary of *se lever* gives *je m'ai l
 before *ai*). Only the rules in `FLIPPABLE_RULES` (the ones with an entry in the "Flip gives" column) can be
 flipped, and each flipped rule must occur in the derivation; otherwise `conjugate` throws. Elision flips toggle:
 an elided word is written in full, a word before a consonant is elided.
+
+In the compound tenses the place of *pas* (*jamais*, *plus*) is decided by two rules, each with one wrong place:
+`negation-compound` (after the participle or infinitive) and `negation-before-auxiliary` (before the helper). Both
+steps follow each other in the derivation of the correct answer. A flip of one moves the negation word away from
+the helper, so the other rule no longer applies and its step is left out; flipping both together throws. The
+changed form is elided as usual: *je n'ai pas mangé* becomes *je ne pas ai mangé*, *elle ne s'est pas maquillée*
+becomes *elle ne se pas est maquillée*. In the présent the place of *pas* after the verb is the fact rule
+`negation`, which cannot be flipped: *je ne pas mange* is not derived.
 
 ### Agreement
 

@@ -670,6 +670,82 @@ describe('flipped rules (plausible wrong forms)', () => {
   })
 })
 
+describe('negation word before the helper (negation-before-auxiliary)', () => {
+  const je: Subject = { pronoun: 'je', gender: 'm' }
+  const elle: Subject = { pronoun: 'elle' }
+  const before = [R.negationBeforeAuxiliary]
+  const flip = (id: string, tense: Tense, subject: Subject, negation: NegationWord, rules: ConjugationRequest['flip'] = before) =>
+    conjugate(verbs, { verb: verb(id), tense, subject, negation, flip: rules })
+  const stepOf = (c: Conjugation, rule: string) => c.steps.find((s) => s.rule === rule)
+
+  it('passé composé, with n\' written in full again before pas', () => {
+    expect(text('acheter', 'passe-compose', je, 'pas')).toBe("je n'ai pas acheté")
+    expect(flip('acheter', 'passe-compose', je, 'pas').text).toBe('je ne pas ai acheté')
+    expect(flip('aller', 'passe-compose', elle, 'jamais').text).toBe('elle ne jamais est allée')
+    expect(flip('manger', 'passe-compose', elle, 'plus').text).toBe('elle ne plus a mangé')
+  })
+
+  it('passé composé of pronominal verbs: the reflexive is written in full before pas', () => {
+    expect(flip('se-lever', 'passe-compose', elle, 'pas').text).toBe('elle ne se pas est levée')
+    expect(flip('s-amuser', 'passe-compose', je, 'jamais').text).toBe('je ne me jamais suis amusé')
+    expect(flip('se-lever', 'passe-compose', elle, 'pas', [R.negationBeforeAuxiliary, R.negationReflexive]).text).toBe(
+      'elle se ne pas est levée',
+    )
+  })
+
+  it('futur proche', () => {
+    expect(flip('manger', 'futur-proche', je, 'pas').text).toBe('je ne pas vais manger')
+    expect(flip('aller', 'futur-proche', elle, 'plus').text).toBe('elle ne plus va aller')
+    expect(flip('se-lever', 'futur-proche', je, 'pas').text).toBe('je ne pas vais me lever')
+    expect(flip('s-amuser', 'futur-proche', je, 'jamais').text).toBe("je ne jamais vais m'amuser")
+  })
+
+  it('passé récent, with de still elided before a vowel', () => {
+    expect(flip('manger', 'passe-recent', je, 'pas').text).toBe('je ne pas viens de manger')
+    expect(flip('acheter', 'passe-recent', je, 'pas').text).toBe("je ne pas viens d'acheter")
+    expect(flip('se-lever', 'passe-recent', je, 'pas').text).toBe('je ne pas viens de me lever')
+    expect(flip('s-habiller', 'passe-recent', elle, 'jamais').text).toBe("elle ne jamais vient de s'habiller")
+  })
+
+  it('records the place of the negation word next to negation-compound', () => {
+    const correct = conj('se-lever', 'passe-compose', elle, 'pas')
+    expect(stepOf(correct, R.negationBeforeAuxiliary)).toMatchObject({
+      part: 'negation', input: 'pas', output: 'est pas', applied: true, because: 'tense', flipped: false, facts: { around: 'est' },
+    })
+    const rules = correct.steps.map((s) => s.rule)
+    expect(rules.indexOf(R.negationBeforeAuxiliary)).toBe(rules.indexOf(R.negationCompound) + 1)
+    expect(stepOf(conj('se-lever', 'futur-proche', je, 'pas'), R.negationBeforeAuxiliary)).toMatchObject({
+      output: 'vais pas', facts: { around: 'vais' },
+    })
+  })
+
+  it('marks the flipped step and elides ne by the changed form', () => {
+    const wrong = flip('acheter', 'passe-compose', je, 'pas')
+    expect(stepOf(wrong, R.negationBeforeAuxiliary)).toMatchObject({ output: 'pas ai', applied: false, flipped: true })
+    expect(stepOf(wrong, R.elisionNe)).toMatchObject({ applied: false, because: 'consonant', facts: { next: 'pas' } })
+    expect(wrong.parts.map((p) => p.role)).toEqual(['subject', 'ne', 'negation', 'auxiliary', 'participle'])
+  })
+
+  it('leaves out the other placement rule when one of them is flipped', () => {
+    expect(flip('acheter', 'passe-compose', je, 'pas').steps.map((s) => s.rule)).not.toContain(R.negationCompound)
+    const after = flip('acheter', 'passe-compose', je, 'pas', [R.negationCompound])
+    expect(after.text).toBe("je n'ai acheté pas")
+    expect(after.steps.map((s) => s.rule)).not.toContain(R.negationBeforeAuxiliary)
+  })
+
+  it('rejects both placement flips together', () => {
+    expect(() => flip('acheter', 'passe-compose', je, 'pas', [R.negationCompound, R.negationBeforeAuxiliary])).toThrow(
+      /cannot be flipped together/,
+    )
+  })
+
+  it('does not occur in the présent or without negation', () => {
+    expect(conj('manger', 'present', je, 'pas').steps.map((s) => s.rule)).not.toContain(R.negationBeforeAuxiliary)
+    expect(() => flip('manger', 'present', je, 'pas')).toThrow(/does not occur/)
+    expect(() => flipped('manger', 'passe-compose', je, before)).toThrow(/does not occur/)
+  })
+})
+
 describe('ruleVariants', () => {
   it('lists the answer with each flippable rule reversed, without the correct answer', () => {
     const request: ConjugationRequest = {
@@ -683,6 +759,7 @@ describe('ruleVariants', () => {
     expect(variants.get(R.agreementEtre)).toBe("elle ne s'est pas levé")
     expect(variants.get(R.negationCompound)).toBe("elle ne s'est levée pas")
     expect(variants.get(R.negationReflexive)).toBe("elle se n'est pas levée")
+    expect(variants.get(R.negationBeforeAuxiliary)).toBe('elle ne se pas est levée')
     expect(variants.get(R.elisionReflexive)).toBe('elle ne se est pas levée')
     expect([...variants.values()]).not.toContain("elle ne s'est pas levée")
   })
