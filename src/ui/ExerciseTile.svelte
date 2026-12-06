@@ -39,6 +39,8 @@
     min-width: 0;
     overflow-wrap: anywhere;
     hyphens: auto;
+    /* Only long words are broken, so ordinary titles keep whole words. */
+    hyphenate-limit-chars: 12 5 5;
   }
 
   .tile :global(.progress) {
