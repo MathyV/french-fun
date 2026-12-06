@@ -209,6 +209,11 @@
     margin-top: 0.75rem;
   }
 
+  /* The display above would otherwise override the hidden attribute. */
+  .cards[hidden] {
+    display: none;
+  }
+
   .retype {
     margin-top: 1rem;
   }
