@@ -4,7 +4,7 @@
     "generator": "preposition", "interactions": ["choice", "type"], "config": { "itemsPerRound": 8 }, "baseXp": 10
   },
   {
-    "id": "theorie", "title": "Theorie-quiz", "icon": "📘",
+    "id": "theorie", "title": "Theorie-quiz", "icon": "📘", "topic": "landen",
     "generator": "theory", "interactions": ["choice", "truefalse", "type"], "config": { "rules": "all" }, "baseXp": 8
   }
 ]

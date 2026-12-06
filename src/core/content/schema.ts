@@ -245,7 +245,7 @@ export const ExerciseSchema = v.strictObject({
   topic: v.optional(IdSchema),
   generator: v.picklist(GENERATORS),
   interactions: v.pipe(v.array(v.picklist(INTERACTIONS)), v.minLength(1, 'must list at least one interaction')),
-  // TODO: each generator validates its own config once the generators exist.
+  // Each generator validates its own config: checkExercise in src/core/generators/registry.ts.
   config: v.record(v.string(), v.unknown()),
   baseXp: v.pipe(v.number(), v.integer('must be an integer'), v.minValue(1)),
 })

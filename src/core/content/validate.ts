@@ -3,6 +3,8 @@
 // (explicit `.ts` imports, `import type`, erasable syntax only) and works on file text, not on the file system.
 import * as v from 'valibot'
 import { IssueCollector } from './issues.ts'
+import { checkExercise, GENERATOR_MODULES } from '../generators/registry.ts'
+import type { GeneratorRegistry } from '../generators/types.ts'
 import {
   ContentIndexSchema,
   ExercisesSchema,
@@ -41,10 +43,19 @@ export function parseIndex(text: string, filePaths: Iterable<string>): ContentIn
   return index
 }
 
+export interface ValidateOptions {
+  /** Generators the exercises are checked against; tests pass their own. */
+  generators?: GeneratorRegistry
+}
+
 /** Parses all files of one proefwerk. `files` maps a file name such as `vocab.json` to its text. */
-export function parseProefwerk(entry: ProefwerkEntry, files: ReadonlyMap<string, string>): ProefwerkContent {
+export function parseProefwerk(
+  entry: ProefwerkEntry,
+  files: ReadonlyMap<string, string>,
+  options: ValidateOptions = {},
+): ProefwerkContent {
   const issues = new IssueCollector()
-  const content = collectProefwerk(entry, files, issues)
+  const content = collectProefwerk(entry, files, issues, options.generators ?? GENERATOR_MODULES)
   issues.throwIfAny()
   if (content === undefined) throw new Error(`${proefwerkDir(entry)} yielded no result without reporting a problem`)
   return content
@@ -59,7 +70,8 @@ export interface ValidatedContent {
  * Validates the whole content tree. `files` maps every file path relative to the content root to its text.
  * Throws a ContentError listing every problem in every file.
  */
-export function validateContentTree(files: ReadonlyMap<string, string>): ValidatedContent {
+export function validateContentTree(files: ReadonlyMap<string, string>, options: ValidateOptions = {}): ValidatedContent {
+  const generators = options.generators ?? GENERATOR_MODULES
   const issues = new IssueCollector()
   const indexText = files.get(INDEX_FILE)
   if (indexText === undefined) {
@@ -84,7 +96,7 @@ export function validateContentTree(files: ReadonlyMap<string, string>): Validat
     // Duplicates and folders without meta.json are already reported against index.json.
     if (seen.has(dir) || !own.has('meta.json')) continue
     seen.add(dir)
-    const content = collectProefwerk(entry, own, issues)
+    const content = collectProefwerk(entry, own, issues, generators)
     if (content !== undefined) proefwerken.push(content)
   }
   if (index !== undefined) {
@@ -157,6 +169,7 @@ function collectProefwerk(
   entry: ProefwerkEntry,
   files: ReadonlyMap<string, string>,
   issues: IssueCollector,
+  generators: GeneratorRegistry,
 ): ProefwerkContent | undefined {
   const dir = proefwerkDir(entry)
   const before = issues.issues.length
@@ -192,6 +205,13 @@ function collectProefwerk(
   }
   const content: ProefwerkContent = { entry, meta, vocab, verbs, phrases, rules, exercises }
   checkProefwerk(content, issues)
+  // Generators rely on consistent content, so the exercises are checked against them only after it passed.
+  if (issues.issues.length === before) {
+    const file = `${dir}/exercises.json`
+    content.exercises.forEach((exercise, i) => {
+      for (const issue of checkExercise(content, exercise, generators)) issues.add(file, [i, ...issue.path], issue.message)
+    })
+  }
   return issues.issues.length === before ? content : undefined
 }
 

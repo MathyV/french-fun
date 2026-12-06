@@ -1,0 +1,124 @@
+// Types shared by the generators: what a generator module provides and the items it builds.
+// Node-runnable (see src/core/content/schema.ts). See docs/EXERCISE-SYSTEM.md.
+import type * as v from 'valibot'
+import type { Candidate, CheckRequest } from '../checker/index.ts'
+import type { Exercise, Generator, Interaction, ProefwerkContent, Tense } from '../content/schema.ts'
+import type { DerivationStep, NegationWord, Subject } from '../engine/index.ts'
+
+/** Random number in [0, 1). Generators take randomness only from the Rng they are given. */
+export type Rng = () => number
+
+/**
+ * Stable id of an item, used to store its progress: `vocab:echarpe:nl-fr`, `conj:se-lever:passe-compose`,
+ * `prep:belgique:to`, `theory:<question id>`.
+ */
+export type ItemKey = string
+
+/** One entry of an exercise's finite item pool. Building the item from it is where randomness comes in. */
+export interface Seed {
+  key: ItemKey
+  topic: string
+  /** Rule ids the item practises. */
+  rules: readonly string[]
+}
+
+/** What the student is asked. The UI renders it; the text is Dutch or French, never English. */
+export type Prompt =
+  | { kind: 'translate'; from: 'nl' | 'fr'; text: string; form?: 'm' | 'f' }
+  | { kind: 'conjugate'; subject: Subject; verbLabel: string; verbNl: string; tense: Tense; negation: NegationWord | null }
+  | { kind: 'gap'; before: string; after: string; nl?: string }
+  | { kind: 'question'; text: string }
+
+/** A checker candidate with the derivation of the wrong answer, to explain the mistake step by step. */
+export interface DiagnosedCandidate extends Candidate {
+  derivation?: readonly DerivationStep[]
+}
+
+/** A wrong option for choice interactions. */
+export interface Distractor {
+  text: string
+  /** Rule ids the student got wrong when choosing it; empty for a plausible but unrelated option. */
+  rules: readonly string[]
+  gloss?: { fr: string; nl: string }
+  derivation?: readonly DerivationStep[]
+}
+
+/** One question of a round, ready for any interaction it fits. */
+export interface Item {
+  key: ItemKey
+  topic: string
+  exerciseId: string
+  prompt: Prompt
+  /** Request for the checker for typed answers. */
+  check: CheckRequest<DiagnosedCandidate>
+  /** How the correct answer is derived. */
+  derivation: readonly DerivationStep[]
+  rules: readonly string[]
+  /** Most plausible first. */
+  distractors: readonly Distractor[]
+  /** Options that replace generated ones in a choice, such as vrouwelijk / mannelijk / meervoud. */
+  fixedOptions?: readonly string[]
+  /** The two sides for a match interaction. */
+  pair?: { left: string; right: string }
+  /** Dutch explanation shown after the answer. */
+  why?: string
+  /** The correct French text, for speech. */
+  french: string
+  /** Interactions this item fits. */
+  interactions: readonly Interaction[]
+}
+
+/** A problem in an exercise, with a JSON path relative to the exercise. */
+export interface ExerciseIssue {
+  path: (string | number)[]
+  message: string
+}
+
+/**
+ * A generator implementation with its config type C. Register it through defineGenerator, which hides C so
+ * generators with different configs fit in one registry.
+ */
+export interface GeneratorModule<C> {
+  name: Generator
+  /** Validates `config` of an exercise and fills in defaults. A strict object, so misspelt fields are reported. */
+  configSchema: v.GenericSchema<unknown, C>
+  /** Interactions the generator can produce items for. */
+  interactions: readonly Interaction[]
+  /** The finite item pool of the exercise. No randomness. */
+  seeds(content: ProefwerkContent, exercise: Exercise, config: C): Seed[]
+  /** Builds the item for a seed key. Throws for an unknown key. */
+  build(content: ProefwerkContent, exercise: Exercise, config: C, key: ItemKey, rng: Rng): Item
+  /** Checks of the config against the content that the schema cannot express, such as ids that must exist. */
+  check?(content: ProefwerkContent, config: C): ExerciseIssue[]
+  /** Rule ids this exercise can diagnose; each needs a rule card in rules.json. */
+  diagnosableRules?(content: ProefwerkContent, exercise: Exercise, config: C): readonly string[]
+}
+
+/** A generator applied to one exercise with its parsed config. */
+export interface BoundGenerator {
+  seeds(): Seed[]
+  build(key: ItemKey, rng: Rng): Item
+  check(): ExerciseIssue[]
+  diagnosableRules(): readonly string[]
+}
+
+/** A registered generator; its config type is hidden behind `bind`. */
+export interface RegisteredGenerator {
+  readonly name: Generator
+  readonly interactions: readonly Interaction[]
+  /** Parses the exercise's config. Config issues have paths starting with `config`. */
+  bind(
+    content: ProefwerkContent,
+    exercise: Exercise,
+  ): { ok: true; generator: BoundGenerator } | { ok: false; issues: ExerciseIssue[] }
+}
+
+/** Generators by name. A missing name is a generator that is not implemented. */
+export type GeneratorRegistry = Readonly<Partial<Record<Generator, RegisteredGenerator>>>
+
+/** An exercise ready to build items. */
+export interface PreparedExercise {
+  exercise: Exercise
+  seeds: readonly Seed[]
+  build(key: ItemKey, rng: Rng): Item
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ContentError } from '../src/core/content/issues.ts'
 import type { ContentIssue } from '../src/core/content/issues.ts'
 import { parseProefwerk, validateContentTree } from '../src/core/content/validate.ts'
+import { TEST_GENERATORS } from './support/test-generator.ts'
 
 const PREFIX = './fixtures/content/'
 const PW = '2026-2027/proefwerk-test'
@@ -11,6 +12,11 @@ const fixture: ReadonlyMap<string, string> = new Map(
     import.meta.glob<string>('./fixtures/content/**/*.json', { query: '?raw', import: 'default', eager: true }),
   ).map(([key, text]) => [key.slice(PREFIX.length), text]),
 )
+
+/** Validates with the test generator standing in for the generators the fixture uses that are not implemented yet. */
+function validate(files: ReadonlyMap<string, string>): ReturnType<typeof validateContentTree> {
+  return validateContentTree(files, { generators: TEST_GENERATORS })
+}
 
 type Json = Record<string, unknown> & unknown[]
 
@@ -23,9 +29,9 @@ function withJson(path: string, change: (json: Json) => void, files = fixture): 
   return new Map(files).set(path, JSON.stringify(json))
 }
 
-function issuesOf(files: ReadonlyMap<string, string>): readonly ContentIssue[] {
+function issuesOf(files: ReadonlyMap<string, string>, run = validate): readonly ContentIssue[] {
   try {
-    validateContentTree(files)
+    run(files)
   } catch (error) {
     if (error instanceof ContentError) return error.issues
     throw error
@@ -39,7 +45,7 @@ function expectIssue(files: ReadonlyMap<string, string>, file: string, path: str
 
 describe('validateContentTree', () => {
   it('accepts the valid fixture and applies defaults', () => {
-    const { index, proefwerken } = validateContentTree(fixture)
+    const { index, proefwerken } = validate(fixture)
     expect(index.proefwerken).toHaveLength(1)
     expect(proefwerken).toHaveLength(1)
     const [content] = proefwerken
@@ -102,7 +108,7 @@ describe('validateContentTree', () => {
         { file: 'index.json', path: '$.proefwerken[0]', message: `folder ${PW} does not exist or has no meta.json` },
       ])
       const own = new Map([...files].filter(([path]) => path.startsWith(`${PW}/`)).map(([path, text]) => [path.slice(PW.length + 1), text]))
-      const entry = validateContentTree(fixture).index.proefwerken[0]
+      const entry = validate(fixture).index.proefwerken[0]
       expect(() => parseProefwerk(entry, own)).toThrow(/proefwerk-test\/meta\.json \$: file is missing/)
     })
 
@@ -208,7 +214,7 @@ describe('validateContentTree', () => {
     })
 
     it('accepts a card whose id is an engine rule id', () => {
-      expect(() => validateContentTree(fixture)).not.toThrow()
+      expect(() => validate(fixture)).not.toThrow()
     })
 
     it('reports a card with an unknown id that is not marked theoryOnly', () => {
@@ -224,7 +230,7 @@ describe('validateContentTree', () => {
         Object.assign(json[1] as Record<string, unknown>, { id: 'alleen-theorie', theoryOnly: true })
         ;(json[0] as Record<string, unknown>).related = ['alleen-theorie']
       })
-      expect(() => validateContentTree(files)).not.toThrow()
+      expect(() => validate(files)).not.toThrow()
     })
 
     it('reports a theoryOnly card whose id is an engine rule id', () => {
@@ -377,7 +383,7 @@ describe('validateContentTree', () => {
     })
 
     it('accepts a direct object on a pronominal verb', () => {
-      const content = validateContentTree(fixture).proefwerken[0]
+      const content = validate(fixture).proefwerken[0]
       expect(content.verbs.find((v) => v.id === 'se-brosser-les-dents')).toMatchObject({ directObject: 'les dents' })
     })
 
@@ -419,7 +425,7 @@ describe('validateContentTree', () => {
         for (const v of list) v.tenses = (v.tenses as string[]).filter((t) => t !== 'passe-compose')
         json.splice(0, 2)
       })
-      expect(() => validateContentTree(files)).not.toThrow()
+      expect(() => validate(files)).not.toThrow()
     })
 
     it('rejects pronominal verbs whose reflexive pronoun is always indirect', () => {
@@ -433,11 +439,11 @@ describe('validateContentTree', () => {
       const plain = verb(9, (v) => {
         Object.assign(v, { id: 'parler', group: 'er', infinitive: 'parler', participle: 'parlé' })
       })
-      expect(() => validateContentTree(plain)).not.toThrow()
+      expect(() => validate(plain)).not.toThrow()
       const withObject = verb(10, (v) => {
         Object.assign(v, { id: 'se-parler-poliment', infinitive: 'parler', participle: 'parlé', directObject: 'bonjour' })
       })
-      expect(() => validateContentTree(withObject)).not.toThrow()
+      expect(() => validate(withObject)).not.toThrow()
     })
 
     it('reports the engine error of a verb that cannot be conjugated, once per message', () => {
@@ -456,6 +462,87 @@ describe('validateContentTree', () => {
       })
       const issues = issuesOf(files)
       expect(issues.every((i) => !i.message.startsWith('cannot conjugate'))).toBe(true)
+    })
+  })
+
+  describe('exercises.json against the generators', () => {
+    const EX = `${PW}/exercises.json`
+
+    /** The fixture with the first exercise (landen-voorzetsels, topic landen) changed by `change`. */
+    function exercise(change: (exercise: Record<string, unknown>) => void): Map<string, string> {
+      return withJson(EX, (json) => {
+        change(json[0] as Record<string, unknown>)
+      })
+    }
+
+    function config(values: Record<string, unknown>): Map<string, string> {
+      return exercise((ex) => {
+        ex.config = { ...(ex.config as Record<string, unknown>), ...values }
+      })
+    }
+
+    it('reports an exercise whose generator is not implemented with the shipped generators', () => {
+      const issues = issuesOf(fixture, (files) => validateContentTree(files))
+      expect(issues).toEqual([
+        { file: EX, path: '$[0].generator', message: 'generator "preposition" is not implemented' },
+        { file: EX, path: '$[1].generator', message: 'generator "theory" is not implemented' },
+      ])
+    })
+
+    it('reports config that fails the generator schema, under config', () => {
+      expectIssue(config({ itemsPerRound: 3 }), EX, '$[0].config.itemsPerRound', /Invalid value/)
+    })
+
+    it('reports an interaction the generator does not support', () => {
+      const files = exercise((ex) => {
+        ex.interactions = ['choice', 'type', 'match']
+      })
+      expectIssue(files, EX, '$[0].interactions[2]', /does not support "match"; it supports choice, truefalse, type/)
+    })
+
+    it("reports the generator's own check", () => {
+      expectIssue(config({ requires: ['bestaat-niet'] }), EX, '$[0].config.requires[0]', 'unknown vocab id "bestaat-niet"')
+    })
+
+    it('reports an exercise with fewer than 4 items', () => {
+      const files = exercise((ex) => {
+        ex.topic = 'kleding'
+      })
+      expectIssue(files, EX, '$[0]', 'has 1 items; an exercise needs at least 4')
+    })
+
+    it('reports each covered topic with fewer than 4 items', () => {
+      const files = exercise((ex) => {
+        delete ex.topic
+      })
+      const messages = issuesOf(files).map((issue) => `${issue.path} ${issue.message}`)
+      expect(messages).toEqual([
+        '$[0] topic "kleding" has 1 items; each topic needs at least 4',
+        '$[0] topic "film" has 3 items; each topic needs at least 4',
+        '$[0] topic "routine" has 1 items; each topic needs at least 4',
+      ])
+    })
+
+    it('reports an item that cannot be built', () => {
+      expectIssue(config({ broken: ['belgique'] }), EX, '$[0]', 'item "test:belgique" cannot be built: "belgique" is broken on purpose')
+    })
+
+    it('reports a diagnosable rule without a rule card (D7)', () => {
+      const files = config({ diagnoses: ['country-gender-e', 'noun-gender'] })
+      expect(issuesOf(files)).toEqual([
+        { file: EX, path: '$[0]', message: 'rule "noun-gender" can be diagnosed in this exercise but has no rule card in rules.json' },
+      ])
+    })
+
+    it('accepts diagnosable rules that all have a card', () => {
+      expect(() => validate(config({ diagnoses: ['country-gender-e', 'prep-en-feminine'] }))).not.toThrow()
+    })
+
+    it('checks the exercises only once the rest of the proefwerk is valid', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).topic = 'bestaat-niet'
+      }, config({ itemsPerRound: 3 }))
+      expect(issuesOf(files).map((issue) => `${issue.file} ${issue.path}`)).toEqual([`${PW}/vocab.json $[0].topic`])
     })
   })
 })

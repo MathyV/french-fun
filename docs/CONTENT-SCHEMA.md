@@ -336,9 +336,32 @@ The exercise types the student can pick, as in [EXERCISE-SYSTEM.md](EXERCISE-SYS
 | `config` | object | Generator settings. |
 | `baseXp` | integer from 1 | XP per correct answer before bonuses. |
 
-TODO: each generator validates its own `config` and the interactions it supports, once the generators exist.
-
 A visible proefwerk needs at least one exercise.
+
+### exercises.json config
+
+Every generator validates the `config` of its exercises itself. Once the rest of the proefwerk is valid, each
+exercise is checked against its generator (`checkExercise` in `src/core/generators/registry.ts`), and each
+problem is reported in `exercises.json` at the exercise:
+
+- The generator must be implemented: `generator` names a module registered in `GENERATOR_MODULES`. Content that
+  names a generator without a module is invalid.
+- `config` must match the generator's config schema; problems are reported under `config`, e.g.
+  `$[0].config.itemsPerRound`. A config schema is a strict object, so a misspelt field is reported; optional fields get their default.
+- Every listed interaction must be one the generator supports.
+- The generator's own cross-checks against the content must pass, e.g. that an id in `config` exists.
+- The exercise must have at least 4 items, and so must every topic its items belong to.
+- Every item must build.
+- Every rule id the exercise can diagnose needs a rule card in `rules.json` with that id, so that every diagnosed
+  mistake can be explained.
+
+Fields shared by several generators:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `itemsPerRound` | integer from 4 to 20, optional, default 10 | Items in one round. |
+
+Each generator documents its own fields in a subsection here.
 
 ## Validation
 
