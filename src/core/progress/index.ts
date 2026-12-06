@@ -21,5 +21,15 @@ export { BACKUP_PREFIX, MAX_BACKUP_CHARS, backupKey, loadDoc, saveDoc } from './
 export type { KeyValueStorage, LoadResult, ResetReason, StorageNotice, VersionedDoc } from './storage.ts'
 export { createProgressStore } from './store.ts'
 export type { AnswerRecord, AnswerUpdate, LearningState, ProgressStore, StoreEvent } from './store.ts'
-export { dueDay, isDue, LEITNER_INTERVALS, leitnerUpdate, MASTERED_BOX, masteryOf, MAX_BOX } from './leitner.ts'
-export type { Mastery } from './leitner.ts'
+export {
+  boxProgress,
+  dueDay,
+  isDue,
+  LEITNER_INTERVALS,
+  leitnerUpdate,
+  MASTERED_BOX,
+  masteryOf,
+  MAX_BOX,
+  progressOf,
+} from './leitner.ts'
+export type { Mastery, Progress } from './leitner.ts'

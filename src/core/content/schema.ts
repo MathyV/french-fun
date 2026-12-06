@@ -53,6 +53,8 @@ export const ContentIndexSchema = v.strictObject({
 export const TopicSchema = v.strictObject({
   id: IdSchema,
   label: TextSchema,
+  /** Emoji of the topic's box on the proefwerk home; unique within the proefwerk. */
+  icon: v.optional(TextSchema),
 })
 
 export const MetaSchema = v.strictObject({

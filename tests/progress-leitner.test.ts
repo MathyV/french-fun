@@ -1,14 +1,16 @@
-// Leitner update of items and rules, due days and mastery, on a fixed day.
+// Leitner update of items and rules, due days, progress and mastery, on a fixed day.
 import { describe, expect, it } from 'vitest'
 import type { OutcomeKind } from '../src/core/checker/policy.ts'
 import type { Seed } from '../src/core/generators/types.ts'
 import {
+  boxProgress,
   createProgressStore,
   dueDay,
   isDue,
   LEITNER_INTERVALS,
   leitnerUpdate,
   masteryOf,
+  progressOf,
 } from '../src/core/progress/index.ts'
 import type { AnswerRecord, ItemProgress, LearningState, RuleProgress } from '../src/core/progress/index.ts'
 import { FakeStorage } from './progress-fake-storage.ts'
@@ -208,5 +210,41 @@ describe('masteryOf', () => {
 
   it('is 0 without seeds', () => {
     expect(masteryOf([], progress, 'kleding')).toEqual({ mastered: 0, total: 0, share: 0 })
+  })
+})
+
+describe('boxProgress', () => {
+  it('counts every box above the first as a quarter', () => {
+    expect([undefined, 1, 2, 3, 4, 5].map(boxProgress)).toEqual([0, 0, 0.25, 0.5, 0.75, 1])
+  })
+})
+
+describe('progressOf', () => {
+  const seeds: Seed[] = [
+    { key: 'a', topic: 'kleding', rules: [] },
+    { key: 'b', topic: 'kleding', rules: [] },
+    { key: 'c', topic: 'kleding', rules: [] },
+    { key: 'd', topic: 'landen', rules: [] },
+    // The same item from a second exercise counts once.
+    { key: 'a', topic: 'kleding', rules: [] },
+  ]
+  // a: 0.75, b: 0.5, c: unseen, d: 1; e is stored but no seed of these.
+  const progress = { items: { a: item(4), b: item(3), d: item(5), e: item(5) } }
+
+  it('averages the box progress over the distinct seeds', () => {
+    expect(progressOf(seeds, progress)).toEqual({ practised: 3, total: 4, share: 2.25 / 4 })
+  })
+
+  it('limits to one topic', () => {
+    expect(progressOf(seeds, progress, 'kleding')).toEqual({ practised: 2, total: 3, share: 1.25 / 3 })
+  })
+
+  it('moves with a first correct answer but not with an item in box 1', () => {
+    expect(progressOf(seeds, { items: { c: item(1) } }).share).toBe(0)
+    expect(progressOf(seeds, { items: { c: item(2) } }).share).toBe(0.25 / 4)
+  })
+
+  it('is 0 without seeds', () => {
+    expect(progressOf([], progress, 'kleding')).toEqual({ practised: 0, total: 0, share: 0 })
   })
 })

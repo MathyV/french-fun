@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { LoadedEntry } from '../core/content/loader.ts'
   import ExerciseTile from './ExerciseTile.svelte'
-  import { overallMastery, tiles, topicRows } from './home.ts'
+  import { overallProgress, tiles, topicBoxes } from './home.ts'
+  import ProgressBar from './ProgressBar.svelte'
   import { href } from './route.ts'
   import type { LoadedProefwerk } from './state/content.ts'
   import { progress } from './state/progress.svelte.ts'
-  import TopicList from './TopicList.svelte'
+  import TopicGrid from './TopicGrid.svelte'
+  import XpTotal from './XpTotal.svelte'
 
   let { entry, loaded }: { entry: LoadedEntry; loaded: LoadedProefwerk } = $props()
 
@@ -13,8 +15,8 @@
   let selected: string | null = $state(null)
 
   const stored = $derived(progress.proefwerk(loaded.pwKey))
-  const rows = $derived(topicRows(loaded.content.meta.topics, loaded.exercises, stored))
-  const overall = $derived(overallMastery(loaded.exercises, stored))
+  const boxes = $derived(topicBoxes(loaded.content.meta.topics, loaded.exercises, stored))
+  const overall = $derived(overallProgress(loaded.exercises, stored))
   const shown = $derived(tiles(loaded.exercises, selected, stored))
 
   function roundHref(exerciseId: string): string {
@@ -41,9 +43,18 @@
     </ul>
   </section>
 {:else}
+  <div class="overall">
+    <button type="button" class="overall-button" aria-pressed={selected === null} onclick={() => (selected = null)}>
+      <span class="overall-label">Alle onderwerpen</span>
+      <ProgressBar progress={overall} />
+    </button>
+    <XpTotal xp={progress.global.totalXp} />
+  </div>
+
+  <!-- "Achievements" is the one English word in the UI, on purpose: the owner chose it as a known motivator. -->
   <section aria-labelledby="topics-heading">
-    <h2 id="topics-heading">Wat moet je kunnen?</h2>
-    <TopicList {rows} {overall} {selected} onSelect={(topicId) => (selected = topicId)} />
+    <h2 id="topics-heading">Achievements</h2>
+    <TopicGrid {boxes} {selected} onSelect={(topicId) => (selected = topicId)} />
   </section>
 
   <section aria-labelledby="exercises-heading">
@@ -53,7 +64,7 @@
     {:else}
       <ul class="tiles">
         {#each shown as tile (tile.exercise.id)}
-          <li><ExerciseTile exercise={tile.exercise} mastery={tile.mastery} href={roundHref(tile.exercise.id)} /></li>
+          <li><ExerciseTile exercise={tile.exercise} progress={tile.progress} href={roundHref(tile.exercise.id)} /></li>
         {/each}
       </ul>
     {/if}
@@ -72,7 +83,47 @@
   }
 
   section {
-    margin-top: 1.5rem;
+    margin-top: 1.25rem;
+  }
+
+  .overall {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .overall-button {
+    flex: 1;
+    display: grid;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.625rem;
+    background: var(--color-surface);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .overall-button:hover {
+    border-color: var(--color-primary);
+  }
+
+  .overall-button[aria-pressed='true'] {
+    border: 2px solid var(--color-primary);
+    padding: calc(0.5rem - 1px) calc(0.75rem - 1px);
+  }
+
+  /* The selection is also shown with a mark, not with the border colour only. */
+  .overall-button[aria-pressed='true'] .overall-label::before {
+    content: '\2713\00a0';
+    color: var(--color-primary);
+  }
+
+  .overall-label {
+    font-weight: 600;
   }
 
   .plain {

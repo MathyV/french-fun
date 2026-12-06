@@ -1,15 +1,15 @@
 <script lang="ts">
   import type { Exercise } from '../core/content/schema.ts'
-  import type { Mastery } from '../core/progress/index.ts'
-  import MasteryBar from './MasteryBar.svelte'
+  import type { Progress } from '../core/progress/index.ts'
+  import ProgressBar from './ProgressBar.svelte'
 
-  let { exercise, mastery, href }: { exercise: Exercise; mastery: Mastery; href: string } = $props()
+  let { exercise, progress, href }: { exercise: Exercise; progress: Progress; href: string } = $props()
 </script>
 
 <a class="card tile" {href}>
   <span class="icon" aria-hidden="true">{exercise.icon}</span>
   <span class="title">{exercise.title}</span>
-  <MasteryBar {mastery} small />
+  <ProgressBar {progress} small />
 </a>
 
 <style>

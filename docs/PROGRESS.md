@@ -10,7 +10,7 @@ tests.
 | `schema.ts` | Keys, current versions, Valibot schemas and migrations of the stored documents |
 | `store.ts` | `createProgressStore`: loads on first use, records answers and rounds, saves, reports notices |
 | `day.ts` | Local calendar days (`localDay`, `addDays`, `daysBetween`) |
-| `leitner.ts` | Spaced repetition: `leitnerUpdate`, `LEITNER_INTERVALS`, `dueDay`, `isDue`, `masteryOf` |
+| `leitner.ts` | Spaced repetition: `leitnerUpdate`, `LEITNER_INTERVALS`, `dueDay`, `isDue`, `progressOf`, `masteryOf` |
 
 ## Keys and documents
 
@@ -112,7 +112,8 @@ in a box is due again a fixed number of local days after it was last answered:
 |---|---|---|---|---|---|
 | Due after (days) | 0 | 1 | 3 | 7 | 14 |
 
-An item or rule is due when `due <= today`. An item in box 4 or higher counts as mastered.
+An item or rule is due when `due <= today`. An item in box 4 or higher counts as mastered (see
+[Progress and mastery](#progress-and-mastery)).
 
 ```mermaid
 stateDiagram-v2
@@ -146,11 +147,21 @@ a record with `repeat: true` (a further answer to an item already answered in th
     changed, so a rule moves up at most once per local day and a rule missed today stays in box 1 until tomorrow;
   - a mistake that did not diagnose the rule: unchanged, as it says nothing about the rule.
 
-### Mastery
+### Progress and mastery
 
-`masteryOf(seeds, progress, topic?)` returns `{ mastered, total, share }`: the distinct seed keys (of the topic, when
-given) and how many of them are in box 4 or higher. Pass the seeds of every exercise of the proefwerk; an item that
-two exercises share counts once.
+Both count the distinct seed keys of the given seeds (of the topic, when given). Pass the seeds of every exercise of
+the proefwerk; an item that two exercises share counts once.
+
+- **Progress** is what every bar and ring of the UI shows, so each correct answer moves it.
+  `progressOf(seeds, progress, topic?)` returns `{ practised, total, share }`: `share` is the average over the seeds
+  of `boxProgress(box)`, `practised` the number of seeds with a stored item.
+
+  | Box | unseen | 1 | 2 | 3 | 4 | 5 |
+  |---|---|---|---|---|---|---|
+  | `boxProgress` | 0 | 0 | 0.25 | 0.5 | 0.75 | 1 |
+
+- **Mastery** is the stricter measure for badges: `masteryOf(seeds, progress, topic?)` returns
+  `{ mastered, total, share }`, with `mastered` the seeds in box `MASTERED_BOX` (4) or higher ("onder de knie").
 
 ### Choosing the seeds of a round
 

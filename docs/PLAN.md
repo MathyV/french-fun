@@ -97,7 +97,7 @@ flowchart LR
     /feedback             ← what the feedback screen shows for one answer (see SESSION.md)
   /ui                     ← Svelte screens plus the pure .ts logic behind them
     route.ts, router.svelte.ts   ← hash routes
-    StartScreen, ProefwerkHome, TopicList, ExerciseTile, MasteryBar, RoundScreen, …
+    StartScreen, ProefwerkHome, TopicGrid, ExerciseTile, ProgressBar, XpTotal, RoundScreen, …
     /interactions         ← choice (also true/false), match, type with accent bar, prompt view
     /feedback             ← feedback panel, answer diff, rule card, round summary, Dutch messages
     /state                ← loaded content and the progress store as Svelte state
@@ -116,7 +116,7 @@ so scripts and tests can use it directly. Everything that needs Svelte or the DO
 
 ```mermaid
 flowchart LR
-  P["Start: kies een proefwerk<br/>#/<br/>current one on top,<br/>older ones under 'Vorige proefwerken'"] --> H["Proefwerk home<br/>#/p/&lt;schoolyear&gt;/&lt;id&gt;<br/>topics + mastery + exercise tiles"]
+  P["Start: kies een proefwerk<br/>#/<br/>current one on top,<br/>older ones under 'Vorige proefwerken'"] --> H["Proefwerk home<br/>#/p/&lt;schoolyear&gt;/&lt;id&gt;<br/>progress, topic boxes + exercise tiles"]
   H --> R["Round<br/>#/p/&lt;schoolyear&gt;/&lt;id&gt;/oefen/&lt;exerciseId&gt;?onderwerp=&lt;topicId&gt;"]
   R -->|Stoppen| H
   R --> S[Summary inside the round screen]
@@ -200,7 +200,7 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   **×1.5 / ×2 badge** on their tile in the menu. This nudges them to try everything.
 - **Daily quest**, e.g. "Speel 3 verschillende soorten oefeningen", "Typ 10 antwoorden zonder hint".
 - **Daily streak** 🔥 and a daily XP goal.
-- **Mastery per topic** (studiewijzer row) as progress bars, i.e. "wat moet ik nog studeren".
+- **Progress per topic** (studiewijzer row) as progress rings, i.e. "wat moet ik nog studeren".
 - **Spaced repetition** per item and per rule: mistakes come back sooner.
 - **"Mijn fouten"**: the rules you get wrong most often, each with a "Oefen dit" button.
 - **Badges**, e.g. "Alle oefentypes geprobeerd", "Passé composé-kampioen", "7 dagen op rij", "Foutenjager".

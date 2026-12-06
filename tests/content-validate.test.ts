@@ -173,6 +173,15 @@ describe('validateContentTree', () => {
       })
       expectIssue(files, `${PW}/meta.json`, '$.topics[4].id', /duplicate topic id "landen"/)
     })
+
+    it('reports a topic icon used twice, also when only the emoji selector differs', () => {
+      const files = withJson(`${PW}/meta.json`, (json) => {
+        const topics = json.topics as Record<string, unknown>[]
+        topics[0].icon = '\u{1F5FA}\uFE0F'
+        topics[2].icon = '\u{1F5FA}'
+      })
+      expectIssue(files, `${PW}/meta.json`, '$.topics[2].icon', /duplicate topic icon ".*" \(also at \$\.topics\[0\]\.icon\)/)
+    })
   })
 
   describe('unique ids', () => {

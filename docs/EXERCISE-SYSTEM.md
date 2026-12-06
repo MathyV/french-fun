@@ -169,12 +169,19 @@ in-scope words. They are practised at four levels:
 
 ## 5. Menu & free choice
 
-- The proefwerk home (`src/ui/ProefwerkHome.svelte`) shows the topics (studiewijzer rows) with their mastery, and
-  the exercise types as tiles.
+- The proefwerk home (`src/ui/ProefwerkHome.svelte`) shows, top to bottom:
+  - a full-width bar with the progress over all topics and the student's total XP (`totalXp`, over all
+    proefwerken); tapping the bar selects all topics;
+  - the section "Achievements" (the one English word in the UI, chosen as a known motivator): a grid of small
+    squares, one per topic with exercise items, each with the topic's `icon` inside a progress ring. The label is the
+    square's name and tooltip; the selected topic is named once under the grid, and tapping it again selects all
+    topics;
+  - the exercise types as tiles.
 - The student picks **any** type, optionally filtered by topic: selecting a topic shows only the tiles with at
   least 4 items of that topic and starts their rounds on that topic. There is no fixed path or locked levels.
-- Tiles show mastery: the share of the exercise's items in Leitner box 4 or higher (see
-  [PROGRESS.md](PROGRESS.md)).
+- Bars, rings and tiles show progress as a percentage, where every Leitner box counts (box 1 is 0%, box 5 is 100%,
+  see [PROGRESS.md](PROGRESS.md#progress-and-mastery)), so every correct answer is visible. The round header also
+  shows the total XP.
 - TODO: a "Mix" button that gives a varied session for students who don't want to choose.
 - TODO: a **discovery bonus** badge (×1.5 / ×2 XP) on types the student has played least (milestone 5, see
   PLAN.md §7).

@@ -1,35 +1,45 @@
-// What the proefwerk home shows: mastery per topic and the exercise tiles for the selected topic. Pure functions
+// What the proefwerk home shows: progress per topic and the exercise tiles for the selected topic. Pure functions
 // over the prepared exercises and the stored item progress, so they can be tested without a browser.
 import type { Exercise, Topic } from '../core/content/schema.ts'
 import { MIN_SEEDS } from '../core/generators/registry.ts'
 import type { PreparedExercise } from '../core/generators/types.ts'
-import { masteryOf, type LearningState, type Mastery } from '../core/progress/index.ts'
+import { progressOf, type LearningState, type Progress } from '../core/progress/index.ts'
 
 /** The parts of a prepared exercise the home needs. */
 export type HomeExercise = Pick<PreparedExercise, 'exercise' | 'seeds'>
 type Items = Pick<LearningState, 'items'>
 
-export interface TopicRow {
+/** The icon of a topic without its own icon in meta.json. */
+export const DEFAULT_TOPIC_ICON = '📌'
+
+export interface TopicBox {
   topic: Topic
+  /** The topic's icon, or DEFAULT_TOPIC_ICON. */
+  icon: string
   /** Over the seeds of every exercise with this topic; a seed shared by two exercises counts once. */
-  mastery: Mastery
+  progress: Progress
 }
 
 export interface Tile {
   exercise: Exercise
   /** Over the exercise's seeds of the selected topic, or all its seeds when no topic is selected. */
-  mastery: Mastery
+  progress: Progress
 }
 
-/** One row per topic of the proefwerk, in the order of meta.json. */
-export function topicRows(topics: readonly Topic[], exercises: readonly HomeExercise[], progress: Items): TopicRow[] {
+/**
+ * One box per topic of the proefwerk that has exercise seeds, in the order of meta.json. A topic without seeds has
+ * nothing to practise, so it gets no box.
+ */
+export function topicBoxes(topics: readonly Topic[], exercises: readonly HomeExercise[], progress: Items): TopicBox[] {
   const seeds = exercises.flatMap((prepared) => prepared.seeds)
-  return topics.map((topic) => ({ topic, mastery: masteryOf(seeds, progress, topic.id) }))
+  return topics
+    .map((topic) => ({ topic, icon: topic.icon ?? DEFAULT_TOPIC_ICON, progress: progressOf(seeds, progress, topic.id) }))
+    .filter((box) => box.progress.total > 0)
 }
 
-/** Mastery over every seed of the proefwerk, for "Alle onderwerpen". */
-export function overallMastery(exercises: readonly HomeExercise[], progress: Items): Mastery {
-  return masteryOf(
+/** Progress over every seed of the proefwerk, for the bar of all topics. */
+export function overallProgress(exercises: readonly HomeExercise[], progress: Items): Progress {
+  return progressOf(
     exercises.flatMap((prepared) => prepared.seeds),
     progress,
   )
@@ -46,12 +56,21 @@ export function tiles(exercises: readonly HomeExercise[], topicId: string | null
       : exercises.filter((prepared) => prepared.seeds.filter((seed) => seed.topic === topicId).length >= MIN_SEEDS)
   return shown.map((prepared) => ({
     exercise: prepared.exercise,
-    mastery: masteryOf(prepared.seeds, progress, topicId ?? undefined),
+    progress: progressOf(prepared.seeds, progress, topicId ?? undefined),
   }))
 }
 
-/** The mastery as words, so the bar never relies on colour or length alone. */
-export function masteryText(mastery: Mastery): string {
-  if (mastery.total === 0) return 'Nog geen oefeningen'
-  return `${mastery.mastered} van ${mastery.total} onder de knie`
+/**
+ * The progress as a whole percentage. It is rounded down, so 100% means every item is in the last box, but any
+ * progress shows at least 1%, so the first correct answer is visible.
+ */
+export function percentText(progress: Progress): string {
+  const percent = Math.floor(progress.share * 100)
+  return `${progress.share > 0 && percent === 0 ? 1 : percent}%`
+}
+
+/** The line under the topic boxes that names the selection. */
+export function selectionText(boxes: readonly TopicBox[], selected: string | null): string {
+  const box = boxes.find((candidate) => candidate.topic.id === selected)
+  return box === undefined ? 'Gekozen: alle onderwerpen' : `Gekozen: ${box.topic.label}`
 }

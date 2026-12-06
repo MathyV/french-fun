@@ -221,9 +221,18 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
   const file = (name: string): string => `${dir}/${name}`
 
   const topics = new Set<string>()
+  const topicIcons = new Map<string, string>()
   content.meta.topics.forEach((topic, i) => {
     if (topics.has(topic.id)) issues.add(file('meta.json'), ['topics', i, 'id'], `duplicate topic id "${topic.id}"`)
     topics.add(topic.id)
+    if (topic.icon !== undefined) {
+      // Emoji with and without the emoji presentation selector look the same, so they count as one icon.
+      const icon = topic.icon.replaceAll('\uFE0F', '')
+      const first = topicIcons.get(icon)
+      if (first !== undefined) {
+        issues.add(file('meta.json'), ['topics', i, 'icon'], `duplicate topic icon "${topic.icon}" (also at ${first})`)
+      } else topicIcons.set(icon, `$.topics[${i}].icon`)
+    }
   })
   const checkTopic = (name: string, i: number, topic: string | undefined): void => {
     if (topic !== undefined && !topics.has(topic)) {

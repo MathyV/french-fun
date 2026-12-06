@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 import type { Exercise, Topic } from '../src/core/content/schema.ts'
 import type { Seed } from '../src/core/generators/types.ts'
 import type { ItemProgress } from '../src/core/progress/index.ts'
-import { masteryText, overallMastery, tiles, topicRows, type HomeExercise } from '../src/ui/home.ts'
+import {
+  DEFAULT_TOPIC_ICON,
+  overallProgress,
+  percentText,
+  selectionText,
+  tiles,
+  topicBoxes,
+  type HomeExercise,
+} from '../src/ui/home.ts'
 
 function exercise(id: string, seeds: Array<[key: string, topic: string]>): HomeExercise {
   const ex: Exercise = {
@@ -22,7 +30,7 @@ function inBox(box: number): ItemProgress {
 }
 
 const topics: Topic[] = [
-  { id: 'landen', label: 'Landen' },
+  { id: 'landen', label: 'Landen', icon: '🗺️' },
   { id: 'werkwoorden', label: 'Werkwoorden' },
   { id: 'leeg', label: 'Nog niets' },
 ]
@@ -45,35 +53,42 @@ const vervoegen = exercise('vervoegen', [
 ])
 const exercises = [woorden, vervoegen]
 
-// Mastered: l1 (box 4), w1 (box 5). Not mastered: l2 (box 3). Unseen: the rest.
+// Progress: l1 box 4 (0.75), l2 box 3 (0.5), w1 box 5 (1). Unseen: the rest (0).
 const progress = { items: { l1: inBox(4), l2: inBox(3), w1: inBox(5) } }
 
-describe('topicRows', () => {
-  it('aggregates mastery per topic over all exercises, counting a shared seed once', () => {
-    const rows = topicRows(topics, exercises, progress)
-    expect(rows.map((row) => row.topic.id)).toEqual(['landen', 'werkwoorden', 'leeg'])
-    expect(rows[0].mastery).toEqual({ mastered: 1, total: 4, share: 0.25 })
-    expect(rows[1].mastery).toEqual({ mastered: 1, total: 6, share: 1 / 6 })
-    expect(rows[2].mastery).toEqual({ mastered: 0, total: 0, share: 0 })
+describe('topicBoxes', () => {
+  it('aggregates progress per topic over all exercises, counting a shared seed once', () => {
+    const boxes = topicBoxes(topics, exercises, progress)
+    expect(boxes.map((box) => box.topic.id)).toEqual(['landen', 'werkwoorden'])
+    expect(boxes[0].progress).toEqual({ practised: 2, total: 4, share: 1.25 / 4 })
+    expect(boxes[1].progress).toEqual({ practised: 1, total: 6, share: 1 / 6 })
+  })
+
+  it('leaves out topics without seeds', () => {
+    expect(topicBoxes(topics, exercises, progress).some((box) => box.topic.id === 'leeg')).toBe(false)
+  })
+
+  it('uses the topic icon, or the default icon', () => {
+    expect(topicBoxes(topics, exercises, progress).map((box) => box.icon)).toEqual(['🗺️', DEFAULT_TOPIC_ICON])
   })
 })
 
-describe('overallMastery', () => {
-  it('counts every distinct seed of the proefwerk', () => {
-    expect(overallMastery(exercises, progress)).toEqual({ mastered: 2, total: 10, share: 0.2 })
+describe('overallProgress', () => {
+  it('averages over every distinct seed of the proefwerk', () => {
+    expect(overallProgress(exercises, progress)).toEqual({ practised: 3, total: 10, share: 0.225 })
   })
 
   it('is empty without exercises', () => {
-    expect(overallMastery([], progress)).toEqual({ mastered: 0, total: 0, share: 0 })
+    expect(overallProgress([], progress)).toEqual({ practised: 0, total: 0, share: 0 })
   })
 })
 
 describe('tiles', () => {
-  it('shows every exercise with its whole mastery when no topic is selected', () => {
+  it('shows every exercise with its whole progress when no topic is selected', () => {
     const shown = tiles(exercises, null, progress)
     expect(shown.map((tile) => tile.exercise.id)).toEqual(['woorden', 'vervoegen'])
-    expect(shown[0].mastery).toEqual({ mastered: 2, total: 6, share: 2 / 6 })
-    expect(shown[1].mastery).toEqual({ mastered: 1, total: 5, share: 0.2 })
+    expect(shown[0].progress).toEqual({ practised: 3, total: 6, share: 2.25 / 6 })
+    expect(shown[1].progress).toEqual({ practised: 1, total: 5, share: 0.2 })
   })
 
   it('hides exercises with fewer than 4 seeds of the selected topic', () => {
@@ -83,20 +98,38 @@ describe('tiles', () => {
   })
 
   it('measures a tile over the seeds of the selected topic', () => {
-    expect(tiles(exercises, 'landen', progress)[0].mastery).toEqual({ mastered: 1, total: 4, share: 0.25 })
+    expect(tiles(exercises, 'landen', progress)[0].progress).toEqual({ practised: 2, total: 4, share: 1.25 / 4 })
   })
 
-  it('reads an empty progress as nothing mastered', () => {
-    expect(tiles([vervoegen], null, { items: {} })[0].mastery).toEqual({ mastered: 0, total: 5, share: 0 })
+  it('reads an empty progress as no progress', () => {
+    expect(tiles([vervoegen], null, { items: {} })[0].progress).toEqual({ practised: 0, total: 5, share: 0 })
   })
 })
 
-describe('masteryText', () => {
-  it('states the counts in Dutch', () => {
-    expect(masteryText({ mastered: 3, total: 12, share: 0.25 })).toBe('3 van 12 onder de knie')
+describe('percentText', () => {
+  const of = (share: number) => percentText({ practised: 1, total: 1, share })
+
+  it('rounds down to a whole percentage', () => {
+    expect(of(0.4)).toBe('40%')
+    expect(of(0.3125)).toBe('31%')
+    expect(of(0.999)).toBe('99%')
+    expect(of(1)).toBe('100%')
   })
 
-  it('says when there is nothing to practise', () => {
-    expect(masteryText({ mastered: 0, total: 0, share: 0 })).toBe('Nog geen oefeningen')
+  it('shows any progress as at least 1%', () => {
+    expect(of(0.001)).toBe('1%')
+    expect(of(0)).toBe('0%')
+  })
+})
+
+describe('selectionText', () => {
+  const boxes = topicBoxes(topics, exercises, progress)
+
+  it('names the selected topic', () => {
+    expect(selectionText(boxes, 'werkwoorden')).toBe('Gekozen: Werkwoorden')
+  })
+
+  it('names all topics when none is selected', () => {
+    expect(selectionText(boxes, null)).toBe('Gekozen: alle onderwerpen')
   })
 })

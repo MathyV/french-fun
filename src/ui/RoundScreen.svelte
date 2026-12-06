@@ -30,6 +30,7 @@
   import type { MatchPair } from './interactions/match.ts'
   import type { LoadedProefwerk } from './state/content.ts'
   import { progress } from './state/progress.svelte.ts'
+  import XpTotal from './XpTotal.svelte'
 
   /**
    * One round of an exercise, from the first question to the summary. Every answer's progress is saved as soon as
@@ -145,7 +146,10 @@
     <RoundSummary summary={summary(round)} {rules} onagain={newRound} onhome={onBack} />
   {:else if view !== null}
     <div class="top">
-      {@render heading()}
+      <div class="head-row">
+        {@render heading()}
+        <XpTotal xp={progress.global.totalXp} />
+      </div>
       <div class="bar-row">
         <div
           class="progress"
@@ -257,6 +261,13 @@
 
   .top {
     margin-bottom: 1rem;
+  }
+
+  .head-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
   }
 
   .bar-row {

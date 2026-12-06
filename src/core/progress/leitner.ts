@@ -94,3 +94,38 @@ export function masteryOf(seeds: Iterable<Seed>, progress: Pick<LearningState, '
   }
   return { mastered, total: keys.size, share: keys.size === 0 ? 0 : mastered / keys.size }
 }
+
+export interface Progress {
+  /** Distinct seeds (by key) with a stored item, whatever its box. */
+  practised: number
+  /** Distinct seeds (by key). */
+  total: number
+  /** Average over the distinct seeds of `boxProgress`, 0 for no seeds. */
+  share: number
+}
+
+/** How far one item is: unseen and box 1 are 0, every box higher adds a quarter, box 5 is 1. */
+export function boxProgress(box: number | undefined): number {
+  if (box === undefined) return 0
+  return (box - 1) / (MAX_BOX - 1)
+}
+
+/**
+ * Progress of the given seeds, of one topic when `topic` is set: every box counts, so each correct answer moves it.
+ * Seeds of several exercises are counted once per key.
+ */
+export function progressOf(seeds: Iterable<Seed>, progress: Pick<LearningState, 'items'>, topic?: string): Progress {
+  const keys = new Set<string>()
+  for (const seed of seeds) {
+    if (topic === undefined || seed.topic === topic) keys.add(seed.key)
+  }
+  let practised = 0
+  let sum = 0
+  for (const key of keys) {
+    const item = progress.items[key]
+    if (item === undefined) continue
+    practised++
+    sum += boxProgress(item.box)
+  }
+  return { practised, total: keys.size, share: keys.size === 0 ? 0 : sum / keys.size }
+}

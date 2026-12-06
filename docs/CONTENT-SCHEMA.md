@@ -82,7 +82,7 @@ file or editing `index.json` regenerates the module and reloads the page.
 {
   "title": "Proefwerk 1: Adieu les vacances en Au cinéma",
   "topics": [
-    { "id": "d1-er1-landen", "label": "Ik kan landen, nationaliteiten en talen benoemen." }
+    { "id": "d1-er1-landen", "label": "Ik kan landen, nationaliteiten en talen benoemen.", "icon": "🗺️" }
   ]
 }
 ```
@@ -93,6 +93,7 @@ file or editing `index.json` regenerates the module and reloads the page.
 | `topics` | list, at least one | The rows of the studiewijzer. |
 | `topics[].id` | id | Referenced by `topic` everywhere else. |
 | `topics[].label` | text | The Dutch "Ik kan …" row. |
+| `topics[].icon` | text, optional | Emoji in the topic's square on the proefwerk home; a topic without one gets a neutral pin. Unique within the proefwerk (an emoji with and without the emoji selector U+FE0F counts as the same); topics of one theme get different icons of that theme. |
 
 ## vocab.json
 
