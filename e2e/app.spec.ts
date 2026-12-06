@@ -131,7 +131,7 @@ test('a perfect round completes the daily quest of the day, with its reward', as
     daily: null,
     streak: { current: 0, best: 0, last: null },
     badges: {
-      earned: { 'eerste-ronde': YESTERDAY, 'foutloze-ronde': YESTERDAY, 'tien-op-rij': YESTERDAY, 'xp-100': YESTERDAY, 'xp-1000': YESTERDAY },
+      earned: { 'eerste-ronde': YESTERDAY, 'foutloze-ronde': YESTERDAY, 'tien-op-rij': YESTERDAY, 'xp-100': YESTERDAY, 'xp-500': YESTERDAY, 'xp-1000': YESTERDAY },
       run: { current: 0, best: 10 },
       corrected: 0,
       roundEnds: [],

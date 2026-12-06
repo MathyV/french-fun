@@ -94,9 +94,10 @@
 
 <style>
   .bonus {
+    display: block;
+    font-size: 0.875rem;
     color: var(--color-muted);
     font-weight: 400;
-    white-space: nowrap;
   }
 
   .goal {
@@ -151,7 +152,8 @@
 
   .figures {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* minmax(0, 1fr): a long figure wraps inside its column instead of widening the page on a phone. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
     margin: 0 0 1rem;
   }
