@@ -19,7 +19,7 @@ const PLACE = '{place}'
 const PLACE_KINDS = ['country', 'city'] as const
 
 /** Every preposition of a direction, the pool for distractors beyond the engine's variants. */
-const DIRECTION_PREPOSITIONS: Readonly<Record<PlaceDirection, readonly string[]>> = {
+export const DIRECTION_PREPOSITIONS: Readonly<Record<PlaceDirection, readonly string[]>> = {
   to: ['en', 'au', 'aux', 'à'],
   from: ['de', "d'", 'du', 'des'],
 }

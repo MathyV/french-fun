@@ -67,5 +67,20 @@
   {
     "id": "theorie", "title": "Theorie-quiz", "icon": "📘",
     "generator": "theory", "interactions": ["choice", "truefalse", "type"], "config": {}, "baseXp": 8
+  },
+  {
+    "id": "regels-passe-compose", "title": "Passé composé: avoir of être?", "icon": "🔀",
+    "generator": "theory-auto", "interactions": ["choice", "type"],
+    "config": { "families": ["auxiliary", "agreement"] }, "baseXp": 8
+  },
+  {
+    "id": "regels-landen", "title": "Landen: geslacht en voorzetsel", "icon": "🧭",
+    "generator": "theory-auto", "interactions": ["choice", "type"],
+    "config": { "families": ["country-gender", "preposition"] }, "baseXp": 8
+  },
+  {
+    "id": "regels-inkorten", "title": "Inkorten of niet? je of j', le of l'", "icon": "✂️",
+    "generator": "theory-auto", "interactions": ["choice", "type"],
+    "config": { "families": ["elision-je", "elision-ne", "elision-reflexive", "elision-article"] }, "baseXp": 8
   }
 ]

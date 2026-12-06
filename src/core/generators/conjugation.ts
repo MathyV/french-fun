@@ -243,7 +243,7 @@ function distractors(candidates: readonly ConjugationCandidate[], key: ItemKey):
 }
 
 /** The verb as the prompt names it: the infinitive with se or s' and the direct object, e.g. s'amuser, se brosser les dents. */
-function verbLabel(verb: Verb): string {
+export function verbLabel(verb: Verb): string {
   let label = verb.infinitive
   if (verb.pronominal) {
     label = allowsElision(initialSound(verb.infinitive, verb.aspiratedH === true)) ? `s'${label}` : `se ${label}`

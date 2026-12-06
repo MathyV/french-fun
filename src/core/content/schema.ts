@@ -246,6 +246,7 @@ export const GENERATORS = [
   'preposition',
   'template',
   'theory',
+  'theory-auto',
   'mapping',
   'reading',
   'phrases',

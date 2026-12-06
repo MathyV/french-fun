@@ -10,11 +10,13 @@ flowchart TB
     T1["Oefentype: Weerbericht & kleding"]
     T2["Oefentype: Landen & voorzetsels"]
     T3["Oefentype: Theorie-quiz"]
+    T4["Oefentype: Passé composé: avoir of être?"]
   end
   subgraph gen["Generators (code, reusable)"]
     G1[mapping]
     G2[preposition]
     G3[theory]
+    G3b[theory-auto]
     G4[conjugation]
     G5[vocab]
     G6[template]
@@ -31,9 +33,11 @@ flowchart TB
   T1 --> G1
   T2 --> G2
   T3 --> G3
+  T4 --> G3b
   G1 --> I1 & I5
   G2 --> I1 & I4
   G3 --> I1 & I6 & I4
+  G3b --> I1 & I4
 ```
 
 ## 1. Interactions (UI building blocks)
@@ -68,11 +72,12 @@ derivation (for explanations), and a rule id. Each generator supports one or mor
 | `preposition` | preposition + place | *J'habite … Belgique* → *en* |
 | `template` | full sentences from templates + engines | *Hij is gisteren vroeg opgestaan.* → … |
 | `theory` | questions about the rules themselves | *Een land dat eindigt op -e is meestal …?* → *vrouwelijk* |
+| `theory-auto` | theory questions derived by the engines from the verbs and words | *Welk hulpwerkwoord gebruik je bij se lever in de passé composé?* → *être* |
 | `mapping` | situation → fitting items, from a mapping table in the content | weather → clothing |
 | `reading` | questions about an original short text/ad | *Welk kamp is het goedkoopst?* |
 | `phrases` | expression ↔ meaning / situation | *Ik verkies …* → *Je préfère …* |
 
-The generators that exist are `vocab`, `conjugation`, `preposition` and `theory`, registered in
+The generators that exist are `vocab`, `conjugation`, `preposition`, `theory` and `theory-auto`, registered in
 `GENERATOR_MODULES` (`src/core/generators/registry.ts`); their configs and items are in
 [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config). TODO: `template`, `mapping` and `reading` (milestone 4), and `phrases`.
 
@@ -149,9 +154,33 @@ The `theory` generator asks these questions, one item per question, with the que
 interaction; a wrong answer shows the question's rule card (see
 [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#theory)).
 
-TODO: questions produced **automatically** from engine data, e.g.
-"Welk hulpwerkwoord gebruik je bij *se lever* in de passé composé?" or
-"Welk voorzetsel gebruik je voor een land in het meervoud?".
+The `theory-auto` generator produces theory questions **automatically** from the engines over the proefwerk's
+`verbs.json` and `vocab.json`: the answer, the wrong options and the rule each question asks about come from an
+engine, never from typed text, so a new verb or country gets its questions without writing any. Its families:
+
+| Family | Question | Answer from | Rule asked |
+|---|---|---|---|
+| `auxiliary` | *Welk hulpwerkwoord gebruik je bij se lever in de passé composé?* → *être* | conjugation engine, auxiliary step | `pc-auxiliary-pronominal`, `pc-auxiliary-etre` or `pc-auxiliary-avoir` |
+| `agreement` | *Vul de juiste vorm van het voltooid deelwoord in: Elles sont … (partir)* → *parties* | conjugation engine, participle | `pc-agreement-etre` |
+| `country-gender` | *Is Mexique mannelijk, vrouwelijk of meervoud?* → *mannelijk* | article engine, country steps | `country-gender-e`, `country-gender-exceptions` or `country-plural` |
+| `preposition` | *Je komt uit een land in het meervoud. Welk voorzetsel gebruik je?* → *des* | preposition engine, over all places of that kind | the preposition rule of the kind (`prep-des-plural`), `elision-de` for *d'* |
+| `elision-je`, `elision-ne`, `elision-reflexive` | *Vul ne of n' in: Je … m'amuse pas* → *ne* | conjugation engine, elision step | `elision-je`, `elision-ne`, `elision-reflexive` |
+| `elision-article` | *Vul le, la of l' in: … hiver* → *l'* | article engine, elision step | `elision-article` |
+
+Each item carries the rule it asks about as its only rule, so spaced repetition per rule works as for the other
+items, and takes the topic of that rule's card, as the hand-written questions do. A wrong option or a typed wrong
+answer is diagnosed with the rule the engine reversed to produce it, so the feedback shows that rule card; the
+derivation steps that decide the answer feed "Zo kom je eraan", and `why` names the reason (*habite begint met een
+stomme h, dus j'.*) or, for a kind of place, examples from the content (*Bijvoorbeeld: aux États-Unis, aux
+Pays-Bas.*). Every item can be chosen or typed, so it is typed more often as it moves up the Leitner boxes. The
+config, the item keys and the exact selection per family are in
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#theory-auto).
+
+Proefwerk 1 asks them in three exercises next to the theory quiz, each a group of families with one focus:
+*Passé composé: avoir of être?* (`auxiliary`, `agreement`), *Landen: geslacht en voorzetsel* (`country-gender`,
+`preposition`) and *Inkorten of niet?* (the four elision families). Their pools are large (the agreement family alone
+has four subjects per être verb), so a separate exercise keeps them from crowding out the hand-written questions of
+the theory quiz.
 
 ## 4b. Actes de parole (speaking expressions)
 

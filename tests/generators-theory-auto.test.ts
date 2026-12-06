@@ -1,0 +1,336 @@
+import { describe, expect, it } from 'vitest'
+import { checkAnswer, normalise } from '../src/core/checker/index.ts'
+import { validateContentTree } from '../src/core/content/validate.ts'
+import type { Exercise, ProefwerkContent, Verb } from '../src/core/content/schema.ts'
+import { conjugate, nounArticle, placePreposition } from '../src/core/engine/index.ts'
+import type { PlaceDirection, SubjectPronoun } from '../src/core/engine/index.ts'
+import { checkExercise, GENERATOR_MODULES, MIN_SEEDS, mulberry32, prepareExercise } from '../src/core/generators/index.ts'
+import type { Item } from '../src/core/generators/index.ts'
+import { TEST_GENERATORS } from './support/test-generator.ts'
+
+function load(glob: Record<string, string>, prefix: string): ProefwerkContent {
+  const files = new Map(Object.entries(glob).map(([key, text]) => [key.slice(prefix.length), text]))
+  return validateContentTree(files, { generators: TEST_GENERATORS }).proefwerken[0]
+}
+
+const real = load(
+  import.meta.glob<string>('../content/**/*.json', { query: '?raw', import: 'default', eager: true }),
+  '../content/',
+)
+
+const ex: Exercise = {
+  id: 'regels',
+  title: 'Regels',
+  icon: '🧩',
+  generator: 'theory-auto',
+  interactions: ['choice', 'type'],
+  config: {},
+  baseXp: 8,
+}
+
+function exercise(fields: Partial<Exercise> = {}, config: Record<string, unknown> = {}): Exercise {
+  return { ...ex, ...fields, config }
+}
+
+function build(key: string, content: ProefwerkContent = real, exerciseUsed: Exercise = ex): Item {
+  return prepareExercise(content, exerciseUsed).build(key, mulberry32(1))
+}
+
+function verb(id: string): Verb {
+  const found = real.verbs.find((v) => v.id === id)
+  if (found === undefined) throw new Error(`no verb ${id}`)
+  return found
+}
+
+function vocab(id: string) {
+  const found = real.vocab.find((v) => v.id === id)
+  if (found === undefined) throw new Error(`no word ${id}`)
+  return found
+}
+
+/** The answer of a question, computed here straight from the engines. */
+function engineAnswer(key: string): string {
+  const [, family, id, extra] = key.split(':')
+  const pc = (pronoun: SubjectPronoun) => conjugate(real.verbs, { verb: verb(id), tense: 'passe-compose', subject: { pronoun } })
+  const present = (negation?: 'pas') =>
+    conjugate(real.verbs, { verb: verb(id), tense: 'present', subject: { pronoun: 'je' }, ...(negation === undefined ? {} : { negation }) })
+  const part = (parts: readonly { role: string; text: string }[], role: string) => parts.find((p) => p.role === role)?.text
+  switch (family) {
+    case 'auxiliary':
+      return part(pc('il').parts, 'auxiliary') === 'a' ? 'avoir' : 'être'
+    case 'agreement':
+      return part(pc(extra as SubjectPronoun).parts, 'participle') ?? ''
+    case 'country-gender': {
+      const article = nounArticle({ item: vocab(id), kind: 'definite' })
+      if (article.text === 'les') return 'meervoud'
+      const country = vocab(id)
+      return country.pos === 'country' && country.gender === 'f' ? 'vrouwelijk' : 'mannelijk'
+    }
+    case 'preposition': {
+      // Every place of the kind gives the same preposition; the question's examples name some of them.
+      const item = build(key)
+      const example = item.why?.replace(/^Bijvoorbeeld: /, '').split(', ')[0] ?? ''
+      const place = real.vocab.find((w) => (w.pos === 'country' || w.pos === 'city') && example.endsWith(w.fr))
+      if (place === undefined) throw new Error(`no example place in ${item.why}`)
+      return placePreposition({ place, direction: extra as PlaceDirection }).text
+    }
+    case 'elision-je':
+      return part(present().parts, 'subject') ?? ''
+    case 'elision-ne':
+      return part(present('pas').parts, 'ne') ?? ''
+    case 'elision-reflexive':
+      return part(present().parts, 'reflexive') ?? ''
+    case 'elision-article':
+      return nounArticle({ item: vocab(id), kind: 'definite' }).text
+    default:
+      throw new Error(`unknown family in ${key}`)
+  }
+}
+
+describe('theory-auto generator on the real proefwerk-1 content', () => {
+  const prepared = prepareExercise(real, ex)
+  const cards = new Map(real.rules.map((rule) => [rule.id, rule]))
+
+  it('is registered, and every family together is a valid exercise', () => {
+    expect(GENERATOR_MODULES['theory-auto']?.name).toBe('theory-auto')
+    expect(checkExercise(real, ex)).toEqual([])
+  })
+
+  it('the exercises of exercises.json that use it are valid', () => {
+    const used = real.exercises.filter((e) => e.generator === 'theory-auto')
+    expect(used.length).toBeGreaterThan(0)
+    for (const e of used) expect(checkExercise(real, e)).toEqual([])
+  })
+
+  it('every seed builds, with the engine answer, one asked rule with a card, and the card topic', () => {
+    for (const seed of prepared.seeds) {
+      const item = prepared.build(seed.key, mulberry32(1))
+      expect(item.key).toBe(seed.key)
+      expect(item.check.expected).toBe(engineAnswer(seed.key))
+      expect(item.rules).toEqual(seed.rules)
+      expect(seed.rules).toHaveLength(1)
+      const card = cards.get(seed.rules[0])
+      expect(card, seed.rules[0]).toBeDefined()
+      expect(seed.topic).toBe(card?.topic)
+      expect(item.interactions).toEqual(['choice', 'type'])
+      expect(item.prompt.kind).toBe('question')
+      expect(item.why).toBeTruthy()
+    }
+  })
+
+  it('every distractor is distinct, never accepted, and diagnosed by a rule with a card when typed', () => {
+    for (const seed of prepared.seeds) {
+      const item = prepared.build(seed.key, mulberry32(1))
+      const texts = item.distractors.map((d) => normalise(d.text))
+      expect(texts.length, seed.key).toBeGreaterThan(0)
+      expect(new Set(texts).size, seed.key).toBe(texts.length)
+      expect(texts, seed.key).not.toContain(normalise(item.check.expected))
+      for (const distractor of item.distractors) {
+        expect(distractor.rules.length).toBeGreaterThan(0)
+        for (const rule of distractor.rules) expect(cards.has(rule), rule).toBe(true)
+        const result = checkAnswer(item.check, distractor.text)
+        expect(result.kind, `${seed.key}: ${distractor.text}`).toBe('diagnosis')
+      }
+      expect(checkAnswer(item.check, item.check.expected).kind).toBe('exact')
+    }
+  })
+
+  it('has at least MIN_SEEDS items per family and per topic', () => {
+    const perFamily = new Map<string, number>()
+    const perTopic = new Map<string, number>()
+    for (const seed of prepared.seeds) {
+      const family = seed.key.split(':')[1]
+      perFamily.set(family, (perFamily.get(family) ?? 0) + 1)
+      perTopic.set(seed.topic, (perTopic.get(seed.topic) ?? 0) + 1)
+    }
+    expect([...perFamily.keys()]).toEqual([
+      'auxiliary',
+      'agreement',
+      'country-gender',
+      'preposition',
+      'elision-je',
+      'elision-ne',
+      'elision-reflexive',
+      'elision-article',
+    ])
+    for (const count of [...perFamily.values(), ...perTopic.values()]) expect(count).toBeGreaterThanOrEqual(MIN_SEEDS)
+  })
+
+  it('asks the auxiliary, with the rule that decides it', () => {
+    expect(build('theory-auto:auxiliary:se-lever')).toMatchObject({
+      topic: 'd1-er3-passe-compose',
+      prompt: { text: 'Welk hulpwerkwoord gebruik je bij se lever in de passé composé?' },
+      check: { expected: 'être' },
+      rules: ['pc-auxiliary-pronominal'],
+      distractors: [{ text: 'avoir', rules: ['pc-auxiliary-pronominal'] }],
+      why: "Bijvoorbeeld: il s'est levé.",
+    })
+    expect(build('theory-auto:auxiliary:partir')).toMatchObject({ check: { expected: 'être' }, rules: ['pc-auxiliary-etre'] })
+    expect(build('theory-auto:auxiliary:etre')).toMatchObject({ check: { expected: 'avoir' }, rules: ['pc-auxiliary-avoir'] })
+    const typed = checkAnswer(build('theory-auto:auxiliary:se-lever').check, 'avoir')
+    expect(typed).toMatchObject({ kind: 'diagnosis', rules: ['pc-auxiliary-pronominal'] })
+    expect(checkAnswer(build('theory-auto:auxiliary:se-lever').check, 'etre').kind).toBe('accent')
+  })
+
+  it('asks the agreement of the participle after être for il, elle, ils and elles only', () => {
+    const item = build('theory-auto:agreement:partir:elles')
+    expect(item).toMatchObject({
+      prompt: { text: 'Vul de juiste vorm van het voltooid deelwoord in: Elles sont … (partir)' },
+      check: { expected: 'parties' },
+      rules: ['pc-agreement-etre'],
+      why: 'Elles is vrouwelijk meervoud, dus komt er -es bij.',
+    })
+    expect(item.distractors.map((d) => d.text).sort()).toEqual(['parti', 'partie', 'partis'])
+    const keys = prepared.seeds.map((s) => s.key)
+    expect(keys).toContain('theory-auto:agreement:s-amuser:il')
+    // Avoir verbs do not agree, and se brosser les dents has its direct object after the verb.
+    expect(keys.filter((k) => k.startsWith('theory-auto:agreement:manger:'))).toEqual([])
+    expect(keys.filter((k) => k.startsWith('theory-auto:agreement:se-brosser-les-dents:'))).toEqual([])
+    expect(() => build('theory-auto:agreement:partir:je')).toThrow('unknown item key')
+  })
+
+  it('asks the gender of a country by the -e rule, its exceptions and the plural', () => {
+    expect(build('theory-auto:country-gender:belgique')).toMatchObject({
+      prompt: { text: 'Is Belgique mannelijk, vrouwelijk of meervoud?' },
+      check: { expected: 'vrouwelijk' },
+      rules: ['country-gender-e'],
+      distractors: [
+        { text: 'mannelijk', rules: ['country-gender-e'] },
+        { text: 'meervoud', rules: ['country-plural'] },
+      ],
+      why: 'Belgique eindigt op -e, dus vrouwelijk.',
+    })
+    expect(build('theory-auto:country-gender:mexique')).toMatchObject({
+      check: { expected: 'mannelijk' },
+      rules: ['country-gender-exceptions'],
+      distractors: [
+        { text: 'vrouwelijk', rules: ['country-gender-exceptions'] },
+        { text: 'meervoud', rules: ['country-plural'] },
+      ],
+      why: 'Mexique eindigt op -e, maar is een uitzondering: le Mexique.',
+    })
+    expect(build('theory-auto:country-gender:pays-bas')).toMatchObject({
+      check: { expected: 'meervoud' },
+      rules: ['country-plural'],
+      why: 'Pays-Bas staat in het meervoud: les Pays-Bas.',
+    })
+  })
+
+  it('asks the preposition for a kind of place, with examples from the content', () => {
+    expect(build('theory-auto:preposition:plural:to')).toMatchObject({
+      topic: 'd1-er1-voorzetsels',
+      prompt: { text: 'Je gaat naar een land in het meervoud of je bent er. Welk voorzetsel gebruik je?' },
+      check: { expected: 'aux' },
+      rules: ['prep-aux-plural'],
+      derivation: [],
+      why: 'Bijvoorbeeld: aux États-Unis, aux Pays-Bas.',
+    })
+    expect(build('theory-auto:preposition:feminine-vowel:from')).toMatchObject({
+      prompt: { text: 'Je komt uit een vrouwelijk land dat met een klinker begint. Welk voorzetsel gebruik je?' },
+      check: { expected: "d'" },
+      rules: ['elision-de'],
+    })
+    expect(prepared.seeds.filter((s) => s.key.startsWith('theory-auto:preposition:')).map((s) => s.key)).toEqual([
+      'theory-auto:preposition:feminine:to',
+      'theory-auto:preposition:feminine:from',
+      'theory-auto:preposition:feminine-vowel:from',
+      'theory-auto:preposition:masculine:to',
+      'theory-auto:preposition:masculine:from',
+      'theory-auto:preposition:masculine-vowel:to',
+      'theory-auto:preposition:masculine-vowel:from',
+      'theory-auto:preposition:plural:to',
+      'theory-auto:preposition:plural:from',
+      'theory-auto:preposition:city:to',
+      'theory-auto:preposition:city:from',
+      'theory-auto:preposition:city-vowel:from',
+    ])
+    expect(() => build('theory-auto:preposition:city-vowel:to')).toThrow('unknown item key')
+  })
+
+  it('asks elision of je, ne and me with the engine step as explanation', () => {
+    expect(build('theory-auto:elision-je:habiter')).toMatchObject({
+      topic: 'd1-er2-wederkerende-werkwoorden',
+      prompt: { text: "Vul je of j' in: … habite" },
+      check: { expected: "j'" },
+      rules: ['elision-je'],
+      distractors: [{ text: 'je', rules: ['elision-je'] }],
+      why: "habite begint met een stomme h, dus j'.",
+    })
+    expect(build('theory-auto:elision-ne:s-amuser')).toMatchObject({
+      prompt: { text: "Vul ne of n' in: Je … m'amuse pas" },
+      check: { expected: 'ne' },
+      why: "m' begint met een medeklinker, dus ne.",
+    })
+    expect(build('theory-auto:elision-reflexive:s-amuser')).toMatchObject({
+      prompt: { text: "Vul me of m' in: Je … amuse" },
+      check: { expected: "m'" },
+    })
+    expect(() => build('theory-auto:elision-reflexive:habiter')).toThrow('unknown item key')
+  })
+
+  it('asks le, la or l\' only before nouns that start with a vowel or an h', () => {
+    expect(build('theory-auto:elision-article:echarpe')).toMatchObject({
+      topic: 'd1-er2-kleding-weer',
+      prompt: { text: "Vul le, la of l' in: … écharpe" },
+      check: { expected: "l'" },
+      rules: ['elision-article'],
+      distractors: [
+        { text: 'la', rules: ['elision-article'] },
+        { text: 'le', rules: ['noun-gender', 'elision-article'] },
+      ],
+    })
+    expect(() => build('theory-auto:elision-article:chapeau')).toThrow('unknown item key')
+  })
+})
+
+describe('theory-auto generator config', () => {
+  it('asks only the listed families', () => {
+    const keys = prepareExercise(real, exercise({}, { families: ['preposition'] })).seeds.map((s) => s.key)
+    expect(keys).toHaveLength(12)
+    expect(keys.every((k) => k.startsWith('theory-auto:preposition:'))).toBe(true)
+    expect(() => build('theory-auto:auxiliary:se-lever', real, exercise({}, { families: ['preposition'] }))).toThrow(
+      'unknown item key',
+    )
+  })
+
+  it('limits an exercise with a topic to the questions of that topic', () => {
+    const limited = exercise({ topic: 'd1-er1-voorzetsels' })
+    const seeds = prepareExercise(real, limited).seeds
+    expect(new Set(seeds.map((s) => s.topic))).toEqual(new Set(['d1-er1-voorzetsels']))
+    expect(new Set(seeds.map((s) => s.key.split(':')[1]))).toEqual(new Set(['country-gender', 'preposition']))
+    expect(() => build('theory-auto:auxiliary:se-lever', real, limited)).toThrow('unknown item key')
+  })
+
+  it('rejects unknown fields, an empty or repeated family list and unknown families', () => {
+    expect(checkExercise(real, exercise({}, { famillies: ['auxiliary'] }))).toEqual([
+      { path: ['config', 'famillies'], message: expect.any(String) },
+    ])
+    expect(checkExercise(real, exercise({}, { families: [] }))).toEqual([
+      { path: ['config', 'families'], message: 'must list at least one family' },
+    ])
+    expect(checkExercise(real, exercise({}, { families: ['auxiliary', 'auxiliary'] }))).toEqual([
+      { path: ['config', 'families'], message: 'must not list a family twice' },
+    ])
+    expect(checkExercise(real, exercise({}, { families: ['gender'] }))).toEqual([
+      { path: ['config', 'families', 0], message: expect.any(String) },
+    ])
+  })
+
+  it('reports a family without questions and a question the engine cannot derive', () => {
+    const noCountries = { ...real, vocab: real.vocab.filter((w) => w.pos !== 'country') }
+    expect(checkExercise(noCountries, exercise({}, { families: ['country-gender'] }))).toEqual([
+      { path: ['config', 'families', 0], message: '"country-gender" has no questions in this proefwerk' },
+    ])
+    const noEtre = { ...real, verbs: real.verbs.filter((v) => v.id !== 'etre') }
+    const issues = checkExercise(noEtre, exercise({}, { families: ['auxiliary'] }))
+    expect(issues.length).toBeGreaterThan(0)
+    expect(issues[0]).toEqual({
+      path: ['config', 'families', 0],
+      message: expect.stringContaining('helper verb "etre"'),
+    })
+  })
+
+  it('throws for a key of another generator', () => {
+    expect(() => build('theory:er3-etre-partir')).toThrow('unknown item key')
+  })
+})

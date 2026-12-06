@@ -364,7 +364,7 @@ The exercise types the student can pick, as in [EXERCISE-SYSTEM.md](EXERCISE-SYS
 | `title` | text | Dutch tile label. |
 | `icon` | text | Emoji on the tile. |
 | `topic` | topic id, optional | Limits the exercise to one topic. |
-| `generator` | `vocab`, `conjugation`, `preposition`, `template`, `theory`, `mapping`, `reading`, `phrases` | Item source. |
+| `generator` | `vocab`, `conjugation`, `preposition`, `template`, `theory`, `theory-auto`, `mapping`, `reading`, `phrases` | Item source. |
 | `interactions` | list, at least one, unique | `choice`, `truefalse`, `match`, `tiles`, `type`, `sort`, `chat`, `listen`. |
 | `config` | object | Generator settings. |
 | `baseXp` | integer from 1 | XP of a correct choice answer; an answer earns `round(baseXp × outcome factor × interaction weight)` (see [SESSION.md](SESSION.md#answering)). |
@@ -458,6 +458,48 @@ Asks the theory questions on the rule cards in `rules.json`, one item per questi
   a typo.
 - `why` is shown after the answer.
 - **Diagnoses**: the id of the card each question belongs to: a wrong answer shows that card.
+
+#### theory-auto
+
+Asks theory questions derived by the engines from `verbs.json` and `vocab.json` (see
+[EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#4-theory-exercises)).
+
+```json
+{ "families": ["auxiliary", "agreement"] }
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `families` | list of families (at least one, each once), optional, default all | The question families asked, from the table below. |
+
+| Family | Items | Item key | Question (Dutch) | Answer |
+|---|---|---|---|---|
+| `auxiliary` | every verb with `passe-compose` in its `tenses` | `theory-auto:auxiliary:<verb id>` | *Welk hulpwerkwoord gebruik je bij {verb} in de passé composé?* | *avoir* or *être* |
+| `agreement` | every verb whose participle agrees with the subject (être, no `directObject`), for *il*, *elle*, *ils* and *elles* | `theory-auto:agreement:<verb id>:<pronoun>` | *Vul de juiste vorm van het voltooid deelwoord in: {Elles sont} … ({verb})* | the participle (*parties*) |
+| `country-gender` | every country | `theory-auto:country-gender:<country id>` | *Is {Mexique} mannelijk, vrouwelijk of meervoud?* | *mannelijk*, *vrouwelijk* or *meervoud* |
+| `preposition` | every kind of place and direction with at least one country or city: `feminine`, `masculine`, `masculine-vowel`, `plural`, `city` (both directions), `feminine-vowel` and `city-vowel` (coming from only, where *de* elides) | `theory-auto:preposition:<kind>:<to or from>` | *Je gaat naar {een land in het meervoud} of je bent er. Welk voorzetsel gebruik je?* / *Je komt uit {…}. Welk voorzetsel gebruik je?* | the preposition (*aux*, *d'*) |
+| `elision-je` | every verb with `present`, subject *je* | `theory-auto:elision-je:<verb id>` | *Vul je of j' in: … {habite}* | *je* or *j'* |
+| `elision-ne` | every verb with `present`, subject *je*, negated with *pas* | `theory-auto:elision-ne:<verb id>` | *Vul ne of n' in: Je … {m'amuse pas}* | *ne* or *n'* |
+| `elision-reflexive` | every pronominal verb with `present`, subject *je* | `theory-auto:elision-reflexive:<verb id>` | *Vul me of m' in: Je … {amuse}* | *me* or *m'* |
+| `elision-article` | every singular noun that starts with a vowel or an h | `theory-auto:elision-article:<noun id>` | *Vul le, la of l' in: … {hiver}* | *le*, *la* or *l'* |
+
+- **Items** are listed family by family, in the order of the content files. Keys are built from content ids, so
+  keep those ids stable: progress is stored per key.
+- **Topic**: the topic of the rule card of the rule the item asks about, as for the `theory` generator. An exercise
+  with `topic` asks only the items of that topic.
+- **Rule**: each item has one rule, the engine rule that decides its answer (`pc-auxiliary-pronominal` for *se
+  lever*, `country-gender-exceptions` for *Mexique*, `elision-de` for *d'* before a vowel).
+- **Interactions**: `choice` and `type`, both on every item.
+- **Wrong options** come from the engines: the answer with the deciding rule reversed (*avoir* for *se lever*), the
+  other agreed forms of the participle, the gender the reversed -e rule or exception gives, the article with
+  elision or gender reversed. Each is diagnosed with the rule reversed, also when typed. Options no rule produces
+  (*meervoud* for a singular country, the other prepositions of the direction) carry the rule of their card
+  (`country-plural`) or the rule asked.
+- `why` gives the reason from the derivation (*Mexique eindigt op -e, maar is een uitzondering: le Mexique.*), or
+  examples from the content for a kind of place.
+- **Checks**: a family without any question in the proefwerk, and a question an engine cannot derive (such as a
+  missing helper verb `avoir` or `etre`, or a noun in y-), are reported at `config.families`. Every place of a
+  kind must give the same preposition, otherwise the item fails to build.
 
 #### `conjugation`
 
