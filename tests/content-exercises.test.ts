@@ -1,27 +1,17 @@
-// The exercises of the real proefwerk-1, run through the shipped generators and the session as a round would be.
+// The exercises of every registered proefwerk (hidden ones too), run through the shipped generators and the session as a round would be.
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { validateContentTree } from '../src/core/content/validate.ts'
-import type { ProefwerkContent } from '../src/core/content/schema.ts'
-import { GENERATOR_MODULES, ItemsPerRoundSchema, mulberry32, NO_TOPIC, prepareExercise } from '../src/core/generators/index.ts'
+import { ItemsPerRoundSchema, mulberry32, NO_TOPIC, prepareExercise } from '../src/core/generators/index.ts'
 import { buildRound, selectSeeds } from '../src/core/session/index.ts'
 import type { ProefwerkProgress } from '../src/core/progress/index.ts'
-
-const prefix = '../content/'
-const glob = import.meta.glob<string>('../content/**/*.json', { query: '?raw', import: 'default', eager: true })
-const files = new Map(Object.entries(glob).map(([key, text]) => [key.slice(prefix.length), text]))
-// Throws a ContentError on any problem, including the checks every shipped generator runs on its exercises.
-const real: ProefwerkContent | undefined = validateContentTree(files, { generators: GENERATOR_MODULES }).proefwerken.find((content) => content.entry.id === 'proefwerk-1')
+import { ALL_PROEFWERKEN, proefwerkKey } from './support/real-content.ts'
 
 const EMPTY_PROGRESS: ProefwerkProgress = { xp: 0, items: {}, rules: {}, exercises: {} }
 const TODAY = '2026-09-15'
 const RNG_SEEDS = [1, 2, 3, 4, 5]
 
-describe('proefwerk-1 exercises', () => {
-  if (real === undefined) throw new Error('content/2026-2027/proefwerk-1 is missing')
-  const content = real
-
-  it('has exercises', () => {
+describe.each(ALL_PROEFWERKEN.map((content) => [proefwerkKey(content), content] as const))('%s exercises', (_key, content) => {
+  it.runIf(content.entry.visible)('has exercises', () => {
     expect(content.exercises.length).toBeGreaterThan(0)
   })
 

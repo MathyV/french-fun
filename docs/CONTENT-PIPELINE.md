@@ -159,9 +159,12 @@ Run `npm ci` once after cloning, then:
 CI (`.github/workflows/deploy.yml`) runs `npm run validate-content`, `npm run check`, `npm test`,
 `npm run test:e2e` and `npm run build` on every push to `main`, and deploys `dist/` only when all pass.
 
-TODO: `tests/content-exercises.test.ts`, `tests/ui-round-smoke.test.ts` and the end-to-end tests play the exercises
-of proefwerk 1 only. A new proefwerk is covered by the validator, which builds every item, but no test plays whole
-rounds of it; extend these tests to every registered proefwerk.
+`tests/content-exercises.test.ts` and `tests/ui-round-smoke.test.ts` run over every proefwerk registered in
+`content/index.json`, hidden ones included (`tests/support/real-content.ts` loads and validates the tree and lists
+them); the proefwerk key is in every test name, so a new proefwerk is covered without editing a test. The first builds
+full rounds of every exercise per topic; the second plays whole rounds with simulated students. The tests that check
+facts of proefwerk 1 (the synthetic per-generator exercises of the smoke test, `tests/session-mix-round.test.ts`,
+`tests/generators-*.test.ts`) and the end-to-end tests (`e2e/fixtures.ts`) stay on proefwerk 1.
 
 ## Publishing
 

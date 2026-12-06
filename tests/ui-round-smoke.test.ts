@@ -4,7 +4,6 @@
 // played, so every generator is covered on the real content even before exercises.json lists it.
 import { describe, expect, it } from 'vitest'
 import { OUTCOME_POLICY, stripAccents } from '../src/core/checker/index.ts'
-import { validateContentTree } from '../src/core/content/validate.ts'
 import type { Exercise, ProefwerkContent } from '../src/core/content/schema.ts'
 import { mulberry32, prepareExercise } from '../src/core/generators/index.ts'
 import type { Item, PreparedExercise } from '../src/core/generators/index.ts'
@@ -14,20 +13,9 @@ import { currentStep, summary } from '../src/core/session/index.ts'
 import type { Response, Round } from '../src/core/session/index.ts'
 import { matchResponse, playAnswer, playNext, playRetype, questContext, roundEnd, roundSize, rulesById, sortResponse, startPlay, startRound, stepView, type Play } from '../src/ui/round-view.ts'
 import { FakeStorage } from './progress-fake-storage.ts'
+import { ALL_PROEFWERKEN, proefwerkKey } from './support/real-content.ts'
 
-const PREFIX = '../content/'
-const content: ProefwerkContent | undefined = validateContentTree(
-  new Map(
-    Object.entries(import.meta.glob<string>('../content/**/*.json', { query: '?raw', import: 'default', eager: true })).map(
-      ([path, text]) => [path.slice(PREFIX.length), text],
-    ),
-  ),
-).proefwerken.find((candidate) => candidate.entry.schoolyear === '2026-2027' && candidate.entry.id === 'proefwerk-1')
-if (content === undefined) throw new Error('content/2026-2027/proefwerk-1 is missing')
-
-const PW_KEY = '2026-2027/proefwerk-1'
 const TODAY = '2026-12-06'
-const rules = rulesById(content.rules)
 
 function synthetic(id: string, generator: Exercise['generator'], interactions: Exercise['interactions'], config: Record<string, unknown>): Exercise {
   return { id: `rooktest-${id}`, title: id, icon: '*', generator, interactions, config, baseXp: 10 }
@@ -54,7 +42,7 @@ const SYNTHETIC: Exercise[] = [
   synthetic('zinnen', 'phrases', ['choice', 'match', 'tiles', 'type'], {}),
 ]
 
-const EXERCISES = [...content.exercises, ...SYNTHETIC]
+
 
 /** How a simulated student answers a single step and builds the pairs of a match step. */
 interface Student {
@@ -155,11 +143,14 @@ function inBox3(prepared: PreparedExercise): ProefwerkProgress {
 
 /** Plays one round to the end as the screen does; returns the final round and every record stored. */
 function playRound(
+  content: ProefwerkContent,
   exercise: Exercise,
   student: Student,
   seed: number,
 ): { round: Round; records: AnswerRecord[]; items: Map<string, Item>; grouped: Set<string> } {
-  const prepared = prepareExercise(content!, exercise)
+  const PW_KEY = proefwerkKey(content)
+  const rules = rulesById(content.rules)
+  const prepared = prepareExercise(content, exercise)
   const start = student.recall ? inBox3(prepared) : { xp: 0, items: {}, rules: {}, exercises: {} }
   const storage = new FakeStorage(
     student.recall ? { [progressKey(PW_KEY)]: JSON.stringify({ version: PROEFWERK_DOC_VERSION, data: start }) } : {},
@@ -172,7 +163,7 @@ function playRound(
   const save = (answered: readonly AnswerRecord[]) => {
     for (const record of answered) {
       records.push(record)
-      store.recordAnswer(PW_KEY, record, questContext(play, [prepared], content!.rules))
+      store.recordAnswer(PW_KEY, record, questContext(play, [prepared], content.rules))
     }
   }
 
@@ -228,7 +219,7 @@ function playRound(
     }
     play = playNext(play)
   }
-  const end = roundEnd(play.round, 'exercise', [prepared], content!.rules)
+  const end = roundEnd(play.round, 'exercise', [prepared], content.rules)
   expect(end.perfect).toBe(summary(play.round).correct === summary(play.round).total)
   expect(end.exercises.map(({ id }) => id)).toEqual([exercise.id])
   store.recordRoundEnd(PW_KEY, exercise.id, end)
@@ -243,21 +234,29 @@ function playRound(
   return { round: play.round, records, items, grouped }
 }
 
-describe('sort steps on the real proefwerk-1 content', () => {
+const PROEFWERKEN = ALL_PROEFWERKEN.map((content) => [proefwerkKey(content), content] as const)
+
+describe.each(PROEFWERKEN)('sort steps on the real content of %s', (_key, content) => {
   for (const exercise of content.exercises.filter((e) => e.interactions.includes('sort'))) {
     it(`${exercise.id}: a new student meets a sort step within a few rounds`, () => {
-      const grouped = Array.from({ length: 30 }, (_, seed) => [...playRound(exercise, STUDENTS[0], seed + 1).grouped]).flat()
+      const grouped = Array.from({ length: 30 }, (_, seed) => [...playRound(content, exercise, STUDENTS[0], seed + 1).grouped]).flat()
       expect(grouped).toContain('sort')
     })
   }
 })
 
-describe('a full round on the real proefwerk-1 content', () => {
-  for (const exercise of EXERCISES) {
+// The synthetic exercises name topics of proefwerk 1, so they run on it only.
+const PROEFWERK_1 = ALL_PROEFWERKEN.find((content) => proefwerkKey(content) === '2026-2027/proefwerk-1')
+if (PROEFWERK_1 === undefined) throw new Error('content/2026-2027/proefwerk-1 is missing')
+
+describe.each(PROEFWERKEN)('a full round on the real content of %s', (key, content) => {
+  const rules = rulesById(content.rules)
+  const exercises = key === proefwerkKey(PROEFWERK_1) ? [...content.exercises, ...SYNTHETIC] : content.exercises
+  for (const exercise of exercises) {
     for (const student of STUDENTS) {
       it(`${exercise.id}: ${student.name}`, () => {
         for (const seed of [1, 2]) {
-          const { round, records, items } = playRound(exercise, student, seed)
+          const { round, records, items } = playRound(content, exercise, student, seed)
           expect(round.phase).toBe('done')
 
           // One record per item asked, each valid for the store.
