@@ -13,6 +13,10 @@ export interface Candidate {
   rules: readonly string[]
 }
 
+/**
+ * What an answer is checked against. `checkAnswer` normalises and validates a request once per object and field
+ * value, so its lists are not changed in place: a changed list is a new list.
+ */
 export interface CheckRequest<C extends Candidate = Candidate> {
   /** The correct answer as shown to the student. */
   expected: string
@@ -70,20 +74,7 @@ export type CheckResult<C extends Candidate = Candidate> =
  * accepted answer (up to optional circumflexes).
  */
 export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answer: string): CheckResult<C> {
-  const expected = normaliseRequired(request.expected, 'expected answer')
-  const alternatives = (request.alternatives ?? []).map((text, i) => normaliseRequired(text, `alternative ${i}`))
-  const accepted = [expected, ...alternatives]
-  const tenses = request.circumflexTenses ?? []
-  const candidates = (request.candidates ?? []).map((candidate, i) => {
-    const text = normaliseRequired(candidate.text, `candidate ${i}`)
-    if (candidate.rules.length === 0 || candidate.rules.some((rule) => typeof rule !== 'string' || rule === '')) {
-      throw new Error(`candidate ${i} ("${candidate.text}") needs at least one non-empty rule id`)
-    }
-    if (accepted.some((correct) => significantAccentDiff(text, correct, tenses)?.length === 0)) {
-      throw new Error(`candidate ${i} ("${candidate.text}") is an accepted answer, so it cannot be a mistake`)
-    }
-    return { candidate, text }
-  })
+  const { expected, alternatives, accepted, tenses, candidates } = prepare(request)
   const normalised = normalise(answer)
   const base: ResultBase = { answer: normalised, expected }
 
@@ -126,6 +117,60 @@ export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answe
   if (typo !== undefined) return { ...base, kind: 'typo', ...typo }
 
   return { ...base, kind: 'wrong' }
+}
+
+/** What `checkAnswer` derives from a request alone: its texts normalised and its candidates validated. */
+interface PreparedRequest<C extends Candidate> {
+  /** The request fields this was derived from; a request whose fields are replaced is prepared again. */
+  source: Required<CheckRequest<C>>
+  expected: string
+  alternatives: string[]
+  accepted: string[]
+  tenses: readonly CircumflexTense[]
+  candidates: { candidate: C; text: string }[]
+}
+
+/** The value of a list the request leaves out, shared so that the prepared request still matches its source. */
+const NONE: readonly never[] = []
+
+/** Prepared requests by request object: a generated item is checked once per answer and per distractor. */
+const prepared = new WeakMap<CheckRequest<Candidate>, PreparedRequest<Candidate>>()
+
+/** Normalises and validates a request once per request object, throwing on invalid input (see `checkAnswer`). */
+function prepare<C extends Candidate>(request: CheckRequest<C>): PreparedRequest<C> {
+  const source: Required<CheckRequest<C>> = {
+    expected: request.expected,
+    alternatives: request.alternatives ?? NONE,
+    candidates: request.candidates ?? NONE,
+    circumflexTenses: request.circumflexTenses ?? NONE,
+  }
+  const cached = prepared.get(request) as PreparedRequest<C> | undefined
+  if (
+    cached !== undefined &&
+    cached.source.expected === source.expected &&
+    cached.source.alternatives === source.alternatives &&
+    cached.source.candidates === source.candidates &&
+    cached.source.circumflexTenses === source.circumflexTenses
+  ) {
+    return cached
+  }
+  const expected = normaliseRequired(source.expected, 'expected answer')
+  const alternatives = source.alternatives.map((text, i) => normaliseRequired(text, `alternative ${i}`))
+  const accepted = [expected, ...alternatives]
+  const tenses = source.circumflexTenses
+  const candidates = source.candidates.map((candidate, i) => {
+    const text = normaliseRequired(candidate.text, `candidate ${i}`)
+    if (candidate.rules.length === 0 || candidate.rules.some((rule) => typeof rule !== 'string' || rule === '')) {
+      throw new Error(`candidate ${i} ("${candidate.text}") needs at least one non-empty rule id`)
+    }
+    if (accepted.some((correct) => significantAccentDiff(text, correct, tenses)?.length === 0)) {
+      throw new Error(`candidate ${i} ("${candidate.text}") is an accepted answer, so it cannot be a mistake`)
+    }
+    return { candidate, text }
+  })
+  const result: PreparedRequest<C> = { source, expected, alternatives, accepted, tenses, candidates }
+  prepared.set(request, result)
+  return result
 }
 
 /**

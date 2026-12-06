@@ -63,8 +63,12 @@ export interface AccentDiff {
   kind: DiffKind
 }
 
+/** Text up to U+024F has no combining marks, so each of its code points is a whole character (é, ç, Œ). */
+const PLAIN_LATIN = /^[\u0000-\u024f]*$/
+
 /** Splits a normalised text into characters, each a base letter with its combining marks. */
 function characters(text: string): string[] {
+  if (PLAIN_LATIN.test(text)) return Array.from(text)
   return text.normalize('NFD').match(/\p{M}+|\P{M}\p{M}*/gu)?.map((c) => c.normalize('NFC')) ?? []
 }
 
