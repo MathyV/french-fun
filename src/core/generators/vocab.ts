@@ -242,8 +242,8 @@ function vocabEntries(item: VocabItem, articles: boolean): Entry[] {
 function kindAndSense(item: VocabItem): Pick<Entry, 'articleKind' | 'sense'> {
   const articleKind: ArticleKind | null =
     item.pos === 'noun' ? (item.article ?? 'indefinite') : item.pos === 'country' ? 'definite' : null
-  // A noun with `article: "definite"` is a language, a noun with `feminine` a person (docs/CONTENT-SCHEMA.md "vocab").
-  const sense: Entry['sense'] = item.pos === 'noun' ? (item.article === 'definite' ? 'taal' : item.feminine !== undefined ? 'persoon' : null) : null
+  // A noun with `kind: "language"` is a language, a noun with `feminine` a person (docs/CONTENT-SCHEMA.md "vocab").
+  const sense: Entry['sense'] = item.pos === 'noun' ? (item.kind === 'language' ? 'taal' : item.feminine !== undefined ? 'persoon' : null) : null
   return { articleKind, sense }
 }
 
@@ -360,7 +360,7 @@ function dutch(pool: Pool, entry: Entry, config: VocabConfig): string {
 /**
  * The cue that tells an entry from the words it must not be mistaken for: the other words of the content with the
  * same Dutch text, in the same form, that are not accepted for it. `null` when there are none, or when nothing
- * tells them apart. First the sense of the word (`taal` for a noun with `article: "definite"`, `persoon` for a noun
+ * tells them apart. First the sense of the word (`taal` for a noun with `kind: "language"`, `persoon` for a noun
  * with `feminine`), else the kind of French article (`le/la`, `un/une`), each only when it differs from every clash.
  */
 function senseCue(pool: Pool, entry: Entry): string | null {

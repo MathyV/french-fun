@@ -135,7 +135,8 @@ or mute h, `les` in the plural, `un`/`une`/`des`. The article engine derives the
 | `nlPlural` | text | Dutch plural (*handschoen* → *handschoenen*). Required with `plural`, not allowed without it, and different from `nl`. |
 | `feminine` | text, optional | Feminine counterpart (*acteur* → *actrice*). The noun is then listed by its masculine form, `gender: "m"`. Equal to `fr` for words such as *élève*. |
 | `nlFeminine` | text, optional | Dutch feminine counterpart, when Dutch has a word of its own (*Duitser* → *Duitse*, *neef* → *nicht*). Only with `feminine`, and different from `nl`. |
-| `article` | `definite`, optional | The noun is learnt and asked with *le* / *la* / *l'* / *les* instead of *un* / *une* / *des*, such as the languages (*le français*). |
+| `article` | `definite`, optional | The noun is learnt and asked with *le* / *la* / *l'* / *les* instead of *un* / *une* / *des*: a noun French normally learns with the definite article, such as a language (*le français*), a region (*la Flandre*), a cardinal direction (*le nord*), an uncountable or abstract noun (*la neige*, *l'humour*) or a sport or activity named as a noun (*le surf*, *la couture*). A countable noun keeps *un* / *une* (*une écharpe*). |
+| `kind` | `language`, optional | What the noun names, for the Dutch cue that tells it from a word with the same Dutch text (*Chinees (taal)*): `language` for a language (*le chinois*). Only on nouns. |
 | `aspiratedH` | `true`, optional | The word starts with an aspirated h: no elision (*le haricot*). Only for words starting with h. |
 
 ### adjective
@@ -495,7 +496,7 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
 | `sources` | list of `vocab`, `verbs` (at least one, no repeats), optional, default `["vocab"]` | Where the words come from. With both, no id may occur in both files, as item keys hold the id only. |
 | `pos` | list of `noun`, `adjective`, `country`, `city`, `other` (at least one, no repeats), optional, default all | Parts of speech taken from `vocab.json`. Verbs are not filtered by it. |
 | `directions` | list of `nl-fr`, `fr-nl` (at least one, no repeats), optional, default both | Translation directions. |
-| `articles` | boolean, optional, default `true` | French nouns with the indefinite article (*une écharpe*, *un Belge*, *des gants* for the plural, *des lunettes de soleil* for a plural-only noun) or, with `article: "definite"`, the definite one (*le français*, *l'anglais*), countries with the definite article (*la Belgique*, *l'Espagne*, *les Pays-Bas*). Cities, adjectives and `other` words never take one. |
+| `articles` | boolean, optional, default `true` | French nouns with the indefinite article (*une écharpe*, *un Belge*, *des gants* for the plural, *des lunettes de soleil* for a plural-only noun) or, with `article: "definite"`, the definite one (*le français*, *l'anglais*, *la neige*), countries with the definite article (*la Belgique*, *l'Espagne*, *les Pays-Bas*). Cities, adjectives and `other` words never take one. |
 | `forms` | list of `m`, `f` (at least one, no repeats), optional, default `["m"]` | Which forms are asked of a word with a masculine and a feminine form: an adjective (`feminine`) or a noun with `feminine` (nationalities such as *Allemand* / *Allemande*, *acteur* / *actrice*). A word whose two forms are written the same (*bizarre*, or *Belge* without article) counts as a word with one form. Words with one form are always asked. |
 | `plurals` | boolean, optional, default `true` | Whether a noun with `plural` is also asked in the plural (*des gants*, Dutch *handschoenen*), besides its listed form (*un gant*). |
 
@@ -522,8 +523,8 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
 - **Dutch cue**: when another selected word has the same Dutch text, in the same form, and is not an accepted
   alternative (see below), the Dutch text gets a cue in brackets, in the prompt, on the left of a match pair and in
   the Dutch gloss of an option: *Chinees (taal)* for *le chinois*, *Chinees (persoon)* for *un Chinois*. The cue is
-  `taal` for a noun with `article: "definite"` (so that field is only for languages) and `persoon` for a noun with
-  `feminine`, whichever does not occur among the clashing words. When that does not tell them apart, the kind of
+  `taal` for a noun with `kind: "language"` and `persoon` for a noun with `feminine`, whichever does not occur
+  among the clashing words. When that does not tell them apart, the kind of
   French article is the cue (*le/la* for `article: "definite"`, *un/une* otherwise), again only when it differs from
   that of every clashing word. A word without a clash gets no cue (the feminine form is not in clash with a word
   that has one form, as the form cue already tells it apart). With *een* in the text, the cue *un/une* is left out,

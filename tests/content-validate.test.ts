@@ -390,6 +390,27 @@ describe('validateContentTree', () => {
       expectIssue(files, `${PW}/vocab.json`, '$[0].article', /"definite"/)
     })
 
+    it('accepts kind language on a noun, with or without the definite article', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        Object.assign(json[0] as Record<string, unknown>, { article: 'definite', kind: 'language' })
+        ;(json[1] as Record<string, unknown>).kind = 'language'
+      })
+      const vocab = validate(files).proefwerken[0].vocab
+      expect(vocab[0]).toMatchObject({ id: 'echarpe', article: 'definite', kind: 'language' })
+      expect(vocab[1]).toMatchObject({ id: 'acteur', kind: 'language' })
+    })
+
+    it('reports a kind other than language, and a kind on a word that is not a noun', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        ;(json[0] as Record<string, unknown>).kind = 'region'
+        ;(json[3] as Record<string, unknown>).kind = 'language'
+        ;(json[9] as Record<string, unknown>).kind = 'language'
+      })
+      expectIssue(files, `${PW}/vocab.json`, '$[0].kind', /"language"/)
+      expectIssue(files, `${PW}/vocab.json`, '$[3].kind', /Invalid key/)
+      expectIssue(files, `${PW}/vocab.json`, '$[9].kind', /Invalid key/)
+    })
+
     it('reports a country without number', () => {
       const files = withJson(`${PW}/vocab.json`, (json) => {
         delete (json[3] as Record<string, unknown>).number

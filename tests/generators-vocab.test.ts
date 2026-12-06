@@ -303,8 +303,8 @@ describe('vocab generator on the fixture', () => {
       ...clothing,
       vocab: [
         ...clothing.vocab,
-        noun('francais-taal', 'français', 'Frans', 'm', { article: 'definite', topic: 'landen' }),
-        noun('anglais-taal', 'anglais', 'Engels', 'm', { article: 'definite', topic: 'landen' }),
+        noun('francais-taal', 'français', 'Frans', 'm', { article: 'definite', kind: 'language', topic: 'landen' }),
+        noun('anglais-taal', 'anglais', 'Engels', 'm', { article: 'definite', kind: 'language', topic: 'landen' }),
       ],
     }
     const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
@@ -322,13 +322,36 @@ describe('vocab generator on the fixture', () => {
     expect(build(content, ex, 'vocab:francais-taal:fr-nl').prompt).toEqual({ kind: 'translate', from: 'fr', text: 'le français' })
   })
 
+  it('asks any noun with article definite with its definite article, and cues taal only for kind language', () => {
+    const content = {
+      ...clothing,
+      vocab: [
+        ...clothing.vocab,
+        noun('neige', 'neige', 'sneeuw', 'f', { article: 'definite' }),
+        noun('chinois-inwoner', 'Chinois', 'Chinees', 'm', { feminine: 'Chinoise', topic: 'landen' }),
+        noun('chinois-taal', 'chinois', 'Chinees', 'm', { article: 'definite', topic: 'landen' }),
+      ],
+    }
+    const neige = build(content, exercise({ pos: ['noun'] }, { topic: 'kleding' }), 'vocab:neige:nl-fr')
+    expect(neige.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'sneeuw', cues: ['met lidwoord'] })
+    expect(neige.check.expected).toBe('la neige')
+    expect(neige.check.candidates?.map((c) => [c.text, c.rules])).toEqual([
+      ['le neige', ['noun-gender']],
+      ["l'neige", ['elision-article']],
+    ])
+    // Without kind language the definite noun is no language: the kind of article tells it from the person.
+    const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
+    expect(build(content, ex, 'vocab:chinois-taal:nl-fr').prompt).toMatchObject({ text: 'Chinees', cues: ['le/la'] })
+    expect(build(content, ex, 'vocab:chinois-inwoner:nl-fr:m').prompt).toMatchObject({ text: 'een Chinees', cues: ['persoon'] })
+  })
+
   it('does not accept a noun for another with the same Dutch text that takes the other kind of article', () => {
     const content = {
       ...clothing,
       vocab: [
         ...clothing.vocab,
         noun('chinois-inwoner', 'Chinois', 'Chinees', 'm', { feminine: 'Chinoise', topic: 'landen' }),
-        noun('chinois-taal', 'chinois', 'Chinees', 'm', { article: 'definite', topic: 'landen' }),
+        noun('chinois-taal', 'chinois', 'Chinees', 'm', { article: 'definite', kind: 'language', topic: 'landen' }),
       ],
     }
     const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
@@ -347,8 +370,8 @@ describe('vocab generator on the fixture', () => {
       vocab: [
         ...clothing.vocab,
         noun('chinois-inwoner', 'Chinois', 'Chinees', 'm', { feminine: 'Chinoise', topic: 'landen' }),
-        noun('chinois-taal', 'chinois', 'Chinees', 'm', { article: 'definite', topic: 'landen' }),
-        noun('anglais-taal', 'anglais', 'Engels', 'm', { article: 'definite', topic: 'landen' }),
+        noun('chinois-taal', 'chinois', 'Chinees', 'm', { article: 'definite', kind: 'language', topic: 'landen' }),
+        noun('anglais-taal', 'anglais', 'Engels', 'm', { article: 'definite', kind: 'language', topic: 'landen' }),
       ],
     }
     const ex = exercise({ pos: ['noun'] }, { topic: 'landen' })
@@ -381,8 +404,8 @@ describe('vocab generator on the fixture', () => {
       ...clothing,
       vocab: [
         ...clothing.vocab,
-        noun('a', 'chinois', 'Chinees', 'm', { article: 'definite', topic: 'landen' }),
-        noun('b', 'chinois', 'Chinees', 'm', { article: 'definite', topic: 'landen' }),
+        noun('a', 'chinois', 'Chinees', 'm', { article: 'definite', kind: 'language', topic: 'landen' }),
+        noun('b', 'chinois', 'Chinees', 'm', { article: 'definite', kind: 'language', topic: 'landen' }),
         noun('c', 'Chinois', 'Chinees', 'm', { topic: 'landen' }),
       ],
     }

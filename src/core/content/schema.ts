@@ -82,8 +82,10 @@ export const NounSchema = v.strictObject({
   nlPlural: v.optional(TextSchema),
   feminine: v.optional(TextSchema),
   nlFeminine: v.optional(TextSchema),
-  /** Learnt and asked with le / la / l' / les instead of un / une / des, such as languages (le français). */
+  /** Learnt and asked with le / la / l' / les instead of un / une / des (le français, la neige, le surf). */
   article: v.optional(v.literal('definite')),
+  /** What the noun names, where a Dutch cue tells it from a word with the same Dutch text: a language (Chinees). */
+  kind: v.optional(v.literal('language')),
   aspiratedH: v.optional(v.literal(true)),
 })
 
