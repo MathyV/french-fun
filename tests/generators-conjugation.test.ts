@@ -178,6 +178,9 @@ describe('conjugation generator', () => {
       expect(texts).toContain("elle se sont levée")
       const firstPersonForm = item.distractors.findIndex((d) => d.rules.includes('person-form'))
       expect(item.distractors.slice(0, firstPersonForm).every((d) => d.rules.length === 1)).toBe(true)
+      // The person whose form it is reaches the feedback ("Dit is de vorm van ...").
+      expect(item.distractors.find((d) => d.text === 'elle se sont levée')?.facts).toEqual({ person: 'ils' })
+      expect(item.check.candidates?.find((c) => c.text === 'elle se sont levée')?.facts).toEqual({ person: 'ils' })
       expect(item.rules).toContain('pc-agreement-etre')
       expect(item.derivation.some((s) => s.rule === 'pc-auxiliary-pronominal')).toBe(true)
     })

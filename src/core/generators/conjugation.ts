@@ -203,7 +203,7 @@ function build(
 }
 
 function diagnosed(candidate: ConjugationCandidate): DiagnosedCandidate {
-  return { text: candidate.text, rules: candidate.rules, derivation: candidate.conjugation.steps }
+  return { text: candidate.text, rules: candidate.rules, derivation: candidate.conjugation.steps, facts: candidate.facts }
 }
 
 function flippableRules(conjugation: Conjugation): string[] {
@@ -229,6 +229,7 @@ function distractors(candidates: readonly ConjugationCandidate[], key: ItemKey):
     text: candidate.text,
     rules: candidate.rules,
     derivation: candidate.conjugation.steps,
+    facts: candidate.facts,
   }))
 }
 
