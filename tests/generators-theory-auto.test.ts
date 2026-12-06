@@ -4,7 +4,10 @@ import { validateContentTree } from '../src/core/content/validate.ts'
 import type { Exercise, ProefwerkContent, Verb } from '../src/core/content/schema.ts'
 import { conjugate, nounArticle, placePreposition } from '../src/core/engine/index.ts'
 import type { PlaceDirection, SubjectPronoun } from '../src/core/engine/index.ts'
+import { tipGivesAway } from '../src/core/feedback/index.ts'
 import { checkExercise, GENERATOR_MODULES, MIN_SEEDS, mulberry32, prepareExercise, sortIssues } from '../src/core/generators/index.ts'
+import { THEORY_AUTO_TIPS } from '../src/core/generators/theory-auto.ts'
+import type { TheoryAutoFamily } from '../src/core/generators/theory-auto.ts'
 import type { Item } from '../src/core/generators/index.ts'
 import { TEST_GENERATORS } from './support/test-generator.ts'
 
@@ -121,6 +124,18 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       }
       expect(item.prompt.kind).toBe('question')
       expect(item.why).toBeTruthy()
+    }
+  })
+
+  it('gives every item its family tip, which names neither the answer nor a wrong option', () => {
+    for (const seed of prepared.seeds) {
+      const item = prepared.build(seed.key, mulberry32(1))
+      expect(item.tip, seed.key).toBe(THEORY_AUTO_TIPS[seed.key.split(':')[1] as TheoryAutoFamily])
+      const tip = item.tip ?? ''
+      // A typed answer has no options, so the tip must not name any of them.
+      for (const text of [item.check.expected, ...item.distractors.map((d) => d.text)]) {
+        expect(tipGivesAway(tip, [text], []), `${seed.key}: ${text}`).toBe(false)
+      }
     }
   })
 

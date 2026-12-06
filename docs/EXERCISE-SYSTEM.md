@@ -258,17 +258,22 @@ Every rule card in `rules.json` includes its own theory questions, written in Du
 {
   "id": "country-gender-e",
   "questions": [
-    { "id": "er1-geslacht-op-e", "kind": "choice", "q": "Een land dat eindigt op -e is meestal ...", "a": "vrouwelijk", "options": ["vrouwelijk", "mannelijk", "meervoud"] },
-    { "id": "er1-geslacht-maroc", "kind": "type", "q": "Is le Maroc mannelijk of vrouwelijk?", "a": "mannelijk",
+    { "id": "er1-geslacht-op-e", "kind": "choice", "q": "Een land dat eindigt op -e is meestal ...",
+      "tip": "Denk aan een land dat je goed kent en dat op -e eindigt. Welk lidwoord krijgt het?",
+      "a": "vrouwelijk", "options": ["vrouwelijk", "mannelijk", "meervoud"] },
+    { "id": "er1-geslacht-maroc", "kind": "type", "q": "Is le Maroc mannelijk of vrouwelijk?",
+      "tip": "Het lidwoord staat al in de vraag. Wat vertelt dat lidwoord je?", "a": "mannelijk",
       "why": "Maroc eindigt niet op -e, dus het is mannelijk." },
-    { "id": "er1-geslacht-turquie", "kind": "truefalse", "q": "Turquie is vrouwelijk.", "a": true,
+    { "id": "er1-geslacht-turquie", "kind": "truefalse", "q": "Turquie is vrouwelijk.",
+      "tip": "Kijk naar de laatste letter van Turquie. En staat het land op het lijstje uitzonderingen?", "a": true,
       "why": "Turquie eindigt op -e: la Turquie." }
   ]
 }
 ```
 
 The `theory` generator asks these questions, one item per question, with the question's `kind` as its
-interaction; a wrong answer shows the question's rule card (see
+interaction; a wrong answer shows the question's rule card. The first tip is the question's `tip`, never the card,
+which would all but answer it (see
 [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#theory)).
 
 The `theory-auto` generator produces theory questions **automatically** from the engines over the proefwerk's

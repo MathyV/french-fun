@@ -299,6 +299,30 @@ describe('validateContentTree', () => {
       expectIssue(files, `${PW}/rules.json`, '$[0].related[0]', /unknown rule id "bestaat-niet"/)
     })
 
+    it('requires a tip on every theory question', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        delete ((json[0] as { questions: Record<string, unknown>[] }).questions[0]).tip
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[0].questions[0].tip', /.+/)
+    })
+
+    it('reports a tip that names the answer of a typed question, or of a choice without every other option', () => {
+      const questions = (json: unknown[], i: number) => (json[i] as { questions: Record<string, unknown>[] }).questions
+      const typed = withJson(`${PW}/rules.json`, (json) => {
+        questions(json, 0)[2].tip = 'Het is een vrouwelijk land.'
+      })
+      expectIssue(typed, `${PW}/rules.json`, '$[0].questions[2].tip', /must not name the answer "vrouwelijk"/)
+      const choice = withJson(`${PW}/rules.json`, (json) => {
+        questions(json, 0)[0].tip = 'Denk aan vrouwelijk of mannelijk.'
+      })
+      expectIssue(choice, `${PW}/rules.json`, '$[0].questions[0].tip', /without every other option/)
+      const neutral = withJson(`${PW}/rules.json`, (json) => {
+        questions(json, 0)[0].tip = 'Vrouwelijk, mannelijk of meervoud?'
+        questions(json, 1)[0].tip = 'Kijk en beslis.'
+      })
+      expect(() => validate(neutral)).not.toThrow()
+    })
+
     it('accepts a card whose id is an engine rule id', () => {
       expect(() => validate(fixture)).not.toThrow()
     })

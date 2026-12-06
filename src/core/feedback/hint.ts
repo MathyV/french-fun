@@ -128,7 +128,8 @@ function sentences(text: string): string[] {
 }
 
 /**
- * The first tip for `item`: the card of every rule it practises, in the order of `item.rules`, as long as it does
+ * The first tip for `item`: its own `tip` when it has one (a reading or theory question). Otherwise the card of every
+ * rule it practises, in the order of `item.rules`, as long as it does
  * not give the answer away. A card is left out when a derivation step of its rule yields the answer (or works on
  * the same part as such a step), or when its title names the answer, another option or the word asked about. Of the
  * other cards, the summary keeps only the sentences and the examples only those that do not (at most
@@ -137,6 +138,7 @@ function sentences(text: string): string[] {
  * for a true/false question asks to read the sentence again.
  */
 export function hintExplanation(item: Item, rules: ReadonlyMap<string, Rule>): HintExplanation {
+  if (item.tip !== undefined) return { cards: [], general: [item.tip] }
   const away = giveaway(item)
   const answering = answeringRules(item)
   const cards: HintCard[] = []
@@ -156,7 +158,7 @@ export function hintExplanation(item: Item, rules: ReadonlyMap<string, Rule>): H
 }
 
 /**
- * The item's own `tip` when it has one (where to look in a reading text); otherwise, for a true/false question
+ * The item's own `tip` when it has one; otherwise, for a true/false question
  * TRUE_FALSE_HINT, for a number that it is a number of so many digits, and else how many words the answer (without
  * its prefix) has and how many letters each word has, in Dutch.
  */
@@ -173,6 +175,22 @@ export function generalHint(item: Item): string[] {
   const list = counts.map(String)
   const last = list.pop()
   return [`Het antwoord bestaat uit ${counts.length} woorden, van ${list.join(', ')} en ${last} letters.`]
+}
+
+/**
+ * Whether a Dutch tip gives the answer of a question away: it names an accepted answer (as a whole word sequence,
+ * without accents and case) and does not also name every other option, as `mannelijk of vrouwelijk?` does. A
+ * one-word answer that is also a Dutch word (en, de) does not count. Without other options (a typed answer), naming
+ * the answer always gives it away.
+ */
+export function tipGivesAway(tip: string, answers: readonly string[], others: readonly string[]): boolean {
+  const own = words(tip)
+  const named = (text: string): boolean => containsSequence(own, words(text))
+  const namesAnswer = answers.some((answer) => {
+    const sequence = words(answer)
+    return !(sequence.length === 1 && DUTCH_WORDS.has(sequence[0])) && containsSequence(own, sequence)
+  })
+  return namesAnswer && (others.length === 0 || !others.every(named))
 }
 
 function letters(count: number): string {

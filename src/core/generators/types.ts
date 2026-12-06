@@ -127,7 +127,10 @@ export interface Item {
   sort?: ItemSort
   /** The word tiles of the expected answer for a tiles interaction; set exactly when `interactions` lists tiles. */
   tiles?: TileSet
-  /** Dutch tip on where to look, the first tip when no rule card explains the item (a reading question). */
+  /**
+   * Dutch first tip that replaces the rule cards: where to look in a reading text, or a neutral hint for a theory
+   * question, whose own rule card would give the answer away.
+   */
   tip?: string
   /** Dutch explanation shown after the answer. */
   why?: string

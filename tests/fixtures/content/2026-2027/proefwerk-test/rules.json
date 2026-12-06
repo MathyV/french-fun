@@ -10,9 +10,9 @@
     "exceptions": ["le Mexique", "le Cambodge"],
     "related": ["prep-en-feminine"],
     "questions": [
-      { "id": "land-op-e-geslacht", "kind": "choice", "q": "Een land dat eindigt op -e is meestal …", "a": "vrouwelijk", "options": ["vrouwelijk", "mannelijk", "meervoud"] },
-      { "id": "mexique-geslacht", "kind": "truefalse", "q": "Le Mexique is vrouwelijk, want het eindigt op -e.", "a": false, "why": "Mexique is een uitzondering: le Mexique is mannelijk." },
-      { "id": "belgique-geslacht", "kind": "type", "q": "Is la Belgique mannelijk of vrouwelijk?", "a": "vrouwelijk" }
+      { "id": "land-op-e-geslacht", "kind": "choice", "q": "Een land dat eindigt op -e is meestal …", "tip": "Denk aan een land dat je kent en dat op -e eindigt.", "a": "vrouwelijk", "options": ["vrouwelijk", "mannelijk", "meervoud"] },
+      { "id": "mexique-geslacht", "kind": "truefalse", "q": "Le Mexique is vrouwelijk, want het eindigt op -e.", "tip": "Ga het lijstje uitzonderingen eens af.", "a": false, "why": "Mexique is een uitzondering: le Mexique is mannelijk." },
+      { "id": "belgique-geslacht", "kind": "type", "q": "Is la Belgique mannelijk of vrouwelijk?", "tip": "Kijk naar het lidwoord in de vraag.", "a": "vrouwelijk" }
     ],
     "topic": "landen"
   },
@@ -23,7 +23,7 @@
     "examples": [{ "fr": "J'habite en Belgique.", "nl": "Belgique is vrouwelijk, dus en." }],
     "related": ["country-gender-e"],
     "questions": [
-      { "id": "en-belgique", "kind": "type", "q": "Vul in: J'habite … Belgique.", "a": "en" }
+      { "id": "en-belgique", "kind": "type", "q": "Vul in: J'habite … Belgique.", "tip": "Is Belgique mannelijk of vrouwelijk?", "a": "en" }
     ],
     "topic": "landen"
   },

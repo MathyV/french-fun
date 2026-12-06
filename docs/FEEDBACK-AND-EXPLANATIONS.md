@@ -122,8 +122,8 @@ Before answering, a student can buy two tips with XP (costs and XP in [SESSION.m
 is the explanation of the rules behind the question, worded neutrally so it does not solve it; the second gives
 part of the answer.
 
-**First tip** (`hintExplanation(item, rules)` in `src/core/feedback/hint.ts`): the rule card of every rule the item
-practises, in the order of `item.rules`, with its title, the sentences of its summary and at most
+**First tip** (`hintExplanation(item, rules)` in `src/core/feedback/hint.ts`): the item's own `tip` when it has one,
+and otherwise the rule card of every rule the item practises, in the order of `item.rules`, with its title, the sentences of its summary and at most
 `MAX_HINT_EXAMPLES` (2) examples, leaving out whatever gives the answer away. What gives it away:
 
 - the words of the accepted answers (without the answer prefix) and of the other options (fixed options other than
@@ -142,15 +142,25 @@ words, so in a Dutch title or summary they do not count), and an example when it
 left is left out. So for *Je vais … Allemagne.* the tip explains country versus city, the -e rule and its
 exceptions, but not which preposition a feminine country takes.
 
-Without any card the tip is the item's own `tip` when it has one: a reading question says where to look in the text
-(*Kijk bij Prix in elke advertentie.*, see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#textsjson)). Otherwise it says how
+An item with its own `tip` shows only that sentence, never a card:
+
+- a reading question says where to look in the text (*Kijk bij Prix in elke advertentie.*, see
+  [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#textsjson));
+- a theory question asks about its own rule card, so the card would all but answer it (*Na en zet je nog het
+  lidwoord: en la France.* would get the card *en voor een vrouwelijk land*, whose summary says the article drops).
+  Every hand-written question in `rules.json` therefore has a `tip` that points the way without the answer (*Wat
+  gebeurt er met het lidwoord van een vrouwelijk land als je erheen gaat?*, see
+  [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#rulesjson)). The validator requires it and reports a tip that names the
+  answer of a choice or typed question (for a choice, unless it names every other option too, as *avoir of
+  être?*); whether a tip gives a true/false answer away is up to the author. A `theory-auto` item gets the tip of
+  its family (`THEORY_AUTO_TIPS` in `src/core/generators/theory-auto.ts`), which names neither the answer nor an
+  option: *Kijk naar de eerste letter van het woord direct na het gat: een klinker, een stomme h of een
+  medeklinker?* for the elision families.
+
+Without a tip and without any card, the first tip says how
 long the answer is: *Het antwoord is één woord van 9 letters.*, *Het antwoord bestaat uit 2 woorden, van 2 en 6
 letters.* or, for a number, *Het antwoord is een getal van 3 cijfers.* A true/false question, where counting would
 solve it, gets *Lees de zin nog eens rustig, woord voor woord: klopt alles?* instead.
-
-TODO: a theory question asks about the rule card itself, so the filtered card can still all but answer a true/false
-question about it (*Na en zet je nog het lidwoord: en la France.* gets the card *en voor een vrouwelijk land*, whose
-summary says the article drops); a per-question neutral hint in the content would fix that.
 
 **Second tip:** for a typed answer the start of each word (*Zo begint het antwoord:* `j_ m_ lè__`); for a choice
 half of the wrong options struck out. True/false has no second tip.

@@ -323,9 +323,9 @@ rule id, which links a mistake to its card.
   "exceptions": ["le Mexique", "le Cambodge"],
   "related": ["prep-en-feminine"],
   "questions": [
-    { "id": "land-op-e-geslacht", "kind": "choice", "q": "Een land dat eindigt op -e is meestal …", "a": "vrouwelijk", "options": ["vrouwelijk", "mannelijk", "meervoud"] },
-    { "id": "mexique-geslacht", "kind": "truefalse", "q": "Le Mexique is vrouwelijk, want het eindigt op -e.", "a": false, "why": "Mexique is een uitzondering: le Mexique is mannelijk." },
-    { "id": "belgique-geslacht", "kind": "type", "q": "Is la Belgique mannelijk of vrouwelijk?", "a": "vrouwelijk" }
+    { "id": "land-op-e-geslacht", "kind": "choice", "q": "Een land dat eindigt op -e is meestal …", "tip": "Denk aan een land dat je kent en dat op -e eindigt.", "a": "vrouwelijk", "options": ["vrouwelijk", "mannelijk", "meervoud"] },
+    { "id": "mexique-geslacht", "kind": "truefalse", "q": "Le Mexique is vrouwelijk, want het eindigt op -e.", "tip": "Ga het lijstje uitzonderingen eens af.", "a": false, "why": "Mexique is een uitzondering: le Mexique is mannelijk." },
+    { "id": "belgique-geslacht", "kind": "type", "q": "Is la Belgique mannelijk of vrouwelijk?", "tip": "Kijk naar het lidwoord in de vraag.", "a": "vrouwelijk" }
   ],
   "topic": "d1-er1-voorzetsels"
 }
@@ -361,6 +361,14 @@ Theory questions, by `kind`:
 Every question has an `id`, unique across all rules of the proefwerk (not only within its rule). Spaced
 repetition tracks each question by this id, so it stays stable once the proefwerk is published, also when the
 question moves to another rule. Every question may have `why`: a Dutch explanation shown after the answer.
+
+Every question has `tip`: the first tip, a Dutch sentence that points the student in the right direction without
+giving the answer (*Wat gebeurt er met het lidwoord van een vrouwelijk land als je erheen gaat?*). The question asks
+about its own rule card, so the app shows the tip instead of the card, which would all but state the answer (see
+[FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md)). The validator reports a tip that names the answer of
+a `type` question (without its `prefix`), or the answer of a `choice` question unless the tip names every other
+option too (*Avoir of être?*), compared as whole words without accents and case; the Dutch words *en* and *de* do
+not count as the answer. A true/false tip cannot be checked: make sure it does not settle the statement.
 
 A `type` question may have `prefix`: French text the app shows in front of the input, so the student types only the
 rest. It makes clear what the answer starts with, such as the subject of a form to conjugate:
@@ -782,7 +790,7 @@ Asks the theory questions on the rule cards in `rules.json`, one item per questi
 - **type**: the student types `a`, checked like any typed answer: case, typographic apostrophes and final
   punctuation are ignored, a missing or wrong accent is "bijna goed", and answers longer than 4 characters allow
   a typo.
-- `why` is shown after the answer.
+- `why` is shown after the answer; `tip` is the first tip, shown instead of the card.
 - **Diagnoses**: the id of the card each question belongs to: a wrong answer shows that card.
 
 #### theory-auto
@@ -822,6 +830,8 @@ Asks theory questions derived by the engines from `verbs.json` and `vocab.json` 
   elision or gender reversed. Each is diagnosed with the rule reversed, also when typed. Options no rule produces
   (*meervoud* for a singular country, the other prepositions of the direction) carry the rule of their card
   (`country-plural`) or the rule asked.
+- **First tip**: a fixed Dutch sentence per family (`THEORY_AUTO_TIPS`) that says what to look at and names neither
+  the answer nor an option, shown instead of the card the question asks about.
 - `why` gives the reason from the derivation (*Mexique eindigt op -e, maar is een uitzondering: le Mexique.*), or
   examples from the content for a kind of place.
 - **Checks**: a family without any question in the proefwerk, and a question an engine cannot derive (such as a

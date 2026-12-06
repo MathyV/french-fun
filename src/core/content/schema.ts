@@ -248,6 +248,8 @@ export const TemplatesSchema = v.array(TemplateSchema)
 const questionBase = {
   id: IdSchema,
   q: TextSchema,
+  /** The first tip, in Dutch: points the way without the answer, since the question's own rule card would give it. */
+  tip: TextSchema,
   why: v.optional(TextSchema),
 }
 

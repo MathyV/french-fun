@@ -543,6 +543,25 @@ const FAMILIES: Readonly<Record<TheoryAutoFamily, Family>> = {
   'elision-article': elisionArticle,
 }
 
+/** Neutral hint before the elided form: the sound after the gap decides. */
+const ELISION_TIP = 'Kijk naar de eerste letter van het woord direct na het gat: een klinker, een stomme h of een medeklinker?'
+
+/**
+ * The first tip of each family. The question asks about the rule of its own card, which states the answer, so the
+ * tip names what to look at instead, without the answer or a single option.
+ */
+export const THEORY_AUTO_TIPS: Readonly<Record<TheoryAutoFamily, string>> = {
+  auxiliary:
+    'Stel jezelf twee vragen. Is het een wederkerend werkwoord, met se? Hoort het bij het kleine groepje over gaan, komen, blijven of veranderen?',
+  agreement: 'Welk hulpwerkwoord zie je in de zin? Kijk daarna naar het onderwerp: mannelijk of vrouwelijk, enkelvoud of meervoud?',
+  'country-gender': 'Kijk hoe de naam van het land eindigt, en ga het lijstje uitzonderingen na. Bestaat het land misschien uit meer delen?',
+  preposition: 'Wat gebeurt er met het lidwoord van de plaats? Smelt het samen met het voorzetsel, of valt het weg?',
+  'elision-je': ELISION_TIP,
+  'elision-ne': ELISION_TIP,
+  'elision-reflexive': ELISION_TIP,
+  'elision-article': 'Kijk naar de eerste letter van het woord: een klinker, een stomme h of een medeklinker? En is het woord mannelijk of vrouwelijk?',
+}
+
 /** The topic of a question: that of the card of the rule it asks about, as for the hand-written theory questions. */
 function topicOf(content: ProefwerkContent, rule: string): string {
   return content.rules.find((card) => card.id === rule)?.topic ?? NO_TOPIC
@@ -601,6 +620,7 @@ function build(content: ProefwerkContent, exercise: Exercise, config: Config, ke
     derivation: question.derivation,
     rules: [question.rule],
     distractors: question.distractors,
+    tip: THEORY_AUTO_TIPS[family],
     why: question.why,
     ...(sort === undefined ? {} : { sort }),
     // The questions are Dutch; nothing is spoken.

@@ -5,6 +5,7 @@ import * as v from 'valibot'
 import { IssueCollector } from './issues.ts'
 import { checkExercise, GENERATOR_MODULES } from '../generators/registry.ts'
 import { joinsDirectly, startsWithPrefix } from '../generators/answer.ts'
+import { tipGivesAway } from '../feedback/hint.ts'
 import type { GeneratorRegistry } from '../generators/types.ts'
 import {
   ContentIndexSchema,
@@ -411,7 +412,19 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
         const join = joinsDirectly(question.prefix) ? '' : ' and a space'
         issues.add(file('rules.json'), [i, 'questions', j, 'a'], `must start with the prefix "${question.prefix}"${join}, followed by more text`)
       }
+      // A true/false answer cannot be found in a text; a choice or typed answer can.
+      if (question.kind === 'type') {
+        const prefix = question.prefix
+        const rest = prefix !== undefined && question.a.startsWith(prefix) ? question.a.slice(prefix.length) : question.a
+        if (tipGivesAway(question.tip, [rest], [])) {
+          issues.add(file('rules.json'), [i, 'questions', j, 'tip'], `must not name the answer "${question.a}"`)
+        }
+      }
       if (question.kind !== 'choice') return
+      const others = question.options.filter((option) => option !== question.a)
+      if (tipGivesAway(question.tip, [question.a], others)) {
+        issues.add(file('rules.json'), [i, 'questions', j, 'tip'], `must not name the answer "${question.a}" without every other option`)
+      }
       if (!question.options.includes(question.a)) {
         issues.add(file('rules.json'), [i, 'questions', j, 'options'], `options must include the answer "${question.a}"`)
       }

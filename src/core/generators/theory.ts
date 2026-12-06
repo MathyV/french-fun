@@ -82,6 +82,8 @@ function build(content: ProefwerkContent, exercise: Exercise, config: Config, ke
     rules,
     distractors,
     ...(fixedOptions === undefined ? {} : { fixedOptions }),
+    // The question asks about its own rule card, so the first tip is the question's neutral tip, not the card.
+    tip: question.tip,
     ...(question.why === undefined ? {} : { why: question.why }),
     // Theory answers mix Dutch and French; nothing is spoken.
     french: '',

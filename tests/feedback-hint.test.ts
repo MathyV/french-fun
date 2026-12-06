@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { normalise, stripAccents } from '../src/core/checker/index.ts'
 import type { Rule } from '../src/core/content/schema.ts'
 import { validateContentTree } from '../src/core/content/validate.ts'
-import { hintExplanation, TRUE_FALSE_HINT } from '../src/core/feedback/index.ts'
+import { hintExplanation, tipGivesAway, TRUE_FALSE_HINT } from '../src/core/feedback/index.ts'
 import { mulberry32, prepareExercise } from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
 import { answerRest } from '../src/core/session/index.ts'
@@ -76,6 +76,12 @@ describe('hintExplanation', () => {
     expect(hintExplanation(item, rules).cards).toHaveLength(1)
   })
 
+  it("shows the item's own tip instead of any card", () => {
+    const rules = cards(card('country-gender-e', 'Het geslacht van een land', 'Kijk naar de laatste letter.', ['la Norvège']))
+    const item: Item = { ...allemagne, derivation: [], rules: ['country-gender-e'], tip: 'Kijk goed naar de zin.' }
+    expect(hintExplanation(item, rules)).toEqual({ cards: [], general: ['Kijk goed naar de zin.'] })
+  })
+
   it('falls back to the number of words and letters, or for true/false to a neutral sentence', () => {
     const bonnet = { ...vocabItem('bonnet', 'un bonnet', 'muts'), rules: [] }
     expect(hintExplanation(bonnet, cards()).general).toEqual(['Het antwoord bestaat uit 2 woorden, van 2 en 6 letters.'])
@@ -84,6 +90,24 @@ describe('hintExplanation', () => {
     expect(hintExplanation({ ...bonnet, check: { expected: "j'ai" }, answerPrefix: undefined }, cards()).general).toEqual([
       'Het antwoord is één woord van 3 letters.',
     ])
+  })
+})
+
+describe('tipGivesAway', () => {
+  it('finds the answer as whole words, without accents and case', () => {
+    expect(tipGivesAway('Denk aan ETRE.', ['être'], [])).toBe(true)
+    expect(tipGivesAway('Denk aan het hulpwerkwoord.', ['être'], [])).toBe(false)
+    expect(tipGivesAway('Kijk naar à + le.', ['à + le'], ['à + la'])).toBe(true)
+  })
+
+  it('lets a tip name the answer together with every other option', () => {
+    expect(tipGivesAway('Avoir of être?', ['être'], ['avoir'])).toBe(false)
+    expect(tipGivesAway('Vrouwelijk of meervoud?', ['vrouwelijk'], ['mannelijk', 'meervoud'])).toBe(true)
+  })
+
+  it('does not read the Dutch words en and de as the answer', () => {
+    expect(tipGivesAway('Kijk naar de letter en beslis.', ['en'], [])).toBe(false)
+    expect(tipGivesAway('Kijk naar de letter.', ['de'], [])).toBe(false)
   })
 })
 

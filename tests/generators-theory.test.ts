@@ -87,6 +87,7 @@ describe('theory generator on the fixture', () => {
       exerciseId: 'theorie',
       prompt: { kind: 'question', text: 'Een land dat eindigt op -e is meestal …' },
       check: { expected: 'vrouwelijk' },
+      tip: 'Denk aan een land dat je kent en dat op -e eindigt.',
       rules: ['country-gender-e'],
       distractors: [
         { text: 'mannelijk', rules: ['country-gender-e'] },
@@ -131,7 +132,7 @@ describe('theory generator on the fixture', () => {
       ...fixture,
       rules: fixture.rules.map((rule, i) =>
         i === 1
-          ? { ...rule, questions: [{ id: 'en-belgique', kind: 'type' as const, q: 'Vul in: … habite en Belgique.', a: "j'habite", prefix: "j'" }] }
+          ? { ...rule, questions: [{ id: 'en-belgique', kind: 'type' as const, q: 'Vul in: … habite en Belgique.', tip: 'Met welke letter begint habite?', a: "j'habite", prefix: "j'" }] }
           : rule,
       ),
     }

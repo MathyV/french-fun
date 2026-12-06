@@ -134,6 +134,16 @@ written for the app, in `texts.json` ([schema](CONTENT-SCHEMA.md#textsjson)), ea
 - **One exercise.** A single `reading` exercise without `topic` (*Lezen*) asks all texts, each question under its
   text's row, so every reading row gets its square on the home.
 
+## Theory questions
+
+- **Tip.** Every question in `rules.json` needs a `tip`: the first tip the student can buy, shown instead of the rule
+  card, since the card states the rule the question asks about. In Dutch, playful, one or two sentences that point
+  the way without the answer: name what to look at (the last letter, the subject, the auxiliary in the sentence), or
+  ask the question that leads there (*Is Chine mannelijk of vrouwelijk, en ga je erheen of kom je eruit?*). Never
+  name the answer; for a choice, name either no option or all of them. For a true/false statement, do not repeat
+  the part that is right or wrong with its correction. The validator catches a tip that names a choice or typed
+  answer; a true/false tip it cannot check.
+
 ## Rules that commonly bite
 
 All of these are reported by `npm run validate-content`; the fix is in the content.
