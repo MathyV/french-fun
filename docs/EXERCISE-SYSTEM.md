@@ -34,7 +34,7 @@ flowchart TB
   T2 --> G2
   T3 --> G3
   T4 --> G3b
-  G1 --> I1 & I5
+  G1 --> I1 & I4 & I5
   G2 --> I1 & I4
   G4 --> I1 & I3 & I4
   G3 --> I1 & I6 & I4
@@ -63,7 +63,8 @@ arrow keys move the selection); *Controleer* or Enter submits it, so a misclick 
 shows the cards of several items and the groups they share; an item fits `sort` when its generator gives it a card
 and a group (`Item.sort`, see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#sort-cards)): a verb into *avoir* or *être*
 (`theory-auto`, family `auxiliary`), a country into *le*, *la* or *les* (`theory-auto`, family `country-gender`), a
-noun into *un* or *une* (`vocab`). TODO: components for `chat` and `listen`.
+noun into *un* or *une* (`vocab`), a piece of clothing into the weather it fits (`mapping`). TODO: components for
+`chat` and `listen`.
 
 ### Tiles
 
@@ -107,13 +108,19 @@ derivation (for explanations), and a rule id. Each generator supports one or mor
 | `template` | full sentences from templates + engines | *Hij is gisteren vroeg opgestaan.* → … |
 | `theory` | questions about the rules themselves | *Een land dat eindigt op -e is meestal …?* → *vrouwelijk* |
 | `theory-auto` | theory questions derived by the engines from the verbs and words | *Welk hulpwerkwoord gebruik je bij se lever in de passé composé?* → *être* |
-| `mapping` | situation → fitting items, from a mapping table in the content | weather → clothing |
+| `mapping` | situation → fitting items, from a mapping table in the content | *Il neige. Je porte …* → *un bonnet* |
 | `reading` | questions about an original short text/ad | *Welk kamp is het goedkoopst?* |
 | `phrases` | expression ↔ meaning / situation | *Ik verkies …* → *Je préfère …* |
 
-The generators that exist are `vocab`, `conjugation`, `preposition`, `theory`, `theory-auto` and `phrases`, registered in
-`GENERATOR_MODULES` (`src/core/generators/registry.ts`); their configs and items are in
-[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config). TODO: `template`, `mapping` and `reading` (milestone 4).
+The generators that exist are `vocab`, `conjugation`, `preposition`, `theory`, `theory-auto`, `phrases` and `mapping`,
+registered in `GENERATOR_MODULES` (`src/core/generators/registry.ts`); their configs and items are in
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config). TODO: `template` and `reading` (milestone 4).
+
+The `mapping` generator reads a table of `mappings.json` (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#mappingsjson)):
+situations described by expressions from the vocab, and for each the items that fit and those that clearly do not.
+Proefwerk 1 maps the weather to clothes (*Wat trek je aan bij dit weer?*): choose the piece that fits among pieces
+that clearly do not, sort pieces into *Il fait chaud. Il y a du soleil.* or *Il fait froid.*, or type the piece the
+Dutch names in the sentence.
 
 A generator module (`GeneratorModule` in `src/core/generators/types.ts`) lists an exercise's **seeds**, its finite
 item pool without randomness: each seed has the item key, its topic and every rule its items can practise. `build`

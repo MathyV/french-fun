@@ -36,7 +36,10 @@ export interface Seed {
 /**
  * What the student is asked. The UI renders it; the text is Dutch or French, never English.
  * A `gap` reads `before`, the answer, `after`: `before` ends with its own space, and the answer is followed by a
- * space unless it ends in an apostrophe (Je viens d'Italie.). `nl` is the whole sentence in Dutch.
+ * space unless it ends in an apostrophe (Je viens d'Italie.) or `after` starts with a full stop or comma. `nl` is
+ * the whole sentence in Dutch, or the Dutch question the gap answers where the Dutch would give a choice away
+ * (Het sneeuwt. Wat draag je?); `nlTyped`, when set, replaces it while the answer is typed, as it names which of
+ * several fitting answers to type (Het sneeuwt. Ik draag een muts.).
  * A `translate` prompt shows `cues` (such as `taal` or `met lidwoord`) and then `form` in one bracket after `text`.
  * A `reply` prompt is a French question or remark (`text`) to answer, with its Dutch meaning `nl` and the situation
  * of the conversation.
@@ -44,7 +47,7 @@ export interface Seed {
 export type Prompt =
   | { kind: 'translate'; from: 'nl' | 'fr'; text: string; cues?: readonly string[]; form?: 'm' | 'f' }
   | { kind: 'conjugate'; subject: Subject; verbLabel: string; verbNl: string; tense: Tense; negation: NegationWord | null }
-  | { kind: 'gap'; before: string; after: string; nl?: string }
+  | { kind: 'gap'; before: string; after: string; nl?: string; nlTyped?: string }
   | { kind: 'question'; text: string }
   | { kind: 'reply'; text: string; nl: string; situation: string }
 

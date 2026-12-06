@@ -54,10 +54,11 @@ export interface GapParts {
 
 /**
  * Splits a gap prompt for display. `before` ends with its own space; the answer is followed by a space unless it
- * ends in an apostrophe (d'Italie). An open gap is always followed by a space, so it does not give the answer away.
+ * ends in an apostrophe (d'Italie) or the text after it starts with a full stop or comma (Je porte un bonnet.). An
+ * open gap is followed by a space before a word, so it does not give the answer away.
  */
 export function gapParts(prompt: Extract<Prompt, { kind: 'gap' }>, answer: string | null = null): GapParts {
-  const joined = answer !== null && /['’]$/.test(answer)
+  const joined = (answer !== null && /['’]$/.test(answer)) || /^[.,]/.test(prompt.after)
   return { before: prompt.before, answer, after: prompt.after === '' || joined ? prompt.after : ` ${prompt.after}` }
 }
 
@@ -81,8 +82,11 @@ export type PromptText =
 
 const FORM_CUES = { m: 'mannelijk', f: 'vrouwelijk' } as const
 
-/** Builds the Dutch text of a prompt; `answer` fills the gap of a gap prompt once it is answered. */
-export function promptText(prompt: Prompt, answer: string | null = null): PromptText {
+/**
+ * Builds the Dutch text of a prompt; `answer` fills the gap of a gap prompt once it is answered. `typed` tells that
+ * the answer is typed, so a gap shows its `nlTyped` where it has one.
+ */
+export function promptText(prompt: Prompt, answer: string | null = null, typed = false): PromptText {
   switch (prompt.kind) {
     case 'translate': {
       const cues = [...(prompt.cues ?? []), ...(prompt.form === undefined ? [] : [FORM_CUES[prompt.form]])]
@@ -106,7 +110,12 @@ export function promptText(prompt: Prompt, answer: string | null = null): Prompt
         answerForm: 'Met het onderwerp erbij.',
       }
     case 'gap':
-      return { kind: 'gap', instruction: 'Vul de zin aan', parts: gapParts(prompt, answer), nl: prompt.nl ?? null }
+      return {
+        kind: 'gap',
+        instruction: 'Vul de zin aan',
+        parts: gapParts(prompt, answer),
+        nl: (typed ? prompt.nlTyped : undefined) ?? prompt.nl ?? null,
+      }
     case 'question':
       return { kind: 'question', text: prompt.text }
     case 'reply':

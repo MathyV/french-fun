@@ -38,6 +38,13 @@ describe('gapParts', () => {
   it('adds no space before an empty rest', () => {
     expect(gapParts({ kind: 'gap', before: 'Il habite ', after: '' }, 'au').after).toBe('')
   })
+
+  it('joins a full stop or comma to the gap', () => {
+    const prompt = { kind: 'gap', before: 'Il neige. Je porte ', after: '.' } as const
+    expect(gapParts(prompt).after).toBe('.')
+    expect(gapParts(prompt, 'un bonnet').after).toBe('.')
+    expect(gapParts({ kind: 'gap', before: 'Je porte ', after: ', et toi ?' }, 'un pull').after).toBe(', et toi ?')
+  })
 })
 
 describe('promptText', () => {
@@ -101,6 +108,15 @@ describe('promptText', () => {
       nl: 'Ik ga naar België.',
     })
     expect(promptText(gap, 'en')).toMatchObject({ parts: { answer: 'en' } })
+  })
+
+  it('shows the Dutch for typing while the answer is typed', () => {
+    const gap = { kind: 'gap', before: 'Il neige. Je porte ', after: '.', nl: 'Het sneeuwt. Wat draag je?', nlTyped: 'Het sneeuwt. Ik draag een muts.' } as const
+    expect(promptText(gap)).toMatchObject({ nl: 'Het sneeuwt. Wat draag je?' })
+    expect(promptText(gap, null, true)).toMatchObject({ nl: 'Het sneeuwt. Ik draag een muts.' })
+    expect(promptText({ kind: 'gap', before: 'Je vais ', after: 'Belgique.', nl: 'Ik ga naar België.' }, null, true)).toMatchObject({
+      nl: 'Ik ga naar België.',
+    })
   })
 
   it('shows a question as it is', () => {

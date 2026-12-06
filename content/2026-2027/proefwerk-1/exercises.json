@@ -19,6 +19,10 @@
     "generator": "vocab", "interactions": ["choice", "match", "sort", "type"], "config": {}, "baseXp": 8
   },
   {
+    "id": "wat-trek-je-aan", "title": "Wat trek je aan bij dit weer?", "icon": "🌦️", "topic": "d1-er2-kleding-weer",
+    "generator": "mapping", "interactions": ["choice", "sort", "type"], "config": { "table": "weer-kleding" }, "baseXp": 8
+  },
+  {
     "id": "routine-werkwoorden", "title": "Dagelijkse routine: wat betekenen de werkwoorden?", "icon": "📖",
     "topic": "d1-er2-wederkerende-werkwoorden",
     "generator": "vocab", "interactions": ["choice", "match", "type"], "config": { "sources": ["verbs"] }, "baseXp": 8

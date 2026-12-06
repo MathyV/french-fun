@@ -78,10 +78,11 @@ Each exercise in `exercises.json` is one tile on the proefwerk home. The generat
 | Actes de parole (speaking) | `phrases` with the row's `topic`, one exercise per row | `spreken-voorstellen`, `spreken-film-aanbevelen` |
 | Grammar theory on the rule cards | one `theory` exercise without `topic` | `theorie` |
 | Grammar the engines can derive (auxiliary, agreement, country gender, prepositions, elision) | `theory-auto` without `topic`, a few `families` per exercise | `regels-passe-compose`: `{ "families": ["auxiliary", "agreement"] }`, `regels-landen`, `regels-inkorten` |
+| Matching things to a situation (*zeggen hoe ik me kleed* for the weather) | `mapping` with a table in `mappings.json` and its own rule card | `wat-trek-je-aan`: `{ "table": "weer-kleding" }` |
 | Reading (texts, ads, posters) | none yet: the row gets no exercise and so no square on the home | `d1-er1-vragenlijst`, `d2-er1-affiche` |
 
-TODO: the `template`, `mapping` and `reading` generators (milestone 4), for rows such as *beschrijven wat ik op
-vakantie gedaan heb*, the weather to clothing mapping and the reading rows.
+TODO: the `template` and `reading` generators (milestone 4), for rows such as *beschrijven wat ik op vakantie
+gedaan heb* and the reading rows.
 
 - **Interactions.** List every interaction the generator supports that suits the row: `choice` and `type` almost
   always, `match` for word and phrase lists, `truefalse` for `theory`, `sort` where the items have
@@ -136,7 +137,7 @@ Progress is stored per device in two kinds of documents ([PROGRESS.md](PROGRESS.
 So once a proefwerk is published, keep these stable:
 
 - `schoolyear` and `id` in `index.json`: they name the progress document.
-- Item ids in `vocab.json`, `verbs.json` and `phrases.json`, and theory question ids in `rules.json`: item keys are built from them (`vocab:echarpe:nl-fr`, `conj:se-lever:passe-compose`, `theory:<question id>`,
+- Item ids in `vocab.json`, `verbs.json` and `phrases.json`, theory question ids in `rules.json`, and table and situation ids in `mappings.json`: item keys are built from them (`vocab:echarpe:nl-fr`, `conj:se-lever:passe-compose`, `theory:<question id>`,
   `theory-auto:elision-article:<noun id>`).
 - Exercise ids: plays, the typing history and the discovery bonus are kept per exercise id.
 - Rule ids are the engines' global ids and do not change with the content.

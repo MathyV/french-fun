@@ -240,6 +240,42 @@ export const RuleSchema = v.strictObject({
 
 export const RulesSchema = v.array(RuleSchema)
 
+// mappings.json
+
+/** One situation of a mapping table: the expressions that describe it and the items that fit it or clearly do not. */
+export const MappingSituationSchema = v.strictObject({
+  id: IdSchema,
+  /** Vocab ids of `other` expressions; each is one sentence of the situation (il fait chaud, il y a du soleil). */
+  vocab: v.pipe(v.array(IdSchema), v.minLength(1, 'must list at least one vocab id')),
+  /** Vocab ids of nouns that fit the situation. */
+  fits: v.pipe(v.array(IdSchema), v.minLength(1, 'must list at least one fitting item')),
+  /** Vocab ids of nouns that clearly do not fit: the wrong options of a choice, so at least 3. */
+  clashes: v.pipe(v.array(IdSchema), v.minLength(3, 'must list at least 3 items that do not fit')),
+})
+
+/** A sentence frame with one `{item}` placeholder, in French and in Dutch, and the Dutch question it answers. */
+export const MappingFrameSchema = v.strictObject({
+  fr: TextSchema,
+  nl: TextSchema,
+  question: TextSchema,
+})
+
+export const MappingSchema = v.strictObject({
+  id: IdSchema,
+  frame: MappingFrameSchema,
+  /** The rule card a wrong item breaks. */
+  rule: IdSchema,
+  /** Vocab ids of nouns with `plural` that are asked in the plural (des gants). */
+  plural: v.optional(v.array(IdSchema), []),
+  situations: v.pipe(v.array(MappingSituationSchema), v.minLength(1, 'must list at least one situation')),
+  /** Pairs of situation ids whose items can be sorted into the two of them. */
+  contrasts: v.optional(v.array(v.tuple([IdSchema, IdSchema])), []),
+  topic: IdSchema,
+  page: PageSchema,
+})
+
+export const MappingsSchema = v.array(MappingSchema)
+
 // exercises.json
 
 export const GENERATORS = [
@@ -291,6 +327,8 @@ export type Phrase = v.InferOutput<typeof PhraseSchema>
 export type Slot = v.InferOutput<typeof SlotSchema>
 export type Rule = v.InferOutput<typeof RuleSchema>
 export type TheoryQuestion = v.InferOutput<typeof TheoryQuestionSchema>
+export type Mapping = v.InferOutput<typeof MappingSchema>
+export type MappingSituation = v.InferOutput<typeof MappingSituationSchema>
 export type Exercise = v.InferOutput<typeof ExerciseSchema>
 export type Generator = (typeof GENERATORS)[number]
 export type Interaction = (typeof INTERACTIONS)[number]
@@ -303,5 +341,6 @@ export interface ProefwerkContent {
   verbs: Verb[]
   phrases: Phrase[]
   rules: Rule[]
+  mappings: Mapping[]
   exercises: Exercise[]
 }

@@ -755,6 +755,27 @@
     "topic": "d1-er2-kleding-weer"
   },
   {
+    "id": "kleding-bij-weer",
+    "title": "Welke kleding past bij het weer?",
+    "summary": "Kies kleding die bij het weer past. Is het koud, vriest het of sneeuwt het, dan houden un bonnet, une écharpe, des gants en des moufles je warm. Is het warm en schijnt de zon, dan draag je luchtige kleding zoals un T-shirt of un short, en beschermen des lunettes de soleil en un chapeau je tegen de zon. Regent het, dan neem je un parapluie mee.",
+    "examples": [
+      {
+        "fr": "Il fait froid. Je porte un bonnet et une écharpe.",
+        "nl": "koud: iets warms voor je hoofd en je hals"
+      },
+      {
+        "fr": "Il fait chaud. Je porte un T-shirt et un short.",
+        "nl": "warm: luchtige kleding"
+      },
+      {
+        "fr": "Il pleut. Je prends un parapluie.",
+        "nl": "regen: iets tegen de regen"
+      }
+    ],
+    "topic": "d1-er2-kleding-weer",
+    "theoryOnly": true
+  },
+  {
     "id": "elision-article",
     "title": "le en la worden l' voor een klinker",
     "summary": "Begint het woord met een klinker of een stomme h, dan worden le en la ingekort tot l': l'écharpe, l'accessoire. Les, un en une worden nooit ingekort.",

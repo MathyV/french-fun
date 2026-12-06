@@ -2,6 +2,7 @@
 // Node-runnable (see src/core/content/schema.ts). See docs/EXERCISE-SYSTEM.md.
 import { NO_TOPIC } from './common.ts'
 import { conjugationGenerator } from './conjugation.ts'
+import { mappingGenerator } from './mapping.ts'
 import { phrasesGenerator } from './phrases.ts'
 import { theoryGenerator } from './theory.ts'
 import { theoryAutoGenerator } from './theory-auto.ts'
@@ -28,6 +29,7 @@ const CHECK_RNG_SEED = 1
 /** The generators the app ships, by name. */
 export const GENERATOR_MODULES: GeneratorRegistry = {
   conjugation: conjugationGenerator,
+  mapping: mappingGenerator,
   phrases: phrasesGenerator,
   preposition: prepositionGenerator,
   theory: theoryGenerator,

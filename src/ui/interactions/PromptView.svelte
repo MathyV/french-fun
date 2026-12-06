@@ -2,10 +2,13 @@
   import type { Prompt } from '../../core/generators/index.ts'
   import { promptText } from './prompt-text.ts'
 
-  /** `answer` fills the gap of a gap prompt after answering; leave it out while the question is open. */
-  let { prompt, answer = null }: { prompt: Prompt; answer?: string | null } = $props()
+  /**
+   * `answer` fills the gap of a gap prompt after answering; leave it out while the question is open. `typed` tells
+   * that the answer is typed.
+   */
+  let { prompt, answer = null, typed = false }: { prompt: Prompt; answer?: string | null; typed?: boolean } = $props()
 
-  const text = $derived(promptText(prompt, answer))
+  const text = $derived(promptText(prompt, answer, typed))
 </script>
 
 <div class="prompt">

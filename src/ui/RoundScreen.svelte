@@ -298,7 +298,7 @@
     {#key round.index}
       <section class="card question" aria-label="Vraag {bar.current} van {bar.total}">
         {#if view.kind === 'single'}
-          <PromptView prompt={view.prompt} answer={view.filled} />
+          <PromptView prompt={view.prompt} answer={view.filled} typed={view.interaction === 'type'} />
           {#if view.interaction === 'type'}
             {#if !view.answered}
               <TypeInteraction prefix={view.answerPrefix} onsubmit={(text) => respond({ kind: 'text', text })} />

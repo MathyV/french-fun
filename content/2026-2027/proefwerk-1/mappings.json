@@ -1,0 +1,42 @@
+[
+  {
+    "id": "weer-kleding",
+    "frame": { "fr": "Je porte {item}.", "nl": "Ik draag {item}.", "question": "Wat draag je?" },
+    "rule": "kleding-bij-weer",
+    "plural": ["gant", "moufle"],
+    "situations": [
+      {
+        "id": "warm-zon", "vocab": ["il-fait-chaud", "il-y-a-du-soleil"],
+        "fits": ["t-shirt", "short", "lunettes-de-soleil", "chapeau"],
+        "clashes": ["bonnet", "echarpe", "gant", "moufle", "pull", "combinaison-de-ski"]
+      },
+      {
+        "id": "koud", "vocab": ["il-fait-froid"],
+        "fits": ["bonnet", "echarpe", "gant", "moufle", "pull"],
+        "clashes": ["t-shirt", "short", "lunettes-de-soleil"]
+      },
+      {
+        "id": "vriest", "vocab": ["il-gele"],
+        "fits": ["bonnet", "echarpe", "gant", "moufle", "pull"],
+        "clashes": ["t-shirt", "short", "lunettes-de-soleil"]
+      },
+      {
+        "id": "min-5", "vocab": ["il-fait-moins-5-degres"],
+        "fits": ["bonnet", "echarpe", "gant", "moufle", "pull"],
+        "clashes": ["t-shirt", "short", "lunettes-de-soleil"]
+      },
+      {
+        "id": "sneeuw", "vocab": ["il-neige"],
+        "fits": ["bonnet", "echarpe", "gant", "moufle", "combinaison-de-ski"],
+        "clashes": ["t-shirt", "short", "lunettes-de-soleil"]
+      },
+      {
+        "id": "regen-koud", "vocab": ["il-pleut", "il-fait-froid"],
+        "fits": ["parapluie", "veste", "pull"],
+        "clashes": ["t-shirt", "short", "lunettes-de-soleil"]
+      }
+    ],
+    "contrasts": [["warm-zon", "koud"]],
+    "topic": "d1-er2-kleding-weer", "page": 49
+  }
+]

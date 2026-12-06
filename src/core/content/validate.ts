@@ -9,6 +9,7 @@ import type { GeneratorRegistry } from '../generators/types.ts'
 import {
   ContentIndexSchema,
   ExercisesSchema,
+  MappingsSchema,
   MetaSchema,
   PhrasesSchema,
   RulesSchema,
@@ -28,6 +29,7 @@ export const PROEFWERK_FILES = [
   'verbs.json',
   'phrases.json',
   'rules.json',
+  'mappings.json',
   'exercises.json',
 ] as const
 
@@ -197,6 +199,7 @@ function collectProefwerk(
   const verbs = optional('verbs.json', VerbsSchema)
   const phrases = optional('phrases.json', PhrasesSchema)
   const rules = optional('rules.json', RulesSchema)
+  const mappings = optional('mappings.json', MappingsSchema)
   const exercises = optional('exercises.json', ExercisesSchema)
 
   if (
@@ -205,11 +208,12 @@ function collectProefwerk(
     verbs === undefined ||
     phrases === undefined ||
     rules === undefined ||
+    mappings === undefined ||
     exercises === undefined
   ) {
     return undefined
   }
-  const content: ProefwerkContent = { entry, meta, vocab, verbs, phrases, rules, exercises }
+  const content: ProefwerkContent = { entry, meta, vocab, verbs, phrases, rules, mappings, exercises }
   checkProefwerk(content, issues)
   // Generators rely on consistent content, so the exercises are checked against them only after it passed.
   if (issues.issues.length === before) {
@@ -386,6 +390,8 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
     })
   })
 
+  checkMappings(content, ruleIds, checkTopic, (segments, message) => issues.add(file('mappings.json'), segments, message))
+
   const exerciseIds = new Set<string>()
   content.exercises.forEach((exercise, i) => {
     if (exerciseIds.has(exercise.id)) issues.add(file('exercises.json'), [i, 'id'], `duplicate exercise id "${exercise.id}"`)
@@ -401,6 +407,81 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
 }
 
 type Report = (segments: (string | number)[], message: string) => void
+
+/** The `{item}` placeholder of a mapping frame. */
+const MAPPING_PLACEHOLDER = '{item}'
+
+/**
+ * Cross-checks of mappings.json: unique table and situation ids, a known topic and rule card, situations described
+ * by `other` expressions, items that are nouns and never both fit and clash, plural items that have a plural, a frame
+ * with one `{item}`, and contrasts between two different situations, each situation in at most one contrast.
+ */
+function checkMappings(
+  content: ProefwerkContent,
+  ruleIds: ReadonlySet<string>,
+  checkTopic: (name: string, i: number, topic: string | undefined) => void,
+  report: Report,
+): void {
+  const vocab = new Map(content.vocab.map((item) => [item.id, item]))
+  const tableIds = new Set<string>()
+  content.mappings.forEach((table, i) => {
+    if (tableIds.has(table.id)) report([i, 'id'], `duplicate mapping id "${table.id}"`)
+    tableIds.add(table.id)
+    checkTopic('mappings.json', i, table.topic)
+    if (!ruleIds.has(table.rule)) report([i, 'rule'], `unknown rule id "${table.rule}"; every mapping needs a rule card`)
+    for (const field of ['fr', 'nl'] as const) {
+      const text = table.frame[field]
+      const others = text.split(MAPPING_PLACEHOLDER).join('')
+      if (text.split(MAPPING_PLACEHOLDER).length !== 2 || /[{}]/.test(others)) {
+        report([i, 'frame', field], `must hold ${MAPPING_PLACEHOLDER} exactly once and no other braces`)
+      }
+    }
+    const nouns = new Set<string>()
+    const noun = (id: string, segments: (string | number)[]): void => {
+      const item = vocab.get(id)
+      if (item === undefined) report(segments, `unknown vocab id "${id}"`)
+      else if (item.pos !== 'noun') report(segments, `"${id}" is not a noun; a mapping maps to nouns`)
+      else nouns.add(id)
+    }
+    const situationIds = new Set<string>()
+    table.situations.forEach((situation, j) => {
+      const at = [i, 'situations', j]
+      if (situationIds.has(situation.id)) report([...at, 'id'], `duplicate situation id "${situation.id}"`)
+      situationIds.add(situation.id)
+      situation.vocab.forEach((id, k) => {
+        const item = vocab.get(id)
+        if (item === undefined) report([...at, 'vocab', k], `unknown vocab id "${id}"`)
+        else if (item.pos !== 'other') report([...at, 'vocab', k], `"${id}" is not an expression; a situation is described by vocab of pos "other"`)
+      })
+      for (const field of ['fits', 'clashes'] as const) {
+        const seen = new Set<string>()
+        situation[field].forEach((id, k) => {
+          if (seen.has(id)) report([...at, field, k], `"${id}" occurs more than once`)
+          seen.add(id)
+          noun(id, [...at, field, k])
+        })
+      }
+      situation.clashes.forEach((id, k) => {
+        if (situation.fits.includes(id)) report([...at, 'clashes', k], `"${id}" cannot both fit and clash`)
+      })
+    })
+    table.plural.forEach((id, j) => {
+      const item = vocab.get(id)
+      if (item === undefined) report([i, 'plural', j], `unknown vocab id "${id}"`)
+      else if (item.pos !== 'noun' || item.plural === undefined) report([i, 'plural', j], `"${id}" has no plural form`)
+      else if (!nouns.has(id)) report([i, 'plural', j], `"${id}" is not an item of this mapping`)
+    })
+    const contrasted = new Set<string>()
+    table.contrasts.forEach((pair, j) => {
+      if (pair[0] === pair[1]) report([i, 'contrasts', j], 'a contrast needs two different situations')
+      pair.forEach((id, k) => {
+        if (!situationIds.has(id)) report([i, 'contrasts', j, k], `unknown situation id "${id}"`)
+        else if (contrasted.has(id)) report([i, 'contrasts', j, k], `situation "${id}" is already in a contrast`)
+        contrasted.add(id)
+      })
+    })
+  })
+}
 
 const STEM_CHANGE_PATTERNS: Record<NonNullable<Verb['stemChange']>, { pattern: RegExp; hint: string }> = {
   acheter: { pattern: /e[^aeiouyéèêë]+er$/, hint: 'e + consonant + -er, like acheter or lever' },

@@ -343,6 +343,127 @@ describe('validateContentTree', () => {
     })
   })
 
+  describe('mappings.json', () => {
+    const MAP = `${PW}/mappings.json`
+
+    /** The fixture with three more nouns and a valid mapping, changed by `change`. */
+    function withMapping(change: (table: Record<string, unknown>) => void = () => {}): Map<string, string> {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        json.push(
+          { id: 'bonnet', pos: 'noun', fr: 'bonnet', nl: 'muts', gender: 'm', topic: 'kleding', page: 40 },
+          { id: 'short', pos: 'noun', fr: 'short', nl: 'korte broek', gender: 'm', topic: 'kleding', page: 39 },
+          { id: 'jupe', pos: 'noun', fr: 'jupe', nl: 'rok', gender: 'f', topic: 'kleding', page: 39 },
+        )
+      })
+      const table: Record<string, unknown> = {
+        id: 'weer-kleding',
+        frame: { fr: 'Je porte {item}.', nl: 'Ik draag {item}.', question: 'Wat draag je?' },
+        rule: 'country-gender-e',
+        plural: ['echarpe'],
+        situations: [
+          { id: 'koud', vocab: ['hier'], fits: ['bonnet', 'echarpe'], clashes: ['short', 'jupe', 'acteur'] },
+          { id: 'warm', vocab: ['hier'], fits: ['short'], clashes: ['bonnet', 'echarpe', 'jupe'] },
+        ],
+        contrasts: [['koud', 'warm']],
+        topic: 'kleding',
+        page: 40,
+      }
+      change(table)
+      return new Map(files).set(MAP, JSON.stringify([table]))
+    }
+
+    function situation(table: Record<string, unknown>, i: number): Record<string, unknown> {
+      return (table.situations as Record<string, unknown>[])[i]
+    }
+
+    it('accepts a valid mapping and defaults plural and contrasts', () => {
+      const [content] = validate(withMapping()).proefwerken
+      expect(content.mappings.map((table) => table.id)).toEqual(['weer-kleding'])
+      const [bare] = validate(withMapping((table) => {
+        delete table.plural
+        delete table.contrasts
+      })).proefwerken
+      expect(bare.mappings[0]).toMatchObject({ plural: [], contrasts: [] })
+    })
+
+    it('needs at least 3 clashing items per situation', () => {
+      expectIssue(withMapping((table) => {
+        situation(table, 0).clashes = ['short', 'jupe']
+      }), MAP, '$[0].situations[0].clashes', /at least 3/)
+    })
+
+    it('reports an unknown topic and rule card', () => {
+      const files = withMapping((table) => {
+        table.topic = 'bestaat-niet'
+        table.rule = 'bestaat-niet'
+      })
+      expectIssue(files, MAP, '$[0].topic', /unknown topic "bestaat-niet"/)
+      expectIssue(files, MAP, '$[0].rule', /unknown rule id "bestaat-niet"/)
+    })
+
+    it('reports a frame without exactly one {item}', () => {
+      expectIssue(withMapping((table) => {
+        table.frame = { fr: 'Je porte.', nl: 'Ik draag {item} en {item}.', question: 'Wat draag je?' }
+      }), MAP, '$[0].frame.fr', /exactly once/)
+      expectIssue(withMapping((table) => {
+        table.frame = { fr: 'Je porte {item}.', nl: 'Ik draag {iets}.', question: 'Wat draag je?' }
+      }), MAP, '$[0].frame.nl', /exactly once/)
+    })
+
+    it('reports situations described by unknown words or words that are no expressions', () => {
+      const files = withMapping((table) => {
+        situation(table, 0).vocab = ['bestaat-niet', 'bonnet']
+      })
+      expectIssue(files, MAP, '$[0].situations[0].vocab[0]', /unknown vocab id "bestaat-niet"/)
+      expectIssue(files, MAP, '$[0].situations[0].vocab[1]', /"bonnet" is not an expression/)
+    })
+
+    it('reports items that are unknown, no nouns, repeated, or both fit and clash', () => {
+      const files = withMapping((table) => {
+        situation(table, 0).fits = ['bonnet', 'bonnet', 'belge', 'bestaat-niet']
+        situation(table, 0).clashes = ['short', 'jupe', 'bonnet']
+      })
+      expectIssue(files, MAP, '$[0].situations[0].fits[1]', /"bonnet" occurs more than once/)
+      expectIssue(files, MAP, '$[0].situations[0].fits[2]', /"belge" is not a noun/)
+      expectIssue(files, MAP, '$[0].situations[0].fits[3]', /unknown vocab id "bestaat-niet"/)
+      expectIssue(files, MAP, '$[0].situations[0].clashes[2]', /"bonnet" cannot both fit and clash/)
+    })
+
+    it('reports duplicate mapping and situation ids', () => {
+      const files = withMapping((table) => {
+        situation(table, 1).id = 'koud'
+        table.contrasts = []
+      })
+      expectIssue(files, MAP, '$[0].situations[1].id', /duplicate situation id "koud"/)
+      const twice = withMapping()
+      const text = twice.get(MAP) ?? ''
+      const json = JSON.parse(text) as unknown[]
+      expectIssue(new Map(twice).set(MAP, JSON.stringify([...json, ...json])), MAP, '$[1].id', /duplicate mapping id "weer-kleding"/)
+    })
+
+    it('reports plural items without a plural form or outside the mapping', () => {
+      const files = withMapping((table) => {
+        table.plural = ['bonnet', 'echarpe']
+        situation(table, 0).fits = ['bonnet']
+        situation(table, 1).clashes = ['bonnet', 'jupe', 'acteur']
+      })
+      expectIssue(files, MAP, '$[0].plural[0]', /"bonnet" has no plural form/)
+      expectIssue(files, MAP, '$[0].plural[1]', /"echarpe" is not an item of this mapping/)
+    })
+
+    it('reports contrasts of unknown or repeated situations', () => {
+      expectIssue(withMapping((table) => {
+        table.contrasts = [['koud', 'lente']]
+      }), MAP, '$[0].contrasts[0][1]', /unknown situation id "lente"/)
+      expectIssue(withMapping((table) => {
+        table.contrasts = [['koud', 'koud']]
+      }), MAP, '$[0].contrasts[0]', /two different situations/)
+      expectIssue(withMapping((table) => {
+        table.contrasts = [['koud', 'warm'], ['warm', 'koud']]
+      }), MAP, '$[0].contrasts[1][0]', /situation "warm" is already in a contrast/)
+    })
+  })
+
   describe('phrases.json', () => {
     it('reports a slot that references an unknown vocab id', () => {
       const files = withJson(`${PW}/phrases.json`, (json) => {

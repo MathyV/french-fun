@@ -12,13 +12,12 @@ Field values shown to students are Dutch (or French where they are French conten
     verbs.json
     phrases.json
     rules.json
+    mappings.json
     exercises.json
 ```
 
 TODO: schema for `templates.json` (sentence templates) and `texts.json` (original reading texts), milestone 4.
 Until then the validator rejects these files.
-
-TODO: schema for mapping tables (e.g. weather to clothing) used by the `mapping` generator.
 
 ## Source of truth
 
@@ -33,7 +32,7 @@ Cross-file checks live in `src/core/content/validate.ts`.
   stored per id, so ids stay stable once a proefwerk is published. The ids `constructor` and `prototype` are
   reserved (they cannot be object keys in the stored progress).
 - **Item ids** of vocab, verbs and phrases share one namespace per proefwerk and must be unique across these
-  three files. Topic ids, rule ids and exercise ids are each unique within their own list. Theory question ids
+  three files. Topic ids, rule ids, mapping ids and exercise ids are each unique within their own list. Theory question ids
   are unique across all rules of a proefwerk.
 - **Text** fields are non-empty and have no leading or trailing whitespace.
 - **Spelling**: French text uses the 1990 rectified spelling, like the book: no circumflex on i and u (*naitre*,
@@ -337,7 +336,7 @@ rule id, which links a mistake to its card.
 | `related` | list of rule ids, optional | Other cards to show; not the rule itself. |
 | `questions` | list, optional | Theory questions, see below. |
 | `topic` | topic id, optional | Studiewijzer row the rule belongs to. |
-| `theoryOnly` | `true`, optional | The card explains no engine step; see below. |
+| `theoryOnly` | `true`, optional | The card explains no engine step, such as the `rule` of a [mapping table](#mappingsjson); see below. |
 
 The engines tag their derivation steps with global rule ids, listed in [ENGINE.md](ENGINE.md#rule-ids). A rule card
 explains such a step when its `id` is that rule id.
@@ -368,6 +367,49 @@ rest. It makes clear what the answer starts with, such as the subject of a form 
 `a` stays the whole answer and must start with the prefix, followed by a space and more text; a prefix that ends in
 an apostrophe (`j'`) is followed directly by the rest. A student who types the prefix too is still right (see
 [SESSION.md](SESSION.md#answering)).
+
+## mappings.json
+
+Tables that map situations to the items that fit them, for the [`mapping`](#mapping) generator: the weather to the
+clothes you wear.
+
+```json
+[
+  {
+    "id": "weer-kleding",
+    "frame": { "fr": "Je porte {item}.", "nl": "Ik draag {item}.", "question": "Wat draag je?" },
+    "rule": "kleding-bij-weer",
+    "plural": ["gant", "moufle"],
+    "situations": [
+      {
+        "id": "koud", "vocab": ["il-fait-froid"],
+        "fits": ["bonnet", "echarpe", "gant", "moufle", "pull"],
+        "clashes": ["t-shirt", "short", "lunettes-de-soleil"]
+      }
+    ],
+    "contrasts": [["warm-zon", "koud"]],
+    "topic": "d1-er2-kleding-weer", "page": 49
+  }
+]
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | id | Table id, unique in the file; the `table` of a `mapping` exercise and part of its item keys. |
+| `frame` | `{ fr, nl, question }` | The sentence that names an item: `fr` and `nl` hold `{item}` exactly once (*Je porte {item}.*, *Ik draag {item}.*); `question` is the Dutch question the sentence answers (*Wat draag je?*). |
+| `rule` | rule id | The rule card a wrong item breaks: shown after a wrong option or a card in the wrong group. A card of its own with `"theoryOnly": true`. |
+| `plural` | list of vocab ids, optional, default none | Nouns with `plural` that are asked in the plural (*des gants*), each an item of the table. |
+| `situations` | list, at least one | See below. |
+| `situations[].id` | id | Unique within the table; part of the item keys and the id of its sort group. |
+| `situations[].vocab` | list of vocab ids, at least one | Expressions (`pos: "other"`) that together describe the situation, one sentence each: *Il fait chaud. Il y a du soleil.* |
+| `situations[].fits` | list of vocab ids, at least one | Nouns that fit the situation; each one is an item. |
+| `situations[].clashes` | list of vocab ids, at least 3 | Nouns that clearly do not fit: the wrong options of the situation's items. Never also in `fits`. |
+| `contrasts` | list of pairs of situation ids, optional, default none | Two different situations whose items can be sorted into the two of them; a situation is in at most one pair. |
+| `topic`, `page` | | As everywhere. |
+
+Items are nouns from `vocab.json`, asked with *un* / *une* / *des* (the article engine, as in `vocab`). Keep a table
+common sense and unambiguous: an item in `fits` must fit for every student, one in `clashes` must clearly not fit,
+and an item that could go either way (a hat in the cold) is in neither list of that situation.
 
 ## exercises.json
 
@@ -435,6 +477,7 @@ there (`wrong`, at least one rule each). A sort step joins only items with equal
 | `theory-auto`, `auxiliary` | every item | the verb (*se lever*) | *avoir*, *être* | the rule the question asks (`pc-auxiliary-pronominal`) |
 | `theory-auto`, `country-gender` | every item | the country (*Mexique*) | *le (mannelijk)*, *la (vrouwelijk)*, *les (meervoud)* | the rule of the wrong option with that answer (`country-gender-exceptions`, `country-plural`) |
 | `vocab` | Dutch to French items of a singular noun with one form and its article | the noun without article (*écharpe*) | *un (mannelijk)*, *une (vrouwelijk)* | `noun-gender` |
+| `mapping` | items of a situation in a `contrasts` pair whose item clashes with the other situation | the item with its article (*une écharpe*) | the two situations (*Il fait chaud. Il y a du soleil.*, *Il fait froid.*) | the table's `rule` |
 
 Fields shared by several generators:
 
@@ -443,6 +486,33 @@ Fields shared by several generators:
 | `itemsPerRound` | integer from 4 to 20, optional, default 10 | Items in one round. |
 
 Each generator documents its own fields in a subsection here.
+
+#### mapping
+
+Asks which item fits a situation, from a table in [mappings.json](#mappingsjson): *Il neige. Je porte …* →
+*un bonnet*.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `table` | mapping id | The table the exercise asks. |
+
+- **Items**: one per situation and fitting item, in table order, with the table's topic. An exercise whose `topic`
+  is not the table's asks nothing.
+- **Item key**: `mapping:<table id>:<situation id>:<item vocab id>` (`mapping:weer-kleding:sneeuw:bonnet`). Keep
+  table, situation and vocab ids stable: progress is stored per key.
+- **Prompt**: a gap (*Vul de zin aan*): the sentences of the situation, then the French frame with the gap for the
+  item (*Il neige. Je porte …*). Under it the Dutch of the situation with the frame's `question` (*Het sneeuwt. Wat
+  draag je?*); when the item is typed, the Dutch sentence with the item instead (*Het sneeuwt. Ik draag een muts.*,
+  `nlTyped`), as several items fit. The item's Dutch is the first meaning of its `nl` with *een*, or of its `nlPlural`
+  for an item in `plural`; a plural-only noun is one thing in Dutch and takes *een* (*een zonnebril*).
+- **Interactions**: `choice` and `type` for every item, and `sort` for an item of a contrast that clashes with the
+  other situation ([sort cards](#sort-cards)).
+- **Answer**: the item with its indefinite article (*un bonnet*, *des gants*, *des lunettes de soleil*). Typed, the
+  wrong articles are diagnosed (*une bonnet*), and the bare word is wrong with the hint *Vergeet het lidwoord niet*,
+  as in `vocab`.
+- **Wrong options**: the situation's `clashes`, shuffled, each with its Dutch.
+- **Diagnoses**: the table's `rule` (a wrong option or a card in the wrong group), and `noun-gender` and
+  `noun-plural-only` as far as the items reach them.
 
 #### phrases
 

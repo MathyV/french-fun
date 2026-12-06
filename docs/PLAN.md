@@ -89,6 +89,7 @@ flowchart LR
     verbs.json            ← verbs in scope + conjugation data
     phrases.json          ← "actes de parole" expressions
     rules.json            ← rule cards + theory questions (own wording)
+    mappings.json         ← situation → fitting items (weather → clothing)
     exercises.json        ← which exercise types exist for this proefwerk + their config
     templates.json        ← sentence templates (milestone 4)
     texts.json            ← original short reading texts/ads (own writing) (milestone 4)
