@@ -1,0 +1,130 @@
+// Generic checker for typed answers. It knows nothing about grammar: the caller passes the expected answer, the
+// other accepted spellings and the plausible wrong answers (candidates), each tagged with the rule ids it reverses.
+// Adapters per engine build these inputs (conjugation.ts for the conjugation engine). See docs/CHECKER.md.
+import { damerauLevenshtein } from './distance.ts'
+import { accentDiff, normalise } from './normalise.ts'
+import type { AccentDiff } from './normalise.ts'
+import { maxTypoDistance } from './policy.ts'
+
+/** A plausible wrong answer and the rules whose reversal produces it. */
+export interface Candidate {
+  text: string
+  /** Ids of the rules the student got wrong when writing this text; at least one. */
+  rules: readonly string[]
+}
+
+export interface CheckRequest<C extends Candidate = Candidate> {
+  /** The correct answer as shown to the student. */
+  expected: string
+  /** Other spellings that are fully correct (je paye next to je paie). */
+  alternatives?: readonly string[]
+  /** Known wrong answers, in order of preference when several match with the same number of rules. */
+  candidates?: readonly C[]
+}
+
+interface ResultBase {
+  /** The student's answer, normalised. */
+  answer: string
+  /** The expected answer, normalised. */
+  expected: string
+}
+
+/**
+ * - `exact`: the answer equals the expected answer.
+ * - `alternative`: the answer equals an alternative; `matched` is that alternative, normalised.
+ * - `accent`: the answer equals the expected answer or an alternative (`matched`, normalised) except for accents.
+ *   When a candidate equals the answer exactly, it is `candidate` and its rules are in `rules`, so the rule behind
+ *   the accent (stem-acheter: e to è) can be explained.
+ * - `diagnosis`: the answer matches a candidate; `rules` are the rules the student got wrong. `accents` lists accent
+ *   errors on top of the candidate (empty when the answer equals it exactly).
+ * - `typo`: the answer is within the typo distance of the expected answer or an alternative (`matched`).
+ * - `wrong`: nothing matched.
+ */
+export type CheckResult<C extends Candidate = Candidate> =
+  | (ResultBase & { kind: 'exact' })
+  | (ResultBase & { kind: 'alternative'; matched: string })
+  | (ResultBase & {
+      kind: 'accent'
+      matched: string
+      accents: AccentDiff[]
+      candidate: C | null
+      rules: readonly string[]
+    })
+  | (ResultBase & { kind: 'diagnosis'; candidate: C; rules: readonly string[]; accents: AccentDiff[] })
+  | (ResultBase & { kind: 'typo'; matched: string; distance: number })
+  | (ResultBase & { kind: 'wrong' })
+
+/**
+ * Classifies a typed answer. Order: normalise, exact, alternative, accent-only, diagnosis (a candidate exactly,
+ * then a candidate up to accents), typo, wrong. Throws on invalid input: an empty expected answer or alternative,
+ * a candidate without text or rules, or a candidate that is itself an accepted answer.
+ */
+export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answer: string): CheckResult<C> {
+  const expected = normaliseRequired(request.expected, 'expected answer')
+  const alternatives = (request.alternatives ?? []).map((text, i) => normaliseRequired(text, `alternative ${i}`))
+  const accepted = [expected, ...alternatives]
+  const candidates = (request.candidates ?? []).map((candidate, i) => {
+    const text = normaliseRequired(candidate.text, `candidate ${i}`)
+    if (candidate.rules.length === 0 || candidate.rules.some((rule) => typeof rule !== 'string' || rule === '')) {
+      throw new Error(`candidate ${i} ("${candidate.text}") needs at least one non-empty rule id`)
+    }
+    if (accepted.includes(text)) {
+      throw new Error(`candidate ${i} ("${candidate.text}") is an accepted answer, so it cannot be a mistake`)
+    }
+    return { candidate, text }
+  })
+  const normalised = normalise(answer)
+  const base: ResultBase = { answer: normalised, expected }
+
+  if (normalised === expected) return { ...base, kind: 'exact' }
+  const alternative = alternatives.find((text) => text === normalised)
+  if (alternative !== undefined) return { ...base, kind: 'alternative', matched: alternative }
+
+  const exactCandidate = fewestRules(candidates.filter(({ text }) => text === normalised))
+  for (const text of accepted) {
+    const accents = accentDiff(normalised, text)
+    if (accents !== null) {
+      const candidate = exactCandidate?.candidate ?? null
+      return { ...base, kind: 'accent', matched: text, accents, candidate, rules: candidate?.rules ?? [] }
+    }
+  }
+
+  if (exactCandidate !== undefined) {
+    const { candidate } = exactCandidate
+    return { ...base, kind: 'diagnosis', candidate, rules: candidate.rules, accents: [] }
+  }
+  const accentCandidates = candidates.flatMap((entry) => {
+    const accents = accentDiff(normalised, entry.text)
+    return accents === null ? [] : [{ ...entry, accents }]
+  })
+  const accentCandidate = fewestRules(accentCandidates)
+  if (accentCandidate !== undefined) {
+    const { candidate, accents } = accentCandidate
+    return { ...base, kind: 'diagnosis', candidate, rules: candidate.rules, accents }
+  }
+
+  let typo: { matched: string; distance: number } | undefined
+  for (const text of accepted) {
+    const distance = damerauLevenshtein(normalised, text)
+    if (distance > maxTypoDistance(Array.from(text).length)) continue
+    if (typo === undefined || distance < typo.distance) typo = { matched: text, distance }
+  }
+  if (typo !== undefined) return { ...base, kind: 'typo', ...typo }
+
+  return { ...base, kind: 'wrong' }
+}
+
+function normaliseRequired(text: string, what: string): string {
+  const normalised = normalise(text)
+  if (normalised === '') throw new Error(`${what} is empty after normalisation: "${text}"`)
+  return normalised
+}
+
+/** The entry with the fewest rules; the first one on a tie, so the caller's order decides. */
+function fewestRules<E extends { candidate: Candidate }>(entries: readonly E[]): E | undefined {
+  let best: E | undefined
+  for (const entry of entries) {
+    if (best === undefined || entry.candidate.rules.length < best.candidate.rules.length) best = entry
+  }
+  return best
+}

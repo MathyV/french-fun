@@ -11,6 +11,7 @@ browser and is hosted on GitHub Pages. There are no accounts, and progress is st
 - [Project plan](docs/PLAN.md): goals, architecture, exercise types, gamification
 - [Exercise system](docs/EXERCISE-SYSTEM.md): exercise types per proefwerk, free choice
 - [Feedback & explanations on mistakes](docs/FEEDBACK-AND-EXPLANATIONS.md)
+- [Answer checker](docs/CHECKER.md): normalisation, outcome kinds, outcome policy
 - [Content pipeline](docs/CONTENT-PIPELINE.md): how to add a new proefwerk
 - [Content schema](docs/CONTENT-SCHEMA.md): every content file and field
 - Scope per proefwerk: [Frans 2026-2027 Proefwerk 1](docs/scope/frans-2026-2027-proefwerk-1.md)

@@ -1,0 +1,136 @@
+# Answer checker
+
+`src/core/checker/` classifies a typed answer: correct, an accepted alternative, an accent-only error, a known
+grammar mistake (with the rules behind it), a typo, or wrong. What the feedback screen does with each outcome is in
+[FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md).
+
+The checker has two layers:
+
+- **Generic core** (`check.ts`): takes the expected answer, its accepted alternatives and a list of candidate wrong
+  answers, each tagged with the rule ids it reverses. It knows nothing about grammar, so every engine (conjugation,
+  prepositions) feeds it the same way.
+- **Adapters** per engine. `conjugation.ts` builds the inputs from the conjugation engine
+  (see [ENGINE.md](ENGINE.md)).
+
+Like the engine, the checker is plain TypeScript that runs in the browser and in Node with type stripping. Invalid
+input throws an `Error`.
+
+## API
+
+All exports come from `src/core/checker/index.ts`.
+
+```ts
+import { checkConjugation, checkAnswer, OUTCOME_POLICY } from '../core/checker/index.ts'
+
+const result = checkConjugation(content.verbs, { verb: seLever, tense: 'present', subject: { pronoun: 'je' } }, 'Je me leve')
+result.kind                  // 'accent'
+result.accents               // [{ position: 7, expected: 'è', actual: 'e' }]
+result.rules                 // ['stem-acheter']
+result.correct.steps         // derivation of "je me lève"
+OUTCOME_POLICY[result.kind]  // { xpFactor: 0.5, retype: true, countsAsMistake: true }
+```
+
+### `checkAnswer(request, answer): CheckResult`
+
+`request`:
+
+| Field | Meaning |
+|---|---|
+| `expected` | The correct answer. |
+| `alternatives` | Optional. Other spellings that are fully correct (`je paye` next to `je paie`). |
+| `candidates` | Optional. Known wrong answers `{ text, rules }`; `rules` lists the rule ids the student got wrong, at least one. A candidate may carry more fields (the adapter adds the wrong form's derivation); the result returns the same object. |
+
+It throws when the expected answer or an alternative is empty after normalisation, when a candidate has no text or
+no rules, and when a candidate equals an accepted answer.
+
+Every result has `kind`, `answer` (the student's answer, normalised) and `expected` (normalised). Per kind:
+
+| Kind | Extra fields | When |
+|---|---|---|
+| `exact` | | The answer equals the expected answer. |
+| `alternative` | `matched` | The answer equals an alternative. |
+| `accent` | `matched`, `accents`, `candidate`, `rules` | The answer equals the expected answer or an alternative (`matched`) except for accents. If a candidate equals the answer exactly, it is `candidate` and its rules are in `rules`; otherwise `candidate` is `null` and `rules` is empty. |
+| `diagnosis` | `candidate`, `rules`, `accents` | The answer equals a candidate, or equals one except for accents; `accents` lists those accent errors (empty for an exact match). |
+| `typo` | `matched`, `distance` | The answer is within the typo distance of the expected answer or an alternative. |
+| `wrong` | | Nothing matched. |
+
+`accents` is a list of `{ position, expected, actual }`: the characters whose accents differ, with their position in
+both normalised texts (a letter with its accents counts as one character), so the UI can highlight the *è* in
+*lève*.
+
+When several candidates match, the one with the fewest rules wins, and on a tie the first in the list. An exact
+candidate match beats a match up to accents.
+
+### `checkConjugation(verbs, request, answer): ConjugationCheck`
+
+Conjugates `request` (a `ConjugationRequest` without `flip`), builds the candidates with
+`conjugationCandidates` and calls `checkAnswer`. The result is the `CheckResult` plus `correct`: the correct
+`Conjugation`, whose `steps` explain the answer ("Zo kom je eraan: ...") whatever the outcome. A candidate's
+`conjugation` holds the wrong form's derivation with the flipped steps marked.
+
+### `conjugationCandidates(verbs, request): ConjugationCandidate[]`
+
+1. Every single-rule variant from `ruleVariants`.
+2. Every combination of two of those rules, built with `conjugate` and `flip: [a, b]` (*je me ai levé*: the
+   auxiliary and the elision of *me*). Two rules are combined only when each still occurs in the derivation after
+   the other is flipped: flipping the auxiliary replaces the agreement rule, leaving out the reflexive pronoun
+   removes its elision.
+
+A form equal to an accepted answer or to an earlier candidate is left out, so a form is always explained by the
+fewest rules. A rule whose single flip gives an accepted answer (`stem-payer` for -ayer verbs, *je paye*) is not a
+mistake and is left out of the combinations too.
+
+## Normalisation
+
+`normalise(text)` is applied to the answer and to every accepted and candidate text before comparing:
+
+| Step | Example | Why |
+|---|---|---|
+| Unicode NFC | `e` + combining grave → `è` | Keyboards and phones may send decomposed accents. |
+| Lower case | `Je` → `je` | Capitals are not practised; a sentence start would otherwise be an error. |
+| Ligatures written out | `œuf` → `oeuf`, `æ` → `ae` | *oe* is accepted as fully correct: the ligature is a typographic convention, not an accent, and neither Dutch nor French keyboards have a key for it. TODO: confirm with the owner whether the teacher counts *oeuf* as wrong on the test; if so, treat it as an accent-only error instead. |
+| Apostrophes | `’ ‘ ʼ ′ ´ \`` → `'` | Phones type curly apostrophes; dead-key layouts produce ´ or \`. |
+| Whitespace | runs of spaces, tabs, non-breaking spaces → one space; trimmed | |
+| Space after an apostrophe dropped | `j' achète` → `j'achète` | The elision is right; the space is a typing habit. |
+| Final punctuation dropped | `levée.`, `France !` → no punctuation | Answers are words, not sentences. Punctuation inside the answer stays. |
+
+Accents are never normalised away: they decide between `exact` and `accent`.
+
+## Order of the checks
+
+normalise → exact → alternative → accent-only → diagnosis → typo → wrong
+(as in [PLAN.md](PLAN.md#6-answer-checking)).
+
+**Accent-only wins over a diagnosis.** *Je me leve* for *je me lève* is both accent-only and the `stem-acheter`
+flip. It is reported as `accent` with `rules: ['stem-acheter']`, because section 2b of
+[FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md#2b-accent-errors) treats an answer that differs only in
+accents as "Bijna goed!" (half XP, retype) and names *se lever* as the example where the accent rule is explained as
+well, and the "Je me leve" row in the table is a ⚠️ ("bijna"), not a ❌. The student scores as for any accent error
+and still sees the rule.
+
+**Typo** is the Damerau-Levenshtein distance (`damerauLevenshtein`, unrestricted: insertions, deletions,
+substitutions and transpositions of adjacent characters each cost 1) to the expected answer or an alternative,
+within `maxTypoDistance(length)` of that text: 0 up to 4 characters (one letter turns *au* into *aux*), 1 up to 12,
+2 above. An accented letter typed without its accent counts as one edit. TODO: the thresholds are provisional and
+await the owner's decision with the typo policy below.
+
+## Outcome policy
+
+`OUTCOME_POLICY` in `policy.ts` is the only place that decides what an outcome means for the student:
+
+| Kind | `xpFactor` | `retype` | `countsAsMistake` |
+|---|---|---|---|
+| `exact` | 1 | no | no |
+| `alternative` | 1 | no | no |
+| `accent` | 0.5 | yes | yes |
+| `diagnosis` | 0 | no | yes |
+| `typo` | 0.5 | yes | yes |
+| `wrong` | 0 | no | yes |
+
+TODO: the `diagnosis` and `typo` rows are provisional and await the owner's decision.
+
+## Open points
+
+- TODO: *Elle ne se pas est maquillée* (pas between the reflexive pronoun and the auxiliary) is not diagnosed: the
+  engine's `negation-compound` flip only produces *pas* after the participle. The checker falls back to `wrong` with
+  the derivation of the correct answer.

@@ -1,0 +1,267 @@
+[
+  {
+    "id": "avoir",
+    "infinitive": "avoir",
+    "nl": "hebben",
+    "pronominal": false,
+    "group": "irregular",
+    "auxiliary": "avoir",
+    "participle": "eu",
+    "present": {
+      "je": "ai",
+      "tu": "as",
+      "il": "a",
+      "nous": "avons",
+      "vous": "avez",
+      "ils": "ont"
+    },
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "etre",
+    "infinitive": "être",
+    "nl": "zijn",
+    "pronominal": false,
+    "group": "irregular",
+    "auxiliary": "avoir",
+    "participle": "été",
+    "present": {
+      "je": "suis",
+      "tu": "es",
+      "il": "est",
+      "nous": "sommes",
+      "vous": "êtes",
+      "ils": "sont"
+    },
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "aller",
+    "infinitive": "aller",
+    "nl": "gaan",
+    "pronominal": false,
+    "group": "irregular",
+    "auxiliary": "etre",
+    "participle": "allé",
+    "present": {
+      "je": "vais",
+      "tu": "vas",
+      "il": "va",
+      "nous": "allons",
+      "vous": "allez",
+      "ils": "vont"
+    },
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "venir",
+    "infinitive": "venir",
+    "nl": "komen",
+    "pronominal": false,
+    "group": "irregular",
+    "auxiliary": "etre",
+    "participle": "venu",
+    "present": {
+      "je": "viens",
+      "tu": "viens",
+      "il": "vient",
+      "nous": "venons",
+      "vous": "venez",
+      "ils": "viennent"
+    },
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "se-lever",
+    "infinitive": "lever",
+    "nl": "opstaan",
+    "pronominal": true,
+    "group": "er",
+    "stemChange": "acheter",
+    "auxiliary": "etre",
+    "participle": "levé",
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "se-secher",
+    "infinitive": "sécher",
+    "nl": "zich afdrogen",
+    "pronominal": true,
+    "group": "er",
+    "stemChange": "repeter",
+    "auxiliary": "etre",
+    "participle": "séché",
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "s-ennuyer",
+    "infinitive": "ennuyer",
+    "nl": "zich vervelen",
+    "pronominal": true,
+    "group": "er",
+    "stemChange": "payer",
+    "auxiliary": "etre",
+    "participle": "ennuyé",
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "s-amuser",
+    "infinitive": "amuser",
+    "nl": "zich amuseren",
+    "pronominal": true,
+    "group": "er",
+    "auxiliary": "etre",
+    "participle": "amusé",
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "habiter",
+    "infinitive": "habiter",
+    "nl": "wonen",
+    "pronominal": false,
+    "group": "er",
+    "auxiliary": "avoir",
+    "participle": "habité",
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "payer",
+    "infinitive": "payer",
+    "nl": "betalen",
+    "pronominal": false,
+    "group": "er",
+    "stemChange": "payer",
+    "auxiliary": "avoir",
+    "participle": "payé",
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "manger",
+    "infinitive": "manger",
+    "nl": "eten",
+    "pronominal": false,
+    "group": "er",
+    "auxiliary": "avoir",
+    "participle": "mangé",
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "partir",
+    "infinitive": "partir",
+    "nl": "vertrekken",
+    "pronominal": false,
+    "group": "irregular",
+    "auxiliary": "etre",
+    "participle": "parti",
+    "present": {
+      "je": "pars",
+      "tu": "pars",
+      "il": "part",
+      "nous": "partons",
+      "vous": "partez",
+      "ils": "partent"
+    },
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  },
+  {
+    "id": "se-maquiller",
+    "infinitive": "maquiller",
+    "nl": "zich opmaken",
+    "pronominal": true,
+    "group": "er",
+    "auxiliary": "etre",
+    "participle": "maquillé",
+    "tenses": [
+      "present",
+      "futur-proche",
+      "passe-recent",
+      "passe-compose"
+    ],
+    "topic": "werkwoorden",
+    "page": 1
+  }
+]

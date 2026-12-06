@@ -25,6 +25,7 @@ answer  en
 
 The checker compares the student's answer with the alternatives each step *could* have produced.
 That shows which step went wrong, so the feedback points at the actual misconception.
+How answers are compared and classified is in [CHECKER.md](CHECKER.md).
 
 | Student wrote | Diagnosis | Feedback (NL) |
 |---|---|---|

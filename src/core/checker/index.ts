@@ -1,0 +1,10 @@
+// Public API of the answer checker. See docs/CHECKER.md.
+export { checkAnswer } from './check.ts'
+export type { Candidate, CheckRequest, CheckResult } from './check.ts'
+export { checkConjugation, conjugationCandidates } from './conjugation.ts'
+export type { ConjugationCandidate, ConjugationCheck } from './conjugation.ts'
+export { damerauLevenshtein } from './distance.ts'
+export { accentDiff, normalise, stripAccents } from './normalise.ts'
+export type { AccentDiff } from './normalise.ts'
+export { maxTypoDistance, OUTCOME_KINDS, OUTCOME_POLICY } from './policy.ts'
+export type { OutcomeKind, OutcomePolicy } from './policy.ts'

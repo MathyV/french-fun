@@ -158,7 +158,8 @@ The full design is in [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md). In short:
 
 Typed answers: normalise → exact → accent-only → known grammar error patterns → typo → wrong with
 progressive hints. Every answer comes with its **derivation**, so the specific step that went wrong
-is explained. Full design: [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md).
+is explained. Full design: [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md); implementation:
+[CHECKER.md](CHECKER.md).
 
 **Accent-only errors:** "Bijna goed!" earns half XP, the student retypes the word correctly, and it counts as a
 mistake for spaced repetition. The message reminds them that the teacher counts it as wrong on the test.
