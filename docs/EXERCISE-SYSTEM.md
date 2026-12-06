@@ -220,7 +220,11 @@ and one per question with answers (`choice`), with the slots filled from vocab e
     for screen readers. Tapping a badge shows its name, description and the day it was earned under that grid; badges
     filter nothing;
   - the exercise types as tiles, under the switch *Alleen typen* ("Enkel typen, geen meerkeuze", the global
-    setting `onlyTyping`);
+    setting `onlyTyping`). Above the tiles, the full-width button *🎲 Mix: een beetje van alles* ("10 vragen uit
+    verschillende oefeningen") starts a mix round for students who don't want to choose
+    (`#/p/<schoolyear>/<id>/mix?onderwerp=<topicId>`, see [SESSION.md](SESSION.md#mix-round)): 10 items over the
+    exercises the tiles show, due items first, spread over the exercises. It follows the topic selection like the
+    tiles (no `?onderwerp=` when all topics are selected) and is hidden when no tile is shown;
   - the section "Mijn fouten" (`src/ui/MistakeList.svelte`), only while there is something in it: at most 5 rules the
     student missed recently and has not got back on track, ranked by `rankMistakes` (see
     [PROGRESS.md](PROGRESS.md#mijn-fouten)). A row shows the rule card's title as a button that opens the card under
@@ -234,7 +238,6 @@ and one per question with answers (`choice`), with the slots filled from vocab e
 - Bars, rings and tiles show progress as a percentage, where every Leitner box counts (box 1 is 0%, box 5 is 100%,
   see [PROGRESS.md](PROGRESS.md#progress-and-mastery)), so every correct answer is visible. The round header also
   shows the total XP.
-- TODO: a "Mix" button that gives a varied session for students who don't want to choose.
 - A tile shows the exercise's **discovery bonus** (*Ontdekbonus*) as a small badge in its top right corner: *×2* for
   an exercise never finished, *×1,5* for the least recently played third of the played ones when not played for 3
   days or more (`discoveryMultipliers`, see [SESSION.md](SESSION.md#xp-and-bonuses) and PLAN.md §7). The badge

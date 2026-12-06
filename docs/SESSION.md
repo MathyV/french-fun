@@ -1,6 +1,6 @@
 # Practice round
 
-A round is one play of an exercise, or of one rule over all exercises (a [rule round](#rule-round)): about ten items, asked one step at a time, each answer judged and explained.
+A round is one play of an exercise, of one rule over all exercises (a [rule round](#rule-round)) or of a mix of exercises (a [mix round](#mix-round)): about ten items, asked one step at a time, each answer judged and explained.
 The logic is plain TypeScript in `src/core/session/` (the round) and `src/core/feedback/` (what the feedback
 screen shows), Node-runnable and tested without a DOM. The Svelte screens only render a `Round` and a `Feedback`
 and call the functions below.
@@ -110,23 +110,49 @@ The global setting `onlyTyping` (default off, switch *Alleen typen* on the proef
 fits `type`, without drawing or adapting; an item that cannot be typed (a French to Dutch word) stays a choice. A
 round with "Alleen typen" has no match or sort step.
 
+### Rounds over several exercises
+
+The rule round and the mix round ask items of several exercises in one round. Both are built by
+`buildMultiRound({ pools, progress, today, rng, n, settings, build })` in `src/core/session/multi-round.ts`, where a
+pool is an exercise with the seeds it offers:
+
+- **Seeds.** Every pool ranks its seeds with `selectSeeds` (its best `n`). The pools then take turns in a random
+  order, one seed each: first only their due seeds, until none is left or `n` are chosen, then their other seeds in
+  the order `selectSeeds` ranked them (seen seeds training a weak rule, a share of new seeds, the other seen seeds).
+  So due items come first over the whole round, and the round mixes the exercises instead of following the largest
+  pool. A key that two pools share is asked once, from the pool whose turn it was. Pools with fewer seeds in total
+  give a shorter round; no seeds give a round without steps.
+- **Items.** Each item is built by its own exercise (or by `build`) and planned with that exercise's interactions
+  (`planStep`).
+- **Mode.** There is no match step: a match step needs four items of one vocabulary, while these rounds spread over
+  exercises, and its XP would come from one of them. The typing history starts empty, so the typing share follows
+  each item's box alone, and it adapts to the round's own first typed answers as usual. The records still carry
+  each item's own exercise id, so the stored history of every exercise is kept up to date.
+- **Play.** Each answer earns XP with the `baseXp` of its item's exercise, without a discovery bonus. A finished
+  round counts as no exercise's play (`recordRoundEnd` with null): its exercises keep their `plays` and get no
+  `last` from the round end (a typed answer still sets `last`, as in any round). The discovery bonus and *Alles
+  geprobeerd* are about the exercises the student chose, and these rounds were not chosen by exercise. Badges are
+  awarded as for any round.
+
 ### Rule round
 
 *Oefen dit* in "Mijn fouten" (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#5-menu--free-choice)) practises one rule
 over the whole proefwerk. `buildRuleRound({ exercises, ruleId, progress, today, rng, n, settings })` in
-`src/core/session/rule-round.ts` selects and builds it in one go:
+`src/core/session/rule-round.ts` is `buildMultiRound` over a pool per exercise whose seeds carry the rule
+(`seed.rules`), with those seeds, and `n` = `RULE_ROUND_SIZE` (10) by default. A rule with fewer items gives a
+shorter round, also below 4. A seed lists every rule its items can practise (a conjugation seed those of all its
+subjects), so an item whose rules lack the rule is built again with the next draws of `rng`, up to
+`RULE_BUILD_ATTEMPTS` (50) times.
 
-- **Seeds.** Every exercise whose seeds carry the rule (`seed.rules`) ranks those seeds with `selectSeeds` (its best
-  `n`, default `RULE_ROUND_SIZE` = 10). The exercises then take turns in a random order, one seed each, until `n`
-  seeds are chosen or all are used, so the round mixes the exercises instead of following the largest pool. A key
-  that two exercises share is asked once, from the exercise whose turn it was. A rule with fewer items gives a
-  shorter round; one without items gives a round without steps.
-- **Items.** Each item is built by its own exercise and planned with that exercise's interactions (`planStep`).
-  A seed lists every rule its items can practise (a conjugation seed those of all its subjects), so an item whose
-  rules lack the rule is built again with the next draws of `rng`, up to `RULE_BUILD_ATTEMPTS` (50) times.
-- **Mode.** There is no match step. The typing history starts empty, so the typing share follows each item's box
-  alone, and it adapts to the round's own first typed answers as usual. The records still carry each item's own
-  exercise id, so the stored history of every exercise is kept up to date.
+### Mix round
+
+*Mix* on the proefwerk home (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#5-menu--free-choice)) gives a varied round
+to a student who doesn't want to choose. `buildMixRound({ exercises, topicId, progress, today, rng, n, settings })`
+in `src/core/session/multi-round.ts` is `buildMultiRound` over `mixPools(exercises, topicId)` with `n` =
+`MIX_ROUND_SIZE` (10) by default. `mixPools` offers exactly the exercises the home shows as tiles for the topic
+selection: with no topic every exercise with all its seeds; with a topic every exercise with at least `MIN_SEEDS`
+(4) seeds of it, with those seeds only. With all topics selected the proefwerk has more exercises than the round has
+items, so a round without due items asks each item from another exercise; due items come first, wherever they are.
 
 ## Answering
 
@@ -274,26 +300,27 @@ diagnose (decision D7), so a missing one is a bug.
 
 ## Round screen
 
-`src/ui/RoundScreen.svelte` plays one round of the route `#/p/<schoolyear>/<id>/oefen/<exerciseId>?onderwerp=<topicId>`
-or of a rule round, `#/p/<schoolyear>/<id>/regel/<ruleId>`. Its `source` (`RoundSource` in round-view.ts) is the
-exercise with its topic, or the rule. App keys it per source, so a new route starts a new round. The glue between the reducer and the screen
+`src/ui/RoundScreen.svelte` plays one round of the route `#/p/<schoolyear>/<id>/oefen/<exerciseId>?onderwerp=<topicId>`,
+of a rule round, `#/p/<schoolyear>/<id>/regel/<ruleId>`, or of a mix round, `#/p/<schoolyear>/<id>/mix?onderwerp=<topicId>`.
+Its `source` (`RoundSource` in round-view.ts) is the exercise with its topic, the rule, or the mix with its topic. App keys it per source, so a new route starts a new round. The glue between the reducer and the screen
 is pure and lives in `src/ui/round-view.ts`; `tests/ui-round-smoke.test.ts` plays whole rounds of every exercise on
 the real content through it.
 
-1. **Start.** `startSourceRound` starts either kind: a rule round with `buildRuleRound`, an exercise round with
+1. **Start.** `startSourceRound` starts each kind: a rule round with `buildRuleRound`, a mix round with
+   `buildMixRound`, an exercise round with
    `startRound`, which selects the seeds (`selectSeeds` with `n` = the exercise's `itemsPerRound`, today's local
    day, an rng seeded from the clock, the route's topic as filter) from the progress that `loadPrepared` opened, and
    builds the round with the global *Alleen typen* setting and, for a round of an exercise, the exercise's discovery
-   bonus of that moment (`exerciseDiscovery` in `src/ui/bonus.ts`; a rule round has none). A round without steps (no
-   seed fits the topic) shows a Dutch message with *Terug*. The header of a rule round shows *Oefen dit* and the rule
-   card's title.
+   bonus of that moment (`exerciseDiscovery` in `src/ui/bonus.ts`; a rule or mix round has none). A round without
+   steps (no seed fits the topic) shows a Dutch message with *Terug*. The header of a rule round shows *Oefen dit*
+   and the rule card's title, that of a mix round 🎲 *Mix* and the selected topic.
 2. **Ask.** The header shows the exercise, the total XP, the discovery bonus as a pill (*🧭 ×2* or *🧭 ×1,5*, for
    screen readers *Ontdekbonus: dubbele XP*), a progress bar (step x of n; n grows when a mistake comes back), the
    combo once the streak reaches 3 (*🔥 ×1,5*, then *🔥 ×2*; for screen readers *Combo: anderhalve keer XP*) and
    *Stoppen*, which asks for confirmation inline and goes back to the proefwerk home. `stepView` turns the current
    step into what PromptView and ChoiceInteraction, TypeInteraction or MatchInteraction show.
 3. **Answer.** `playAnswer` calls `answer` with the `baseXp` of the exercise the current step's item comes from
-   (`stepBaseXp`; in a rule round the items come from several exercises) and builds the feedback with the
+   (`stepBaseXp`; in a rule or mix round the items come from several exercises) and builds the feedback with the
    proefwerk's rule cards. The screen shows the earned XP briefly, with the combo and discovery factors that raised it
    (*+23 XP 🔥 ×1,5*), and FeedbackPanel; an accent error, missing article or typo asks to
    retype the answer first (`playRetype`). In a choice or true/false step a tap or key 1 to 4 only selects an option (marked by border and check mark); *Controleer*
@@ -322,7 +349,7 @@ the real content through it.
    of the rules they broke behind *Meer uitleg* (`sortRuleCards`), then *Verder*. The board logic is pure, in
    `src/ui/interactions/sort.ts`.
 4. **Verder.** `playNext` goes to the next step. After the last one the round is `done`: the screen calls
-   `recordRoundEnd` with the exercise whose play the round counts (`playedExerciseId`: none for a rule round) and
+   `recordRoundEnd` with the exercise whose play the round counts (`playedExerciseId`: none for a rule or mix round) and
    `roundEnd(round, exercises)` (whether the round was perfect, and the exercises and seeds of
    the proefwerk, for the badges) and shows RoundSummary (the earned XP with *(waarvan 12 XP bonus)* when bonuses
    added some, and *Aan tips besteed* when tips were bought), with

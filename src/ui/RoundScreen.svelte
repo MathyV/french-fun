@@ -194,10 +194,14 @@
       <span aria-hidden="true">{source.exercise.icon}</span>
       {source.exercise.title}
       {#if source.topic !== null}<span class="topic">{source.topic.label}</span>{/if}
-    {:else}
+    {:else if source.kind === 'rule'}
       <span aria-hidden="true">🎯</span>
       Oefen dit
       <span class="topic">{source.rule.title}</span>
+    {:else}
+      <span aria-hidden="true">🎲</span>
+      Mix
+      {#if source.topic !== null}<span class="topic">{source.topic.label}</span>{/if}
     {/if}
   </h1>
 {/snippet}
@@ -210,8 +214,10 @@
     <div class="card">
       {#if source.kind === 'exercise'}
         <p>Voor dit onderwerp staan er in deze oefening nog geen vragen klaar. Kies een ander onderwerp of een andere oefening.</p>
-      {:else}
+      {:else if source.kind === 'rule'}
         <p>Voor deze regel staan er nog geen vragen klaar. Kies een oefening op het overzicht.</p>
+      {:else}
+        <p>Voor dit onderwerp staan er nog geen vragen klaar. Kies een ander onderwerp op het overzicht.</p>
       {/if}
       <button type="button" class="button" onclick={onBack}>Terug</button>
     </div>

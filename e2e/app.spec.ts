@@ -310,6 +310,30 @@ test('"Mijn fouten" lists a missed rule, opens its card and practises it over se
   for (const exercise of Object.values(progress.data.exercises)) expect(exercise).toMatchObject({ plays: 0 })
 })
 
+test('Mix asks the due items of the exercises of the selected topic first and counts no exercise play', async ({ page }) => {
+  const landen = await keyOf('landen-talen')
+  // The true/false questions of the topic: its choices differ in letter case only, which the answer key cannot tell apart.
+  const theory = ['theory:er1-hoofdletter-taal', 'theory:er1-hoofdletter-allemand']
+  const due = [...landen.items.slice(0, 8).map((item) => item.key), ...theory]
+  const dueItem = { box: 1, due: TODAY, last: YESTERDAY, seen: 1, wrong: 0 }
+  await seedStorage(page, {
+    [PROGRESS_KEY]: stored({ xp: 0, items: Object.fromEntries(due.map((key) => [key, dueItem])), rules: {}, exercises: {} }),
+  })
+  await open(page, homeHash)
+  await page.getByRole('button', { name: /^Ik kan landen, nationaliteiten en talen benoemen\./ }).click()
+  await page.getByRole('link', { name: /Mix: een beetje van alles/ }).click()
+  await expect(page).toHaveURL(new RegExp(`${escape(homeHash)}/mix\\?onderwerp=d1-er1-landen$`))
+  await expect(page.getByRole('heading', { level: 1, name: /Mix/ })).toContainText('Ik kan landen, nationaliteiten en talen benoemen')
+  await playCorrectly(page, mergeKeys([landen, await keyOf('theorie')]))
+  await expect(page.getByText('10 van de 10')).toBeVisible()
+
+  const progress = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), PROGRESS_KEY)
+  for (const key of due) expect(progress.data.items[key], key).toMatchObject({ box: 2, seen: 2 })
+  expect(Object.keys(progress.data.items).sort()).toEqual([...due].sort())
+  // A mix round is no exercise's play.
+  for (const exercise of Object.values(progress.data.exercises)) expect(exercise).toMatchObject({ plays: 0 })
+})
+
 test('"Mijn fouten" is hidden while no rule went wrong', async ({ page }) => {
   await open(page, homeHash)
   await expect(page.getByRole('heading', { name: 'Oefeningen' })).toBeVisible()

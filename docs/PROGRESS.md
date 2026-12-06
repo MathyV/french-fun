@@ -73,7 +73,7 @@ daily streak or the stored proefwerk progress are earned at the next finished ro
 
 Item keys are the generator keys (`vocab:echarpe:nl-fr`). Rule and exercise ids are content ids (kebab-case).
 
-An exercise's `plays` counts its finished rounds (a rule round of "Mijn fouten" counts for no exercise) and `last` is the last day it was practised (a finished round or a
+An exercise's `plays` counts its finished rounds (a rule round of "Mijn fouten" or a mix round counts for no exercise) and `last` is the last day it was practised (a finished round or a
 first typed answer). `typed` holds the results of its last first typed answers, at most `TYPED_HISTORY_LENGTH`
 (10), oldest first, `true` for `exact` or `alternative`: the history that adapts how often the exercise asks to
 type (see [SESSION.md](SESSION.md#typing-or-choosing)). Migration from version 1: adds `typed: []` to every
@@ -137,8 +137,8 @@ the Leitner rules in `leitner.ts`. The store adds `record.xp` to the proefwerk's
 `typed` (an item's first typed answer in a round; the exercise's entry is created with 0 plays when it has none),
 updates the global daily XP and streak with `addDailyXp` and the badge counters with `badgeAnswer`, saves both
 documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId, end)` counts a play of the exercise and awards
-badges with `badgeRoundEnd` (see [Badges](#badges)); `exerciseId` is null for a rule round
-([SESSION.md](SESSION.md#rule-round)), which counts no play but awards badges the same way. `spendXp(pwKey, amount)` pays for a tip (see
+badges with `badgeRoundEnd` (see [Badges](#badges)); `exerciseId` is null for a rule or mix round
+([SESSION.md](SESSION.md#rounds-over-several-exercises)), which counts no play but awards badges the same way. `spendXp(pwKey, amount)` pays for a tip (see
 [SESSION.md](SESSION.md#tips)): it subtracts the whole number `amount` from the global `totalXp` and from the
 proefwerk's `xp`, each at most down to 0, saves both documents and emits `changed`. It leaves today's XP for the
 daily goal as it is: the goal counts XP earned. Tips change no stored shape. `clock` gives the current time: `today`
@@ -197,7 +197,7 @@ proefwerk: its key is `<id>:<pwKey>`, the key of any other badge is its id.
   condition holds. `end` (`RoundEnd`) comes from the round screen: `perfect`, and the exercise ids and seeds of the
   whole proefwerk. A badge whose counter was reached in a round the student stopped is earned at the next finished
   round.
-- **Alles geprobeerd** counts the exercises the proefwerk has when the round ends. A rule round plays items of
+- **Alles geprobeerd** counts the exercises the proefwerk has when the round ends. A rule or mix round plays items of
   several exercises but counts as none of their plays, so it neither earns the badge nor stands in for an exercise;
   it can still complete the badge when the plays were already there. An exercise added later does not
   take the badge away; until it is earned, a new exercise has to be played too.

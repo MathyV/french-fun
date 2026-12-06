@@ -7,7 +7,7 @@
   import ProefwerkHome from './ui/ProefwerkHome.svelte'
   import RoundScreen from './ui/RoundScreen.svelte'
   import StartScreen from './ui/StartScreen.svelte'
-  import { findEntry, findRound, findRule, href } from './ui/route.ts'
+  import { findEntry, findRound, findRule, findTopic, href } from './ui/route.ts'
   import { navigate, router } from './ui/router.svelte.ts'
   import { loadPrepared } from './ui/state/content.ts'
 
@@ -55,6 +55,16 @@
             {:else}
               {#key `${entry.schoolyear}/${entry.id}/regel/${rule.id}`}
                 <RoundScreen {loaded} source={{ kind: 'rule', rule }} onBack={toHome} />
+              {/key}
+            {/if}
+          {:else if route.name === 'mix-round'}
+            {@const mix = findTopic(loaded.content, route)}
+            {@const toHome = () => navigate({ name: 'proefwerk', schoolyear: entry.schoolyear, id: entry.id })}
+            {#if mix === undefined}
+              <NotFound message="Dit onderwerp bestaat niet in dit proefwerk." onBack={toHome} />
+            {:else}
+              {#key `${entry.schoolyear}/${entry.id}/mix/${mix.topic?.id ?? ''}`}
+                <RoundScreen {loaded} source={{ kind: 'mix', topic: mix.topic }} onBack={toHome} />
               {/key}
             {/if}
           {:else}

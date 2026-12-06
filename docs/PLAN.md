@@ -129,6 +129,9 @@ flowchart LR
   H -->|Mijn fouten: Oefen dit| RR["Rule round<br/>#/p/&lt;schoolyear&gt;/&lt;id&gt;/regel/&lt;ruleId&gt;"]
   RR -->|Stoppen| H
   RR --> S
+  H -->|Mix| MR["Mix round<br/>#/p/&lt;schoolyear&gt;/&lt;id&gt;/mix?onderwerp=&lt;topicId&gt;"]
+  MR -->|Stoppen| H
+  MR --> S
   R -->|Stoppen| H
   R --> S[Summary inside the round screen]
   S -->|Nog een ronde| R
@@ -138,7 +141,8 @@ flowchart LR
 
 - Navigation uses **hash routes** (`src/ui/route.ts`), so the static site needs no server-side routing. The round
   route takes the selected topic as `?onderwerp=`; without it the round covers all topics. The rule round route
-  (`/regel/<ruleId>`) plays one rule over all exercises. An unknown route, proefwerk, exercise, topic or rule shows a Dutch "not found" message with a way back.
+  (`/regel/<ruleId>`) plays one rule over all exercises; the mix round route (`/mix`, with the same optional
+  `?onderwerp=`) plays a mix of the exercises of the topic selection. An unknown route, proefwerk, exercise, topic or rule shows a Dutch "not found" message with a way back.
 - A round ends in its **summary**, shown inside the round screen: score, XP, the rules broken in the round, and
   the buttons *Nog een ronde* and *Terug naar het overzicht*. *Stoppen* during a round asks for confirmation and
   goes back to the proefwerk home. See [SESSION.md](SESSION.md#round-screen).

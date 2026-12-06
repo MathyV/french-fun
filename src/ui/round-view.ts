@@ -10,6 +10,7 @@ import type { Item, ItemSort, PreparedExercise, Prompt, Rng, SortGroup } from '.
 import type { AnswerRecord, Day, ProefwerkProgress, RoundEnd } from '../core/progress/index.ts'
 import {
   answer,
+  buildMixRound,
   buildRound,
   buildRuleRound,
   buyHint,
@@ -66,12 +67,18 @@ export function startRound(request: RoundRequest): Round {
   return buildRound(prepared, seeds, progress, rng, { onlyTyping, discovery })
 }
 
-/** What a round practises: one exercise (optionally one topic of it), or one rule over every exercise ("Oefen dit"). */
-export type RoundSource = { kind: 'exercise'; exercise: Exercise; topic: Topic | null } | { kind: 'rule'; rule: Rule }
+/**
+ * What a round practises: one exercise (optionally one topic of it), one rule over every exercise ("Oefen dit"), or
+ * a mix of every exercise of the home's topic selection ("Mix").
+ */
+export type RoundSource =
+  | { kind: 'exercise'; exercise: Exercise; topic: Topic | null }
+  | { kind: 'rule'; rule: Rule }
+  | { kind: 'mix'; topic: Topic | null }
 
 /**
  * Starts a round of `source` over the proefwerk's prepared `exercises`: a round of an exercise with its discovery
- * bonus of `today`, a rule round without one (it counts as no exercise's play). Throws for an exercise that is not
+ * bonus of `today`, a rule or mix round without one (it counts as no exercise's play). Throws for an exercise that is not
  * prepared.
  */
 export function startSourceRound(
@@ -83,18 +90,24 @@ export function startSourceRound(
   if (source.kind === 'rule') {
     return buildRuleRound({ exercises, ruleId: source.rule.id, progress, today, rng, settings: { onlyTyping } })
   }
+  if (source.kind === 'mix') {
+    return buildMixRound({ exercises, topicId: source.topic?.id ?? null, progress, today, rng, settings: { onlyTyping } })
+  }
   const discovery = discoveryOf(exerciseDiscovery(exercises, progress, today), source.exercise.id)
   return startRound({ ...request, prepared: preparedOf(exercises, source.exercise.id), topic: source.topic?.id ?? null, discovery })
 }
 
-/** The exercise whose play a finished round of `source` counts: none for a rule round. */
+/**
+ * The exercise whose play a finished round of `source` counts: none for a rule or mix round, which the student did
+ * not choose an exercise for.
+ */
 export function playedExerciseId(source: RoundSource): string | null {
   return source.kind === 'exercise' ? source.exercise.id : null
 }
 
 /**
- * `baseXp` of the exercise the current step's item comes from: in a rule round the items of one round come from
- * several exercises. Throws when the round is done or the exercise is not prepared.
+ * `baseXp` of the exercise the current step's item comes from: in a rule or mix round the items of one round come
+ * from several exercises. Throws when the round is done or the exercise is not prepared.
  */
 export function stepBaseXp(play: Play, exercises: readonly PreparedExercise[]): number {
   const step = currentStep(play.round)

@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import type { LoadedEntry } from '../core/content/loader.ts'
   import { badgeViews, dailyStatus, localDay } from '../core/progress/index.ts'
+  import { MIX_ROUND_SIZE } from '../core/session/index.ts'
   import { speaker } from './audio/speaker.svelte.ts'
   import BadgeGrid from './BadgeGrid.svelte'
   import DailyGoal from './DailyGoal.svelte'
@@ -48,6 +49,10 @@
 
   function roundHref(exerciseId: string): string {
     return href({ name: 'round', schoolyear: entry.schoolyear, id: entry.id, exerciseId, topicId: selected })
+  }
+
+  function mixHref(): string {
+    return href({ name: 'mix-round', schoolyear: entry.schoolyear, id: entry.id, topicId: selected })
   }
 
   function ruleHref(ruleId: string): string {
@@ -124,6 +129,10 @@
     {#if shown.length === 0}
       <p class="muted">Voor dit onderwerp zijn er nog geen oefeningen. Kies een ander onderwerp.</p>
     {:else}
+      <a class="button mix" href={mixHref()}>
+        <span class="mix-label"><span aria-hidden="true">🎲</span> Mix: een beetje van alles</span>
+        <span class="mix-hint">{MIX_ROUND_SIZE} vragen uit verschillende oefeningen</span>
+      </a>
       <ul class="tiles">
         {#each shown as tile (tile.exercise.id)}
           <li>
@@ -276,6 +285,25 @@
     .switch input::before {
       transition: none;
     }
+  }
+
+  .mix {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin-bottom: 0.75rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.75rem;
+    text-align: center;
+  }
+
+  .mix-label {
+    font-size: 1.125rem;
+  }
+
+  .mix-hint {
+    font-size: 0.875rem;
+    font-weight: 400;
   }
 
   .tiles {
