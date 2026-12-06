@@ -10,6 +10,7 @@ tests.
 | `schema.ts` | Keys, current versions, Valibot schemas and migrations of the stored documents |
 | `store.ts` | `createProgressStore`: loads on first use, records answers and rounds, saves, reports notices |
 | `day.ts` | Local calendar days (`localDay`, `addDays`, `daysBetween`) |
+| `leitner.ts` | Spaced repetition: `leitnerUpdate`, `LEITNER_INTERVALS`, `dueDay`, `isDue`, `masteryOf` |
 
 ## Keys and documents
 
@@ -95,6 +96,69 @@ the key as on first use, with the same notices, and emits `changed`.
 the Leitner rules in `leitner.ts`. The store adds `record.xp` to the proefwerk's `xp` and to the global
 `totalXp`, saves both documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId)` counts a play of the
 exercise. `clock` gives the current time: `today` is its local day.
+
+## Spaced repetition
+
+Items and rules each sit in one of five Leitner boxes. Box 1 holds what is new or was just missed; an item or rule
+in a box is due again a fixed number of local days after it was last answered:
+
+| Box | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Due after (days) | 0 | 1 | 3 | 7 | 14 |
+
+An item or rule is due when `due <= today`. An item in box 4 or higher counts as mastered.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> B2: correct
+  [*] --> B1: mistake
+  B1 --> B2: correct
+  B2 --> B3: correct
+  B3 --> B4: correct
+  B4 --> B5: correct
+  B5 --> B5: correct
+  B2 --> B1: mistake
+  B3 --> B1: mistake
+  B4 --> B1: mistake
+  B5 --> B1: mistake
+```
+
+### Updating after an answer
+
+`leitnerUpdate` is the `AnswerUpdate` the store is created with. The round passes only the first attempt at an
+item; a repeat within the round records XP but no box change.
+
+- **Item.** `exact` and `alternative` move it up one box (at most 5); every outcome that counts as a mistake in
+  `OUTCOME_POLICY` (`accent`, `diagnosis`, `typo`, `wrong`) puts it in box 1. An unseen item starts in box 1, so a
+  first correct answer puts it in box 2. `seen` counts every answer, `wrong` every mistake.
+- **Rules.** Each rule the item practises and each rule the checker diagnosed (`brokenRules`, also those of an
+  `accent` answer) is looked at:
+  - diagnosed: box 1, due today, `wrong` + 1;
+  - correct answer: `right` + 1, and up one box unless the rule's `last` is today. `last` is the day the box last
+    changed, so a rule moves up at most once per local day and a rule missed today stays in box 1 until tomorrow;
+  - a mistake that did not diagnose the rule: unchanged, as it says nothing about the rule.
+
+### Mastery
+
+`masteryOf(seeds, progress, topic?)` returns `{ mastered, total, share }`: the distinct seed keys (of the topic, when
+given) and how many of them are in box 4 or higher. Pass the seeds of every exercise of the proefwerk; an item that
+two exercises share counts once.
+
+### Choosing the seeds of a round
+
+`selectSeeds({ seeds, progress, today, rng, n, filter })` in `src/core/session/select.ts` keeps the seeds that match
+`filter.topic` and `filter.rule`, drops duplicate keys, and fills up to `n` slots in this order:
+
+1. due seeds, lowest box first, then most overdue;
+2. seen, not yet due seeds that train a weak rule (a rule in box 1 or 2 with `wrong > 0`), lowest box first, then
+   answered longest ago;
+3. unseen seeds, those training a weak rule first, at most `ceil(n / 2)` of them;
+4. the other seen seeds, lowest box first, then answered longest ago, so free practice never runs dry.
+
+The cap on unseen seeds holds even when it leaves the round short: a first round of an exercise has at most half its
+usual length. Ties within a tier are broken at random and the chosen seeds are shuffled, both with the injected
+`rng`, so a selection is reproducible from the rng seed and the day.
 
 ## Adding a migration
 
