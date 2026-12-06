@@ -462,6 +462,46 @@ Asks for a verb form in a tense, as the whole form with its subject (*elle s'est
 - **Checks**: topic ids in `verbs.topics` and verb ids in `verbs.ids` exist, each verb in `verbs.ids` yields at least
   one item, and with a negation every selected verb can be negated in every selected tense.
 
+#### vocab
+
+Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch to French and back.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `sources` | list of `vocab`, `verbs` (at least one, no repeats), optional, default `["vocab"]` | Where the words come from. With both, no id may occur in both files, as item keys hold the id only. |
+| `pos` | list of `noun`, `adjective`, `country`, `city`, `other` (at least one, no repeats), optional, default all | Parts of speech taken from `vocab.json`. Verbs are not filtered by it. |
+| `directions` | list of `nl-fr`, `fr-nl` (at least one, no repeats), optional, default both | Translation directions. |
+| `articles` | boolean, optional, default `true` | French nouns with the indefinite article (*une écharpe*, *un Belge*, *des gants* for a plural-only noun), countries with the definite article (*la Belgique*, *l'Espagne*, *les Pays-Bas*). Cities, adjectives and `other` words never take one. |
+| `forms` | list of `m`, `f` (at least one, no repeats), optional, default `["m"]` | Which forms are asked of a word with a masculine and a feminine form: an adjective (`feminine`) or a noun with `feminine` (nationalities such as *Allemand* / *Allemande*, *acteur* / *actrice*). A word whose two forms are written the same (*bizarre*, or *Belge* without article) counts as a word with one form. Words with one form are always asked. |
+
+- **Items**: every selected word in every direction, and for a word with two forms every listed form. An exercise
+  with `topic` asks only the words of that topic; wrong options come from all topics.
+- **Item key**: `vocab:<id>:<direction>` for a word with one form, `vocab:<id>:<direction>:<form>` for a word with
+  two (`vocab:echarpe:nl-fr`, `vocab:allemand-inwoner:nl-fr:f`, `vocab:s-habiller:fr-nl`). Keep ids stable:
+  progress is stored per key.
+- **Dutch text**: the `nl` value as written, also when it holds two meanings (*vest, jasje*). When `forms` contains
+  `f`, a word with two forms gets its form in brackets: *Duitser (vrouwelijk)*, *Duitser (mannelijk)*.
+- **French text**: the word with its article (see `articles`); a pronominal verb with *se*, elided to *s'* before a
+  vowel or mute h (*se lever*, *s'habiller*); other verbs as the infinitive.
+- **Interactions**: Dutch to French is `choice`, `match` or `type`; French to Dutch is `choice` or `match`. A match
+  pair is the Dutch text (with the form in brackets) on the left and the French text on the right.
+- **Accepted answers** (typed, Dutch to French): the French text, and that of every other word of the same part of
+  speech (or every other verb) with the same `nl` value in the same form (*weerbericht*: *une météo* or *un
+  bulletin météo*). Only the indefinite article is correct for a noun: the gender behind *l'écharpe* cannot be
+  seen, and the article is what the item drills. *les gants* for *des gants* is one letter off and counts as a
+  typo.
+- **Missing article**: a noun or country typed without its article (*écharpe*, accents and capitals ignored) is wrong with the hint *Vergeet het
+  lidwoord niet*, also when the checker alone would call it a typo (*Afghanistan* for *l'Afghanistan*). Items carry
+  it in `hints`; `checkItemAnswer` in `src/core/generators/answer.ts` applies it.
+- **Wrong options**: first the article mistakes of the answer with their rule (*un écharpe*, *la Mexique*,
+  *l'Mexique*, *le Pays-Bas*) or, for a pronominal verb, *se habiller* and *habiller*; then the other form of the
+  same word (*un Allemand* for *une Allemande*); then other words of the same part of speech, the same topic
+  first, each shown with its translation. A word with the same Dutch or French text as the answer is never offered.
+- **Diagnoses**: with `articles`, `noun-gender`, `noun-plural-only`, `elision-article`, `country-gender-e`,
+  `country-gender-exceptions` and `country-plural`, as far as the selected words reach them (see
+  [ENGINE.md](ENGINE.md#article-rule-ids)); with `verbs`, `reflexive-pronoun` (the infinitive without *se*) and
+  `elision-reflexive` (*se habiller*).
+
 ## Validation
 
 ```

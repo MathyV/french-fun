@@ -1,0 +1,413 @@
+// The vocab generator: translate a word from Dutch to French or back, as a choice, a match pair or (Dutch to French
+// only) typed. Nouns and countries come with their article from the article engine, pronominal verbs with se / s'.
+// Node-runnable (see src/core/content/schema.ts). See docs/CONTENT-SCHEMA.md "vocab".
+import * as v from 'valibot'
+import { normalise } from '../checker/index.ts'
+import type { Exercise, ProefwerkContent, Verb, VocabItem } from '../content/schema.ts'
+import {
+  ARTICLE_FLIPPABLE_RULES,
+  articleVariants,
+  CONJUGATION_RULES,
+  joinParts,
+  NOUN_FORMS,
+  nounArticle,
+} from '../engine/index.ts'
+import type { ArticleRequest, DerivationStep, NounForm } from '../engine/index.ts'
+import { step } from '../engine/derivation.ts'
+import { allowsElision, initialSound } from '../engine/sound.ts'
+import { hintKey } from './answer.ts'
+import { ItemsPerRoundSchema } from './common.ts'
+import { defineGenerator } from './define.ts'
+import { shuffle } from './rng.ts'
+import type { AnswerHint, DiagnosedCandidate, Distractor, ExerciseIssue, Item, Rng, Seed } from './types.ts'
+
+export const VOCAB_SOURCES = ['vocab', 'verbs'] as const
+export const VOCAB_POS = ['noun', 'adjective', 'country', 'city', 'other'] as const
+export const VOCAB_DIRECTIONS = ['nl-fr', 'fr-nl'] as const
+
+type Source = (typeof VOCAB_SOURCES)[number]
+type Direction = (typeof VOCAB_DIRECTIONS)[number]
+
+/** Shown for a noun or country typed without its article; the checker classifies that answer as wrong. */
+export const MISSING_ARTICLE_HINT = 'Vergeet het lidwoord niet'
+
+/** Choice needs this many wrong options. */
+const MIN_DISTRACTORS = 3
+/** Distractors an item carries at most, most plausible first. */
+const MAX_DISTRACTORS = 6
+
+const NL_FR_INTERACTIONS = ['choice', 'match', 'type'] as const
+const FR_NL_INTERACTIONS = ['choice', 'match'] as const
+
+function unique<T>(message: string) {
+  return v.check<T[], string>((values) => new Set(values).size === values.length, message)
+}
+
+const VocabConfigSchema = v.strictObject({
+  itemsPerRound: ItemsPerRoundSchema,
+  /** Where the words come from: vocab.json, verbs.json (infinitives) or both. */
+  sources: v.optional(
+    v.pipe(v.array(v.picklist(VOCAB_SOURCES)), v.minLength(1, 'must list at least one source'), unique('must not repeat a source')),
+    ['vocab'],
+  ),
+  /** Parts of speech taken from vocab.json; all when absent. */
+  pos: v.optional(
+    v.pipe(v.array(v.picklist(VOCAB_POS)), v.minLength(1, 'must list at least one part of speech'), unique('must not repeat a part of speech')),
+    [...VOCAB_POS],
+  ),
+  directions: v.optional(
+    v.pipe(v.array(v.picklist(VOCAB_DIRECTIONS)), v.minLength(1, 'must list at least one direction'), unique('must not repeat a direction')),
+    ['nl-fr', 'fr-nl'],
+  ),
+  /** Nouns with un / une / des, countries with le / la / l' / les. */
+  articles: v.optional(v.boolean(), true),
+  /** Which forms of a word with a masculine and a feminine form (adjective, or noun with `feminine`) are asked. */
+  forms: v.optional(
+    v.pipe(v.array(v.picklist(NOUN_FORMS)), v.minLength(1, 'must list at least one form'), unique('must not repeat a form')),
+    ['m'],
+  ),
+})
+
+type VocabConfig = v.InferOutput<typeof VocabConfigSchema>
+
+/** One word in one form, with the French answer as written and what the engines derived for it. */
+interface Entry {
+  id: string
+  source: Source
+  pos: VocabItem['pos'] | 'verb'
+  topic: string
+  /** `m` or `f` for a word with two different forms, `null` for a word with one. */
+  form: NounForm | null
+  nl: string
+  /** The answer: the word with its article or reflexive pronoun where it takes one. */
+  fr: string
+  /** The word without article, for the missing-article hint; `null` when `fr` has no article. */
+  bare: string | null
+  derivation: readonly DerivationStep[]
+  /** Plausible wrong answers with the rule each one reverses, most plausible first. */
+  variants: readonly DiagnosedCandidate[]
+  /** Rules the Dutch to French item practises. */
+  rules: readonly string[]
+  /** Why the engines cannot derive the answer; such an entry is never an answer, synonym or distractor. */
+  error: string | null
+}
+
+interface Pool {
+  content: ProefwerkContent
+  /** Every word of the content, in every form, whatever the config selects. */
+  all: readonly Entry[]
+  /** Seeds of the exercise, with the entry and direction each one asks. */
+  seeds: ReadonlyMap<string, { seed: Seed; entry: Entry; direction: Direction }>
+}
+
+const pools = new WeakMap<VocabConfig, WeakMap<Exercise, Pool>>()
+
+export const vocabGenerator = defineGenerator<VocabConfig>({
+  name: 'vocab',
+  configSchema: VocabConfigSchema,
+  interactions: ['choice', 'match', 'type'],
+  seeds: (content, exercise, config) => [...poolOf(content, exercise, config).seeds.values()].map(({ seed }) => seed),
+  build: (content, exercise, config, key, rng) => build(poolOf(content, exercise, config), exercise, config, key, rng),
+  check,
+  diagnosableRules: (content, exercise, config) => {
+    const pool = poolOf(content, exercise, config)
+    const rules = new Set<string>()
+    for (const { entry, direction } of pool.seeds.values()) {
+      if (direction !== 'nl-fr' || entry.error !== null) continue
+      for (const candidate of answersOf(pool, entry).candidates) for (const rule of candidate.rules) rules.add(rule)
+    }
+    return [...rules]
+  },
+})
+
+/** With both sources, an id of verbs.json must not be an id of vocab.json too, as item keys hold the id only. */
+function check(content: ProefwerkContent, config: VocabConfig): ExerciseIssue[] {
+  if (!config.sources.includes('vocab') || !config.sources.includes('verbs')) return []
+  const vocabIds = new Set(content.vocab.map((item) => item.id))
+  return content.verbs
+    .filter((verb) => vocabIds.has(verb.id))
+    .map((verb) => ({
+      path: ['config', 'sources'],
+      message: `id "${verb.id}" occurs in vocab.json and verbs.json, so their items would share a key`,
+    }))
+}
+
+function poolOf(content: ProefwerkContent, exercise: Exercise, config: VocabConfig): Pool {
+  let byExercise = pools.get(config)
+  if (byExercise === undefined) {
+    byExercise = new WeakMap()
+    pools.set(config, byExercise)
+  }
+  let pool = byExercise.get(exercise)
+  if (pool === undefined || pool.content !== content) {
+    pool = makePool(content, exercise, config)
+    byExercise.set(exercise, pool)
+  }
+  return pool
+}
+
+function makePool(content: ProefwerkContent, exercise: Exercise, config: VocabConfig): Pool {
+  const pos: readonly string[] = config.pos
+  // Only the words the exercise can ask or offer: the selected sources and parts of speech, of every topic.
+  const all = [
+    ...(config.sources.includes('vocab')
+      ? content.vocab.filter((item) => pos.includes(item.pos)).flatMap((item) => vocabEntries(item, config.articles))
+      : []),
+    ...(config.sources.includes('verbs') ? content.verbs.map(verbEntry) : []),
+  ]
+  const forms: readonly string[] = config.forms
+  const seeds = new Map<string, { seed: Seed; entry: Entry; direction: Direction }>()
+  for (const entry of all) {
+    if (exercise.topic !== undefined && entry.topic !== exercise.topic) continue
+    if (entry.form !== null && !forms.includes(entry.form)) continue
+    for (const direction of config.directions) {
+      const key = `vocab:${entry.id}:${direction}${entry.form === null ? '' : `:${entry.form}`}`
+      const rules = direction === 'nl-fr' ? entry.rules : []
+      seeds.set(key, { seed: { key, topic: entry.topic, rules }, entry, direction })
+    }
+  }
+  return { content, all, seeds }
+}
+
+/** Whether a word has two forms that differ in the answer. */
+function hasTwoForms(item: VocabItem, articles: boolean): boolean {
+  if (item.pos === 'adjective') return item.feminine !== item.fr
+  // With the article, le Belge and la Belge differ even though the word does not.
+  if (item.pos === 'noun') return item.feminine !== undefined && (articles || item.feminine !== item.fr)
+  return false
+}
+
+type Answer = Pick<Entry, 'fr' | 'bare' | 'derivation' | 'variants' | 'rules'>
+
+/**
+ * Completes an entry with its answer. A word the engines reject (a noun in y-) keeps the error, so only its own
+ * item fails to build and content validation reports it there.
+ */
+function entry(base: Omit<Entry, keyof Answer | 'error'>, answer: () => Answer): Entry {
+  try {
+    return { ...base, ...answer(), error: null }
+  } catch (error) {
+    if (!(error instanceof Error)) throw error
+    return { ...base, fr: '', bare: null, derivation: [], variants: [], rules: [], error: error.message }
+  }
+}
+
+function vocabEntries(item: VocabItem, articles: boolean): Entry[] {
+  const forms: (NounForm | null)[] = hasTwoForms(item, articles) ? ['m', 'f'] : [null]
+  return forms.map((form) =>
+    entry({ id: item.id, source: 'vocab', pos: item.pos, topic: item.topic, form, nl: item.nl }, () => {
+      const word = form === 'f' && (item.pos === 'noun' || item.pos === 'adjective') ? (item.feminine ?? item.fr) : item.fr
+      if (!articles || (item.pos !== 'noun' && item.pos !== 'country')) {
+        return { fr: word, bare: null, derivation: [], variants: [], rules: [] }
+      }
+      const request: ArticleRequest = {
+        item,
+        kind: item.pos === 'noun' ? 'indefinite' : 'definite',
+        ...(form === null ? {} : { form }),
+      }
+      const article = nounArticle(request)
+      const variants = articleVariants(request).map((variant) => ({
+        text: variant.article.phrase,
+        rules: [variant.rule],
+        derivation: variant.article.steps,
+      }))
+      const rules = [...new Set(article.steps.filter((s) => ARTICLE_FLIPPABLE_RULES.has(s.rule)).map((s) => s.rule))]
+      return { fr: article.phrase, bare: word, derivation: article.steps, variants, rules }
+    }),
+  )
+}
+
+/** A verb as its infinitive; a pronominal verb with se, elided to s' before a vowel or mute h. */
+function verbEntry(verb: Verb): Entry {
+  return entry({ id: verb.id, source: 'verbs', pos: 'verb', topic: verb.topic, form: null, nl: verb.nl }, () => {
+    if (!verb.pronominal) return { fr: verb.infinitive, bare: null, derivation: [], variants: [], rules: [] }
+    const R = CONJUGATION_RULES
+    const sound = initialSound(verb.infinitive, verb.aspiratedH === true)
+    const elided = allowsElision(sound)
+    const pronoun = elided ? "s'" : 'se'
+    const derivation = [
+      step(R.reflexivePronoun, 'reflexive', verb.infinitive, 'se', true, 'pronominal', false),
+      step(R.elisionReflexive, 'reflexive', 'se', pronoun, elided, sound, false, { next: verb.infinitive }),
+    ]
+    const variants: DiagnosedCandidate[] = [{ text: verb.infinitive, rules: [R.reflexivePronoun] }]
+    if (elided) variants.unshift({ text: `se ${verb.infinitive}`, rules: [R.elisionReflexive] })
+    return {
+      fr: joinParts([
+        { role: 'reflexive', text: pronoun },
+        { role: 'infinitive', text: verb.infinitive },
+      ]),
+      bare: null,
+      derivation,
+      variants,
+      rules: elided ? [R.reflexivePronoun, R.elisionReflexive] : [R.reflexivePronoun],
+    }
+  })
+}
+
+/** A word without two forms counts as masculine, so it can stand next to the masculine form of another word. */
+function sameForm(a: Entry, b: Entry): boolean {
+  return (a.form ?? 'm') === (b.form ?? 'm')
+}
+
+/** A wrong option is in the answer's form, or a word with one form; for an answer with one form, masculine. */
+function fitsForm(other: Entry, entry: Entry): boolean {
+  return other.form === null || other.form === (entry.form ?? 'm')
+}
+
+/** The Dutch text, with the form in brackets when the exercise asks both forms or only the feminine one. */
+function dutch(entry: Entry, config: VocabConfig): string {
+  if (entry.form === null || !config.forms.includes('f')) return entry.nl
+  return `${entry.nl} (${entry.form === 'f' ? 'vrouwelijk' : 'mannelijk'})`
+}
+
+/** Other words of the same kind with the same Dutch text, in the same form. */
+function synonyms(pool: Pool, entry: Entry): Entry[] {
+  return pool.all.filter(
+    (other) =>
+      other !== entry &&
+      other.error === null &&
+      other.source === entry.source &&
+      other.pos === entry.pos &&
+      other.nl === entry.nl &&
+      sameForm(other, entry),
+  )
+}
+
+/** The accepted French answers and the diagnosable wrong ones for a Dutch to French item. */
+function answersOf(pool: Pool, entry: Entry): {
+  alternatives: string[]
+  candidates: DiagnosedCandidate[]
+  accepted: Set<string>
+  synonyms: Entry[]
+} {
+  const others = synonyms(pool, entry)
+  const accepted = new Set([normalise(entry.fr)])
+  const alternatives: string[] = []
+  for (const other of others) {
+    const text = normalise(other.fr)
+    if (accepted.has(text)) continue
+    accepted.add(text)
+    alternatives.push(other.fr)
+  }
+  const seen = new Set(accepted)
+  const candidates: DiagnosedCandidate[] = []
+  for (const variant of [entry, ...others].flatMap((e) => e.variants)) {
+    const text = normalise(variant.text)
+    if (seen.has(text)) continue
+    seen.add(text)
+    candidates.push(variant)
+  }
+  return { alternatives, candidates, accepted, synonyms: others }
+}
+
+function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string, rng: Rng): Item {
+  const found = pool.seeds.get(key)
+  if (found === undefined) throw new Error(`unknown item key "${key}"`)
+  const { seed, entry, direction } = found
+  if (entry.error !== null) throw new Error(entry.error)
+  const nl = dutch(entry, config)
+  const form = entry.form === null ? {} : { form: entry.form }
+  const shared = {
+    key,
+    topic: seed.topic,
+    exerciseId: exercise.id,
+    derivation: entry.derivation,
+    rules: seed.rules,
+    pair: { left: nl, right: entry.fr },
+    french: entry.fr,
+  }
+
+  if (direction === 'fr-nl') {
+    const distractors = distinct(
+      ranked(pool, entry, rng).map((other) => ({ text: other.nl, rules: [], gloss: { fr: other.fr, nl: other.nl } })),
+      new Set([option(entry.nl)]),
+    )
+    return {
+      ...shared,
+      prompt: { kind: 'translate', from: 'fr', text: entry.fr, ...form },
+      check: { expected: entry.nl },
+      distractors: enough(key, distractors),
+      interactions: FR_NL_INTERACTIONS,
+    }
+  }
+
+  const answers = answersOf(pool, entry)
+  const offer = (other: Entry): Distractor => ({ text: other.fr, rules: [], gloss: { fr: other.fr, nl: dutch(other, config) } })
+  const otherForms = pool.all
+    .filter((other) => other.error === null && other.source === entry.source && other.id === entry.id && other.form !== entry.form)
+    .map(offer)
+  const others = ranked(pool, entry, rng).map(offer)
+  const variants: Distractor[] = entry.variants.map((variant) => ({
+    text: variant.text,
+    rules: variant.rules,
+    ...(variant.derivation === undefined ? {} : { derivation: variant.derivation }),
+  }))
+  const distractors = distinct([...variants, ...otherForms, ...others], new Set([...answers.accepted].map(option)))
+
+  const hints: AnswerHint[] = []
+  const blocked = new Set([...[entry.fr, ...answers.alternatives, ...answers.candidates.map((c) => c.text)].map(hintKey)])
+  const bare = [...new Set([entry, ...answers.synonyms].flatMap((e) => (e.bare === null ? [] : [e.bare])))].filter(
+    (text) => !blocked.has(hintKey(text)),
+  )
+  if (bare.length > 0) hints.push({ answers: bare, text: MISSING_ARTICLE_HINT })
+
+  return {
+    ...shared,
+    prompt: { kind: 'translate', from: 'nl', text: nl, ...form },
+    check: {
+      expected: entry.fr,
+      ...(answers.alternatives.length === 0 ? {} : { alternatives: answers.alternatives }),
+      ...(answers.candidates.length === 0 ? {} : { candidates: answers.candidates }),
+    },
+    ...(hints.length === 0 ? {} : { hints }),
+    distractors: enough(key, distractors),
+    interactions: NL_FR_INTERACTIONS,
+  }
+}
+
+/**
+ * Other words to offer as wrong options: same kind and form, never one with the same French or Dutch text as the
+ * answer. Same topic first, then the rest, each group shuffled.
+ */
+function ranked(pool: Pool, entry: Entry, rng: Rng): Entry[] {
+  const fr = option(entry.fr)
+  const candidates = pool.all.filter(
+    (other) =>
+      other.error === null &&
+      other.id !== entry.id &&
+      other.source === entry.source &&
+      other.pos === entry.pos &&
+      fitsForm(other, entry) &&
+      other.nl !== entry.nl &&
+      option(other.fr) !== fr,
+  )
+  const sameTopic = candidates.filter((other) => other.topic === entry.topic)
+  const rest = candidates.filter((other) => other.topic !== entry.topic)
+  return [...shuffle(sameTopic, rng), ...shuffle(rest, rng)]
+}
+
+/** How choice options are told apart: two options that differ only in letter case would look alike. */
+function option(text: string): string {
+  return normalise(text).toLowerCase()
+}
+
+/** Keeps the first distractor per text, drops accepted answers, and caps the list. */
+function distinct(distractors: readonly Distractor[], accepted: ReadonlySet<string>): Distractor[] {
+  const seen = new Set(accepted)
+  const result: Distractor[] = []
+  for (const distractor of distractors) {
+    const text = option(distractor.text)
+    if (seen.has(text)) continue
+    seen.add(text)
+    result.push(distractor)
+    if (result.length === MAX_DISTRACTORS) break
+  }
+  return result
+}
+
+function enough(key: string, distractors: Distractor[]): Distractor[] {
+  if (distractors.length < MIN_DISTRACTORS) {
+    throw new Error(`item "${key}" has ${distractors.length} wrong options; a choice needs ${MIN_DISTRACTORS}`)
+  }
+  return distractors
+}

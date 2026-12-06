@@ -5,6 +5,7 @@ import { conjugationGenerator } from './conjugation.ts'
 import { theoryGenerator } from './theory.ts'
 import { mulberry32 } from './rng.ts'
 import { prepositionGenerator } from './preposition.ts'
+import { vocabGenerator } from './vocab.ts'
 import type { Exercise, ProefwerkContent } from '../content/schema.ts'
 import type {
   ExerciseIssue,
@@ -26,6 +27,7 @@ export const GENERATOR_MODULES: GeneratorRegistry = {
   conjugation: conjugationGenerator,
   preposition: prepositionGenerator,
   theory: theoryGenerator,
+  vocab: vocabGenerator,
 }
 
 /**
