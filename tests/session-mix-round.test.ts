@@ -169,6 +169,6 @@ describe('a whole mix round as the screen plays it', () => {
     expect(playedExerciseId(source)).toBeNull()
     store.recordRoundEnd(PW_KEY, playedExerciseId(source), roundEnd(play.round, source.kind, exercises, content.rules))
     for (const exercise of Object.values(store.proefwerk(PW_KEY).exercises)) expect(exercise.plays).toBe(0)
-    expect(store.global().badges.earned['eerste-ronde']).toBe(TODAY)
+    expect(store.global().badges.earned.rondes).toEqual({ level: 1, day: TODAY })
   })
 })

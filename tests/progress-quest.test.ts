@@ -307,7 +307,7 @@ describe('the store and the quest', () => {
     store.recordRoundEnd(PW, 'c', { ...END, perfect: true })
     expect(store.global().quest).toMatchObject({ id: 'foutloos', done: true })
     expect(store.global().totalXp).toBe(81 + QUEST_REWARD_XP)
-    expect(store.global().badges.earned['xp-100']).toBe(day)
+    expect(store.global().badges.earned.xp).toEqual({ level: 1, day })
     store.recordRoundEnd(PW, 'c', { ...END, perfect: true })
     expect(store.global().totalXp).toBe(81 + QUEST_REWARD_XP)
   })
@@ -411,7 +411,8 @@ describe('migration of the global document to version 5', () => {
     }
     const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 4, data: v4 }) }), GLOBAL_DOC, new Date(2026, 9, 12))
     expect(result.notices).toEqual([])
-    expect(result.value).toEqual({ ...v4, bestXp: 90, quest: null, coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' } })
+    const badges = { earned: { rondes: { level: 1, day: '2026-10-11' } }, run: v4.badges.run, corrected: 0, rounds: 1, perfectRounds: 0, roundEnds: [] }
+    expect(result.value).toEqual({ ...v4, bestXp: 90, badges, quest: null, coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' } })
   })
 
   it('resets a version 4 document that does not match the version 4 shape', () => {

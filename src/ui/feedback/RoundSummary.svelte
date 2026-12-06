@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Rule } from '../../core/content/schema.ts'
-  import type { BadgeView, RoundDaily, WardrobeItem } from '../../core/progress/index.ts'
+  import type { NewBadge, RoundDaily, WardrobeItem } from '../../core/progress/index.ts'
   import type { RoundSummary } from '../../core/session/index.ts'
   import { dailyGoalMessage, questMessage, scoreMessage, unlockMessage, weakRuleTitles } from './messages.ts'
 
@@ -19,8 +19,8 @@
     daily: RoundDaily | null
     /** The XP reward when this round completed today's quest, null otherwise. */
     questReward: number | null
-    /** Badges this round earned. */
-    badges: readonly BadgeView[]
+    /** Badge levels this round reached. */
+    badges: readonly NewBadge[]
     /** What this round unlocked for Coco. */
     unlocked: readonly WardrobeItem[]
     rules: ReadonlyMap<string, Rule>
@@ -48,7 +48,7 @@
       <h2>Nieuw behaald!</h2>
       <ul>
         {#each badges as badge (badge.key)}
-          <li><span class="badge-icon" aria-hidden="true">{badge.icon}</span> {badge.name}</li>
+          <li><span class="badge-icon" aria-hidden="true">{badge.icon}</span> {badge.title}</li>
         {/each}
       </ul>
     </div>

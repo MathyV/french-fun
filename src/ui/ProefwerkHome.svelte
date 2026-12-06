@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { LoadedEntry } from '../core/content/loader.ts'
-  import { badgeViews, dailyStatus, localDay, questOptions, questView, wardrobeSections } from '../core/progress/index.ts'
+  import { dailyStatus, localDay, questOptions, questView, wardrobeSections } from '../core/progress/index.ts'
   import type { OutfitChange } from '../core/progress/index.ts'
   import { MIX_ROUND_SIZE } from '../core/session/index.ts'
   import { speaker } from './audio/speaker.svelte.ts'
@@ -10,7 +10,7 @@
   import { discoveryOf, exerciseDiscovery } from './bonus.ts'
   import DailyQuest from './DailyQuest.svelte'
   import ExerciseTile from './ExerciseTile.svelte'
-  import { mistakeRows, overallProgress, tiles, topicBoxes } from './home.ts'
+  import { homeBadges, mistakeRows, overallProgress, tiles, topicBoxes } from './home.ts'
   import MistakeList from './MistakeList.svelte'
   import ProgressBar from './ProgressBar.svelte'
   import Mascot from './mascot/Mascot.svelte'
@@ -44,7 +44,7 @@
       new Map(loaded.exercises.map(({ exercise }) => [exercise.id, exercise.title])),
     ),
   )
-  const badges = $derived(badgeViews(progress.global.badges.earned, loaded.pwKey))
+  const badges = $derived(homeBadges(progress.global, stored, loaded.exercises, loaded.pwKey))
   const mistakes = $derived(mistakeRows(loaded.content.rules, loaded.exercises, stored, localDay(new Date())))
   /** Coco greets once per proefwerk shown: later progress changes (another tab) do not make it change its words. */
   const greeting = $derived.by(() => {

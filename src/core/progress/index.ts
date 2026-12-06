@@ -2,17 +2,24 @@
 export {
   BADGES,
   badgeAnswer,
+  badgeDefinition,
   badgeKey,
+  badgeOfKey,
   badgeRoundEnd,
+  badgeStats,
   badgeViews,
   HOUR_MS,
+  LEVEL_NAMES,
+  levelName,
+  levelOf,
+  levelsFromLegacy,
+  levelTitle,
   lowestTopicShare,
-  MASTERY_BADGE_SHARE,
   newBadges,
   ROUNDS_IN_HOUR,
   roundsWithinHour,
 } from './badges.ts'
-export type { BadgeDefinition, BadgeStats, BadgeView, RoundEnd } from './badges.ts'
+export type { BadgeDefinition, BadgeStats, BadgeView, LegacyBadges, LevelName, NewBadge, RoundEnd } from './badges.ts'
 export {
   ACCESSORIES,
   ANCHORS,
@@ -97,6 +104,7 @@ export {
   TYPED_HISTORY_LENGTH,
 } from './schema.ts'
 export type {
+  BadgeLevel,
   BadgeProgress,
   CocoOutfit,
   DailyXp,

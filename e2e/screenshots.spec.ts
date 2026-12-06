@@ -129,6 +129,42 @@ test('screenshots: wrong gap answer', async ({ page }, testInfo) => {
   await shoot(page, testInfo, '15-gap-wrong-answer')
 })
 
+test('screenshots: badge levels', async ({ page }, testInfo) => {
+  const level = (n: number, day: string) => ({ level: n, day })
+  const global = {
+    totalXp: 1350,
+    bestXp: 1400,
+    settings: { muted: false, autoSpeak: true, onlyTyping: false },
+    daily: null,
+    streak: { current: 0, best: 9, last: null },
+    badges: {
+      earned: {
+        rondes: level(3, '2026-10-09'),
+        'foutloze-rondes': level(1, '2026-10-01'),
+        'juist-op-rij': level(2, '2026-10-03'),
+        'vijf-per-uur': level(1, '2026-10-04'),
+        'dagen-op-rij': level(2, '2026-10-08'),
+        xp: level(3, '2026-10-10'),
+      },
+      run: { current: 0, best: 37 },
+      corrected: 12,
+      rounds: 31,
+      perfectRounds: 3,
+      roundEnds: [],
+    },
+    quest: null,
+    coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' },
+  }
+  await seedStorage(page, { [GLOBAL_KEY]: stored(global, 7) })
+  await open(page, homeHash)
+  await page.getByRole('button', { name: /^Juist op rij: / }).click()
+  await expect(page.getByText(/^Juist op rij: .* Goud: 50 juist op rij \(nu 37\)\.$/)).toBeVisible()
+  await shoot(page, testInfo, '20-badge-levels')
+  await page
+    .getByRole('region', { name: 'Achievements' })
+    .screenshot({ path: `${SCREENSHOTS}${testInfo.project.name}/20-badge-levels-grid.png`, animations: 'disabled' })
+})
+
 test('screenshots: dressing Coco',async ({ page }, testInfo) => {
   const earned = { 'eerste-ronde': '2026-10-01', 'foutloze-ronde': '2026-10-01', 'tien-op-rij': '2026-10-02', 'xp-500': '2026-10-04' }
   const global = {

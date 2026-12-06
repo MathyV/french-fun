@@ -4,7 +4,7 @@
 // See docs/PROGRESS.md.
 import * as v from 'valibot'
 import { IdSchema } from '../content/schema.ts'
-import { ROUNDS_IN_HOUR } from './badges.ts'
+import { badgeOfKey, levelsFromLegacy, ROUNDS_IN_HOUR } from './badges.ts'
 import { bestXpFloor, COLOUR_IDS, DANCE_IDS, EYES_IDS, HEAD_IDS, NECK_IDS } from './coco.ts'
 import { isDay } from './day.ts'
 import { QUEST_IDS } from './quest.ts'
@@ -33,7 +33,7 @@ const XpSchema = v.pipe(v.number(), v.finite(), v.minValue(0))
 const BoxSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(5))
 const ItemKeySchema = v.pipe(v.string(), v.nonEmpty())
 
-// Global progress, shared by all proefwerken: version 6.
+// Global progress, shared by all proefwerken: version 7.
 
 export const SettingsSchema = v.strictObject({
   muted: v.boolean(),
@@ -59,19 +59,51 @@ export const StreakSchema = v.pipe(
   v.check((streak) => (streak.last === null) === (streak.current === 0), 'last is set exactly when current is above 0'),
 )
 
-/** Earned badges and the counters their conditions need (badges.ts). */
-export const BadgeProgressSchema = v.strictObject({
-  /** The day each badge was earned, by stored badge id. */
+/** The level a badge reached (1 to its number of levels) and the day it was reached. */
+export const BadgeLevelSchema = v.strictObject({
+  level: v.pipe(v.number(), v.integer(), v.minValue(1)),
+  day: DaySchema,
+})
+
+const RunSchema = v.pipe(
+  v.strictObject({ current: CountSchema, best: CountSchema }),
+  v.check((run) => run.best >= run.current, 'best must be at least current'),
+)
+const RoundEndsSchema = v.pipe(v.array(CountSchema), v.maxLength(ROUNDS_IN_HOUR))
+
+/** Badge levels reached and the counters their conditions need (badges.ts). */
+export const BadgeProgressSchema = v.pipe(
+  v.strictObject({
+    /** The highest level each badge reached, by stored badge key. */
+    earned: v.pipe(
+      v.record(v.pipe(v.string(), v.nonEmpty()), BadgeLevelSchema),
+      v.check(
+        (earned) =>
+          Object.entries(earned).every(([key, { level }]) => level <= (badgeOfKey(key)?.levels.length ?? 0)),
+        'every key must be a badge and every level one it has',
+      ),
+    ),
+    /** Correct answers in a row, over rounds and proefwerken: the current run and the longest. */
+    run: RunSchema,
+    /** Mistakes answered correctly when the item came back later in the round. */
+    corrected: CountSchema,
+    /** Finished rounds over all proefwerken. */
+    rounds: CountSchema,
+    /** Finished rounds with every item right at the first answer. */
+    perfectRounds: CountSchema,
+    /** End times (ms since the epoch) of the last finished rounds, oldest first. */
+    roundEnds: RoundEndsSchema,
+  }),
+  v.check((badges) => badges.rounds >= badges.roundEnds.length, 'rounds must count at least the kept round ends'),
+  v.check((badges) => badges.rounds >= badges.perfectRounds, 'perfectRounds must be at most rounds'),
+)
+
+/** The badges of version 4 to 6: every badge earned once, with its day. */
+const BadgeProgressV4Schema = v.strictObject({
   earned: v.record(v.pipe(v.string(), v.nonEmpty()), DaySchema),
-  /** Correct answers in a row, over rounds and proefwerken: the current run and the longest. */
-  run: v.pipe(
-    v.strictObject({ current: CountSchema, best: CountSchema }),
-    v.check((run) => run.best >= run.current, 'best must be at least current'),
-  ),
-  /** Mistakes answered correctly when the item came back later in the round. */
+  run: RunSchema,
   corrected: CountSchema,
-  /** End times (ms since the epoch) of the last finished rounds, oldest first. */
-  roundEnds: v.pipe(v.array(CountSchema), v.maxLength(ROUNDS_IN_HOUR)),
+  roundEnds: RoundEndsSchema,
 })
 
 /** The daily quest of `day` (quest.ts) and what was counted toward it on that day. */
@@ -119,6 +151,7 @@ export const GlobalProgressSchema = v.pipe(
 export type Settings = v.InferOutput<typeof SettingsSchema>
 export type DailyXp = v.InferOutput<typeof DailyXpSchema>
 export type Streak = v.InferOutput<typeof StreakSchema>
+export type BadgeLevel = v.InferOutput<typeof BadgeLevelSchema>
 export type BadgeProgress = v.InferOutput<typeof BadgeProgressSchema>
 export type QuestProgress = v.InferOutput<typeof QuestProgressSchema>
 export type CocoOutfit = v.InferOutput<typeof CocoOutfitSchema>
@@ -146,7 +179,7 @@ const GlobalProgressV4Schema = v.strictObject({
   settings: SettingsSchema,
   daily: v.nullable(DailyXpSchema),
   streak: StreakSchema,
-  badges: BadgeProgressSchema,
+  badges: BadgeProgressV4Schema,
 })
 
 const GlobalProgressV5Schema = v.strictObject({
@@ -154,11 +187,25 @@ const GlobalProgressV5Schema = v.strictObject({
   settings: SettingsSchema,
   daily: v.nullable(DailyXpSchema),
   streak: StreakSchema,
-  badges: BadgeProgressSchema,
+  badges: BadgeProgressV4Schema,
   quest: v.nullable(QuestProgressSchema),
 })
 
-export const GLOBAL_DOC_VERSION = 6
+const GlobalProgressV6Schema = v.pipe(
+  v.strictObject({
+    totalXp: XpSchema,
+    bestXp: XpSchema,
+    settings: SettingsSchema,
+    daily: v.nullable(DailyXpSchema),
+    streak: StreakSchema,
+    badges: BadgeProgressV4Schema,
+    quest: v.nullable(QuestProgressSchema),
+    coco: CocoOutfitSchema,
+  }),
+  v.check((global) => global.bestXp >= global.totalXp, 'bestXp must be at least totalXp'),
+)
+
+export const GLOBAL_DOC_VERSION = 7
 
 function defaultOutfit(): CocoOutfit {
   return { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' }
@@ -167,7 +214,7 @@ function defaultOutfit(): CocoOutfit {
 const NO_STREAK: Streak = { current: 0, best: 0, last: null }
 
 function noBadges(): BadgeProgress {
-  return { earned: {}, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] }
+  return { earned: {}, run: { current: 0, best: 0 }, corrected: 0, rounds: 0, perfectRounds: 0, roundEnds: [] }
 }
 
 export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
@@ -183,12 +230,17 @@ export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
       const data = v.parse(GlobalProgressV2Schema, old)
       return { ...data, daily: null, streak: { ...NO_STREAK } }
     },
-    3: (old) => ({ ...v.parse(GlobalProgressV3Schema, old), badges: noBadges() }),
+    3: (old) => ({ ...v.parse(GlobalProgressV3Schema, old), badges: { earned: {}, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] } }),
     4: (old) => ({ ...v.parse(GlobalProgressV4Schema, old), quest: null }),
     5: (old) => {
       const data = v.parse(GlobalProgressV5Schema, old)
       const { totalXp, ...rest } = data
       return { totalXp, bestXp: Math.max(totalXp, bestXpFloor(data.badges.earned)), ...rest, coco: defaultOutfit() }
+    },
+    6: (old) => {
+      const data = v.parse(GlobalProgressV6Schema, old)
+      const days = [...Object.values(data.badges.earned), ...(data.daily === null ? [] : [data.daily.day])].sort()
+      return { ...data, badges: levelsFromLegacy(data.badges, data, days.at(-1) ?? null) }
     },
   },
   empty: () => ({

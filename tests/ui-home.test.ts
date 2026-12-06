@@ -4,6 +4,7 @@ import type { Seed } from '../src/core/generators/types.ts'
 import type { ItemProgress, RuleProgress } from '../src/core/progress/index.ts'
 import {
   badgeLabel,
+  badgeProgress,
   badgeText,
   dailyGoalText,
   dayText,
@@ -169,21 +170,64 @@ describe('daily goal and streak texts', () => {
 })
 
 describe('badge texts', () => {
-  const badge = { key: 'xp-100', icon: '🥉', name: '100 XP', description: 'In totaal 100 XP verdiend.' }
+  const once = {
+    key: 'vijf-per-uur',
+    icon: '⏱️',
+    name: '5 rondes per uur',
+    description: 'Vijf rondes uitgespeeld binnen één uur.',
+    levelCount: 1,
+    level: 0,
+    levelName: null,
+    earnedOn: null,
+    next: null,
+  }
+  const counting = {
+    key: 'juist-op-rij',
+    icon: '🎯',
+    name: 'Juist op rij',
+    description: 'Antwoorden na elkaar juist, ook over rondes heen.',
+    levelCount: 5,
+    level: 2,
+    levelName: 'zilver' as const,
+    earnedOn: '2026-10-05',
+    next: { name: 'goud' as const, goal: '50 juist op rij', value: '37', target: '50' },
+  }
+  const locked = { ...counting, level: 0, levelName: null, earnedOn: null, next: { ...counting.next, name: 'brons' as const, goal: '10 juist op rij', value: '3', target: '10' } }
+  const top = { ...counting, level: 5, levelName: 'diamant' as const, next: null }
 
   it('names a day in Dutch', () => {
     expect(dayText('2026-10-05')).toBe('5 oktober 2026')
     expect(dayText('2027-01-31')).toBe('31 januari 2027')
   })
 
-  it('says in the name whether a badge is earned, not only with colour', () => {
-    expect(badgeLabel({ ...badge, earnedOn: null })).toBe('100 XP: nog niet behaald')
-    expect(badgeLabel({ ...badge, earnedOn: '2026-10-05' })).toBe('100 XP: behaald')
+  it('says in the name whether a badge is earned and which level, not only with colour', () => {
+    expect(badgeLabel(once)).toBe('5 rondes per uur: nog niet behaald')
+    expect(badgeLabel({ ...once, level: 1, earnedOn: '2026-10-05' })).toBe('5 rondes per uur: behaald')
+    expect(badgeLabel(locked)).toBe('Juist op rij: nog niet behaald, 3 van 10 voor brons')
+    expect(badgeLabel(counting)).toBe('Juist op rij: zilver, 37 van 50 voor goud')
+    expect(badgeLabel(top)).toBe('Juist op rij: diamant, hoogste niveau')
   })
 
-  it('describes the tapped badge with the day it was earned', () => {
-    expect(badgeText({ ...badge, earnedOn: null })).toBe('100 XP: In totaal 100 XP verdiend. Nog niet behaald.')
-    expect(badgeText({ ...badge, earnedOn: '2026-10-05' })).toBe('100 XP: In totaal 100 XP verdiend. Behaald op 5 oktober 2026.')
+  it('shows the progress toward the next level on the square', () => {
+    expect(badgeProgress(counting)).toBe('37/50')
+    expect(badgeProgress(top)).toBeNull()
+    expect(badgeProgress(once)).toBeNull()
+  })
+
+  it('describes the tapped badge with its level, the day it was reached and the next level', () => {
+    expect(badgeText(once)).toBe('5 rondes per uur: Vijf rondes uitgespeeld binnen één uur. Nog niet behaald.')
+    expect(badgeText({ ...once, level: 1, earnedOn: '2026-10-05' })).toBe(
+      '5 rondes per uur: Vijf rondes uitgespeeld binnen één uur. Behaald op 5 oktober 2026.',
+    )
+    expect(badgeText(locked)).toBe(
+      'Juist op rij: Antwoorden na elkaar juist, ook over rondes heen. Nog niet behaald. Brons: 10 juist op rij (nu 3).',
+    )
+    expect(badgeText(counting)).toBe(
+      'Juist op rij: Antwoorden na elkaar juist, ook over rondes heen. Zilver behaald op 5 oktober 2026. Goud: 50 juist op rij (nu 37).',
+    )
+    expect(badgeText(top)).toBe(
+      'Juist op rij: Antwoorden na elkaar juist, ook over rondes heen. Diamant behaald op 5 oktober 2026, het hoogste niveau.',
+    )
   })
 })
 

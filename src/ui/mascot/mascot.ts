@@ -204,7 +204,7 @@ export const GOOD_ROUND_SHARE = 0.8
 export interface RoundExtras {
   /** Something new for Coco (coco.ts) was unlocked by the round. */
   newUnlock: boolean
-  /** At least one Achievement badge was earned at the end of the round. */
+  /** At least one Achievement badge reached a new level at the end of the round. */
   newBadge: boolean
   /** The round reached the daily goal. */
   goalReached: boolean

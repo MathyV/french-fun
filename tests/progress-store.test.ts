@@ -22,7 +22,7 @@ const clock = () => new Date(2026, 9, 12, 14, 0)
 /** A round end that earns no badge apart from the first round. */
 const END: RoundEnd = { perfect: false, kind: 'exercise', exercises: [], ruleIds: [], seeds: [] }
 
-const NO_BADGES = { earned: {}, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] }
+const NO_BADGES = { earned: {}, run: { current: 0, best: 0 }, corrected: 0, rounds: 0, perfectRounds: 0, roundEnds: [] }
 
 const ANSWER: AnswerRecord = {
   itemKey: 'vocab:echarpe:nl-fr',

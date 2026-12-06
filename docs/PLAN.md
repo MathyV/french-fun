@@ -259,16 +259,17 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   [PROGRESS.md](PROGRESS.md#mijn-fouten)). Each row shows the rule card's title, which opens the card, the number of
   mistakes (*3× fout*) and *Oefen dit*: a round of that rule's items from every exercise that practises it, mixed with contrast items that ask another answer
   (see [SESSION.md](SESSION.md#rule-round)). The section is hidden while nothing went wrong.
-- **Badges**, global over all proefwerken, earned once and kept, each with the day it was earned. The proefwerk
-  home shows them in the section "Achievements", under the topic squares of the section *Doelen*: earned
-  badges in colour, locked ones dimmed with a lock; tapping one shows its name and description under the grid. The
-  round summary of the round that earns badges lists them (icon and name) under *Nieuw behaald!*. Badges are
-  awarded at the end of a finished round. The badges, their conditions and the stored counters are in
-  [PROGRESS.md](PROGRESS.md#badges); mastery of one topic is shown by its square, so there is no badge per topic.
-  TODO: badge levels. A badge that counts something grows in levels instead of being earned once, shown on one
-  square with its level (e.g. bronze, silver, gold, then a number): correct answers in a row (10, 25, 50, 100, ...),
-  total XP (100, 500, 1000, 2500, ...), days in a row with the daily goal (7, 14, 30, ...), rounds per hour,
-  Foutenjager. Each new level is announced like a new badge and can unlock something for Coco.
+- **Badges**, global over all proefwerken, kept for good. A badge that counts something grows in five levels
+  (*brons*, *zilver*, *goud*, *platina*, *diamant*): rounds, perfect rounds, correct answers in a row, days in a row
+  with the daily goal, Foutenjager, total XP, and per proefwerk *Proefwerk-pro* (its weakest topic); *5 rondes per
+  uur* and *Alles geprobeerd* are earned once. The proefwerk home shows them in the section "Achievements", under the
+  topic squares of the section *Doelen*: reached badges in colour, locked ones dimmed with a lock; a counting badge
+  shows its level as filled dots and a border in the level's colour, and its progress toward the next level
+  (*37/50*). Tapping one shows its name, description, level and what the next level needs under the grid. The round
+  summary of a round that raises badges lists them (icon, name and level) under *Nieuw behaald!*, and Coco
+  celebrates. Levels are awarded at the end of a finished round. The badges, their levels and the stored counters
+  are in [PROGRESS.md](PROGRESS.md#badges); mastery of one topic is shown by its square, so there is no badge per
+  topic.
 - **Combo** multiplier for correct steps in a row within a round: **×1.5** from the 3rd, **×2** from the 6th (the
   cap). It counts the same steps as the combo sound: a match or sort step is one step, correct only when every pair
   or card is right, and "bijna goed" or a mistake ends the combo. The round header shows it next to the progress bar

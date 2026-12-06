@@ -22,13 +22,13 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 
 | Key | Document | Current version |
 |---|---|---|
-| `french-fun/global` | Global progress, shared by all proefwerken | 6 |
+| `french-fun/global` | Global progress, shared by all proefwerken | 7 |
 | `french-fun/progress/<schoolyear>/<id>` | Progress of one proefwerk, e.g. `french-fun/progress/2026-2027/proefwerk-1` | 2 |
 | `french-fun/backup/<key>` | The one backup slot of `<key>`: `{ "savedAt": ISO time, "raw": the unreadable value as it was }` | none |
 
 A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round awards whole numbers (see [SESSION.md](SESSION.md#answering)).
 
-### Global, version 6
+### Global, version 7
 
 ```ts
 {
@@ -38,9 +38,11 @@ A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round
   daily: { day: Day; xp: number } | null                                  // empty: null
   streak: { current: number; best: number; last: Day | null }             // empty: 0, 0, null
   badges: {
-    earned: Record<BadgeKey, Day>                                         // empty: {}
+    earned: Record<BadgeKey, { level: number; day: Day }>                 // empty: {}
     run: { current: number; best: number }                                // empty: 0, 0
     corrected: number                                                     // empty: 0
+    rounds: number                                                        // empty: 0
+    perfectRounds: number                                                 // empty: 0
     roundEnds: number[]                                                   // empty: [], at most 5
   }
   quest: {                                                                // empty: null
@@ -74,10 +76,13 @@ which the daily goal was reached, the last of them `streak.last`; `best` is the 
 requires `best >= current`, and `last` to be null exactly when `current` is 0 (see
 [Daily goal and streak](#daily-goal-and-streak)).
 
-`badges` holds what the badges need (see [Badges](#badges)): `earned` the day each badge was earned, by badge key;
-`run` the correct answers in a row now and the longest run (the schema requires `best >= current`); `corrected` the
-mistakes answered correctly when the item came back later in the round; `roundEnds` the end times (milliseconds since
-the epoch) of the last `ROUNDS_IN_HOUR` (5) finished rounds, oldest first.
+`badges` holds what the badges need (see [Badges](#badges)): `earned` the highest level each badge reached and the
+day it was reached, by badge key (the schema requires a key of a badge in `BADGES` and a level from 1 to the number
+of levels it has); `run` the correct answers in a row now and the longest run (the schema requires
+`best >= current`); `corrected` the mistakes answered correctly when the item came back later in the round; `rounds`
+the finished rounds and `perfectRounds` those with every first answer right (the schema requires `rounds` to be at
+least `perfectRounds` and the number of kept round ends); `roundEnds` the end times (milliseconds since the epoch) of
+the last `ROUNDS_IN_HOUR` (5) finished rounds, oldest first.
 
 `quest` is the daily quest of `day` and what was counted toward it that day (see [Daily quest](#daily-quest)):
 `id` the quest, `target` the exercise of the quest "herhalen" (null for the others), `count` the progress toward its
@@ -90,7 +95,17 @@ streak; earlier days are not counted, as version 2 kept no XP per day. Migration
 daily streak or the stored proefwerk progress are earned at the next finished round. Migration from version 4: adds
 `quest: null`; the day's quest is chosen at the next answer. Migration from version 5: adds `bestXp`, the larger of
 `totalXp` and the highest XP badge earned (`xp-1000`, `xp-500`, `xp-100`: the total reached at least that before tips
-lowered it; `bestXpFloor`), and `coco` with no accessories, the colour *Klassiek* and the dance *Dansje*.
+lowered it; `bestXpFloor`), and `coco` with no accessories, the colour *Klassiek* and the dance *Dansje*. Migration
+from version 6 (`levelsFromLegacy`): every badge earned once becomes the level it stands for, with its day
+(`eerste-ronde` *Rondes* brons, `foutloze-ronde` *Foutloze rondes* brons, `tien-op-rij` and `vijfentwintig-op-rij`
+*Juist op rij* brons and zilver, `zeven-dagen` *Dagen op rij* zilver, `foutenjager` brons, `xp-100`, `xp-500` and
+`xp-1000` *XP* brons, zilver and goud, `proefwerk-pro:<pwKey>` brons of the same proefwerk, `vijf-per-uur` and
+`alles-geprobeerd` as they are); an unknown badge fails the migration. `rounds` starts at the number of kept round
+ends, at least 1 with *Eerste ronde* or *Foutloze ronde*, and `perfectRounds` at 1 with *Foutloze ronde*, else 0.
+A global badge whose stored stats (`bestXp`, `streak.best`, `run.best`, `corrected`, `rounds`) reach a higher level
+than its old badges gets that level on the latest day the document knows (the latest earned day or `daily.day`);
+without any such day it is raised at the next finished round. *Proefwerk-pro* needs the proefwerk's progress, so its
+higher levels also come at the next finished round of that proefwerk.
 
 ### Proefwerk, version 2
 
@@ -209,44 +224,50 @@ calendar days (`day.ts`).
 ## Badges
 
 `badges.ts` defines every badge in `BADGES`: an id, an emoji icon, a Dutch name of one to four words, a one-sentence
-Dutch description and a pure condition `earned(stats)` over `BadgeStats`. A badge is earned once and kept, with
-the day it was earned; nothing takes it away. A badge with scope `proefwerk` is earned separately in every
-proefwerk: its key is `<id>:<pwKey>`, the key of any other badge is its id.
+Dutch description, its `levels` and a pure `value(stats)` over `BadgeStats` that the levels compare. A counting badge
+has five levels, named *brons*, *zilver*, *goud*, *platina* and *diamant* (`LEVEL_NAMES`), each reached when the
+value meets its threshold; the other badges have one level, reached while their condition holds. The highest level
+reached is kept with the day it was reached; nothing lowers it. A badge with scope `proefwerk` is reached separately
+in every proefwerk: its key is `<id>:<pwKey>`, the key of any other badge is its id.
 
-| Icon | Name | Description | Earned when |
-|---|---|---|---|
-| 🎉 | Eerste ronde | Je hebt je eerste ronde helemaal uitgespeeld. | a round is finished |
-| ⭐ | Foutloze ronde | Een hele ronde met elk antwoord in één keer juist. | a finished round has every first answer right |
-| 🎯 | 10 juist op rij | Tien antwoorden na elkaar juist. | `run.best >= 10` |
-| 🚀 | 25 juist op rij | Vijfentwintig antwoorden na elkaar juist, ook over rondes heen. | `run.best >= 25` |
-| ⏱️ | 5 rondes per uur | Vijf rondes uitgespeeld binnen één uur. | the last 5 round ends lie within 60 minutes |
-| 🧭 | Alles geprobeerd | Van elke oefening van een proefwerk minstens één ronde uitgespeeld. | every exercise of the round's proefwerk has a play |
-| 📅 | 7 dagen op rij | Zeven dagen na elkaar je dagdoel gehaald. | `streak.best >= 7` |
-| 🔍 | Foutenjager | Twintig fouten later in de ronde alsnog juist beantwoord. | `corrected >= 20` |
-| 🥉 | 100 XP | In totaal 100 XP verdiend. | `bestXp >= 100` (tips do not delay it) |
-| 🥈 | 500 XP | In totaal 500 XP verdiend. | `bestXp >= 500` (tips do not delay it) |
-| 🥇 | 1000 XP | In totaal 1000 XP verdiend. | `bestXp >= 1000` (tips do not delay it) |
-| 🎓 | Proefwerk-pro | Elk onderwerp van dit proefwerk staat op minstens 25%. | scope `proefwerk`: every topic's progress is at least `MASTERY_BADGE_SHARE` (0.25) |
+| Icon | Name | Description | Value | Levels |
+|---|---|---|---|---|
+| 🎉 | Rondes | Rondes helemaal uitgespeeld, over alle proefwerken samen. | `rounds` | 1, 10, 25, 50, 100 |
+| ⭐ | Foutloze rondes | Rondes met elk antwoord in één keer juist. | `perfectRounds` | 1, 5, 10, 25, 50 |
+| 🎯 | Juist op rij | Antwoorden na elkaar juist, ook over rondes heen. | `run.best` | 10, 25, 50, 100, 200 |
+| ⏱️ | 5 rondes per uur | Vijf rondes uitgespeeld binnen één uur. | the last 5 round ends lie within 60 minutes | one level |
+| 🧭 | Alles geprobeerd | Van elke oefening van een proefwerk minstens één ronde uitgespeeld. | every exercise of the proefwerk has a play | one level |
+| 📅 | Dagen op rij | Dagen na elkaar je dagdoel gehaald. | `streak.best` | 3, 7, 14, 30, 60 |
+| 🔍 | Foutenjager | Fouten die je later in de ronde alsnog juist beantwoordt. | `corrected` | 20, 50, 100, 250, 500 |
+| ⚡ | XP | Alle XP die je in totaal verdiend hebt, ook als je er tips mee kocht. | `bestXp` (tips do not lower it) | 100, 500, 1000, 2500, 5000 |
+| 🎓 | Proefwerk-pro | Hoe ver je zwakste onderwerp van dit proefwerk staat. | scope `proefwerk`: the lowest progress share over its topics | 25%, 50%, 70%, 85%, 100% |
 
 - **Counters.** `badgeAnswer(badges, outcome, repeat)` runs with every recorded answer: an outcome that does not count
   as a mistake in `OUTCOME_POLICY` extends `run.current` (and `run.best`), any other ends it. A run goes on over
   rounds and proefwerken, and every pair of a match step and every card of a sort step is an answer. A correct `repeat` answer (the item came back
   after a mistake on its first answer) adds one to `corrected`.
 - **Awarding.** `badgeRoundEnd(global, pwKey, proefwerk, end, now, today)` runs at the end of a finished round, after
-  its play is counted: it appends `now` to `roundEnds` (keeping the last 5) and earns on `today` every badge whose
-  condition holds. `end` (`RoundEnd`) comes from the round screen: `perfect`, and the exercises (`ExerciseInfo`) and seeds of the
-  whole proefwerk. A badge whose counter was reached in a round the student stopped is earned at the next finished
-  round.
+  its play is counted: it adds one to `rounds` (and to `perfectRounds` for a perfect round), appends `now` to
+  `roundEnds` (keeping the last 5) and raises on `today` every badge whose level under the new stats (`badgeStats`)
+  is above the stored one. A jump over several levels stores the highest. `rounds` is at least the sum of the plays
+  of the round's proefwerk, which counted finished exercise rounds before the counter existed. `end` (`RoundEnd`)
+  comes from the round screen: `perfect`, and the exercises (`ExerciseInfo`) and seeds of the whole proefwerk. A
+  level whose counter was reached in a round the student stopped is reached at the next finished round.
 - **Alles geprobeerd** counts the exercises the proefwerk has when the round ends. A rule or mix round plays items of
   several exercises but counts as none of their plays, so it neither earns the badge nor stands in for an exercise;
   it can still complete the badge when the plays were already there. An exercise added later does not
   take the badge away; until it is earned, a new exercise has to be played too.
 - **Proefwerk-pro** uses the progress share of the topic rings (`progressOf`), not the stricter mastery: proefwerk 1
-  has about 2000 items, and 25% on every topic means about one correct answer per item, some 200 rounds of 10. Every
-  ring at 100% would take four correct answers per item, about 800 rounds.
-- **Showing.** `badgeViews(earned, pwKey)` lists every badge with the day it was earned or null, the global ones and
-  the proefwerk badge of `pwKey`. `newBadges(before, after, pwKey)` lists those earned in between: the round summary
-  compares the start of the round with its end.
+  has about 2000 items, and brons (25% on every topic) means about one correct answer per item, some 200 rounds of
+  10. Diamant (every ring at 100%) takes four correct answers per item, about 800 rounds. The share can fall when
+  content is added; the level reached stays.
+- **Showing.** `badgeViews(earned, stats, pwKey)` lists every badge (the global ones and the proefwerk badge of
+  `pwKey`) with the level reached, its name, the day, and for a counting badge below diamant the next level: its
+  name, its goal in Dutch (`goal`, e.g. *50 juist op rij*) and the value now and the threshold in short form (`format`:
+  *37* and *50*, or *37%* and *50%*). The home builds `stats` with `badgeStats` from the global progress and its
+  proefwerk. `newBadges(before, after, pwKey)` lists the badges whose level rose in between, each with its title and
+  the level reached (`levelTitle`: *Juist op rij (zilver)*); the round summary compares the start of the round with
+  its end, and a non-empty list makes Coco celebrate.
 
 ## Daily quest
 
@@ -300,32 +321,32 @@ goal and a Dutch task; `QUESTS` lists the eleven of them in the order the days g
 ## Coco's wardrobe
 
 `coco.ts` holds the catalogue of what Coco can wear and do, global over all proefwerken. Each item has an id, a Dutch
-name and an unlock condition: the highest total XP (`bestXp`) reaching a number, a badge earned (a proefwerk badge in
-any proefwerk), or free for the colour and dance Coco starts with. What is unlocked is derived from the global
-progress whenever it is needed and never stored; as `bestXp` never falls and badges are kept, nothing is ever locked
+name and an unlock condition: the highest total XP (`bestXp`) reaching a number, a level of a badge reached (a
+proefwerk badge in any proefwerk), or free for the colour and dance Coco starts with. What is unlocked is derived from the global
+progress whenever it is needed and never stored; as `bestXp` never falls and badge levels are kept, nothing is ever locked
 again.
 
 | Item | Kind | Unlocked by |
 |---|---|---|
-| Baret | head | Achievement *Eerste ronde* |
-| Koptelefoon | head | Achievement *10 juist op rij* |
+| Baret | head | Achievement *Rondes (brons)* |
+| Koptelefoon | head | Achievement *Juist op rij (brons)* |
 | Bloem | head | Achievement *Alles geprobeerd* |
 | Koksmuts | head | 800 XP |
 | Feesthoedje | head | Achievement *5 rondes per uur* |
-| Kroon | head | Achievement *7 dagen op rij* |
+| Kroon | head | Achievement *Dagen op rij (zilver)* |
 | Zonnebril | eyes | 200 XP |
-| Bril | eyes | Achievement *Foutenjager* |
+| Bril | eyes | Achievement *Foutenjager (brons)* |
 | Sjaal (blue-white-red) | neck | 50 XP |
-| Strikje | neck | Achievement *Foutloze ronde* |
+| Strikje | neck | Achievement *Foutloze rondes (brons)* |
 | Medaille | neck | 2500 XP |
 | Klassiek | colour | free |
 | Zonnig | colour | 300 XP |
 | Munt | colour | 600 XP |
 | Lavendel | colour | 1200 XP |
-| Goud | colour | Achievement *Proefwerk-pro* |
+| Goud | colour | Achievement *Proefwerk-pro (brons)* |
 | Dansje | dance | free |
 | Pirouette | dance | 400 XP |
-| Salto | dance | Achievement *25 juist op rij* |
+| Salto | dance | Achievement *Juist op rij (zilver)* |
 | Kraaien | dance | 1500 XP |
 
 A round earns some 60 to 160 XP, so the first round unlocks the beret and the scarf, the first session usually the
@@ -333,7 +354,7 @@ sunglasses, the bow tie or the headphones too, and the XP items follow over the 
 needs a streak of 7 days and *Goud* a proefwerk with every topic at 25%.
 
 - **Conditions.** `isUnlocked(unlock, state)` evaluates one condition; `unlockText(unlock)` is its short Dutch form
-  for the wardrobe (*Bij 800 XP*, *Achievement: 7 dagen op rij*).
+  for the wardrobe (*Bij 800 XP*, *Achievement: Dagen op rij (zilver)*).
 - **Announcing.** `newUnlocks(before, after)` lists what opened between two states, in the order of the catalogue:
   the round summary compares the start of the round with its end, as for the badges.
 - **Wearing.** `changeOutfit(outfit, change, state)` puts an accessory on its anchor (replacing the one there) or

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ACCESSORIES,
   BADGES,
+  badgeKey,
   bestXpFloor,
   changeOutfit,
   COLOURS,
@@ -26,8 +27,10 @@ const NOW = new Date(2026, 9, 12, 14, 0)
 const QUEST: QuestContext = { exerciseId: 'woordenschat', exercises: [{ id: 'woordenschat', family: null, typed: false }], ruleIds: [] }
 const OUTFIT: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' }
 
-function state(bestXp: number, earned: string[] = []): UnlockState {
-  return { bestXp, badges: { earned: Object.fromEntries(earned.map((id) => [id, '2026-10-12'])) } }
+/** `earned` gives the level reached by badge key. */
+function state(bestXp: number, earned: Record<string, number> = {}): UnlockState {
+  const levels = Object.entries(earned).map(([key, level]) => [key, { level, day: '2026-10-12' }])
+  return { bestXp, badges: { earned: Object.fromEntries(levels) } }
 }
 
 function answer(xp: number): AnswerRecord {
@@ -38,9 +41,12 @@ describe('the catalogue', () => {
   it('has unique ids and names, and only conditions on existing badges', () => {
     expect(new Set(WARDROBE.map((item) => item.id)).size).toBe(WARDROBE.length)
     expect(new Set(WARDROBE.map((item) => item.name)).size).toBe(WARDROBE.length)
-    const badgeIds = new Set(BADGES.map((badge) => badge.id))
     for (const item of WARDROBE) {
-      if (item.unlock.kind === 'badge') expect(badgeIds, item.id).toContain(item.unlock.badge)
+      if (item.unlock.kind !== 'badge') continue
+      const badge = BADGES.find((definition) => item.unlock.kind === 'badge' && definition.id === item.unlock.badge)
+      expect(badge, item.id).toBeDefined()
+      expect(item.unlock.level).toBeGreaterThanOrEqual(1)
+      expect(item.unlock.level).toBeLessThanOrEqual(badge?.levels.length ?? 0)
     }
   })
 
@@ -53,11 +59,11 @@ describe('the catalogue', () => {
   })
 
   it('unlocks something in a first session: one finished round of about 100 XP', () => {
-    expect(newUnlocks(state(0), state(100, ['eerste-ronde'])).map((item) => item.id)).toEqual(['baret', 'sjaal'])
+    expect(newUnlocks(state(0), state(100, { rondes: 1 })).map((item) => item.id)).toEqual(['baret', 'sjaal'])
   })
 
   it('keeps items for later: about half of them lie beyond 500 XP or need a badge of days or many rounds', () => {
-    const early = state(500, ['eerste-ronde', 'foutloze-ronde', 'tien-op-rij'])
+    const early = state(500, { rondes: 1, 'foutloze-rondes': 1, 'juist-op-rij': 1 })
     const locked = WARDROBE.filter((item) => !isUnlocked(item.unlock, early))
     expect(locked.length).toBeGreaterThanOrEqual(WARDROBE.length / 2)
   })
@@ -69,21 +75,25 @@ describe('unlocks', () => {
     expect(isUnlocked({ kind: 'xp', xp: 200 }, state(200))).toBe(true)
   })
 
-  it('opens a badge item once the badge is earned, a proefwerk badge in any proefwerk', () => {
-    expect(isUnlocked({ kind: 'badge', badge: 'zeven-dagen' }, state(0))).toBe(false)
-    expect(isUnlocked({ kind: 'badge', badge: 'zeven-dagen' }, state(0, ['zeven-dagen']))).toBe(true)
-    expect(isUnlocked({ kind: 'badge', badge: 'proefwerk-pro' }, state(0, [`proefwerk-pro:${PW}`]))).toBe(true)
-    expect(isUnlocked({ kind: 'badge', badge: 'proefwerk' }, state(0, [`proefwerk-pro:${PW}`]))).toBe(false)
+  it('opens a badge item once the badge reached its level, a proefwerk badge in any proefwerk', () => {
+    const kroon = { kind: 'badge', badge: 'dagen-op-rij', level: 2 } as const
+    expect(isUnlocked(kroon, state(0))).toBe(false)
+    expect(isUnlocked(kroon, state(0, { 'dagen-op-rij': 1 }))).toBe(false)
+    expect(isUnlocked(kroon, state(0, { 'dagen-op-rij': 2 }))).toBe(true)
+    expect(isUnlocked(kroon, state(0, { 'dagen-op-rij': 4 }))).toBe(true)
+    expect(isUnlocked({ kind: 'badge', badge: 'proefwerk-pro', level: 1 }, state(0, { [`proefwerk-pro:${PW}`]: 1 }))).toBe(true)
+    expect(isUnlocked({ kind: 'badge', badge: 'proefwerk', level: 1 }, state(0, { [`proefwerk-pro:${PW}`]: 1 }))).toBe(false)
   })
 
   it('says the condition in short Dutch', () => {
     expect(unlockText({ kind: 'xp', xp: 500 })).toBe('Bij 500 XP')
-    expect(unlockText({ kind: 'badge', badge: 'zeven-dagen' })).toBe('Achievement: 7 dagen op rij')
-    expect(() => unlockText({ kind: 'badge', badge: 'vliegen' })).toThrow(/unknown badge/)
+    expect(unlockText({ kind: 'badge', badge: 'dagen-op-rij', level: 2 })).toBe('Achievement: Dagen op rij (zilver)')
+    expect(unlockText({ kind: 'badge', badge: 'vijf-per-uur', level: 1 })).toBe('Achievement: 5 rondes per uur')
+    expect(() => unlockText({ kind: 'badge', badge: 'vliegen', level: 1 })).toThrow(/unknown badge/)
   })
 
   it('lists what opened between two states, in the order of the wardrobe', () => {
-    const opened = newUnlocks(state(150, ['eerste-ronde']), state(450, ['eerste-ronde', 'zeven-dagen']))
+    const opened = newUnlocks(state(150, { rondes: 1 }), state(450, { rondes: 1, 'dagen-op-rij': 2 }))
     expect(opened.map((item) => item.id)).toEqual(['kroon', 'zonnebril', 'zonnig', 'pirouette'])
     expect(newUnlocks(state(450), state(450))).toEqual([])
   })
@@ -97,7 +107,7 @@ describe('unlocks', () => {
 })
 
 describe('changeOutfit', () => {
-  const all = state(10_000, BADGES.map((badge) => badge.id))
+  const all = state(10_000, Object.fromEntries(BADGES.map((badge) => [badgeKey(badge, PW), badge.levels.length])))
 
   it('puts one accessory per anchor, replaces it, and takes it off', () => {
     let outfit = changeOutfit(OUTFIT, { kind: 'accessory', anchor: 'head', id: 'baret' }, all)
@@ -121,7 +131,7 @@ describe('changeOutfit', () => {
 
 describe('wardrobeSections', () => {
   it('shows every item by section, unlocked or with its condition, and what is chosen', () => {
-    const sections = wardrobeSections({ ...state(60, ['eerste-ronde']), coco: { ...OUTFIT, head: 'baret' } })
+    const sections = wardrobeSections({ ...state(60, { rondes: 1 }), coco: { ...OUTFIT, head: 'baret' } })
     expect(sections.map((section) => section.title)).toEqual(['Op het hoofd', 'Voor de ogen', 'Rond de nek', 'Kleur', 'Feestdansje'])
     expect(sections.flatMap((section) => section.items)).toHaveLength(WARDROBE.length)
     const head = sections[0].items
@@ -130,7 +140,7 @@ describe('wardrobeSections', () => {
       name: 'Baret',
       unlocked: true,
       chosen: true,
-      condition: 'Achievement: Eerste ronde',
+      condition: 'Achievement: Rondes (brons)',
       change: { kind: 'accessory', anchor: 'head', id: null },
     })
     expect(head.find((item) => item.thing.id === 'koksmuts')).toMatchObject({ unlocked: false, chosen: false, condition: 'Bij 800 XP' })
@@ -181,7 +191,8 @@ describe('migration of the global document to version 6', () => {
   it('starts the highest total at the total or the XP badge earned, and Coco in its plain outfit', () => {
     const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 5, data: v5 }) }), GLOBAL_DOC, NOW)
     expect(result.notices).toEqual([])
-    expect(result.value).toEqual({ ...v5, bestXp: 500, coco: OUTFIT })
+    const badges = { earned: { xp: { level: 2, day: '2026-10-01' } }, run: v5.badges.run, corrected: 0, rounds: 0, perfectRounds: 0, roundEnds: [] }
+    expect(result.value).toEqual({ ...v5, bestXp: 500, badges, coco: OUTFIT })
     const plain = { ...v5, badges: { ...v5.badges, earned: {} } }
     const fresh = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 5, data: plain }) }), GLOBAL_DOC, NOW)
     expect(fresh.value.bestXp).toBe(420)

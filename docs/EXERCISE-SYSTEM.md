@@ -343,9 +343,11 @@ aanraden of afraden*).
     all topics;
   - the section "Achievements" (the one English word in the UI, chosen as a known motivator): a grid of squares with
     the badges (`src/ui/BadgeGrid.svelte`, see
-    [PROGRESS.md](PROGRESS.md#badges)): earned ones in colour, locked ones dimmed with a 🔒, each named with its state
-    for screen readers. Tapping a badge shows its name, description and the day it was earned under that grid; badges
-    filter nothing;
+    [PROGRESS.md](PROGRESS.md#badges)): reached ones in colour, locked ones dimmed with a 🔒. A counting badge shows
+    its level as five dots, filled up to the level reached, with its border in the level's colour (brons to diamant),
+    and under them the progress toward the next level (*37/50*, *max* at diamant). Each square is named with its level
+    and progress for screen readers (*Juist op rij: zilver, 37 van 50 voor goud*). Tapping a badge shows its name,
+    description, the level reached and the day, and what the next level needs under that grid; badges filter nothing;
   - the exercise types as tiles, under the switch *Alleen typen* ("Enkel typen, geen meerkeuze", the global
     setting `onlyTyping`). Above the tiles, the full-width button *🎲 Mix: een beetje van alles* ("10 vragen uit
     verschillende oefeningen") starts a mix round for students who don't want to choose

@@ -4,9 +4,13 @@ import type { Exercise, Rule, Topic } from '../core/content/schema.ts'
 import { MIN_SEEDS } from '../core/generators/registry.ts'
 import type { PreparedExercise } from '../core/generators/types.ts'
 import {
+  badgeStats,
+  badgeViews,
   progressOf,
   rankMistakes,
   type BadgeView,
+  type GlobalProgress,
+  type ProefwerkProgress,
   type DailyStatus,
   type Day,
   type LearningState,
@@ -121,15 +125,45 @@ export function dayText(day: Day): string {
   return `${date} ${MONTHS[month - 1]} ${year}`
 }
 
-/** The accessible name of a badge square: its name and whether it is earned. */
-export function badgeLabel(badge: BadgeView): string {
-  return `${badge.name}: ${badge.earnedOn === null ? 'nog niet behaald' : 'behaald'}`
+/** The badges of the home of proefwerk `pwKey`, with the progress of its exercises and topics. */
+export function homeBadges(
+  global: GlobalProgress,
+  progress: ProefwerkProgress,
+  exercises: readonly HomeExercise[],
+  pwKey: string,
+): BadgeView[] {
+  const stats = badgeStats(
+    global,
+    progress,
+    exercises.map((prepared) => prepared.exercise.id),
+    exercises.flatMap((prepared) => prepared.seeds),
+  )
+  return badgeViews(global.badges.earned, stats, pwKey)
 }
 
-/** The line under the badge squares for the tapped badge: what it is for and when it was earned. */
+const capitalise = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** The progress a badge square shows toward the next level ("37/50"), null without a next level. */
+export function badgeProgress(badge: BadgeView): string | null {
+  return badge.next === null ? null : `${badge.next.value}/${badge.next.target}`
+}
+
+/** The accessible name of a badge square: its name, the level reached and the progress toward the next. */
+export function badgeLabel(badge: BadgeView): string {
+  if (badge.levelCount === 1) return `${badge.name}: ${badge.earnedOn === null ? 'nog niet behaald' : 'behaald'}`
+  const level = badge.levelName ?? 'nog niet behaald'
+  const next = badge.next === null ? 'hoogste niveau' : `${badge.next.value} van ${badge.next.target} voor ${badge.next.name}`
+  return `${badge.name}: ${level}, ${next}`
+}
+
+/** The line under the badge squares for the tapped badge: what it is for, the level reached and when, and the next. */
 export function badgeText(badge: BadgeView): string {
-  const state = badge.earnedOn === null ? 'Nog niet behaald.' : `Behaald op ${dayText(badge.earnedOn)}.`
-  return `${badge.name}: ${badge.description} ${state}`
+  const reached =
+    badge.earnedOn === null
+      ? 'Nog niet behaald.'
+      : `${badge.levelName === null ? 'Behaald' : `${capitalise(badge.levelName)} behaald`} op ${dayText(badge.earnedOn)}${badge.levelCount > 1 && badge.next === null ? ', het hoogste niveau' : ''}.`
+  const next = badge.next === null ? '' : ` ${capitalise(badge.next.name)}: ${badge.next.goal} (nu ${badge.next.value}).`
+  return `${badge.name}: ${badge.description} ${reached}${next}`
 }
 
 /** One row of "Mijn fouten". */

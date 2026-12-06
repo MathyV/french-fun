@@ -1,15 +1,15 @@
 // Coco's wardrobe: the accessories, colours and dances a student unlocks with XP and badges, and the outfit Coco
 // wears. Unlocks are derived from the global progress, never stored, so nothing can be lost or bought. Pure. See
 // docs/PROGRESS.md, "Coco's wardrobe".
-import { BADGES } from './badges.ts'
+import { badgeDefinition, badgeOfKey, levelTitle } from './badges.ts'
 import type { BadgeProgress, CocoOutfit, GlobalProgress } from './schema.ts'
 
 /** The spots of the drawing an accessory is worn on: one accessory per anchor. */
 export const ANCHORS = ['head', 'eyes', 'neck'] as const
 export type Anchor = (typeof ANCHORS)[number]
 
-/** What unlocks an item: the highest total XP ever reached, or a badge earned (in any proefwerk). */
-export type Unlock = { kind: 'xp'; xp: number } | { kind: 'badge'; badge: string } | { kind: 'free' }
+/** What unlocks an item: the highest total XP ever reached, or a level of a badge reached (in any proefwerk). */
+export type Unlock = { kind: 'xp'; xp: number } | { kind: 'badge'; badge: string; level: number } | { kind: 'free' }
 
 export interface WardrobeItem<Id extends string = string> {
   id: Id
@@ -23,7 +23,7 @@ export interface Accessory<Id extends string = string> extends WardrobeItem<Id> 
 }
 
 const xp = (amount: number): Unlock => ({ kind: 'xp', xp: amount })
-const badge = (id: string): Unlock => ({ kind: 'badge', badge: id })
+const badge = (id: string, level = 1): Unlock => ({ kind: 'badge', badge: id, level })
 const FREE: Unlock = { kind: 'free' }
 
 export const HEAD_IDS = ['baret', 'koptelefoon', 'bloem', 'koksmuts', 'feesthoedje', 'kroon'] as const
@@ -41,16 +41,16 @@ export type DanceId = (typeof DANCE_IDS)[number]
 
 /** Every accessory, by anchor and in the order the wardrobe shows them. */
 export const ACCESSORIES: readonly Accessory<AccessoryId>[] = [
-  { id: 'baret', anchor: 'head', name: 'Baret', unlock: badge('eerste-ronde') },
-  { id: 'koptelefoon', anchor: 'head', name: 'Koptelefoon', unlock: badge('tien-op-rij') },
+  { id: 'baret', anchor: 'head', name: 'Baret', unlock: badge('rondes') },
+  { id: 'koptelefoon', anchor: 'head', name: 'Koptelefoon', unlock: badge('juist-op-rij') },
   { id: 'bloem', anchor: 'head', name: 'Bloem', unlock: badge('alles-geprobeerd') },
   { id: 'koksmuts', anchor: 'head', name: 'Koksmuts', unlock: xp(800) },
   { id: 'feesthoedje', anchor: 'head', name: 'Feesthoedje', unlock: badge('vijf-per-uur') },
-  { id: 'kroon', anchor: 'head', name: 'Kroon', unlock: badge('zeven-dagen') },
+  { id: 'kroon', anchor: 'head', name: 'Kroon', unlock: badge('dagen-op-rij', 2) },
   { id: 'zonnebril', anchor: 'eyes', name: 'Zonnebril', unlock: xp(200) },
   { id: 'bril', anchor: 'eyes', name: 'Bril', unlock: badge('foutenjager') },
   { id: 'sjaal', anchor: 'neck', name: 'Sjaal', unlock: xp(50) },
-  { id: 'strikje', anchor: 'neck', name: 'Strikje', unlock: badge('foutloze-ronde') },
+  { id: 'strikje', anchor: 'neck', name: 'Strikje', unlock: badge('foutloze-rondes') },
   { id: 'medaille', anchor: 'neck', name: 'Medaille', unlock: xp(2500) },
 ]
 
@@ -67,7 +67,7 @@ export const COLOURS: readonly WardrobeItem<ColourId>[] = [
 export const DANCES: readonly WardrobeItem<DanceId>[] = [
   { id: 'dansje', name: 'Dansje', unlock: FREE },
   { id: 'pirouette', name: 'Pirouette', unlock: xp(400) },
-  { id: 'salto', name: 'Salto', unlock: badge('vijfentwintig-op-rij') },
+  { id: 'salto', name: 'Salto', unlock: badge('juist-op-rij', 2) },
   { id: 'kraaien', name: 'Kraaien', unlock: xp(1500) },
 ]
 
@@ -77,9 +77,9 @@ export const WARDROBE: readonly WardrobeItem[] = [...ACCESSORIES, ...COLOURS, ..
 /** What the unlock conditions look at. */
 export type UnlockState = Pick<GlobalProgress, 'bestXp'> & { badges: Pick<BadgeProgress, 'earned'> }
 
-/** True when a badge with this id is earned: a global badge by its key, a proefwerk badge in any proefwerk. */
-function badgeEarned(earned: Readonly<Record<string, unknown>>, id: string): boolean {
-  return Object.keys(earned).some((key) => key === id || key.startsWith(`${id}:`))
+/** True when the badge with this id reached `level`: a global badge by its key, a proefwerk badge in any proefwerk. */
+function badgeReached(earned: UnlockState['badges']['earned'], id: string, level: number): boolean {
+  return Object.entries(earned).some(([key, stored]) => badgeOfKey(key)?.id === id && stored.level >= level)
 }
 
 export function isUnlocked(unlock: Unlock, state: UnlockState): boolean {
@@ -89,7 +89,7 @@ export function isUnlocked(unlock: Unlock, state: UnlockState): boolean {
     case 'xp':
       return state.bestXp >= unlock.xp
     case 'badge':
-      return badgeEarned(state.badges.earned, unlock.badge)
+      return badgeReached(state.badges.earned, unlock.badge, unlock.level)
   }
 }
 
@@ -101,14 +101,8 @@ export function unlockText(unlock: Unlock): string {
     case 'xp':
       return `Bij ${unlock.xp} XP`
     case 'badge':
-      return `Achievement: ${badgeDefinition(unlock.badge).name}`
+      return `Achievement: ${levelTitle(badgeDefinition(unlock.badge), unlock.level)}`
   }
-}
-
-function badgeDefinition(id: string): (typeof BADGES)[number] {
-  const found = BADGES.find((definition) => definition.id === id)
-  if (found === undefined) throw new Error(`unknown badge "${id}"`)
-  return found
 }
 
 /** The items unlocked between two states, in the order of WARDROBE: what the round summary announces. */
@@ -116,7 +110,7 @@ export function newUnlocks(before: UnlockState, after: UnlockState): WardrobeIte
   return WARDROBE.filter((item) => isUnlocked(item.unlock, after) && !isUnlocked(item.unlock, before))
 }
 
-/** The highest total XP a badge shows was reached: the floor of `bestXp` for documents that did not keep it. */
+/** The highest total XP the XP badges of version 5 show was reached: the floor of `bestXp` for documents that did not keep it. */
 export function bestXpFloor(earned: Readonly<Record<string, unknown>>): number {
   const floors = [
     ['xp-1000', 1000],

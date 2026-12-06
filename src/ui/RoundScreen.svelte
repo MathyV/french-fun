@@ -88,7 +88,7 @@
   const combo = $derived(round === undefined ? 1 : comboMultiplier(round.streak))
   /** What the finished round did to the daily goal and streak; also the signal for the mascot's proud mood. */
   const daily = $derived(round?.phase === 'done' ? roundDaily(startGlobal, progress.global, localDay(new Date())) : null)
-  /** The badges the finished round earned, for the summary; non-empty is the signal for the mascot's celebrating mood. */
+  /** The badge levels the finished round reached, for the summary; non-empty is the signal for the mascot's celebrating mood. */
   const earnedBadges = $derived(
     round?.phase === 'done' ? newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey) : [],
   )

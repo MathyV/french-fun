@@ -167,7 +167,7 @@ describe('migration of the global document to version 3', () => {
       settings: { muted: false, autoSpeak: true, onlyTyping: true },
       daily: null,
       streak: { current: 0, best: 0, last: null },
-      badges: { earned: {}, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] },
+      badges: { earned: {}, run: { current: 0, best: 0 }, corrected: 0, rounds: 0, perfectRounds: 0, roundEnds: [] },
       quest: null,
       coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' },
     })

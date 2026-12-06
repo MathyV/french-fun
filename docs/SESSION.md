@@ -448,8 +448,8 @@ the real content through it.
    of the proefwerk and the rules "Mijn fouten" can offer, for the badges and the daily quest) and shows RoundSummary
    (the earned XP with *(waarvan 12 XP bonus)* when bonuses added some, and *Aan tips besteed* when tips were
    bought), with
-   *Nog een ronde* (a new round) and *Terug naar het overzicht*. The summary lists the badges the round earned: `newBadges` compares the earned badges at the start
-   of the round with those at its end. The screen keeps them in `earnedBadges`, the signal for the mascot's
+   *Nog een ronde* (a new round) and *Terug naar het overzicht*. The summary lists the badge levels the round reached, each as name and level
+   (*Juist op rij (zilver)*): `newBadges` compares the badge levels at the start of the round with those at its end. The screen keeps them in `earnedBadges`, the signal for the mascot's
    celebrating mood. When the round completed today's quest (`roundQuest`), the summary says so with its reward
    (*Dagopdracht voltooid! +20 XP extra.*), and Coco is proud.
 

@@ -172,8 +172,8 @@ describe('a whole rule round as the screen plays it', () => {
     expect(Object.values(store.proefwerk(PW_KEY).exercises).map((exercise) => exercise.plays)).toEqual(
       Object.values(store.proefwerk(PW_KEY).exercises).map(() => 0),
     )
-    expect(store.global().badges.earned['eerste-ronde']).toBe(TODAY)
-    expect(store.global().badges.earned['foutloze-ronde']).toBe(TODAY)
+    expect(store.global().badges.earned.rondes).toEqual({ level: 1, day: TODAY })
+    expect(store.global().badges.earned['foutloze-rondes']).toEqual({ level: 1, day: TODAY })
   })
 })
 

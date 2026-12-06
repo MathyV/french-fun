@@ -268,22 +268,24 @@ test('the first finished round earns a badge, announced in the summary and shown
   const key = await keyOf('theorie')
   await seedChoiceOnly(page, 'theorie', choiceItems(key))
   await open(page, homeHash)
-  const badge = page.getByRole('button', { name: /^Eerste ronde: / })
-  await expect(badge).toHaveAccessibleName('Eerste ronde: nog niet behaald')
+  const badge = page.getByRole('button', { name: /^Rondes: / })
+  await expect(badge).toHaveAccessibleName('Rondes: nog niet behaald, 0 van 1 voor brons')
 
   await page.getByRole('link', { name: /Theorie-quiz/ }).click()
   await playCorrectly(page, key)
   const announced = page.locator('.summary .badges')
   await expect(announced.getByRole('heading', { name: 'Nieuw behaald!' })).toBeVisible()
-  await expect(announced.getByText('Eerste ronde')).toBeVisible()
-  await expect(announced.getByText('Foutloze ronde')).toBeVisible()
+  await expect(announced.getByRole('listitem')).toContainText(['Rondes (brons)', 'Foutloze rondes (brons)'])
 
   await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
-  await expect(badge).toHaveAccessibleName('Eerste ronde: behaald')
-  await expect(page.getByRole('button', { name: '25 juist op rij: nog niet behaald' })).toBeVisible()
+  await expect(badge).toHaveAccessibleName('Rondes: brons, 1 van 10 voor zilver')
+  await expect(badge).toContainText('1/10')
+  await expect(page.getByRole('button', { name: '5 rondes per uur: nog niet behaald' })).toBeVisible()
   await badge.click()
   await expect(badge).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByText(`Eerste ronde: Je hebt je eerste ronde helemaal uitgespeeld. Behaald op 5 oktober 2026.`)).toBeVisible()
+  await expect(
+    page.getByText('Rondes: Rondes helemaal uitgespeeld, over alle proefwerken samen. Brons behaald op 5 oktober 2026. Zilver: 10 rondes uitgespeeld (nu 1).'),
+  ).toBeVisible()
   await auditScreen(page)
   // The badges are no topic filters: every exercise stays listed.
   await expect(page.locator('.overall-button')).toHaveAttribute('aria-pressed', 'true')
@@ -306,7 +308,7 @@ test('the first round unlocks the beret, which Coco then wears everywhere', asyn
   await expect(wardrobe).toBeVisible()
   // A locked item is no button and says what unlocks it.
   await expect(wardrobe.getByRole('button', { name: 'Kroon' })).toHaveCount(0)
-  await expect(wardrobe.getByText('Achievement: 7 dagen op rij')).toBeVisible()
+  await expect(wardrobe.getByText('Achievement: Dagen op rij (zilver)')).toBeVisible()
   await auditScreen(page)
 
   const beret = wardrobe.getByRole('button', { name: 'Baret' })

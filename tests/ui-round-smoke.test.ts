@@ -224,7 +224,7 @@ function playRound(
   expect(end.exercises.map(({ id }) => id)).toEqual([exercise.id])
   store.recordRoundEnd(PW_KEY, exercise.id, end)
   expect(store.proefwerk(PW_KEY).exercises[exercise.id]?.plays).toBe(1)
-  expect(store.global().badges.earned['eerste-ronde']).toBe(TODAY)
+  expect(store.global().badges.earned.rondes).toEqual({ level: 1, day: TODAY })
   // The stored typing history is the round's: every first typed answer, the last ten of them.
   const typed = records.flatMap((record) => (record.typed === undefined ? [] : [record.typed.correct]))
   expect(store.proefwerk(PW_KEY).exercises[exercise.id]?.typed).toEqual(typed.slice(-10))
