@@ -135,7 +135,7 @@
     "config": { "families": ["elision-je", "elision-ne", "elision-reflexive", "elision-article"] }, "baseXp": 8
   },
   {
-    "id": "un-of-une", "title": "Un of une?", "icon": "⚖️", "scope": "proefwerk",
+    "id": "un-of-une", "title": "Mannelijk of vrouwelijk?", "icon": "⚖️", "scope": "proefwerk",
     "generator": "theory-auto", "interactions": ["choice", "sort"],
     "config": { "families": ["noun-gender"] }, "baseXp": 8
   }

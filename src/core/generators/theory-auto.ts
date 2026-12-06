@@ -9,18 +9,21 @@ import {
   CONJUGATION_RULES,
   conjugate,
   joinParts,
+  NOUN_FORMS,
   nounArticle,
   PLACE_DIRECTIONS,
   placePreposition,
   PREPOSITION_RULES,
 } from '../engine/index.ts'
 import type {
+  ArticleRequest,
   ArticleRuleId,
   Conjugation,
   ConjugationRequest,
   ConjugationRuleId,
   DerivationStep,
   NounArticle,
+  NounForm,
   PartRole,
   PlaceDirection,
   PlacePreposition,
@@ -77,8 +80,11 @@ interface Question {
   /** The engine steps that decide the answer. */
   derivation: readonly DerivationStep[]
   why: string
-  /** For a question whose answer is one of a fixed set of groups: the card the sort interaction shows. */
-  sort?: { card: string; groups: readonly SortGroup[] }
+  /**
+   * For a question whose answer is one of a fixed set of groups: the card the sort interaction shows. A family whose
+   * groups are no answers gives the whole sort.
+   */
+  sort?: { card: string; groups: readonly SortGroup[] } | ItemSort
   /** The topic of the word the question asks about, for a family whose questions follow their word's topic. */
   topic?: string
 }
@@ -314,47 +320,86 @@ const countryGender: Family = {
   },
 }
 
-// Noun gender: un or une before a noun whose gender the learner can only know from learning it.
+// Noun gender: the article a noun is learnt with, un or une, or le, la or l', and its gender.
 
-/** The groups of the noun-gender family's sort: the answers, with the gender each one names. */
+/** The groups of the noun-gender family's sort: the gender, so nouns of both kinds of article mix in one sort. */
 const NOUN_GENDER_GROUPS: readonly SortGroup[] = [
-  { id: 'un', label: 'un (mannelijk)' },
-  { id: 'une', label: 'une (vrouwelijk)' },
+  { id: 'm', label: 'mannelijk' },
+  { id: 'f', label: 'vrouwelijk' },
 ]
 
-/**
- * Whether the noun is learnt with un or une and has one gender: a singular noun without `feminine` (whose gender
- * follows the person: un or une élève) and without `article: "definite"` (learnt with le, la or l').
- */
-function hasOneGender(noun: Noun): boolean {
-  return noun.number !== 'pl' && noun.feminine === undefined && noun.article === undefined
+/** The mark after a noun whose two forms are written alike (un or une élève), so the card names one of them. */
+const FORM_MARK: Readonly<Record<NounForm, string>> = { m: 'm.', f: 'v.' }
+
+/** One noun-gender question's word: the noun, and with `feminine` the form asked. */
+interface GenderWord {
+  noun: Noun
+  form: NounForm | null
 }
 
-function genderNounOf(content: ProefwerkContent, ids: readonly string[]): Noun {
-  const item = ids.length === 1 ? content.vocab.find((word) => word.id === ids[0]) : undefined
-  if (item?.pos !== 'noun' || !hasOneGender(item)) throw unknown('noun-gender', ids)
-  return item
+/** The id parts of a noun's questions: one for a noun with one form, one per form for a noun with `feminine`. */
+function genderIds(noun: Noun): string[][] {
+  if (noun.number === 'pl') return []
+  return noun.feminine === undefined ? [[noun.id]] : NOUN_FORMS.map((form) => [noun.id, form])
+}
+
+function genderWordOf(content: ProefwerkContent, ids: readonly string[]): GenderWord {
+  const item = content.vocab.find((word) => word.id === ids[0])
+  if (item?.pos !== 'noun' || !genderIds(item).some((known) => known.join(':') === ids.join(':'))) {
+    throw unknown('noun-gender', ids)
+  }
+  return { noun: item, form: NOUN_FORMS.find((f) => f === ids[1]) ?? null }
+}
+
+/** The noun as the question and the card show it: the form asked, marked when both forms are written alike. */
+function genderLabel({ noun, form }: GenderWord): string {
+  if (form === null || noun.feminine === undefined) return noun.fr
+  if (noun.feminine === noun.fr) return `${noun.fr} (${FORM_MARK[form]})`
+  return form === 'f' ? noun.feminine : noun.fr
 }
 
 const nounGender: Family = {
-  ids: (content) =>
-    content.vocab.filter((item): item is Noun => item.pos === 'noun' && hasOneGender(item)).map((noun) => [noun.id]),
+  ids: (content) => content.vocab.filter((item): item is Noun => item.pos === 'noun').flatMap(genderIds),
   question(content, ids) {
-    const noun = genderNounOf(content, ids)
-    const rule = ARTICLE_RULES.nounGender
-    const correct = nounArticle({ item: noun, kind: 'indefinite' })
-    const wrong = nounArticle({ item: noun, kind: 'indefinite', flip: [rule] })
-    const step = stepOf(correct.steps, rule)
+    const word = genderWordOf(content, ids)
+    const { noun, form } = word
+    const label = genderLabel(word)
+    const kind = noun.article ?? 'indefinite'
+    const request: ArticleRequest = form === null ? { item: noun, kind } : { item: noun, kind, form }
+    const correct = nounArticle(request)
+    const step = stepOf(correct.steps, ARTICLE_RULES.nounGender)
+    const gender: NounForm = step.output === 'f' ? 'f' : 'm'
+    const sort: ItemSort = {
+      card: label,
+      group: gender,
+      groups: NOUN_GENDER_GROUPS,
+      wrong: { [gender === 'm' ? 'f' : 'm']: [ARTICLE_RULES.nounGender] },
+    }
+    const base = { key: keyOf('noun-gender', ids), expected: correct.text, sort, topic: noun.topic }
+    const isGender = `${capitalise(label)} is ${GENDER_NL[gender]}`
+
+    if (kind === 'indefinite') {
+      const rule = ARTICLE_RULES.nounGender
+      const wrong = nounArticle({ ...request, flip: [rule] })
+      return {
+        ...base,
+        rule,
+        text: `Vul un of une in: … ${label}`,
+        distractors: [{ text: wrong.text, rules: [rule], derivation: wrong.steps.filter((s) => s.rule === rule) }],
+        derivation: [step],
+        why: `${isGender}: ${correct.phrase}.`,
+      }
+    }
+    // Before l' the gender cannot be seen, so the question asks elision; the sort still asks the gender.
+    const elision = stepOf(correct.steps, ARTICLE_RULES.elisionArticle)
+    const sound = elision.because === 'consonant' ? undefined : SOUND_NL[elision.because]
     return {
-      key: keyOf('noun-gender', ids),
-      rule,
-      text: `Vul un of une in: … ${noun.fr}`,
-      expected: correct.text,
-      distractors: [{ text: wrong.text, rules: [rule], derivation: wrong.steps.filter((s) => s.rule === rule) }],
-      derivation: [step],
-      why: `${capitalise(noun.fr)} is ${GENDER_NL[step.output]}: ${correct.phrase}.`,
-      sort: { card: noun.fr, groups: NOUN_GENDER_GROUPS },
-      topic: noun.topic,
+      ...base,
+      rule: elision.applied ? ARTICLE_RULES.elisionArticle : ARTICLE_RULES.nounGender,
+      text: `Vul le, la of l' in: … ${label}`,
+      distractors: definiteDistractors(noun, correct),
+      derivation: correct.steps.filter((s) => s.rule === ARTICLE_RULES.nounGender || s.rule === ARTICLE_RULES.elisionArticle),
+      why: sound === undefined ? `${isGender}: ${correct.phrase}.` : `${isGender} en begint met ${sound}: ${correct.phrase}.`,
     }
   },
 }
@@ -530,6 +575,22 @@ function elidable(noun: Noun): NounArticle | null {
 
 const DEFINITE_SINGULAR = ['le', 'la', "l'"] as const
 
+/** Every other singular definite article, each with the rules whose reversal gives it: elision, gender or both. */
+function definiteDistractors(noun: Noun, correct: NounArticle): Distractor[] {
+  const rule = ARTICLE_RULES.elisionArticle
+  const distractors: Distractor[] = []
+  for (const flip of [[rule], [ARTICLE_RULES.nounGender], [ARTICLE_RULES.nounGender, rule]] as const) {
+    const wrong = nounArticle({ item: noun, kind: 'definite', flip })
+    if (wrong.text !== correct.text && !distractors.some((d) => d.text === wrong.text)) {
+      distractors.push({ text: wrong.text, rules: [...flip], derivation: wrong.steps })
+    }
+  }
+  for (const text of DEFINITE_SINGULAR) {
+    if (text !== correct.text && !distractors.some((d) => d.text === text)) distractors.push({ text, rules: [rule] })
+  }
+  return distractors
+}
+
 const elisionArticle: Family = {
   ids: (content) =>
     content.vocab.filter((item): item is Noun => item.pos === 'noun' && elidable(item) !== null).map((noun) => [noun.id]),
@@ -539,23 +600,12 @@ const elisionArticle: Family = {
     if (correct === null) throw unknown('elision-article', ids)
     const rule = ARTICLE_RULES.elisionArticle
     const step = stepOf(correct.steps, rule)
-    const distractors: Distractor[] = []
-    // Elision reversed, the gender reversed, or both: every other article the engine can give.
-    for (const flip of [[rule], [ARTICLE_RULES.nounGender], [ARTICLE_RULES.nounGender, rule]] as const) {
-      const wrong = nounArticle({ item: noun, kind: 'definite', flip })
-      if (wrong.text !== correct.text && !distractors.some((d) => d.text === wrong.text)) {
-        distractors.push({ text: wrong.text, rules: [...flip], derivation: wrong.steps })
-      }
-    }
-    for (const text of DEFINITE_SINGULAR) {
-      if (text !== correct.text && !distractors.some((d) => d.text === text)) distractors.push({ text, rules: [rule] })
-    }
     return {
       key: keyOf('elision-article', ids),
       rule,
       text: `Vul le, la of l' in: … ${noun.fr}`,
       expected: correct.text,
-      distractors,
+      distractors: definiteDistractors(noun, correct),
       derivation: correct.steps.filter((s) => s.rule === ARTICLE_RULES.nounGender || s.rule === rule),
       why: elisionWhy(step),
     }
@@ -608,7 +658,8 @@ export const THEORY_AUTO_TIPS: Readonly<Record<TheoryAutoFamily, string>> = {
   'elision-je': ELISION_TIP,
   'elision-ne': ELISION_TIP,
   'elision-reflexive': ELISION_TIP,
-  'noun-gender': 'Hoe heb je het woord geleerd, met welk lidwoord? Kijk ook naar het einde: woorden op -tion, -té of -ette zijn meestal vrouwelijk.',
+  'noun-gender':
+    'Met welk lidwoord heb je het woord geleerd? Het einde kan helpen: denk aan woorden op -tion, -té of -ette. Begint het woord met een klinker of een stomme h?',
   'elision-article': 'Kijk naar de eerste letter van het woord: een klinker, een stomme h of een medeklinker? En is het woord mannelijk of vrouwelijk?',
 }
 
@@ -636,10 +687,12 @@ function questions(content: ProefwerkContent, exercise: Exercise, config: Config
 
 /**
  * The sort of a question with groups: the group ids are answers, so the card belongs in the group of the expected
- * answer, and another group breaks the rules of the distractor with that text.
+ * answer, and another group breaks the rules of the distractor with that text. A family that gives the whole sort
+ * keeps it.
  */
 function sortOf(question: Question): ItemSort | undefined {
   if (question.sort === undefined) return undefined
+  if ('group' in question.sort) return question.sort
   const { card, groups } = question.sort
   const wrong: Record<string, readonly string[]> = {}
   for (const group of groups) {

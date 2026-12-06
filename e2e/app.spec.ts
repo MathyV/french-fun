@@ -47,13 +47,13 @@ test('the start screen leads to the proefwerk home', async ({ page }) => {
   await auditScreen(page)
 })
 
-test('the proefwerk-wide Un of une? exercise shows for every topic with enough of its nouns', async ({ page }) => {
+test('the proefwerk-wide Mannelijk of vrouwelijk? exercise shows for every topic with enough of its nouns', async ({ page }) => {
   await open(page, homeHash)
-  const tile = page.getByRole('link', { name: /Un of une\?/ })
+  const tile = page.getByRole('link', { name: /Mannelijk of vrouwelijk\?/ })
   await expect(tile).toBeVisible()
   await page.getByRole('button', { name: /^Ik kan kleding en het weer benoemen/ }).click()
   await expect(tile).toBeVisible()
-  // The topic has one noun with un or une: too few for a round of it.
+  // The topic has one noun: too few for a round of it.
   await page.getByRole('button', { name: /^Ik kan zeggen of ik een film wel of niet wil zien/ }).click()
   await expect(page.getByRole('link', { name: /Wil je die film zien\?/ })).toBeVisible()
   await expect(tile).toBeHidden()

@@ -88,8 +88,12 @@ function engineAnswer(key: string): string {
       return part(present().parts, 'reflexive') ?? ''
     case 'elision-article':
       return nounArticle({ item: vocab(id), kind: 'definite' }).text
-    case 'noun-gender':
-      return nounArticle({ item: vocab(id), kind: 'indefinite' }).text
+    case 'noun-gender': {
+      const noun = vocab(id)
+      if (noun.pos !== 'noun') throw new Error(`${id} is no noun`)
+      const kind = noun.article ?? 'indefinite'
+      return nounArticle(extra === 'm' || extra === 'f' ? { item: noun, kind, form: extra } : { item: noun, kind }).text
+    }
     default:
       throw new Error(`unknown family in ${key}`)
   }
@@ -126,7 +130,9 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       expect(item.sort !== undefined).toBe(sortable)
       if (item.sort !== undefined) {
         expect(sortIssues(item.sort), seed.key).toEqual([])
-        expect(item.sort.group).toBe(item.check.expected)
+        // The noun-gender groups name the gender, so nouns learnt with un or une and with le, la or l' mix.
+        if (family === 'noun-gender') expect(item.sort.groups.map((g) => g.label)).toEqual(['mannelijk', 'vrouwelijk'])
+        else expect(item.sort.group).toBe(item.check.expected)
       }
       expect(item.prompt.kind).toBe('question')
       expect(item.why).toBeTruthy()
@@ -323,7 +329,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
     expect(() => build('theory-auto:elision-reflexive:habiter')).toThrow('unknown item key')
   })
 
-  it('asks un or une before a singular noun with one gender, in the topic of the noun', () => {
+  it('asks un or une before a noun learnt with un or une, in the topic of the noun, sorted by gender', () => {
     const item = build('theory-auto:noun-gender:echarpe')
     expect(item).toMatchObject({
       topic: 'd1-er2-kleding-weer',
@@ -333,20 +339,66 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       why: 'Écharpe is vrouwelijk: une écharpe.',
       sort: {
         card: 'écharpe',
-        group: 'une',
+        group: 'f',
         groups: [
-          { id: 'un', label: 'un (mannelijk)' },
-          { id: 'une', label: 'une (vrouwelijk)' },
+          { id: 'm', label: 'mannelijk' },
+          { id: 'f', label: 'vrouwelijk' },
         ],
-        wrong: { un: ['noun-gender'] },
+        wrong: { m: ['noun-gender'] },
       },
     })
     expect(item.distractors.map((d) => [d.text, d.rules])).toEqual([['un', ['noun-gender']]])
     expect(build('theory-auto:noun-gender:pantalon').check.expected).toBe('un')
-    // Plural-only, a noun whose gender follows the person, and a noun learnt with le, la or l'.
-    for (const id of ['vacances', 'acteur', 'neige']) {
+    // Plural-only, and a noun with a feminine form asked without its form.
+    for (const id of ['vacances', 'acteur', 'acteur:x', 'echarpe:f']) {
       expect(() => build(`theory-auto:noun-gender:${id}`)).toThrow('unknown item key')
     }
+  })
+
+  it('asks both forms of a noun with a feminine form, marked when they are written alike', () => {
+    expect(build('theory-auto:noun-gender:acteur:m')).toMatchObject({
+      prompt: { text: 'Vul un of une in: … acteur' },
+      check: { expected: 'un' },
+      sort: { card: 'acteur', group: 'm' },
+    })
+    expect(build('theory-auto:noun-gender:acteur:f')).toMatchObject({
+      prompt: { text: 'Vul un of une in: … actrice' },
+      check: { expected: 'une' },
+      why: 'Actrice is vrouwelijk: une actrice.',
+      sort: { card: 'actrice', group: 'f', wrong: { m: ['noun-gender'] } },
+    })
+    expect(build('theory-auto:noun-gender:styliste:f')).toMatchObject({
+      prompt: { text: 'Vul un of une in: … styliste (v.)' },
+      check: { expected: 'une' },
+      why: 'Styliste (v.) is vrouwelijk: une styliste.',
+      sort: { card: 'styliste (v.)', group: 'f' },
+    })
+    expect(build('theory-auto:noun-gender:styliste:m').sort?.card).toBe('styliste (m.)')
+  })
+
+  it("asks le, la or l' before a noun learnt with le, la or l', the rule of l' being elision", () => {
+    expect(build('theory-auto:noun-gender:neige')).toMatchObject({
+      prompt: { text: "Vul le, la of l' in: … neige" },
+      check: { expected: 'la' },
+      rules: ['noun-gender'],
+      why: 'Neige is vrouwelijk: la neige.',
+      distractors: [
+        { text: "l'", rules: ['elision-article'] },
+        { text: 'le', rules: ['noun-gender'] },
+      ],
+      sort: { card: 'neige', group: 'f', wrong: { m: ['noun-gender'] } },
+    })
+    expect(build('theory-auto:noun-gender:ete')).toMatchObject({
+      prompt: { text: "Vul le, la of l' in: … été" },
+      check: { expected: "l'" },
+      rules: ['elision-article'],
+      why: "Été is mannelijk en begint met een klinker: l'été.",
+      distractors: [
+        { text: 'le', rules: ['elision-article'] },
+        { text: 'la', rules: ['noun-gender', 'elision-article'] },
+      ],
+      sort: { card: 'été', group: 'm', wrong: { f: ['noun-gender'] } },
+    })
   })
 
   it('needs the proefwerk scope for the noun-gender family, whose small topics fail the per-topic minimum', () => {

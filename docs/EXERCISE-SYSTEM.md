@@ -69,7 +69,7 @@ arrow keys move the selection); *Controleer* or Enter submits it, so a misclick 
 shows the cards of several items and the groups they share; an item fits `sort` when its generator gives it a card
 and a group (`Item.sort`, see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#sort-cards)): a verb into *avoir* or *être*
 (`theory-auto`, family `auxiliary`), a country into *le*, *la* or *les* (`theory-auto`, family `country-gender`), a
-noun into *un* or *une* (`theory-auto`, family `noun-gender`, and `vocab`), a piece of clothing into the weather it fits (`mapping`).
+noun into *mannelijk* or *vrouwelijk* (`theory-auto`, family `noun-gender`) or *un* or *une* (`vocab`), a piece of clothing into the weather it fits (`mapping`).
 
 ### Listen
 
@@ -285,7 +285,7 @@ engine, never from typed text, so a new verb or country gets its questions witho
 | `auxiliary` | *Welk hulpwerkwoord gebruik je bij se lever in de passé composé?* → *être* | conjugation engine, auxiliary step | `pc-auxiliary-pronominal`, `pc-auxiliary-etre` or `pc-auxiliary-avoir` |
 | `agreement` | *Vul de juiste vorm van het voltooid deelwoord in: Elles sont … (partir)* → *parties* | conjugation engine, participle | `pc-agreement-etre` |
 | `country-gender` | *Is Mexique mannelijk, vrouwelijk of meervoud?* → *mannelijk* | article engine, country steps | `country-gender-e`, `country-gender-exceptions` or `country-plural` |
-| `noun-gender` | *Vul un of une in: … écharpe* → *une* | article engine, noun-gender step | `noun-gender` |
+| `noun-gender` | *Vul un of une in: … écharpe* → *une*, *Vul le, la of l' in: … neige* → *la* | article engine, noun-gender and elision steps | `noun-gender`, `elision-article` for *l'* |
 | `preposition` | *Je komt uit een land in het meervoud. Welk voorzetsel gebruik je?* → *des* | preposition engine, over all places of that kind | the preposition rule of the kind (`prep-des-plural`), `elision-de` for *d'* |
 | `elision-je`, `elision-ne`, `elision-reflexive` | *Vul ne of n' in: Je … m'amuse pas* → *ne* | conjugation engine, elision step | `elision-je`, `elision-ne`, `elision-reflexive` |
 | `elision-article` | *Vul le, la of l' in: … hiver* → *l'* | article engine, elision step | `elision-article` |
@@ -302,8 +302,8 @@ config, the item keys and the exact selection per family are in
 
 Proefwerk 1 asks them in three exercises next to the theory quiz, each a group of families with one focus:
 *Passé composé: avoir of être?* (`auxiliary`, `agreement`), *Landen: geslacht en voorzetsel* (`country-gender`,
-`preposition`) and *Inkorten of niet?* (the four elision families). A fourth, *Un of une?* (`noun-gender`, choice
-and sort), practises the gender of every noun of the proefwerk learnt with *un* or *une*. It is proefwerk-wide
+`preposition`) and *Inkorten of niet?* (the four elision families). A fourth, *Mannelijk of vrouwelijk?* (`noun-gender`,
+choice and sort), practises the gender of every singular noun of the proefwerk with the article it is learnt with. It is proefwerk-wide
 (`scope: "proefwerk"`): its nouns keep their own topics, and some topics have fewer than 4 of them, so the
 per-topic minimum does not apply to it; a topic selection shows it only for topics with at least 4 of its nouns. Their pools are large (the agreement family alone
 has four subjects per être verb), so a separate exercise keeps them from crowding out the hand-written questions of

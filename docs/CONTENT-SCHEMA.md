@@ -623,7 +623,7 @@ there (`wrong`, at least one rule each). A sort step joins only items with equal
 |---|---|---|---|---|
 | `theory-auto`, `auxiliary` | every item | the verb (*se lever*) | *avoir*, *être* | the rule the question asks (`pc-auxiliary-pronominal`) |
 | `theory-auto`, `country-gender` | every item | the country (*Mexique*) | *le (mannelijk)*, *la (vrouwelijk)*, *les (meervoud)* | the rule of the wrong option with that answer (`country-gender-exceptions`, `country-plural`) |
-| `theory-auto`, `noun-gender` | every item | the noun without article (*écharpe*) | *un (mannelijk)*, *une (vrouwelijk)* | `noun-gender` |
+| `theory-auto`, `noun-gender` | every item | the noun without article as the question shows it (*écharpe*, *élève (v.)*) | *mannelijk*, *vrouwelijk* | `noun-gender` |
 | `vocab` | Dutch to French items of a singular noun with one form and its article | the noun without article (*écharpe*) | *un (mannelijk)*, *une (vrouwelijk)* | `noun-gender` |
 | `mapping` | items of a situation in a `contrasts` pair whose item clashes with the other situation | the item with its article (*une écharpe*) | the two situations (*Il fait chaud. Il y a du soleil.*, *Il fait froid.*) | the table's `rule` |
 
@@ -814,7 +814,7 @@ Asks theory questions derived by the engines from `verbs.json` and `vocab.json` 
 | `auxiliary` | every verb with `passe-compose` in its `tenses` | `theory-auto:auxiliary:<verb id>` | *Welk hulpwerkwoord gebruik je bij {verb} in de passé composé?* | *avoir* or *être* |
 | `agreement` | every verb whose participle agrees with the subject (être, no `directObject`), for *il*, *elle*, *ils* and *elles* | `theory-auto:agreement:<verb id>:<pronoun>` | *Vul de juiste vorm van het voltooid deelwoord in: {Elles sont} … ({verb})* | the participle (*parties*) |
 | `country-gender` | every country | `theory-auto:country-gender:<country id>` | *Is {Mexique} mannelijk, vrouwelijk of meervoud?* | *mannelijk*, *vrouwelijk* or *meervoud* |
-| `noun-gender` | every singular noun without `feminine` and without `article: "definite"`: not a plural-only noun, a noun whose gender follows the person (*un* or *une élève*, *acteur*), or a noun learnt with *le*, *la* or *l'* | `theory-auto:noun-gender:<noun id>` | *Vul un of une in: … {écharpe}* | *un* or *une* |
+| `noun-gender` | every singular noun (not a plural-only noun); a noun with `feminine` twice, once per form | `theory-auto:noun-gender:<noun id>`, with `feminine` `theory-auto:noun-gender:<noun id>:<m or f>` | *Vul un of une in: … {écharpe}*, with `article: "definite"` *Vul le, la of l' in: … {neige}* | *un* or *une*; *le*, *la* or *l'* |
 | `preposition` | every kind of place and direction with at least one country or city: `feminine`, `masculine`, `masculine-vowel`, `plural`, `city` (both directions), `feminine-vowel` and `city-vowel` (coming from only, where *de* elides) | `theory-auto:preposition:<kind>:<to or from>` | *Je gaat naar {een land in het meervoud} of je bent er. Welk voorzetsel gebruik je?* / *Je komt uit {…}. Welk voorzetsel gebruik je?* | the preposition (*aux*, *d'*) |
 | `elision-je` | every verb with `present`, subject *je* | `theory-auto:elision-je:<verb id>` | *Vul je of j' in: … {habite}* | *je* or *j'* |
 | `elision-ne` | every verb with `present`, subject *je*, negated with *pas* | `theory-auto:elision-ne:<verb id>` | *Vul ne of n' in: Je … {m'amuse pas}* | *ne* or *n'* |
@@ -827,7 +827,13 @@ Asks theory questions derived by the engines from `verbs.json` and `vocab.json` 
   `noun-gender` the topic of the noun. An exercise with `topic` asks only the items of that topic. The nouns of some
   topics are fewer than 4, so an exercise with `noun-gender` and without `topic` needs `scope: "proefwerk"`.
 - **Rule**: each item has one rule, the engine rule that decides its answer (`pc-auxiliary-pronominal` for *se
-  lever*, `country-gender-exceptions` for *Mexique*, `elision-de` for *d'* before a vowel).
+  lever*, `country-gender-exceptions` for *Mexique*, `elision-de` for *d'* before a vowel). A `noun-gender` item
+  asks `noun-gender`, apart from a noun learnt with *l'* (*l'été*), whose gender the article hides: that one asks
+  `elision-article`, whether the noun starts with a vowel, a mute h or an aspirated h by the article engine.
+- **Noun forms** (`noun-gender`): a noun with `feminine` is asked in both forms, the masculine with *un*, the
+  feminine with *une* (*acteur*, *actrice*). When both forms are written alike (*élève*, *Belge*), the question and
+  the card mark the form: *élève (m.)*, *élève (v.)*. The sort groups name the gender, not the article, so nouns
+  learnt with *un* or *une* and with *le*, *la* or *l'* mix in one sort.
 - **Interactions**: `choice` and `type`, both on every item, and `sort` on the items of `auxiliary`,
   `country-gender` and `noun-gender` ([sort cards](#sort-cards)).
 - **Wrong options** come from the engines: the answer with the deciding rule reversed (*avoir* for *se lever*), the
