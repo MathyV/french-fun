@@ -7,12 +7,22 @@ const APOSTROPHES = /[’‘ʼ′´`]/g
 /** Punctuation that may end a typed sentence; it never changes whether an answer is right. */
 const FINAL_PUNCTUATION = /[\s.!?…;:,]+$/u
 
+/** A capital that starts a sentence inside the text, after . ! ? or …. */
+const SENTENCE_START = /([.!?…]\s*)(\p{Lu})/gu
+
+/** Punctuation inside a text with the spaces around it, French style (toi ?) or not (toi?). */
+const INNER_PUNCTUATION = /\s*[!?…;:,]+\s*/gu
+
+/** A full stop that ends a sentence inside a text; a full stop between letters or digits is not one. */
+const INNER_FULL_STOP = /\s*\.+\s+/gu
+
 /**
  * Normalises a typed text for comparison: Unicode NFC, ligatures œ and æ written out as oe and ae (Œ and Æ, which
  * start a capitalised word, as Oe and Ae), typographic apostrophes as ', any run of whitespace as one space, no
- * space after an apostrophe, no leading or trailing whitespace, no final punctuation, and the first character in
- * lower case. Letter case is kept everywhere else: a capital is part of the answer (un Belge, le français), but the
- * first letter may be a sentence start or a phone's auto-capitalisation.
+ * space after an apostrophe, no leading or trailing whitespace, no punctuation (. , ; : ! ? …) at the end or between
+ * words, and the first letter of every sentence in lower case. Letter case is kept everywhere else: a capital is part
+ * of the answer (un Belge, le français), but a sentence start may be capitalised or not, also by a phone's
+ * auto-capitalisation. Apostrophes and hyphens are part of words and stay.
  */
 export function normalise(text: string): string {
   if (typeof text !== 'string') throw new Error(`cannot normalise a ${typeof text}; expected a string`)
@@ -27,6 +37,10 @@ export function normalise(text: string): string {
     .trim()
     .replace(FINAL_PUNCTUATION, '')
     .replace(/' /g, "'")
+    .replace(SENTENCE_START, (_, mark: string, letter: string) => `${mark}${letter.toLowerCase()}`)
+    .replace(INNER_PUNCTUATION, ' ')
+    .replace(INNER_FULL_STOP, ' ')
+    .trim()
   const [first = '', ...rest] = characters(cleaned)
   return (first.toLowerCase() + rest.join('')).normalize('NFC')
 }

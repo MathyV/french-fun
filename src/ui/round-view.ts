@@ -163,6 +163,7 @@ export function answerLang(prompt: Prompt): 'fr' | undefined {
       return prompt.from === 'nl' ? 'fr' : undefined
     case 'conjugate':
     case 'gap':
+    case 'reply':
       return 'fr'
     case 'question':
       return undefined
@@ -180,7 +181,7 @@ export function stepView(play: Play): StepView {
       left: step.items.map((item) => pairOf(item).left),
       right: step.right,
       results: answered ? pairResults(play, step.items) : null,
-      // The vocab generator pairs the Dutch word on the left with the French word on the right.
+      // The vocab and phrases generators pair the Dutch text on the left with the French text on the right.
       leftLang: undefined,
       rightLang: 'fr',
       answered,

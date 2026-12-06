@@ -17,7 +17,8 @@ import {
 } from './schema.ts'
 import { conjugate, ENGINE_RULE_IDS, ruleVariants, SUBJECT_PRONOUNS } from '../engine/index.ts'
 import type { Subject } from '../engine/index.ts'
-import type { ContentIndex, ProefwerkContent, ProefwerkEntry, Tense, Verb } from './schema.ts'
+import { linkedWords, slotFitProblem } from './slots.ts'
+import type { ContentIndex, ProefwerkContent, ProefwerkEntry, Tense, Verb, VocabItem } from './schema.ts'
 
 export const INDEX_FILE = 'index.json'
 
@@ -325,6 +326,10 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
       else if (!phraseIds.has(id)) issues.add(file('phrases.json'), [i, 'answers', j], `unknown phrase id "${id}"`)
     })
   })
+  // Filling slots needs known words and well-formed placeholders, so it only runs once those checks passed.
+  if (issues.issues.length === before) {
+    checkSlotWords(content, (i, segments, message) => issues.add(file('phrases.json'), [i, ...segments], message))
+  }
 
   // Question ids are unique across all rules of the proefwerk: progress is stored per question id.
   const ruleIds = new Set<string>()
@@ -527,6 +532,60 @@ function checkHelperVerbs(verbs: readonly Verb[], report: Report): void {
       report([index, 'present'], `needs its présent forms: it is the helper verb for ${purpose}`)
     }
   }
+}
+
+/**
+ * Checks the words of every slot: each fits its place in the French frame (slotFitProblem), each slot lists more
+ * words than there are other slots that share a word with it, so every slot can get a different word,
+ * and every way to fill a question's slots leaves at least one of its answers that can repeat the question's words
+ * (linkedWords).
+ */
+function checkSlotWords(
+  content: ProefwerkContent,
+  report: (i: number, segments: (string | number)[], message: string) => void,
+): void {
+  const vocab = new Map(content.vocab.map((item) => [item.id, item]))
+  const phrases = new Map(content.phrases.map((phrase) => [phrase.id, phrase]))
+  content.phrases.forEach((phrase, i) => {
+    const slots = Object.entries(phrase.slots ?? {})
+    for (const [name, slot] of slots) {
+      // Every other slot that shares a word with this one may take one of its words first.
+      const sharing = slots.filter(([other, { vocab }]) => other !== name && vocab.some((id) => slot.vocab.includes(id))).length
+      if (new Set(slot.vocab).size < sharing + 1) {
+        report(i, ['slots', name, 'vocab'], `needs at least ${sharing + 1} different words: it shares words with ${sharing} other slots, and each slot gets a different word`)
+      }
+      slot.vocab.forEach((id, j) => {
+        const word = vocab.get(id)
+        const problem = word === undefined ? null : slotFitProblem(phrase.fr, name, word)
+        if (problem !== null) report(i, ['slots', name, 'vocab', j], `"${id}" does not fit the French frame: ${problem}`)
+      })
+    }
+    if (phrase.answers === undefined || slots.length === 0) return
+    const answers = phrase.answers.map((id) => phrases.get(id)).filter((answer) => answer !== undefined)
+    for (const words of slotCombinations(slots, vocab)) {
+      if (answers.some((answer) => linkedWords(words, answer) !== null)) continue
+      const shown = [...words].map(([name, word]) => `${name} = ${word.id}`).join(', ')
+      report(i, ['answers'], `no answer can repeat the words of the question when ${shown}`)
+    }
+  })
+}
+
+/** Every way to give each slot a different word of its list. */
+function slotCombinations(
+  slots: readonly (readonly [string, { vocab: readonly string[] }])[],
+  vocab: ReadonlyMap<string, VocabItem>,
+): Map<string, VocabItem>[] {
+  let combinations: Map<string, VocabItem>[] = [new Map()]
+  for (const [name, slot] of slots) {
+    combinations = combinations.flatMap((words) =>
+      slot.vocab.flatMap((id) => {
+        const word = vocab.get(id)
+        if (word === undefined || [...words.values()].includes(word)) return []
+        return [new Map([...words, [name, word]])]
+      }),
+    )
+  }
+  return combinations
 }
 
 function startsWithH(word: string): boolean {

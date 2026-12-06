@@ -109,4 +109,15 @@ describe('promptText', () => {
       text: 'Welk hulpwerkwoord hoort bij aller?',
     })
   })
+
+  it('asks for the answer to a French question, with its situation and Dutch meaning', () => {
+    const reply = { kind: 'reply', text: 'Et toi ?', nl: 'En jij?', situation: 'Over de personages praten' } as const
+    expect(promptText(reply)).toEqual({
+      kind: 'reply',
+      instruction: 'Wat antwoord je?',
+      situation: 'Over de personages praten',
+      text: 'Et toi ?',
+      nl: 'En jij?',
+    })
+  })
 })

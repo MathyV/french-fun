@@ -77,6 +77,7 @@ export type PromptText =
     }
   | { kind: 'gap'; instruction: string; parts: GapParts; nl: string | null }
   | { kind: 'question'; text: string }
+  | { kind: 'reply'; instruction: string; situation: string; text: string; nl: string }
 
 const FORM_CUES = { m: 'mannelijk', f: 'vrouwelijk' } as const
 
@@ -108,5 +109,7 @@ export function promptText(prompt: Prompt, answer: string | null = null): Prompt
       return { kind: 'gap', instruction: 'Vul de zin aan', parts: gapParts(prompt, answer), nl: prompt.nl ?? null }
     case 'question':
       return { kind: 'question', text: prompt.text }
+    case 'reply':
+      return { kind: 'reply', instruction: 'Wat antwoord je?', situation: prompt.situation, text: prompt.text, nl: prompt.nl }
   }
 }

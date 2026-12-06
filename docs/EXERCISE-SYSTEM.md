@@ -77,9 +77,9 @@ derivation (for explanations), and a rule id. Each generator supports one or mor
 | `reading` | questions about an original short text/ad | *Welk kamp is het goedkoopst?* |
 | `phrases` | expression ↔ meaning / situation | *Ik verkies …* → *Je préfère …* |
 
-The generators that exist are `vocab`, `conjugation`, `preposition`, `theory` and `theory-auto`, registered in
+The generators that exist are `vocab`, `conjugation`, `preposition`, `theory`, `theory-auto` and `phrases`, registered in
 `GENERATOR_MODULES` (`src/core/generators/registry.ts`); their configs and items are in
-[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config). TODO: `template`, `mapping` and `reading` (milestone 4), and `phrases`.
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config). TODO: `template`, `mapping` and `reading` (milestone 4).
 
 **Distractors** are generated smartly: same category and plausible mistakes (e.g. `au` vs `en`,
 `levé` vs `levée`, a word of the same topic). Random noise is avoided.
@@ -188,7 +188,8 @@ Phrase frames from the actes de parole (e.g. *Je recommande ce film parce que…
 `phrases.json` with their Dutch meaning, the situation they belong to, and **slots** that can be filled with
 in-scope words. They are practised at four levels:
 
-1. **Herkennen**: match Dutch ↔ French (`match`, `choice`).
+1. **Herkennen**: match Dutch ↔ French (`match`, `choice`), and pick the answer to a French question from the
+   frames (`choice`, prompt *Wat antwoord je?* with the question's Dutch meaning and situation).
 2. **Bouwen**: build a sentence from tiles. Slots are filled with studied words, e.g.
    *Je ne recommande pas ce film parce qu'il est prévisible.* (`tiles`)
 3. **Chat met de avatar**: the avatar asks a question from the frames (*Tu préfères quels moyens de
@@ -196,6 +197,10 @@ in-scope words. They are practised at four levels:
    (`chat` interaction: choice or tiles inside a chat layout).
 4. **Typen**: type the French phrase from a Dutch prompt, with full feedback including agreement
    (*acteur préféré* / *actrice préférée*) (`type`).
+
+The `phrases` generator builds levels 1 and 4: one item per phrase (Dutch to French as `choice`, `match` or `type`)
+and one per question with answers (`choice`), with the slots filled from vocab each time; see
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#phrases). TODO: level 2 (`tiles`) and level 3 (`chat`).
 
 ## 5. Menu & free choice
 

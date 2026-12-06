@@ -71,8 +71,9 @@ op de accenten" or "Let op de hoofdletter"):
 A wrong capital counts like a wrong accent: *un belge* for *un Belge* and *le Français* for *le français* are
 `accent` results with a `case` entry, so "bijna goed" (half XP, retype, a mistake). The course teaches the
 difference (rule card `hoofdletters-landen-talen`: *un Belge*, *une Brésilienne* against *belge*, *le français*).
-The first letter of the answer is the exception: normalisation lowercases it, so a sentence start or a phone's
-auto-capitalisation is never an error (*Un Belge* for *un Belge* and *je mange* for *Je mange.* are `exact`).
+The first letter of every sentence is the exception: normalisation lowercases it, so a sentence start or a phone's
+auto-capitalisation is never an error (*Un Belge* for *un Belge*, *je mange* for *Je mange.* and *et toi ? tu aimes*
+for *Et toi ? Tu aimes* are `exact`).
 
 Case errors reuse the `accent` outcome rather than adding an outcome kind of their own: the policy is the same, an
 answer with accent and case errors together needs no rule for which kind wins, and the per-entry `kind` already tells
@@ -136,10 +137,11 @@ form's derivation with the flipped step marked.
 | Apostrophes | `’ ‘ ʼ ′ ´ \`` → `'` | Phones type curly apostrophes; dead-key layouts produce ´ or \`. |
 | Whitespace | runs of spaces, tabs, non-breaking spaces → one space; trimmed | |
 | Space after an apostrophe dropped | `j' achète` → `j'achète` | The elision is right; the space is a typing habit. |
-| Final punctuation dropped | `levée.`, `France !` → no punctuation | Answers are words, not sentences. Punctuation inside the answer stays. |
-| First character lowercased | `Un Belge` → `un Belge` | A sentence start or a phone's auto-capitalisation. Every other capital stays (see [Letter case](#letter-case)). |
+| Final punctuation dropped | `levée.`, `France !` → no punctuation | Punctuation is not what an answer practises. |
+| Punctuation between words dropped | `Moi, j'aime` → `moi j'aime`; `Et toi ? Tu`, `Et toi? Tu` → `et toi tu`; `intéressant : on` → `intéressant on` | `,` `;` `:` `!` `?` `…` with the spaces around them, and a full stop followed by a space, become one space. A typed sentence (a phrase of the actes de parole) is not wrong for a missing comma or for writing *toi?* without the French space before `?`. Apostrophes and hyphens are part of words and stay (*est-ce que*); a full stop between letters stays. |
+| First letter of every sentence lowercased | `Un Belge` → `un Belge`; `Et toi ? Tu aimes` → `et toi tu aimes` | A sentence start, at the beginning or after `.` `!` `?` `…`, or a phone's auto-capitalisation. Every other capital stays (see [Letter case](#letter-case)). |
 
-Accents and capitals after the first character are never normalised away: they decide between `exact` and
+Accents and capitals other than at a sentence start are never normalised away: they decide between `exact` and
 `accent`.
 
 ### Optional circumflex on i and u

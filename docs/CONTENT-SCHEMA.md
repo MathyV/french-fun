@@ -273,8 +273,36 @@ Phrase frames from the actes de parole.
 | `nl` | text | Dutch meaning, with the same slots. |
 | `situation` | text | Dutch label of the situation the phrase belongs to; phrases with the same label are grouped. |
 | `slots` | optional | Slot name (camelCase) → `{ "vocab": [vocab ids] }`: the words that may fill it. A slot is filled with the word's `fr` in `fr` and its `nl` in `nl`. Every slot appears in both texts and every placeholder has a slot. |
-| `answers` | list of phrase ids, optional | Marks the phrase as a question and lists the phrases that answer it (chat with the avatar). |
+| `answers` | list of phrase ids, optional | Marks the phrase as a question (or a remark to react to) and lists the phrases that answer it. |
 | `topic`, `page` | | As everywhere. |
+
+**Filling slots.** Each time an item is built, every slot gets a word of its list at random, and the slots of one
+phrase get different words. A word fills its slot with its `fr` as written: an adjective in the masculine singular, a
+noun or country without article. The frame supplies the article or preposition, so a frame that needs another one
+for other words is split into one phrase per form (*Je viens de {pays}*, *Je viens d'{pays}*, *Je viens du
+{pays}*, *Je viens des {pays}*). A slot at the start of a text gets a capital. The validator checks every word in
+its place in the French frame (`src/core/content/slots.ts`):
+
+- after a preposition before a country or city (*en*, *au*, *aux*, *à*, *de*, *d'*, *du*, *des*): the preposition the
+  preposition engine derives (*en France* but *au Brésil*, *de Belgique* but *d'Espagne*);
+- after an article before a noun or country (*le*, *la*, *l'*, *les*, *un*, *une*): the article the article engine
+  derives (*le chinois* but *l'anglais*, *la Suisse* but *le Canada*, *un Belge*);
+- after any other word that elides (*je*, *me*, *te*, *se*, *ne*, *que*, *ce*, *de*, *le*, *la*): elided before a
+  vowel or mute h; an elided word (*j'*, *qu'*, *l'*) only before a vowel or mute h; *à* and *de* not before *le* or
+  *les*.
+
+The agreement of an adjective with the noun it describes is not checked: a frame with an adjective slot must need
+the masculine singular (*ce film est {quality}*, *c'est {opinion}*). Each slot lists more words than there are other
+slots in the phrase that share a word with it, so all slots can get different words (*Je parle le {taal1} et le
+{taal2}*).
+
+**Answers repeat the question's words.** An answer slot whose name equals a slot of the question up to a trailing
+number (`pays` and `pays1`, `activite1` and `activite`) is the same kind of word: the first such answer slot in the
+French text repeats one of the question's words of that kind. *Tu préfères aller en {pays1} ou en {pays2} ?* is
+answered by *Je préfère aller en {pays}* with one of the two countries, *Tu aimes {activite} ?* by *Je n'aime pas
+{activite1}, je préfère {activite2}* with the asked activity first. An answer whose slot does not list the asked word
+does not fit that question; the validator checks that every way to fill a question leaves at least one answer that
+fits.
 
 ## rules.json
 
@@ -397,6 +425,42 @@ Fields shared by several generators:
 | `itemsPerRound` | integer from 4 to 20, optional, default 10 | Items in one round. |
 
 Each generator documents its own fields in a subsection here.
+
+#### phrases
+
+Practises the actes de parole of `phrases.json` (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md) §4b): a phrase from
+Dutch to French, and a question with `answers` as "what do you answer?".
+
+| Field | Type | Meaning |
+|---|---|---|
+| `replies` | boolean, optional, default `true` | Whether each phrase with `answers` is also asked as a question to answer (only when the exercise lists `choice`). |
+
+- **Items**: every phrase of the exercise's `topic` (all phrases without one), and with `replies` every such phrase
+  with `answers` a second time. Slots are filled each time the item is built (see [phrases.json](#phrasesjson)),
+  so progress is kept per phrase, whatever words fill it.
+- **Item key**: `phrase:<phrase id>` for the translation, `phrase-reply:<phrase id>` for the question to answer
+  (`phrase:film-aanraden`, `phrase-reply:vakantie-wie-vraag`). Keep phrase ids stable: progress is stored per key.
+- **Translation** (`choice`, `match`, `type`): the prompt is the Dutch text, the answer the French text with the
+  same words. In every French text the space before `?` `!` `:` `;` becomes a no-break space, so a line never starts
+  with the mark. Only from Dutch to French: the actes de parole are for speaking, so the French is what the student
+  must produce, and choice and match prepare typing it; one direction keeps one key per phrase. A match pair has the
+  Dutch on the left and the French on the right.
+- **Accepted answers** (typed): the French text; every other phrase whose Dutch, with the same words, is the same
+  text; and each of these without a leading *Moi,* before *je* or *j'* (*J'aime aller en vacances en France.*), as
+  the Dutch does not show the stress. Punctuation between words, the French space before `?` and the case of a
+  sentence start do not count (see [CHECKER.md](CHECKER.md#normalisation)); accents and other capitals do.
+- **Wrong options** of a translation: other phrases, filled with the answer's words where their slots list them,
+  taken in turn from those that contain one of the answer's words and from the others. Each group is in the order
+  same situation, same topic, other topics, and within that by the number of words (of three letters or more) they
+  share with the answer. A phrase whose Dutch is the answer's is never offered. Each option has its Dutch meaning.
+- **Question to answer** (`choice` only): the prompt (kind `reply`) is the French question with its Dutch meaning
+  and its situation, under *Wat antwoord je?*. The right option is one of its `answers` that fits the question's
+  words, filled with them. The wrong options are answers of other questions, never an answer of this question and
+  never one with a slot of the same kind as a slot of any of its answers (such an answer could answer it too): first
+  those of the same situation that have slots, then those of the same topic in another situation, then those of other
+  topics. An answer without slots in the same situation is not offered, as it may fit the conversation (*Moi aussi*
+  after *Et toi ?*). After the answer the student sees the right answer with its meaning.
+- **Diagnoses**: nothing. There are no engine rules behind a phrase; a wrong option shows its Dutch meaning.
 
 #### preposition
 

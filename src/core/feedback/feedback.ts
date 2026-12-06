@@ -85,7 +85,8 @@ export function buildFeedback(item: Item, outcome: AnswerOutcome, rules: Readonl
     if (card.id === 'person-form' && facts?.person !== undefined) explanation.push(`Dit is de vorm van ${facts.person}.`)
   }
   const gloss = outcome.chosen?.gloss
-  if (gloss !== undefined) explanation.push(`${gloss.fr} = ${gloss.nl}.`)
+  // A gloss that is a sentence ends with its own punctuation (Je viens de France. = Ik kom uit Frankrijk.).
+  if (gloss !== undefined) explanation.push(`${gloss.fr} = ${gloss.nl}${/[.!?…]$/.test(gloss.nl) ? '' : '.'}`)
   if (item.why !== undefined) explanation.push(item.why)
 
   const steps = item.derivation.flatMap((step) => {

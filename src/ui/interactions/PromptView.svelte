@@ -43,6 +43,11 @@
     {#if text.nl !== null}
       <p class="muted nl">{text.nl}</p>
     {/if}
+  {:else if text.kind === 'reply'}
+    <p class="muted situation">{text.situation}</p>
+    <p class="instruction">{text.instruction}</p>
+    <p class="main" lang="fr">{text.text}</p>
+    <p class="muted nl">{text.nl}</p>
   {:else}
     <p class="main question">{text.text}</p>
   {/if}
@@ -125,5 +130,10 @@
 
   .nl {
     margin-bottom: 0;
+  }
+
+  .situation {
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
   }
 </style>

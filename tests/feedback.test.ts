@@ -170,6 +170,20 @@ describe('buildFeedback: choice and match', () => {
     expect(buildFeedback(bonnet, pickText('y-un bonnet'), CARDS).explanation).toEqual(['y-un bonnet = iets anders dan muts.'])
   })
 
+  it('does not add a full stop to the meaning of a sentence that has its own', () => {
+    const item: Item = {
+      ...bonnet,
+      distractors: [{ text: 'Je viens de France.', rules: [], gloss: { fr: 'Je viens de France.', nl: 'Ik kom uit Frankrijk.' } }],
+    }
+    const p = prepared([item], ['choice'])
+    const round = buildRound(p, seedsOf(p), EMPTY_PROGRESS, mulberry32(2))
+    const step = round.steps[0]
+    if (step.kind !== 'single') throw new Error('expected single')
+    const index = step.options?.findIndex((option) => option.text === 'Je viens de France.') ?? -1
+    const outcome = answer(round, { kind: 'option', index }, 10).outcomes[0]
+    expect(buildFeedback(item, outcome, CARDS).explanation).toEqual(['Je viens de France. = Ik kom uit Frankrijk.'])
+  })
+
   it('adds the item explanation (theory why)', () => {
     const item: Item = { ...bonnet, why: 'Een muts draag je op je hoofd.' }
     expect(buildFeedback(item, pickText('un bonnet'), CARDS)).toMatchObject({ verdict: 'goed', explanation: ['Een muts draag je op je hoofd.'] })

@@ -28,12 +28,15 @@ export interface Seed {
  * A `gap` reads `before`, the answer, `after`: `before` ends with its own space, and the answer is followed by a
  * space unless it ends in an apostrophe (Je viens d'Italie.). `nl` is the whole sentence in Dutch.
  * A `translate` prompt shows `cues` (such as `taal` or `met lidwoord`) and then `form` in one bracket after `text`.
+ * A `reply` prompt is a French question or remark (`text`) to answer, with its Dutch meaning `nl` and the situation
+ * of the conversation.
  */
 export type Prompt =
   | { kind: 'translate'; from: 'nl' | 'fr'; text: string; cues?: readonly string[]; form?: 'm' | 'f' }
   | { kind: 'conjugate'; subject: Subject; verbLabel: string; verbNl: string; tense: Tense; negation: NegationWord | null }
   | { kind: 'gap'; before: string; after: string; nl?: string }
   | { kind: 'question'; text: string }
+  | { kind: 'reply'; text: string; nl: string; situation: string }
 
 /** A checker candidate with the derivation of the wrong answer, to explain the mistake step by step. */
 export interface DiagnosedCandidate extends Candidate {

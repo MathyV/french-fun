@@ -364,6 +364,67 @@ describe('validateContentTree', () => {
       })
       expectIssue(files, `${PW}/phrases.json`, '$[0].answers[0]', /unknown phrase id/)
     })
+
+    /** The fixture with one more phrase, with the given French frame and slots. */
+    function withPhrase(fr: string, slots: Record<string, string[]>, extra: Record<string, unknown> = {}): Map<string, string> {
+      return withJson(`${PW}/phrases.json`, (json) => {
+        const names = Object.keys(slots)
+        json.push({
+          id: 'extra',
+          fr,
+          nl: names.map((name) => `{${name}}`).join(' en '),
+          situation: 'Op reis',
+          slots: Object.fromEntries(Object.entries(slots).map(([name, vocab]) => [name, { vocab }])),
+          topic: 'landen',
+          page: 20,
+          ...extra,
+        })
+      })
+    }
+
+    it('reports a country after the wrong preposition or article, as the engines derive them', () => {
+      const issues = issuesOf(withPhrase('Je vais en {pays}, je viens de {pays}. Mon pays est la {pays}.', { pays: ['belgique', 'mexique', 'pays-bas'] }))
+      expect(issues).toEqual([
+        { file: `${PW}/phrases.json`, path: '$[3].slots.pays.vocab[1]', message: '"mexique" does not fit the French frame: "en Mexique" should be "au Mexique"' },
+        { file: `${PW}/phrases.json`, path: '$[3].slots.pays.vocab[2]', message: '"pays-bas" does not fit the French frame: "en Pays-Bas" should be "aux Pays-Bas"' },
+      ])
+      expectIssue(withPhrase('Je viens de {pays}.', { pays: ['belgique', 'mexique'] }), `${PW}/phrases.json`, '$[3].slots.pays.vocab[1]', /"de Mexique" should be "du Mexique"/)
+      expectIssue(withPhrase('Mon pays est la {pays}.', { pays: ['mexique'] }), `${PW}/phrases.json`, '$[3].slots.pays.vocab[0]', /"la Mexique" should be "le Mexique"/)
+    })
+
+    it('accepts places and nouns after the preposition or article the engines derive', () => {
+      expect(() => validate(withPhrase("J'habite à {ville}, je viens du {pays}.", { ville: ['paris'], pays: ['mexique'] }))).not.toThrow()
+      expect(() => validate(withPhrase("C'est l'{mot}.", { mot: ['echarpe'] }))).not.toThrow()
+      expect(() => validate(withPhrase("Je viens de {pays}, c'est la {pays}.", { pays: ['hongrie'] }))).not.toThrow()
+    })
+
+    it('reports a missing or wrong elision before a slot', () => {
+      expectIssue(withPhrase('Je trouve que {mot}.', { mot: ['echarpe'] }), `${PW}/phrases.json`, '$[3].slots.mot.vocab[0]', /"que écharpe": "que" is elided/)
+      expectIssue(withPhrase("Je pense qu'{mot}.", { mot: ['paris'] }), `${PW}/phrases.json`, '$[3].slots.mot.vocab[0]', /"qu'Paris": "qu'" stands only before a vowel/)
+      expectIssue(withPhrase("Je parle l'{mot}.", { mot: ['acteur', 'drole'] }), `${PW}/phrases.json`, '$[3].slots.mot.vocab[1]', /"l'drôle": "l'" stands only before a vowel/)
+    })
+
+    it('reports a slot of a phrase with several slots that has too few words to give each slot a different one', () => {
+      expectIssue(withPhrase('{a} et {b}', { a: ['drole'], b: ['drole', 'previsible'] }), `${PW}/phrases.json`, '$[3].slots.a.vocab', /needs at least 2 different words/)
+      expect(() => validate(withPhrase('{a} et {b}', { a: ['drole', 'previsible'], b: ['drole', 'previsible'] }))).not.toThrow()
+    })
+
+    it('reports a question whose words no answer can repeat', () => {
+      const files = withJson(`${PW}/phrases.json`, (json) => {
+        json.push(
+          { id: 'q', fr: 'Tu vas en {pays1} ou à {ville} ?', nl: '{pays1} of {ville}?', situation: 'Op reis', slots: { pays1: { vocab: ['belgique'] }, ville: { vocab: ['paris'] } }, answers: ['a'], topic: 'landen', page: 20 },
+          { id: 'a', fr: 'Je vais en {pays}.', nl: 'Naar {pays}.', situation: 'Op reis', slots: { pays: { vocab: ['belgique'] } }, topic: 'landen', page: 20 },
+        )
+      })
+      expect(() => validate(files)).not.toThrow()
+      const broken = withJson(`${PW}/phrases.json`, (json) => {
+        json.push(
+          { id: 'q', fr: 'Tu vas en {pays1} ?', nl: '{pays1}?', situation: 'Op reis', slots: { pays1: { vocab: ['belgique', 'hongrie'] } }, answers: ['a'], topic: 'landen', page: 20 },
+          { id: 'a', fr: 'Je vais en {pays}.', nl: 'Naar {pays}.', situation: 'Op reis', slots: { pays: { vocab: ['belgique'] } }, topic: 'landen', page: 20 },
+        )
+      })
+      expectIssue(broken, `${PW}/phrases.json`, '$[3].answers', /no answer can repeat the words of the question when pays1 = hongrie/)
+    })
   })
 
   describe('vocab.json', () => {

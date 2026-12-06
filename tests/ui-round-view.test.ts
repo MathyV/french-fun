@@ -177,5 +177,6 @@ describe('answerLang', () => {
     expect(answerLang({ kind: 'translate', from: 'fr', text: 'un bonnet' })).toBeUndefined()
     expect(answerLang({ kind: 'gap', before: 'Je vais ', after: '.' })).toBe('fr')
     expect(answerLang({ kind: 'question', text: 'Waar of niet waar?' })).toBeUndefined()
+    expect(answerLang({ kind: 'reply', text: 'Et toi ?', nl: 'En jij?', situation: 'Over de personages praten' })).toBe('fr')
   })
 })

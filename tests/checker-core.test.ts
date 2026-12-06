@@ -48,8 +48,24 @@ describe('normalise', () => {
     expect(normalise('Tu viens?!…')).toBe('tu viens')
   })
 
-  it('keeps punctuation inside the answer', () => {
-    expect(normalise('oui, je viens')).toBe('oui, je viens')
+  it('ignores punctuation between words, with or without the French space before it', () => {
+    expect(normalise('oui, je viens')).toBe('oui je viens')
+    expect(normalise('Moi , j’aime le sport.')).toBe("moi j'aime le sport")
+    expect(normalise('Ce camp est intéressant : on peut y faire du kayak.')).toBe('ce camp est intéressant on peut y faire du kayak')
+    expect(normalise('Ce camp est intéressant: on peut y faire du kayak')).toBe('ce camp est intéressant on peut y faire du kayak')
+    expect(normalise('Et toi?Tu aimes lire des livres ?')).toBe('et toi tu aimes lire des livres')
+  })
+
+  it('lowercases the first letter of every sentence, as of the first one', () => {
+    expect(normalise('Et toi ? Tu aimes lire des livres ?')).toBe('et toi tu aimes lire des livres')
+    expect(normalise('Chouette ! Moi, j’adore faire du kayak.')).toBe("chouette moi j'adore faire du kayak")
+    expect(normalise('Je viens. Il part.')).toBe('je viens il part')
+  })
+
+  it('keeps a full stop between letters, hyphens and the capitals of names inside a sentence', () => {
+    expect(normalise('Est-ce que tu viens ?')).toBe('est-ce que tu viens')
+    expect(normalise('Pierre Niney est mon acteur préféré.')).toBe('pierre Niney est mon acteur préféré')
+    expect(normalise('a.b')).toBe('a.b')
   })
 
   it('writes the ligatures œ and æ out', () => {

@@ -51,6 +51,7 @@ const SYNTHETIC: Exercise[] = [
     },
   }),
   synthetic('theorie', 'theory', ['choice', 'truefalse', 'type'], {}),
+  synthetic('zinnen', 'phrases', ['choice', 'match', 'type'], {}),
 ]
 
 const EXERCISES = [...content.exercises, ...SYNTHETIC]
