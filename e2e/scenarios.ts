@@ -37,10 +37,10 @@ export async function seedChoiceOnly(
   })
 }
 
-/** "Alleen typen" switched on, with `due` items asked first. */
-export async function seedOnlyTyping(page: Page, due: readonly string[] = []): Promise<void> {
+/** "Alleen typen" switched on, with `due` items asked first and `totalXp` to spend on tips. */
+export async function seedOnlyTyping(page: Page, due: readonly string[] = [], totalXp = 0): Promise<void> {
   await seedStorage(page, {
-    [GLOBAL_KEY]: stored({ totalXp: 0, settings: { muted: false, autoSpeak: true, onlyTyping: true } }),
+    [GLOBAL_KEY]: stored({ totalXp, settings: { muted: false, autoSpeak: true, onlyTyping: true } }),
     [PROGRESS_KEY]: stored({ xp: 0, items: dueItems(due), rules: {}, exercises: {} }),
   })
 }

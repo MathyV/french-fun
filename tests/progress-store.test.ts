@@ -164,6 +164,32 @@ describe('recordAnswer', () => {
   })
 })
 
+describe('spendXp', () => {
+  it('subtracts a tip from the total and the proefwerk, each at most down to 0, and saves', () => {
+    const storage = new FakeStorage()
+    const store = createProgressStore(storage, clock, fakeUpdate())
+    store.recordAnswer('2026-2027/proefwerk-2', { ...ANSWER, xp: 20 })
+    store.recordAnswer(PW, { ...ANSWER, xp: 5 })
+    const events: StoreEvent[] = []
+    store.subscribe((event) => events.push(event))
+    store.spendXp(PW, 8)
+    expect(store.global().totalXp).toBe(17)
+    expect(store.proefwerk(PW).xp).toBe(0)
+    expect(store.proefwerk('2026-2027/proefwerk-2').xp).toBe(20)
+    expect(stored(storage, GLOBAL_KEY)).toMatchObject({ data: { totalXp: 17 } })
+    expect(stored(storage, PW_KEY)).toMatchObject({ data: { xp: 0 } })
+    expect(events).toEqual([{ type: 'changed' }])
+    store.spendXp(PW, 30)
+    expect(store.global().totalXp).toBe(0)
+  })
+
+  it('throws on an amount that is not a whole non-negative number', () => {
+    const store = createProgressStore(new FakeStorage(), clock, fakeUpdate())
+    expect(() => store.spendXp(PW, -1)).toThrow(/invalid xp amount/)
+    expect(() => store.spendXp(PW, 1.5)).toThrow(/invalid xp amount/)
+  })
+})
+
 describe('recordRoundEnd and updateSettings', () => {
   it('counts plays per exercise with the local day', () => {
     const storage = new FakeStorage()

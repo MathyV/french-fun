@@ -68,6 +68,8 @@ export function buildRound(
     requeued: new Set(),
     attempted: new Set(),
     typedHistory,
+    hints: 0,
+    spent: 0,
   }
 }
 

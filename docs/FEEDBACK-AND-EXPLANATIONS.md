@@ -106,6 +106,43 @@ The fields behind each part are in [SESSION.md](SESSION.md#feedback-model).
 TODO: a **contrast example** showing the other case, e.g. *en Belgique* (f) ↔ *au Portugal* (m) ↔ *aux Pays-Bas*
 (mv), and an *Opnieuw proberen* button that generates a similar new item.
 
+## 3b. Tips
+
+Before answering, a student can buy two tips with XP (costs and XP in [SESSION.md](SESSION.md#tips)). The first
+is the explanation of the rules behind the question, worded neutrally so it does not solve it; the second gives
+part of the answer.
+
+**First tip** (`hintExplanation(item, rules)` in `src/core/feedback/hint.ts`): the rule card of every rule the item
+practises, in the order of `item.rules`, with its title, the sentences of its summary and at most
+`MAX_HINT_EXAMPLES` (2) examples, leaving out whatever gives the answer away. What gives it away:
+
+- the words of the accepted answers (without the answer prefix) and of the other options (fixed options other than
+  *waar* / *niet waar*, distractors), except French function words (articles, pronouns, prepositions, *ne*, *pas*,
+  *plus*, *jamais*), compared without accents and case;
+- the word asked about: the infinitive of a conjugation (and its forms, by the stem without its last two letters
+  when the infinitive has 5 letters or more, so *lève* for *lever*), the words of a gap sentence (the place), the
+  French word of a French to Dutch question;
+- the whole answer as a word sequence, such as *en* or *à + le*.
+
+A card is left out when a derivation step of its rule yields the whole answer, or works on the same part of the
+answer as such a step (the preposition: *en voor een vrouwelijk land*, and with an elided *d'* also *de uit een
+vrouwelijk land*), or when its title contains a giving-away word or the answer. Of the other cards, a summary
+sentence is dropped when it contains a giving-away word or the answer (the answers *en* and *de* are also Dutch
+words, so in a Dutch title or summary they do not count), and an example when it contains either; a card without a sentence
+left is left out. So for *Je vais … Allemagne.* the tip explains country versus city, the -e rule and its
+exceptions, but not which preposition a feminine country takes.
+
+Without any card the tip says how long the answer is: *Het antwoord is één woord van 9 letters.* or *Het antwoord
+bestaat uit 2 woorden, van 2 en 6 letters.* A true/false question, where counting would solve it, gets *Lees de zin
+nog eens rustig, woord voor woord: klopt alles?* instead.
+
+TODO: a theory question asks about the rule card itself, so the filtered card can still all but answer a true/false
+question about it (*Na en zet je nog het lidwoord: en la France.* gets the card *en voor een vrouwelijk land*, whose
+summary says the article drops); a per-question neutral hint in the content would fix that.
+
+**Second tip:** for a typed answer the start of each word (*Zo begint het antwoord:* `j_ m_ lè__`); for a choice
+half of the wrong options struck out. True/false has no second tip.
+
 ## 4. Rule cards (content)
 
 Rule cards live in the content data (`rules.json`), one per grammar rule, so new proefwerken

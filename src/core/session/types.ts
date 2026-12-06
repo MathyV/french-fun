@@ -67,6 +67,9 @@ export type Response =
   | { kind: 'option'; index: number }
   | { kind: 'pairs'; pairs: readonly PairResponse[] }
 
+/** Tips bought for a step: none, the explanation, or the explanation and part of the answer. */
+export type HintLevel = 0 | 1 | 2
+
 /** The result of one answer. */
 export interface AnswerOutcome {
   itemKey: ItemKey
@@ -86,6 +89,8 @@ export interface AnswerOutcome {
   chosen?: Distractor
   /** The item's first answer in this round; only first answers change its progress. */
   firstAttempt: boolean
+  /** Tips bought for the step before answering; they lower `xp` (HINT_XP_FACTOR). */
+  hints: HintLevel
 }
 
 /**
@@ -112,6 +117,10 @@ export interface Round {
    * round (true = exact or alternative). Decides the mode of the mixed steps not shown yet.
    */
   typedHistory: readonly boolean[]
+  /** Tips bought for the current step; `next` resets it. */
+  hints: HintLevel
+  /** XP spent on tips in this round. */
+  spent: number
 }
 
 /** End-of-round figures. */
@@ -122,6 +131,8 @@ export interface RoundSummary {
   total: number
   /** XP of every answer, repeats included. */
   xp: number
+  /** XP spent on tips. */
+  spent: number
   /** Rules broken in this round, in the order they were first broken. */
   weakRules: string[]
 }

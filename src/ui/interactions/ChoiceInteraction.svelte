@@ -1,16 +1,18 @@
 <script lang="ts">
-  import { choiceArrowIndex, choiceKeyAction, choiceLayout, isTypingTarget, optionState } from './choice.ts'
+  import { choiceArrowIndex, choiceKeyAction, choiceLayout, choiceTabStop, isTypingTarget, optionState } from './choice.ts'
 
   /**
    * Two to four options as a radio group: a tap or key 1 to 4 only selects, and "Controleer" (or Enter) submits the
    * selected option. After answering, the parent passes `selected` (the chosen index) and `correctIndex` to colour
-   * the options, and sets `disabled`.
+   * the options, and sets `disabled`. Options in `removed` were struck out by a tip: they stay in place, crossed out,
+   * and cannot be picked.
    */
   let {
     options,
     disabled = false,
     selected,
     correctIndex,
+    removed = [],
     onanswer,
   }: {
     /** `lang` marks French option text for screen readers; Dutch options such as waar / niet waar leave it out. */
@@ -18,6 +20,7 @@
     disabled?: boolean
     selected?: number
     correctIndex?: number
+    removed?: readonly number[]
     onanswer: (index: number) => void
   } = $props()
 
@@ -28,8 +31,15 @@
   let pending: number | undefined = $state()
   let group: HTMLUListElement | undefined = $state()
 
+  // A tip can strike out the option picked so far.
+  $effect(() => {
+    if (pending !== undefined && removed.includes(pending)) pending = undefined
+  })
+
+  const tabStop = $derived(choiceTabStop(options.length, pending, removed))
+
   function pick(index: number, focus = false): void {
-    if (disabled) return
+    if (disabled || removed.includes(index)) return
     pending = index
     if (focus) group?.querySelectorAll<HTMLElement>('[role="radio"]')[index]?.focus()
   }
@@ -42,7 +52,7 @@
   /** Arrow keys move the selection within the group, as in any radio group. */
   function onarrow(event: KeyboardEvent): void {
     if (disabled || event.ctrlKey || event.metaKey || event.altKey) return
-    const index = choiceArrowIndex(event.key, options.length, pending)
+    const index = choiceArrowIndex(event.key, options.length, pending, removed)
     if (index === null) return
     event.preventDefault()
     pick(index, true)
@@ -52,7 +62,7 @@
     if (disabled || event.defaultPrevented) return
     const target = event.target instanceof HTMLElement ? event.target : null
     if (isTypingTarget(target?.tagName, target?.isContentEditable ?? false)) return
-    const action = choiceKeyAction(event, options.length, pending)
+    const action = choiceKeyAction(event, options.length, pending, removed)
     if (action === null) return
     event.preventDefault()
     if (action.kind === 'select') pick(action.index)
@@ -66,19 +76,22 @@
   {#each options as option, index (index)}
     {@const state = optionState(index, selected, correctIndex, pending)}
     {@const checked = answered ? index === selected : index === pending}
+    {@const struck = removed.includes(index)}
     <li role="presentation">
       <button
         type="button"
         role="radio"
         class="option {state}"
+        class:removed={struck}
         aria-checked={checked}
-        tabindex={checked || (pending === undefined && selected === undefined && index === 0) ? 0 : -1}
-        {disabled}
+        tabindex={checked || (!answered && index === tabStop) ? 0 : -1}
+        disabled={disabled || struck}
         aria-keyshortcuts={String(index + 1)}
         onclick={() => pick(index)}
       >
         <span class="key" aria-hidden="true">{index + 1}</span>
         <span class="text" lang={option.lang}>{option.text}</span>
+        {#if struck}<span class="visually-hidden">(weggestreept door de tip)</span>{/if}
         {#if state === 'picked'}
           <span class="mark" aria-hidden="true">✓</span>
         {:else if state === 'correct'}
@@ -177,6 +190,16 @@
 
   .option.other {
     opacity: 0.6;
+  }
+
+  .option.removed {
+    border-style: dashed;
+    box-shadow: none;
+    opacity: 0.45;
+  }
+
+  .option.removed .text {
+    text-decoration: line-through;
   }
 
   .submit {

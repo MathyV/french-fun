@@ -54,6 +54,12 @@
       <dt>Verdiend</dt>
       <dd>+{summary.xp} XP</dd>
     </div>
+    {#if summary.spent > 0}
+      <div>
+        <dt>Aan tips besteed</dt>
+        <dd>−{summary.spent} XP</dd>
+      </div>
+    {/if}
   </dl>
 
   {#if weak.length > 0}

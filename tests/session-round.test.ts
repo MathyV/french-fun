@@ -454,7 +454,7 @@ describe('next and summary', () => {
     round = answer(next(round), { kind: 'text', text: 'une écharpe' }, BASE_XP).round // repeat of b, 15
     round = answer(next(round), { kind: 'text', text: 'une écharpe' }, BASE_XP).round // repeat of c, 15
     expect(round.steps).toHaveLength(5)
-    expect(summary(round)).toEqual({ correct: 1, total: 3, xp: 53, weakRules: ['noun-gender'] })
+    expect(summary(round)).toEqual({ correct: 1, total: 3, xp: 53, spent: 0, weakRules: ['noun-gender'] })
     round = next(round)
     expect(round.phase).toBe('done')
     expect(() => currentStep(round)).toThrow(/done/)

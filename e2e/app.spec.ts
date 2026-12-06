@@ -180,6 +180,52 @@ test('a typed question with a fixed subject takes only the rest of the answer', 
   await expect(page.locator('.feedback .verdict')).toContainText(new RegExp(VERDICT_PHRASES.goed.map(escape).join('|')))
 })
 
+test('both tips of a typed question are bought with XP, and the answer then earns none', async ({ page }) => {
+  const key = await keyOf('landen-talen')
+  await seedOnlyTyping(page, [], 100)
+  await open(page, roundHash('landen-talen'))
+  await playUntil(page, key, async (state) => state === 'type')
+  const c = controls(page)
+  const xp = page.locator('.xp-total')
+  const start = await xpOf(xp)
+  const hints = page.getByRole('region', { name: 'Tips' })
+
+  const first = hints.getByRole('button', { name: /^Tip kopen \(−\d+ XP\)$/ })
+  const firstCost = Number(/(\d+) XP/.exec(await first.innerText())?.[1])
+  await first.click()
+  await expect(hints.getByRole('heading', { name: 'Tip' })).toBeVisible()
+  await expect.poll(() => xpOf(xp)).toBe(start - firstCost)
+
+  const second = hints.getByRole('button', { name: /^Nog een tip kopen \(−\d+ XP\)$/ })
+  const secondCost = Number(/(\d+) XP/.exec(await second.innerText())?.[1])
+  await second.click()
+  await expect(hints.getByRole('button')).toHaveCount(0)
+  await expect.poll(() => xpOf(xp)).toBe(start - firstCost - secondCost)
+
+  const answer = await expectedAnswer(page, key)
+  const masked = (await hints.locator('.letters').innerText()).trim()
+  expect(masked).toContain('_')
+  expect(masked[0]).toBe(answer[0])
+  expect(masked.length).toBe(answer.length)
+  // The tips sit below the input: the input keeps its place in the viewport.
+  await expect(c.type).toBeInViewport()
+
+  await c.type.fill(answer)
+  await c.type.press('Enter')
+  await expect(page.locator('.feedback.goed')).toBeVisible()
+  await expect(page.locator('p.xp')).toHaveCount(0)
+  expect(await xpOf(xp)).toBe(start - firstCost - secondCost)
+})
+
+test('a tip cannot be bought without enough XP', async ({ page }) => {
+  await seedChoiceOnly(page, 'theorie')
+  await open(page, roundHash('theorie'))
+  const hints = page.getByRole('region', { name: 'Tips' })
+  const buy = hints.getByRole('button', { name: /^Tip kopen/ })
+  await expect(buy).toBeDisabled()
+  await expect(buy).toHaveAccessibleDescription(/te weinig XP/)
+})
+
 test('a match step takes pairs by drag and drop and by tapping', async ({ page }, testInfo) => {
   await seedChoiceOnly(page, 'landen-talen')
   const key = await keyOf('landen-talen')

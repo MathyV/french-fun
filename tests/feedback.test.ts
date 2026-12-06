@@ -190,7 +190,7 @@ describe('buildFeedback: choice and match', () => {
   })
 
   it('compares a wrong pair with the right side of the item', () => {
-    const outcome: AnswerOutcome = { itemKey: bonnet.key, interaction: 'match', given: 'un gant', kind: 'wrong', xp: 0, diagnosedRules: [], firstAttempt: true }
+    const outcome: AnswerOutcome = { itemKey: bonnet.key, interaction: 'match', given: 'un gant', kind: 'wrong', xp: 0, diagnosedRules: [], firstAttempt: true, hints: 0 }
     expect(buildFeedback(bonnet, outcome, CARDS)).toMatchObject({ verdict: 'fout', given: 'un gant', correct: 'un bonnet' })
   })
 })

@@ -13,3 +13,5 @@ export {
   wordDiff,
 } from './feedback.ts'
 export type { Feedback, FeedbackStep, Span, Verdict } from './feedback.ts'
+export { generalHint, hintExplanation, MAX_HINT_EXAMPLES, TRUE_FALSE_HINT } from './hint.ts'
+export type { HintCard, HintExplanation } from './hint.ts'

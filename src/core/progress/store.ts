@@ -26,6 +26,11 @@ export interface AnswerRecord {
   /** A further answer to an item already answered in the round: it adds XP and changes no Leitner box. */
   repeat?: true
   /**
+   * Tips bought before the answer. After the second tip a correct answer does not count as known: the item's box
+   * does not rise (leitner.ts).
+   */
+  hints?: 1 | 2
+  /**
    * Set for an item's first answer in a round when it was typed: the exercise it was asked in and whether it was
    * exact or an alternative. It goes into the exercise's typing history.
    */
@@ -47,6 +52,11 @@ export interface ProgressStore {
   recordAnswer(pwKey: string, record: AnswerRecord): void
   /** Counts a play of the exercise, keeps the round's end time and awards the badges the round earned. */
   recordRoundEnd(pwKey: string, exerciseId: string, end: RoundEnd): void
+  /**
+   * Pays for a tip: subtracts `amount` from the global total XP and from the proefwerk's XP, each at most down to 0.
+   * Throws for an amount that is not a non-negative whole number.
+   */
+  spendXp(pwKey: string, amount: number): void
   updateSettings(patch: Partial<Settings>): void
   /** Every notice of this session so far, oldest first, including those raised before anyone subscribed. */
   notices(): readonly StorageNotice[]
@@ -202,6 +212,16 @@ export function createProgressStore(
       const badges = badgeRoundEnd(globalEntry.value, pwKey, nextProefwerk, end, now, today)
       commit(entry, nextProefwerk)
       commit(globalEntry, { ...globalEntry.value, badges })
+      save(entry)
+      save(globalEntry)
+      emit({ type: 'changed' })
+    },
+
+    spendXp(pwKey, amount) {
+      if (!Number.isInteger(amount) || amount < 0) throw new Error(`invalid xp amount ${amount}`)
+      const entry = proefwerkEntry(pwKey)
+      commit(entry, { ...entry.value, xp: Math.max(0, entry.value.xp - amount) })
+      commit(globalEntry, { ...globalEntry.value, totalXp: Math.max(0, globalEntry.value.totalXp - amount) })
       save(entry)
       save(globalEntry)
       emit({ type: 'changed' })

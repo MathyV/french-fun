@@ -82,3 +82,14 @@ test('screenshots: typed conjugation step', async ({ page }, testInfo) => {
   await expect(page.getByText('Met het onderwerp erbij.')).toBeVisible()
   await shoot(page, testInfo, '10-conjugation-step')
 })
+
+test('screenshots: typed step with both tips', async ({ page }, testInfo) => {
+  await seedOnlyTyping(page, [], 100)
+  await open(page, roundHash('wederkerende-werkwoorden'))
+  await expect(controls(page).type).toBeVisible()
+  const hints = page.getByRole('region', { name: 'Tips' })
+  await hints.getByRole('button', { name: /^Tip kopen/ }).click()
+  await hints.getByRole('button', { name: /^Nog een tip kopen/ }).click()
+  await expect(hints.locator('.letters')).toBeVisible()
+  await shoot(page, testInfo, '11-typed-step-tips')
+})

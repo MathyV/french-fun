@@ -136,7 +136,11 @@ the Leitner rules in `leitner.ts`. The store adds `record.xp` to the proefwerk's
 `typed` (an item's first typed answer in a round; the exercise's entry is created with 0 plays when it has none),
 updates the global daily XP and streak with `addDailyXp` and the badge counters with `badgeAnswer`, saves both
 documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId, end)` counts a play of the exercise and awards
-badges with `badgeRoundEnd` (see [Badges](#badges)). `clock` gives the current time: `today` is its local day.
+badges with `badgeRoundEnd` (see [Badges](#badges)). `spendXp(pwKey, amount)` pays for a tip (see
+[SESSION.md](SESSION.md#tips)): it subtracts the whole number `amount` from the global `totalXp` and from the
+proefwerk's `xp`, each at most down to 0, saves both documents and emits `changed`. It leaves today's XP for the
+daily goal as it is: the goal counts XP earned. Tips change no stored shape. `clock` gives the current time: `today`
+is its local day.
 
 ## Daily goal and streak
 
@@ -237,6 +241,10 @@ a record with `repeat: true` (a further answer to an item already answered in th
 - **Item.** `exact` and `alternative` move it up one box (at most 5); every outcome that counts as a mistake in
   `OUTCOME_POLICY` (`accent`, `diagnosis`, `typo`, `wrong`) puts it in box 1. An unseen item starts in box 1, so a
   first correct answer puts it in box 2. `seen` counts every answer, `wrong` every mistake.
+- **After the second tip** (`record.hints === 2`) a correct answer is not known yet: the item stays in its box (an
+  unseen one in box 1), due again by that box's interval, `seen` + 1, `wrong` unchanged, and its rules are left as
+  after a mistake that did not diagnose them. A correct answer after only the first tip counts as correct; a mistake
+  after tips is a mistake.
 - **Rules.** Each rule the item practises and each rule the checker diagnosed (`brokenRules`, also those of an
   `accent` answer) is looked at:
   - diagnosed: box 1, due today, `wrong` + 1;

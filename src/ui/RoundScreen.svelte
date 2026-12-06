@@ -4,11 +4,12 @@
   import type { PreparedExercise } from '../core/generators/index.ts'
   import { localDay, newBadges, roundDaily } from '../core/progress/index.ts'
   import type { AnswerRecord, GlobalProgress } from '../core/progress/index.ts'
-  import { summary } from '../core/session/index.ts'
+  import { hintOffer, summary } from '../core/session/index.ts'
   import type { Response } from '../core/session/index.ts'
   import { createRoundSounds } from './audio/round-sounds.ts'
   import ErrorScreen from './ErrorScreen.svelte'
   import FeedbackPanel from './feedback/FeedbackPanel.svelte'
+  import HintPanel from './feedback/HintPanel.svelte'
   import RoundSummary from './feedback/RoundSummary.svelte'
   import ChoiceInteraction from './interactions/ChoiceInteraction.svelte'
   import MatchInteraction from './interactions/MatchInteraction.svelte'
@@ -18,6 +19,7 @@
     matchResponse,
     matchScore,
     playAnswer,
+    playHint,
     playNext,
     playRetype,
     roundProgress,
@@ -69,6 +71,7 @@
   const earnedBadges = $derived(
     round?.phase === 'done' ? newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey) : [],
   )
+  const offer = $derived(round === undefined ? null : hintOffer(round, exercise.baseXp, progress.global.totalXp))
 
   function guarded(action: () => void): void {
     try {
@@ -118,6 +121,15 @@
       save(result.records)
       sounds.answered(play.round.outcomes.slice(play.stepStart))
       mascot = onAnswer(mascot, play, pickPhrase)
+    })
+  }
+
+  function onhint(): void {
+    guarded(() => {
+      if (play === null) return
+      const bought = playHint(play, exercise.baseXp, rules)
+      play = bought.play
+      progress.store.spendXp(loaded.pwKey, bought.cost)
     })
   }
 
@@ -231,7 +243,18 @@
               disabled={view.answered || confirmingStop}
               selected={view.selected}
               correctIndex={view.correctIndex}
+              removed={view.removed}
               onanswer={(index) => respond({ kind: 'option', index })}
+            />
+          {/if}
+          {#if !view.answered}
+            <HintPanel
+              {offer}
+              explanation={play.explanation}
+              masked={view.masked}
+              interaction={view.interaction}
+              disabled={confirmingStop}
+              onbuy={onhint}
             />
           {/if}
         {:else}

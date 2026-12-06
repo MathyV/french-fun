@@ -14,7 +14,7 @@ import {
 } from '../src/ui/audio/sounds.ts'
 
 function outcome(kind: OutcomeKind): AnswerOutcome {
-  return { itemKey: 'vocab:x', interaction: 'type', given: 'x', kind, xp: 0, diagnosedRules: [], firstAttempt: true }
+  return { itemKey: 'vocab:x', interaction: 'type', given: 'x', kind, xp: 0, diagnosedRules: [], firstAttempt: true, hints: 0 }
 }
 
 describe('stepResult', () => {

@@ -13,12 +13,25 @@ export {
   typeShare,
   typingFactor,
 } from './mode.ts'
-export { answer, answerXp, currentStep, next, REQUEUE_DISTANCE, retype, summary } from './round.ts'
+export { answer, answerXp, currentStep, next, notKnown, REQUEUE_DISTANCE, retype, summary } from './round.ts'
+export {
+  answerRest,
+  buyHint,
+  fullXp,
+  HINT_XP_FACTOR,
+  hintCost,
+  hintLevels,
+  hintOffer,
+  maskedAnswer,
+  removedOptions,
+} from './hints.ts'
+export type { HintOffer } from './hints.ts'
 export type { AnswerResult } from './round.ts'
 export { selectSeeds } from './select.ts'
 export type { SelectRequest } from './select.ts'
 export type {
   AnswerOutcome,
+  HintLevel,
   MatchStep,
   Option,
   PairResponse,

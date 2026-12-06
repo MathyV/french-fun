@@ -12,21 +12,27 @@ classified is in [CHECKER.md](CHECKER.md); what an explanation contains is in
 ## API
 
 ```ts
-import { answer, buildRound, next, retype, summary } from '../core/session/index.ts'
-import { buildFeedback } from '../core/feedback/index.ts'
+import { answer, buildRound, buyHint, hintOffer, next, retype, summary } from '../core/session/index.ts'
+import { buildFeedback, hintExplanation } from '../core/feedback/index.ts'
 
 let round = buildRound(prepared, seeds, progress, rng, { onlyTyping: settings.onlyTyping })
+hintOffer(round, exercise.baseXp, totalXp)         // { level: 1, cost: 8, affordable: true }, or null
+const tip = buyHint(round, exercise.baseXp)        // { round, level: 1, cost: 8 }
+store.spendXp(pwKey, tip.cost)
+round = tip.round
+hintExplanation(item, rulesById)                   // the first tip's neutral rule cards
 const result = answer(round, { kind: 'text', text: 'je me leve' }, exercise.baseXp)
 result.records.forEach((record) => store.recordAnswer(pwKey, record))
 const feedback = buildFeedback(item, result.outcome, rulesById)
 round = result.round                               // phase 'retype'
 round = retype(round, 'je me lève').round          // phase 'feedback'
 round = next(round)                                // phase 'ask' or 'done'
-summary(round)                                     // { correct, total, xp, weakRules }
+summary(round)                                     // { correct, total, xp, spent, weakRules }
 ```
 
 `Round` is immutable: every function returns a new one. Invalid calls throw: answering outside `ask`, a response
-that does not fit the step, `next` outside `feedback`, `retype` outside `retype`.
+that does not fit the step (or picks an option a tip struck out), `next` outside `feedback`, `retype` outside
+`retype`, buying a tip outside `ask`, on a match step or beyond the step's last tip.
 
 ## Building a round
 
@@ -106,12 +112,13 @@ round with "Alleen typen" has no match step.
 XP of an answer:
 
 ```
-xp = round(baseXp × OUTCOME_POLICY[kind].xpFactor × INTERACTION_XP[interaction])
+xp = round(baseXp × OUTCOME_POLICY[kind].xpFactor × INTERACTION_XP[interaction] × HINT_XP_FACTOR[hints])
 ```
 
 with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, type 1.5 (decision D5, see
-[CHECKER.md](CHECKER.md#xp-per-interaction)). With `baseXp` 10: a typed exact answer earns 15, a typed accent error,
-missing article or typo 8, a choice 10, a true/false answer or a pair 5, a diagnosis or wrong answer 0.
+[CHECKER.md](CHECKER.md#xp-per-interaction)) and `HINT_XP_FACTOR` 1 without tips, 0.5 after the first and 0 after
+the second (see [Tips](#tips)). With `baseXp` 10: a typed exact answer earns 15, a typed accent error, missing
+article or typo 8, a choice 10, a true/false answer or a pair 5, a diagnosis or wrong answer 0.
 
 **Answer prefix.** An item with `answerPrefix` (such as the subject `je` of a theory question) shows that text in
 front of the input, and the student types only the rest. `typedAnswer` makes the whole answer: the prefix and the
@@ -121,9 +128,9 @@ the checker rates higher counts, the joined one on a tie: after `nous`, `nous re
 *nous nous reposons*. The outcome's `given`, the feedback and the retype all work on the whole answer.
 
 **Records.** Every answer returns an `AnswerRecord` (`{ itemKey, outcome, xp, rules: item.rules, brokenRules }`)
-for the progress store. An item's first answer in the round that was typed also carries
-`typed: { exerciseId, correct }` (correct for `exact` and `alternative`), which the store appends to the exercise's
-typing history. Only an item's first answer in the round updates the Leitner boxes; a later answer to the
+for the progress store, with `hints: 1 | 2` when tips were bought for it. An item's first answer in the round that
+was typed also carries `typed: { exerciseId, correct }` (correct for `exact` and `alternative` without the second
+tip), which the store appends to the exercise's typing history. Only an item's first answer in the round updates the Leitner boxes; a later answer to the
 same item is marked `repeat: true`: it earns XP, stored and shown in the summary alike, and changes no box.
 
 **Repetition.** A first answer that counts as a mistake (`OUTCOME_POLICY[kind].countsAsMistake`) on a single step
@@ -134,6 +141,43 @@ match step took it), in the order of the match step's items. Its answer is a rep
 **Retyping.** When the outcome's policy asks for it (accent errors, missing articles and typos), the round goes to `retype`.
 `retype(round, text)` reads the text after the answer prefix as `answer` does and accepts only an exact answer or an accepted alternative and then moves to `feedback`;
 anything else leaves the round in `retype`. Retyping earns no XP.
+
+## Tips
+
+`src/core/session/hints.ts`. A single step (choice, true/false, typed) offers tips while the round is in `ask`; a
+match step offers none. `round.hints` counts the tips bought for the current step (0, 1 or 2) and `next` resets it;
+`round.spent` adds up their cost.
+
+| | First tip | Second tip |
+|---|---|---|
+| Cost (`hintCost`) | `round(full × 0.5)` | `full` minus the first |
+| Shows | `hintExplanation` (see [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md#3b-tips)) | typed: `maskedAnswer`; choice: `removedOptions` struck out |
+| The answer then earns | half its XP | no XP |
+
+`full` is `fullXp(baseXp, interaction)` = `round(baseXp × INTERACTION_XP[interaction])`, the XP of a correct answer
+without tips, so both tips together cost exactly that. With `baseXp` 10 a typed step's tips cost 8 and 7, a choice's
+5 and 5, a true/false step's 3.
+
+- `maskedAnswer(item)`: the expected answer without its answer prefix, each word with the first half of its letters
+  (rounded down, at least one) and every further letter replaced by `_`; apostrophes, hyphens and punctuation stay:
+  *je me lève* is `j_ m_ lè__`, *d'Italie* is `d'It____`.
+- `removedOptions(step)`: half of a choice's wrong options, rounded up, but at most all but one; the least plausible
+  first (a distractor later in `item.distractors`, a fixed option before those). The option indices stay as they
+  are; answering a struck-out option throws.
+- `hintLevels(step)`: 0 for a match step, 1 for true/false, for a choice with one wrong option and for a typed answer
+  the mask would show whole (such as *à*), 2 otherwise.
+- `hintOffer(round, baseXp, totalXp)`: the next tip of the current step with its cost and whether the total XP pays
+  it; null outside `ask` or when there is none.
+- `buyHint(round, baseXp)`: records the tip and returns its level and cost. The caller pays it with
+  `ProgressStore.spendXp(pwKey, cost)`, which subtracts it from the total XP and the proefwerk's XP at once, never
+  below 0 (see [PROGRESS.md](PROGRESS.md#recording-answers)).
+
+A correct answer after tips is still `exact` or `alternative`: the feedback says *goed* and the sound streak goes on.
+After the second tip the item is not known yet: its record has `hints: 2`, so its Leitner box does not rise (see
+[PROGRESS.md](PROGRESS.md#updating-after-an-answer)) and its typed result counts as not correct (`notKnown`); it is
+not asked again in the round, as it was no mistake, but comes back by its box. After the first tip it counts as
+known. For the badges a correct answer after tips is a correct answer: it extends the run of correct answers, and a
+round whose first answers were all correct is perfect.
 
 ## Phases
 
@@ -152,8 +196,8 @@ stateDiagram-v2
 
 ## Summary
 
-`summary(round)` returns `correct` (first answers that are `exact` or `alternative`), `total` (items answered),
-`xp` (every answer, repeats included) and `weakRules` (rules broken in the round, in the order they were first
+`summary(round)` returns `correct` (first answers that are `exact` or `alternative`, with or without tips), `total`
+(items answered), `xp` (every answer, repeats included), `spent` (XP paid for tips) and `weakRules` (rules broken in the round, in the order they were first
 broken).
 
 The stored XP grows by the summary's `xp`: the record of a repeat (including the choice step asked again for a wrong
@@ -195,7 +239,12 @@ the real content through it.
 3. **Answer.** `playAnswer` calls `answer` with the exercise's `baseXp` and builds the feedback with the
    proefwerk's rule cards. The screen shows the earned XP briefly and FeedbackPanel; an accent error, missing article or typo asks to
    retype the answer first (`playRetype`). In a choice or true/false step a tap or key 1 to 4 only selects an option (marked by border and check mark); *Controleer*
-   (or Enter, once an option is selected) submits it, and a later tap changes the selection until then. In a match step the student first builds every pair: a French card
+   (or Enter, once an option is selected) submits it, and a later tap changes the selection until then. Below the
+   answer field of a single step, HintPanel offers the next tip (*Tip kopen (−8 XP)*, then *Nog een tip kopen
+   (−7 XP)*) with one line on what it does, or, when the total XP is too low, a disabled button with *Je hebt nog te
+   weinig XP voor deze tip.* `playHint` buys it and the screen pays it with `spendXp` at once. The bought tips show
+   in the same place: *Zo begint het antwoord:* with the masked answer, then the first tip's cards; struck-out
+   options stay in place, dashed and crossed out, and cannot be picked by tap, number key or arrow key. In a match step the student first builds every pair: a French card
    goes into a Dutch slot by dragging it (Pointer Events, so finger and mouse alike; only the cards have
    `touch-action: none`, the page still scrolls), by tapping the card and then the slot, or with the keyboard
    (Enter or Space on a card, then on a slot; Escape drops the selection). A placed card can be dragged or tapped
@@ -206,8 +255,8 @@ the real content through it.
    `src/ui/interactions/match.ts`.
 4. **Verder.** `playNext` goes to the next step. After the last one the round is `done`: the screen calls
    `recordRoundEnd` with `roundEnd(round, exercises)` (whether the round was perfect, and the exercises and seeds of
-   the proefwerk, for the badges) and shows RoundSummary, with *Nog een ronde* (a new round) and *Terug naar het
-   overzicht*. The summary lists the badges the round earned: `newBadges` compares the earned badges at the start
+   the proefwerk, for the badges) and shows RoundSummary (with *Aan tips besteed* when tips were bought), with
+   *Nog een ronde* (a new round) and *Terug naar het overzicht*. The summary lists the badges the round earned: `newBadges` compares the earned badges at the start
    of the round with those at its end. The screen keeps them in `earnedBadges`, the signal for the mascot's
    celebrating mood.
 

@@ -1,0 +1,176 @@
+// What the first tip shows: the rule cards of the rules an item practises, worded neutrally so they explain the
+// rule without solving the question. Node-runnable. See docs/FEEDBACK-AND-EXPLANATIONS.md, section "Tips".
+import { normalise, stripAccents } from '../checker/index.ts'
+import type { Rule } from '../content/schema.ts'
+import type { Item } from '../generators/index.ts'
+import { answerRest } from '../session/index.ts'
+
+/** A rule card as the first tip shows it: the summary's sentences and the examples that give nothing away. */
+export interface HintCard {
+  ruleId: string
+  title: string
+  summary: string
+  examples: { fr: string; nl: string }[]
+}
+
+/** The first tip: neutral rule cards, or general facts about the answer when no card is left. */
+export interface HintExplanation {
+  cards: HintCard[]
+  /** Dutch sentences, set only when `cards` is empty. */
+  general: string[]
+}
+
+/** Examples a card of the first tip shows at most, so the tip stays short. */
+export const MAX_HINT_EXAMPLES = 2
+
+/** French words too common to give an answer away: articles, pronouns, prepositions and the negation. */
+const FUNCTION_WORDS = new Set(
+  [
+    'le', 'la', 'les', "l'", 'un', 'une', 'des', 'de', 'du', "d'", 'a', 'au', 'aux', 'en', 'y',
+    'je', "j'", 'tu', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'elles',
+    'me', "m'", 'te', "t'", 'se', "s'", 'ne', "n'", 'pas', 'plus', 'jamais',
+  ],
+)
+
+/** The two fixed options of a true/false question: they say nothing about the answer. */
+const TRUE_FALSE = new Set(['waar', 'niet waar'])
+
+/** French answers that are also common Dutch words, so a Dutch sentence containing them does not name them. */
+const DUTCH_WORDS = new Set(['en', 'de'])
+
+/** The first tip of a true/false question without a card: counting the words of waar or niet waar would solve it. */
+export const TRUE_FALSE_HINT = 'Lees de zin nog eens rustig, woord voor woord: klopt alles?'
+
+/** Words of a text in lower case without accents; an elided word (d', l') is a word of its own. */
+function words(text: string): string[] {
+  return stripAccents(normalise(text)).toLowerCase().match(/\p{L}+'?/gu) ?? []
+}
+
+function containsSequence(haystack: readonly string[], needle: readonly string[]): boolean {
+  if (needle.length === 0) return false
+  for (let start = 0; start + needle.length <= haystack.length; start++) {
+    if (needle.every((word, offset) => haystack[start + offset] === word)) return true
+  }
+  return false
+}
+
+/** The infinitive of a verb label such as `se lever` or `s'habiller`, without its pronoun. */
+function infinitive(verbLabel: string): string {
+  const last = words(verbLabel).at(-1) ?? ''
+  return last.replace(/^\p{L}'/u, '')
+}
+
+/** What gives the answer away: its words, those of the other options, and the word the question is about. */
+interface Giveaway {
+  /** Words that must not appear (folded). */
+  words: Set<string>
+  /** Stems: a word starting with one gives a form of the verb away. */
+  stems: string[]
+  /** The words of each accepted answer, without the answer prefix. */
+  answers: string[][]
+}
+
+function giveaway(item: Item): Giveaway {
+  const prefix = item.answerPrefix
+  const rest = (text: string): string => (prefix !== undefined && text.startsWith(prefix) ? text.slice(prefix.length) : text)
+  const answers = [answerRest(item), ...(item.check.alternatives ?? []).map(rest)].map(words)
+  const options = [
+    ...(item.fixedOptions ?? []).filter((option) => !TRUE_FALSE.has(normalise(option).toLowerCase())),
+    ...item.distractors.map((distractor) => distractor.text),
+  ].map(words)
+  const found = new Set<string>()
+  for (const word of [...answers, ...options].flat()) if (!FUNCTION_WORDS.has(word)) found.add(word)
+  const stems: string[] = []
+  const prompt = item.prompt
+  switch (prompt.kind) {
+    case 'conjugate': {
+      const verb = infinitive(prompt.verbLabel)
+      if (verb !== '') found.add(verb)
+      // The stem without the ending (-er, -ir, -re) finds the verb's forms; shorter stems would hide every text.
+      if (verb.length >= 5) stems.push(verb.slice(0, -2))
+      break
+    }
+    case 'gap':
+      for (const word of words(`${prompt.before} ${prompt.after}`)) if (!FUNCTION_WORDS.has(word)) found.add(word)
+      break
+    case 'translate':
+      if (prompt.from === 'fr') for (const word of words(prompt.text)) if (!FUNCTION_WORDS.has(word)) found.add(word)
+      break
+    case 'question':
+      break
+  }
+  return { words: found, stems, answers }
+}
+
+function reveals(text: string, away: Giveaway): boolean {
+  return words(text).some((word) => away.words.has(word) || away.stems.some((stem) => word.startsWith(stem)))
+}
+
+/** Whether `text` contains a whole accepted answer; in a Dutch text an answer that is also a Dutch word does not count. */
+function namesAnswer(text: string, away: Giveaway, dutch = false): boolean {
+  const own = words(text)
+  return away.answers.some((answer) => !(dutch && answer.length === 1 && DUTCH_WORDS.has(answer[0])) && containsSequence(own, answer))
+}
+
+/**
+ * Rules whose derivation step yields the whole answer, and the rules of the other steps on the same part of it
+ * (such as the preposition): their cards state the answer, as `en voor een vrouwelijk land` does for `en`.
+ */
+function answeringRules(item: Item): Set<string> {
+  const answer = words(answerRest(item)).join(' ')
+  const parts = new Set(item.derivation.filter((step) => words(step.output).join(' ') === answer).map((step) => step.part))
+  return new Set(item.derivation.filter((step) => parts.has(step.part)).map((step) => step.rule))
+}
+
+/** Sentences of a Dutch text: split after a full stop, question or exclamation mark. */
+function sentences(text: string): string[] {
+  return text.split(/(?<=[.!?])\s+/u).filter((sentence) => sentence.trim() !== '')
+}
+
+/**
+ * The first tip for `item`: the card of every rule it practises, in the order of `item.rules`, as long as it does
+ * not give the answer away. A card is left out when a derivation step of its rule yields the answer (or works on
+ * the same part as such a step), or when its title names the answer, another option or the word asked about. Of the
+ * other cards, the summary keeps only the sentences and the examples only those that do not (at most
+ * MAX_HINT_EXAMPLES); a card with no
+ * sentence left is left out too. Without any card, `general` says how many words and letters the answer has, or
+ * for a true/false question asks to read the sentence again.
+ */
+export function hintExplanation(item: Item, rules: ReadonlyMap<string, Rule>): HintExplanation {
+  const away = giveaway(item)
+  const answering = answeringRules(item)
+  const cards: HintCard[] = []
+  for (const ruleId of item.rules) {
+    const card = rules.get(ruleId)
+    if (card === undefined || answering.has(ruleId)) continue
+    if (reveals(card.title, away) || namesAnswer(card.title, away, true)) continue
+    const summary = sentences(card.summary).filter((sentence) => !reveals(sentence, away) && !namesAnswer(sentence, away, true))
+    if (summary.length === 0) continue
+    const examples = card.examples
+      .filter((example) => !reveals(example.fr, away) && !namesAnswer(example.fr, away))
+      .slice(0, MAX_HINT_EXAMPLES)
+      .map((example) => ({ fr: example.fr, nl: example.nl }))
+    cards.push({ ruleId, title: card.title, summary: summary.join(' '), examples })
+  }
+  return { cards, general: cards.length > 0 ? [] : generalHint(item) }
+}
+
+/**
+ * How many words the answer (without its prefix) has and how many letters each word has, in Dutch; for a
+ * true/false question TRUE_FALSE_HINT.
+ */
+export function generalHint(item: Item): string[] {
+  if (TRUE_FALSE.has(normalise(item.check.expected).toLowerCase())) return [TRUE_FALSE_HINT]
+  const counts = answerRest(item)
+    .split(/\s+/u)
+    .filter((word) => word !== '')
+    .map((word) => (word.match(/\p{L}/gu) ?? []).length)
+  if (counts.length === 1) return [`Het antwoord is één woord van ${letters(counts[0])}.`]
+  const list = counts.map(String)
+  const last = list.pop()
+  return [`Het antwoord bestaat uit ${counts.length} woorden, van ${list.join(', ')} en ${last} letters.`]
+}
+
+function letters(count: number): string {
+  return count === 1 ? '1 letter' : `${count} letters`
+}

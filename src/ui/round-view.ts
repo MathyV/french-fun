@@ -3,13 +3,24 @@
 // Node test exactly as the screen plays it. See docs/SESSION.md, section "Round screen".
 import * as v from 'valibot'
 import type { Exercise, Rule } from '../core/content/schema.ts'
-import { buildFeedback } from '../core/feedback/index.ts'
-import type { Feedback } from '../core/feedback/index.ts'
+import { buildFeedback, hintExplanation } from '../core/feedback/index.ts'
+import type { Feedback, HintExplanation } from '../core/feedback/index.ts'
 import { ItemsPerRoundSchema } from '../core/generators/index.ts'
 import type { Item, PreparedExercise, Prompt, Rng } from '../core/generators/index.ts'
 import type { AnswerRecord, Day, ProefwerkProgress, RoundEnd } from '../core/progress/index.ts'
-import { answer, buildRound, currentStep, next, retype, selectSeeds, summary } from '../core/session/index.ts'
-import type { Response, Round, SingleInteraction } from '../core/session/index.ts'
+import {
+  answer,
+  buildRound,
+  buyHint,
+  currentStep,
+  maskedAnswer,
+  next,
+  removedOptions,
+  retype,
+  selectSeeds,
+  summary,
+} from '../core/session/index.ts'
+import type { HintLevel, Response, Round, SingleInteraction } from '../core/session/index.ts'
 import type { MatchPair } from './interactions/match.ts'
 
 /** Items in one round of `exercise`: its config's `itemsPerRound`, 10 when it has none. */
@@ -61,10 +72,23 @@ export interface Play {
   selected: number | undefined
   /** The last retyped answer was not accepted. */
   retypeRejected: boolean
+  /** The first tip of the current step once it is bought, null before. */
+  explanation: HintExplanation | null
 }
 
 export function startPlay(round: Round): Play {
-  return { round, stepStart: round.outcomes.length, feedback: null, selected: undefined, retypeRejected: false }
+  return { round, stepStart: round.outcomes.length, feedback: null, selected: undefined, retypeRejected: false, explanation: null }
+}
+
+/**
+ * Buys the next tip of the current step. Returns what it costs: the caller subtracts that from the stored XP right
+ * away. The first tip's explanation is built from the proefwerk's rule cards. Throws as `buyHint` does.
+ */
+export function playHint(play: Play, baseXp: number, rules: ReadonlyMap<string, Rule>): { play: Play; cost: number } {
+  const step = currentStep(play.round)
+  const bought = buyHint(play.round, baseXp)
+  const explanation = bought.level === 1 && step.kind === 'single' ? hintExplanation(step.item, rules) : play.explanation
+  return { play: { ...play, round: bought.round, explanation }, cost: bought.cost }
 }
 
 /**
@@ -141,6 +165,12 @@ export type StepView =
       /** The correct answer for the gap of a gap prompt once the step is answered, null before. */
       filled: string | null
       answered: boolean
+      /** Tips bought for the step. */
+      hints: HintLevel
+      /** The second tip of a typed step: the answer with the first half of each word's letters, null before. */
+      masked: string | null
+      /** Options the second tip of a choice step struck out. */
+      removed: number[]
     }
   | {
       kind: 'match'
@@ -199,6 +229,9 @@ export function stepView(play: Play): StepView {
     correctIndex: answered && options.length > 0 ? options.findIndex((option) => option.correct) : undefined,
     filled: answered && play.feedback !== null ? play.feedback.correct : null,
     answered,
+    hints: round.hints,
+    masked: round.hints === 2 && step.interaction === 'type' ? maskedAnswer(step.item) : null,
+    removed: round.hints === 2 ? removedOptions(step) : [],
   }
 }
 

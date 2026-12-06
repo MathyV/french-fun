@@ -6,8 +6,9 @@ import type { OutcomeKind, ScoredInteraction } from '../checker/index.ts'
 import type { Item, ItemKey } from '../generators/index.ts'
 import { appendTyped } from '../progress/index.ts'
 import type { AnswerRecord } from '../progress/index.ts'
+import { HINT_XP_FACTOR, removedOptions } from './hints.ts'
 import { typedByDraw } from './mode.ts'
-import type { AnswerOutcome, MatchStep, Response, Round, RoundSummary, SingleStep, Step } from './types.ts'
+import type { AnswerOutcome, HintLevel, MatchStep, Response, Round, RoundSummary, SingleStep, Step } from './types.ts'
 
 /** A first-answer mistake comes back this many steps later. */
 export const REQUEUE_DISTANCE = 3
@@ -23,9 +24,9 @@ export interface AnswerResult {
   records: AnswerRecord[]
 }
 
-/** XP of one answer: round(baseXp x outcome factor x interaction weight). */
-export function answerXp(baseXp: number, kind: OutcomeKind, interaction: ScoredInteraction): number {
-  return Math.round(baseXp * OUTCOME_POLICY[kind].xpFactor * INTERACTION_XP[interaction])
+/** XP of one answer: round(baseXp x outcome factor x interaction weight x tip factor). */
+export function answerXp(baseXp: number, kind: OutcomeKind, interaction: ScoredInteraction, hints: HintLevel = 0): number {
+  return Math.round(baseXp * OUTCOME_POLICY[kind].xpFactor * INTERACTION_XP[interaction] * HINT_XP_FACTOR[hints])
 }
 
 /**
@@ -54,6 +55,9 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
     if (response.kind !== 'option') throw new Error(`a ${interaction} step needs an option response, got "${response.kind}"`)
     const option = step.options?.[response.index]
     if (option === undefined) throw new Error(`option ${response.index} does not exist for item "${item.key}"`)
+    if (round.hints === 2 && removedOptions(step).includes(response.index)) {
+      throw new Error(`option ${response.index} of item "${item.key}" was struck out by a tip`)
+    }
     if (option.correct) {
       judged = { given: option.text, kind: 'exact', diagnosedRules: [] }
     } else {
@@ -62,7 +66,7 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
     }
   }
 
-  const { outcome, record } = conclude(round, item, interaction, judged, baseXp)
+  const { outcome, record } = conclude(round, item, interaction, judged, baseXp, round.hints)
   const requeued = requeue(round, [{ outcome, step }])
   const attempted = new Set([...round.attempted, item.key])
   let { steps } = requeued
@@ -97,7 +101,7 @@ function answerPairs(round: Round, step: MatchStep, response: Response, baseXp: 
     const right = given.get(item.key)
     if (right === undefined) throw new Error(`item "${item.key}" has no pair`)
     const kind = item.pair?.right === right ? 'exact' : 'wrong'
-    return { ...conclude(round, item, 'match', { given: right, kind, diagnosedRules: [] }, baseXp), step: step.retries[index] }
+    return { ...conclude(round, item, 'match', { given: right, kind, diagnosedRules: [] }, baseXp, 0), step: step.retries[index] }
   })
   const outcomes = judgedPairs.map((judged) => judged.outcome)
   const next: Round = {
@@ -144,20 +148,30 @@ function replan(steps: readonly Step[], index: number, attempted: ReadonlySet<st
   })
 }
 
+/**
+ * Whether an answer shows the student does not know the item yet: a mistake, or a correct answer after the second
+ * tip, which gave away part of it. Such a typed first answer counts as not correct in the typing history.
+ */
+export function notKnown(outcome: Pick<AnswerOutcome, 'kind' | 'hints'>): boolean {
+  return OUTCOME_POLICY[outcome.kind].countsAsMistake || outcome.hints === 2
+}
+
 function conclude(
   round: Round,
   item: Item,
   interaction: ScoredInteraction,
   judged: Judged,
   baseXp: number,
+  hints: HintLevel,
 ): { outcome: AnswerOutcome; record: AnswerRecord } {
   const firstAttempt = !round.attempted.has(item.key)
   const outcome: AnswerOutcome = {
     itemKey: item.key,
     interaction,
     ...judged,
-    xp: answerXp(baseXp, judged.kind, interaction),
+    xp: answerXp(baseXp, judged.kind, interaction, hints),
     firstAttempt,
+    hints,
   }
   const record: AnswerRecord = {
     itemKey: item.key,
@@ -166,8 +180,9 @@ function conclude(
     rules: item.rules,
     brokenRules: outcome.diagnosedRules,
     ...(firstAttempt ? {} : { repeat: true as const }),
+    ...(hints === 0 ? {} : { hints }),
     ...(firstAttempt && interaction === 'type'
-      ? { typed: { exerciseId: item.exerciseId, correct: judged.kind === 'exact' || judged.kind === 'alternative' } }
+      ? { typed: { exerciseId: item.exerciseId, correct: !notKnown(outcome) } }
       : {}),
   }
   return { outcome, record }
@@ -190,7 +205,7 @@ export function retype(round: Round, text: string): { round: Round; accepted: bo
 export function next(round: Round): Round {
   if (round.phase !== 'feedback') throw new Error(`cannot go on in phase "${round.phase}"`)
   const index = round.index + 1
-  return { ...round, index, phase: index >= round.steps.length ? 'done' : 'ask' }
+  return { ...round, index, phase: index >= round.steps.length ? 'done' : 'ask', hints: 0 }
 }
 
 /** The step the student is on. Throws when the round is done. */
@@ -200,7 +215,7 @@ export function currentStep(round: Round): Step {
   return step
 }
 
-/** Correct first answers, items answered, XP earned and the rules broken in the round so far. */
+/** Correct first answers, items answered, XP earned and spent on tips, and the rules broken in the round so far. */
 export function summary(round: Round): RoundSummary {
   const first = round.outcomes.filter((outcome) => outcome.firstAttempt)
   const weakRules = new Set<string>()
@@ -209,6 +224,7 @@ export function summary(round: Round): RoundSummary {
     correct: first.filter((outcome) => !OUTCOME_POLICY[outcome.kind].countsAsMistake).length,
     total: new Set<ItemKey>(first.map((outcome) => outcome.itemKey)).size,
     xp: round.outcomes.reduce((sum, outcome) => sum + outcome.xp, 0),
+    spent: round.spent,
     weakRules: [...weakRules],
   }
 }

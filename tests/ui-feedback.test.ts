@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Rule } from '../src/core/content/schema.ts'
+import { hintButtonLabel, hintEffect } from '../src/ui/feedback/hints.ts'
 import { dailyGoalMessage, scoreMessage, VERDICT_PHRASES, verdictPhrase, weakRuleTitles } from '../src/ui/feedback/messages.ts'
 
 describe('verdictPhrase', () => {
@@ -62,5 +63,17 @@ describe('weakRuleTitles', () => {
 
   it('throws on a rule without a card', () => {
     expect(() => weakRuleTitles(['c'], rules)).toThrow(/"c"/)
+  })
+})
+
+describe('tip texts', () => {
+  it('names the tip and its cost', () => {
+    expect(hintButtonLabel({ level: 1, cost: 8 })).toBe('Tip kopen (−8 XP)')
+    expect(hintButtonLabel({ level: 2, cost: 7 })).toBe('Nog een tip kopen (−7 XP)')
+  })
+
+  it('says what the second tip shows for the interaction', () => {
+    expect(hintEffect(2, 'type')).toMatch(/^Je ziet hoe het antwoord begint\./)
+    expect(hintEffect(2, 'choice')).toMatch(/^De helft van de foute antwoorden wordt weggestreept\./)
   })
 })

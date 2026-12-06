@@ -29,6 +29,8 @@ export function isDue(progress: { due: Day }, today: Day): boolean {
 
 /**
  * Applies one first-attempt answer; a repeat record leaves every box as it is. The item moves up one box when correct and back to box 1 on any mistake.
+ * A correct answer after the second tip (`hints: 2`) is not known yet: the item stays in its box and its rules are
+ * left unchanged, as after a mistake without a diagnosis; it is not counted as wrong either.
  * Every rule the item practises or the checker diagnosed is updated: a diagnosed rule goes back to box 1; on a
  * correct answer a rule moves up one box at most once per local day; a mistake without a diagnosis of the rule
  * says nothing about it and leaves it unchanged.
@@ -36,9 +38,10 @@ export function isDue(progress: { due: Day }, today: Day): boolean {
 export const leitnerUpdate: AnswerUpdate = (state, record, today) => {
   if (record.repeat === true) return state
   const mistake = OUTCOME_POLICY[record.outcome].countsAsMistake
+  const helped = !mistake && record.hints === 2
   const previous = state.items[record.itemKey]
   // An unseen item starts in box 1, so a first correct answer puts it in box 2.
-  const box = mistake ? 1 : Math.min(MAX_BOX, (previous?.box ?? 1) + 1)
+  const box = mistake ? 1 : helped ? (previous?.box ?? 1) : Math.min(MAX_BOX, (previous?.box ?? 1) + 1)
   const item: ItemProgress = {
     box,
     due: dueDay(box, today),
@@ -50,7 +53,7 @@ export const leitnerUpdate: AnswerUpdate = (state, record, today) => {
   const rules: LearningState['rules'] = { ...state.rules }
   const broken = new Set(record.brokenRules)
   for (const ruleId of new Set([...record.rules, ...record.brokenRules])) {
-    const updated = updateRule(rules[ruleId], broken.has(ruleId), mistake, today)
+    const updated = updateRule(rules[ruleId], broken.has(ruleId), mistake || helped, today)
     if (updated !== undefined) rules[ruleId] = updated
   }
   return { items: { ...state.items, [record.itemKey]: item }, rules }

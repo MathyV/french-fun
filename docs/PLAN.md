@@ -186,8 +186,8 @@ The full design is in [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md). In short:
 ## 6. Answer checking
 
 Typed answers: normalise → exact → alternative → accent or capital only → known grammar error patterns →
-typo → wrong. TODO: progressive hints after a wrong answer. Every answer comes with its **derivation**, so the specific step that went wrong
-is explained. Full design: [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md); implementation:
+typo → wrong. Before answering, a student who is stuck can buy tips with XP (section 7). Every answer comes with its
+**derivation**, so the specific step that went wrong is explained. Full design: [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md); implementation:
 [CHECKER.md](CHECKER.md).
 
 **Accent-only errors** (and capitals, apart from the first letter) and **typos**: "Bijna goed!" earns half XP,
@@ -203,14 +203,25 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
   `exercises.json`; the outcome factor is 1 for a correct answer, 0.5 for "bijna goed" and 0 otherwise; the
   interaction weight (`INTERACTION_XP` in `src/core/checker/policy.ts`) makes recall worth more than recognition:
   type 1.5, choice 1, true/false 0.5, a match pair 0.5. See [SESSION.md](SESSION.md#answering).
-- TODO: **hints bought with XP.** A student who doesn't know the answer can buy hints, paid from their total XP:
-  - First hint, for half the XP the question would earn: the explanation of the rule behind the question, worded
-    neutrally so it does not solve the question. The question can then earn at most half its XP.
-  - Second hint, for another half: part of the answer. The question then earns no XP, but a correct answer still
-    keeps the streak of correct answers going.
+- **Tips bought with XP** (*Tip kopen*). A student who doesn't know the answer to a question (choice, true/false or
+  typed; a match step has no tips) can buy tips before answering. Together they cost what a correct answer without
+  tips earns (`round(baseXp × interaction weight)`); the cost is subtracted from the total XP and the proefwerk's XP
+  right away, never below 0, and a tip the total XP cannot pay is disabled with a short explanation.
+  - First tip, for half that XP (rounded as XP is rounded): the explanation of the rules behind the question, worded
+    neutrally so it does not solve it: the rule cards without the sentences, examples or cards that would give the
+    answer away, or, without such a card, how many words and letters the answer has. The question then earns half
+    its XP.
+  - Second tip, for the rest: part of the answer. A typed answer shows the first half of the letters of each word
+    (at least the first letter), a choice strikes out half of the wrong options (rounded up, always leaving one). The
+    question then earns no XP, but a correct answer still keeps the streak of correct answers going. True/false, a
+    choice with one wrong option and a typed answer the mask would show whole have only the first tip.
+
+  A correct answer after the second tip does not count as known for spaced repetition: the item's Leitner box does
+  not rise. See [SESSION.md](SESSION.md#tips) and
+  [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md#3b-tips).
 - **Ontdekbonus** (discovery bonus): exercise types the student played least recently/least often show a
   **×1.5 / ×2 badge** on their tile in the menu. This nudges them to try everything.
-- **Daily quest**, e.g. "Speel 3 verschillende soorten oefeningen", "Typ 10 antwoorden zonder hint".
+- **Daily quest**, e.g. "Speel 3 verschillende soorten oefeningen", "Typ 10 antwoorden zonder tip".
 - **Daily XP goal and daily streak** 🔥, over all proefwerken. The goal is `DAILY_GOAL_XP` (60) XP in one calendar
   day, about one good round. A day counts for the streak when its goal is reached; the streak is the run of counted
   days ending today or yesterday, so it is not shown as lost before today is over. The best streak is kept. The

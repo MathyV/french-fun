@@ -8,6 +8,7 @@ import {
   matchResponse,
   matchScore,
   playAnswer,
+  playHint,
   playNext,
   playRetype,
   roundProgress,
@@ -105,6 +106,33 @@ describe('stepView and the play functions', () => {
     expect(p).toMatchObject({ retypeRejected: true, round: { phase: 'retype' } })
     p = playRetype(p, 'je me lève')
     expect(p).toMatchObject({ retypeRejected: false, round: { phase: 'feedback' } })
+  })
+
+  it('buys both tips of a typed step: the explanation, then the start of the answer', () => {
+    let p = play([leverItem()], ['type'])
+    expect(stepView(p)).toMatchObject({ hints: 0, masked: null, removed: [] })
+    const first = playHint(p, 10, RULES)
+    expect(first.cost).toBe(8)
+    p = first.play
+    expect(p.explanation?.cards.map((card) => card.ruleId)).toEqual(['stem-acheter', 'person-form'])
+    expect(stepView(p)).toMatchObject({ hints: 1, masked: null })
+    const second = playHint(p, 10, RULES)
+    expect(second.cost).toBe(7)
+    p = second.play
+    expect(stepView(p)).toMatchObject({ hints: 2, masked: 'j_ m_ lè__' })
+    expect(p.explanation).not.toBeNull()
+    const result = playAnswer(p, { kind: 'text', text: 'je me lève' }, 10, RULES)
+    expect(result.records[0]).toMatchObject({ outcome: 'exact', xp: 0, hints: 2 })
+    expect(playNext(result.play).explanation).toBeNull()
+  })
+
+  it('strikes out options with the second tip of a choice step', () => {
+    let p = play(words.slice(0, 1), ['choice'])
+    p = playHint(playHint(p, 10, RULES).play, 10, RULES).play
+    const view = stepView(p)
+    if (view.kind !== 'single') throw new Error('single')
+    expect(view.removed).toHaveLength(2)
+    expect(view.removed).not.toContain(correctOption(p))
   })
 
   it('shows the answer prefix and judges the whole answer, also when retyped', () => {

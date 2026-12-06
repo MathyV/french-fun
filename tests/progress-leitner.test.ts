@@ -94,6 +94,28 @@ describe('items', () => {
   })
 })
 
+describe('answers after tips', () => {
+  it('counts a correct answer after the first tip as known', () => {
+    const state: LearningState = { items: { [KEY]: item(2) }, rules: { r: rule(2) } }
+    const next = leitnerUpdate(state, { ...record('exact', ['r']), hints: 1 }, TODAY)
+    expect(next.items[KEY]).toMatchObject({ box: 3, seen: 4, wrong: 1 })
+    expect(next.rules.r).toMatchObject({ box: 3, right: 3 })
+  })
+
+  it('keeps the box of an item answered correctly after the second tip, and leaves its rules', () => {
+    const state: LearningState = { items: { [KEY]: item(3) }, rules: { r: rule(2) } }
+    const next = leitnerUpdate(state, { ...record('exact', ['r']), hints: 2 }, TODAY)
+    expect(next.items[KEY]).toEqual({ box: 3, due: dueDay(3, TODAY), last: TODAY, seen: 4, wrong: 1 })
+    expect(next.rules.r).toEqual(rule(2))
+    expect(leitnerUpdate(EMPTY, { ...record('exact'), hints: 2 }, TODAY).items[KEY]).toMatchObject({ box: 1, due: TODAY })
+  })
+
+  it('handles a mistake after the second tip as any mistake', () => {
+    const state: LearningState = { items: { [KEY]: item(3) }, rules: {} }
+    expect(leitnerUpdate(state, { ...record('wrong'), hints: 2 }, TODAY).items[KEY]).toMatchObject({ box: 1, wrong: 2 })
+  })
+})
+
 describe('repeat records', () => {
   it('change no item and no rule', () => {
     const state: LearningState = { items: { [KEY]: item(3) }, rules: { r: rule(2) } }

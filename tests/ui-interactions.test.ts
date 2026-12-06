@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choiceArrowIndex, choiceKeyAction, choiceLayout, isTypingTarget, optionState } from '../src/ui/interactions/choice.ts'
+import { choiceArrowIndex, choiceKeyAction, choiceLayout, choiceTabStop, isTypingTarget, optionState } from '../src/ui/interactions/choice.ts'
 import {
   drop,
   emptyBoard,
@@ -55,6 +55,11 @@ describe('choiceKeyAction', () => {
     expect(choiceKeyAction({ key: '3' }, 2, undefined)).toBeNull()
   })
 
+  it('does not select an option a tip struck out', () => {
+    expect(choiceKeyAction({ key: '2' }, 4, undefined, [1, 3])).toBeNull()
+    expect(choiceKeyAction({ key: '3' }, 4, undefined, [1, 3])).toEqual({ kind: 'select', index: 2 })
+  })
+
   it('submits with Enter only when an option is selected', () => {
     expect(choiceKeyAction({ key: 'Enter' }, 4, undefined)).toBeNull()
     expect(choiceKeyAction({ key: 'Enter' }, 4, 2)).toEqual({ kind: 'submit' })
@@ -81,6 +86,13 @@ describe('choiceArrowIndex', () => {
   it('starts at the first or last option without a selection', () => {
     expect(choiceArrowIndex('ArrowDown', 3, undefined)).toBe(0)
     expect(choiceArrowIndex('ArrowUp', 3, undefined)).toBe(2)
+  })
+
+  it('skips options a tip struck out', () => {
+    expect(choiceArrowIndex('ArrowDown', 4, 0, [1, 2])).toBe(3)
+    expect(choiceArrowIndex('ArrowUp', 4, 0, [3])).toBe(2)
+    expect(choiceArrowIndex('ArrowDown', 4, undefined, [0])).toBe(1)
+    expect(choiceArrowIndex('ArrowDown', 2, undefined, [0, 1])).toBeNull()
   })
 
   it('ignores other keys', () => {
@@ -209,5 +221,14 @@ describe('match board', () => {
       { leftIndex: 1, right: 'un gant' },
       { leftIndex: 2, right: 'un bonnet' },
     ])
+  })
+})
+
+describe('choiceTabStop', () => {
+  it('is the pending option, else the first one not struck out', () => {
+    expect(choiceTabStop(4, 2)).toBe(2)
+    expect(choiceTabStop(4, undefined)).toBe(0)
+    expect(choiceTabStop(4, undefined, [0, 1])).toBe(2)
+    expect(choiceTabStop(4, 1, [1])).toBe(0)
   })
 })
