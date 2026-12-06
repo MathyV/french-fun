@@ -166,7 +166,7 @@ describe('requeue', () => {
   const items = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ ...echarpe, key: `vocab:${id}` }))
   const p = prepared(items, ['type'])
 
-  it('inserts a first-answer mistake three steps later, once, and records only the first answer', () => {
+  it('inserts a first-answer mistake three steps later, once, and records the repeat without a box change', () => {
     let round = buildRound(p, seedsOf(p), EMPTY_PROGRESS, mulberry32(1))
     const first = answer(round, { kind: 'text', text: 'xyz' }, BASE_XP)
     round = first.round
@@ -189,16 +189,18 @@ describe('requeue', () => {
     expect(single(currentStep(round)).item.key).toBe('vocab:a')
     const repeat = answer(round, { kind: 'text', text: 'xyz' }, BASE_XP)
     expect(repeat.outcome.firstAttempt).toBe(false)
-    expect(repeat.records).toEqual([])
+    expect(repeat.records).toHaveLength(1)
+    expect(repeat.records[0]).toMatchObject({ itemKey: 'vocab:a', xp: repeat.outcome.xp, repeat: true })
+    expect(first.records[0]?.repeat).toBeUndefined()
     expect(repeat.round.steps).toHaveLength(6)
   })
 
-  it('gives XP to a correct repeat without recording it', () => {
+  it('gives XP to a correct repeat in a record that changes no box', () => {
     let round = answer(buildRound(p, seedsOf(p), EMPTY_PROGRESS, mulberry32(1)), { kind: 'text', text: 'xyz' }, BASE_XP).round
     for (const _ of [1, 2]) round = answer(next(round), { kind: 'text', text: 'une écharpe' }, BASE_XP).round
     const repeat = answer(next(round), { kind: 'text', text: 'une écharpe' }, BASE_XP)
     expect(repeat.outcome).toMatchObject({ kind: 'exact', xp: 15, firstAttempt: false })
-    expect(repeat.records).toEqual([])
+    expect(repeat.records).toMatchObject([{ xp: 15, repeat: true }])
   })
 
   it('appends the repeat when fewer than three steps follow', () => {
@@ -244,7 +246,7 @@ describe('match step', () => {
     expect(step.items.map((item) => item.key)).not.toContain('vocab:muts2')
   })
 
-  it('judges each pair, keeps asking until every pair is connected and records only first tries', () => {
+  it('judges each pair, keeps asking until every pair is connected and marks retries as repeats', () => {
     let round = buildRound(p, seedsOf(p), EMPTY_PROGRESS, mulberry32(5))
     const wrong = answer(round, { kind: 'pair', itemKey: 'vocab:bonnet', right: 'un gant' }, BASE_XP)
     expect(wrong.outcome).toMatchObject({ kind: 'wrong', xp: 0, interaction: 'match', given: 'un gant' })
@@ -254,7 +256,7 @@ describe('match step', () => {
     round = wrong.round
     const retry = answer(round, { kind: 'pair', itemKey: 'vocab:bonnet', right: 'un bonnet' }, BASE_XP)
     expect(retry.outcome).toMatchObject({ kind: 'exact', xp: 5, firstAttempt: false })
-    expect(retry.records).toEqual([])
+    expect(retry.records).toMatchObject([{ xp: 5, repeat: true }])
     round = retry.round
     expect(() => answer(round, { kind: 'pair', itemKey: 'vocab:bonnet', right: 'un bonnet' }, BASE_XP)).toThrow(/already matched/)
     for (const [key, right] of [

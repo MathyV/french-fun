@@ -68,10 +68,10 @@ A wrong capital is treated the same way (*un belge* for *un Belge*, *le Françai
 `accent` outcome with the letter highlighted. The first letter of the answer is free: a sentence start or a phone's
 auto-capitalisation is never an error.
 
-TODO: name the capital in the message (*"Op het proefwerk telt dit als fout. Let op de hoofdletter!"*, both
-messages when accent and capital errors come together). The checker marks each difference as `accent`, `case` or
-`both`, but the feedback note is the accent message for every `accent` outcome (`ACCENT_NOTE` in
-`src/core/feedback/feedback.ts`).
+The note names what differs. The checker marks each difference as `accent`, `case` or `both`. Only capitals:
+*"Op het proefwerk telt dit als fout. Let op de hoofdletter!"* Only accents: the accent message above. Both kinds
+(or a letter wrong in both): *"Op het proefwerk telt dit als fout. Let goed op de accenten en de hoofdletters!"*
+(`accentNote` in `src/core/feedback/feedback.ts`).
 
 ## 3. What the feedback screen shows
 

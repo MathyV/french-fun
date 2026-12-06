@@ -20,6 +20,8 @@ export interface AnswerRecord {
   rules: readonly string[]
   /** Rule ids the checker diagnosed as broken in this answer. */
   brokenRules: readonly string[]
+  /** A further answer to an item already answered in the round: it adds XP and changes no Leitner box. */
+  repeat?: true
 }
 
 /** The spaced-repetition part of a proefwerk's progress. */

@@ -132,8 +132,9 @@ stateDiagram-v2
 
 ### Updating after an answer
 
-`leitnerUpdate` is the `AnswerUpdate` the store is created with. The round passes only the first attempt at an
-item; a repeat within the round produces no record, so it changes no box and adds no stored XP.
+`leitnerUpdate` is the `AnswerUpdate` the store is created with. The round passes a record for every answer;
+a record with `repeat: true` (a further answer to an item already answered in the round) adds its XP but
+`leitnerUpdate` returns the state unchanged, so it changes no box or counter.
 
 - **Item.** `exact` and `alternative` move it up one box (at most 5); every outcome that counts as a mistake in
   `OUTCOME_POLICY` (`accent`, `diagnosis`, `typo`, `wrong`) puts it in box 1. An unseen item starts in box 1, so a

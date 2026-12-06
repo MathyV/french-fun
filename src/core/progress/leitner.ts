@@ -28,12 +28,13 @@ export function isDue(progress: { due: Day }, today: Day): boolean {
 }
 
 /**
- * Applies one first-attempt answer. The item moves up one box when correct and back to box 1 on any mistake.
+ * Applies one first-attempt answer; a repeat record leaves every box as it is. The item moves up one box when correct and back to box 1 on any mistake.
  * Every rule the item practises or the checker diagnosed is updated: a diagnosed rule goes back to box 1; on a
  * correct answer a rule moves up one box at most once per local day; a mistake without a diagnosis of the rule
  * says nothing about it and leaves it unchanged.
  */
 export const leitnerUpdate: AnswerUpdate = (state, record, today) => {
+  if (record.repeat === true) return state
   const mistake = OUTCOME_POLICY[record.outcome].countsAsMistake
   const previous = state.items[record.itemKey]
   // An unseen item starts in box 1, so a first correct answer puts it in box 2.

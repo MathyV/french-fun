@@ -50,6 +50,8 @@ export const VERDICTS: Readonly<Record<OutcomeKind, Verdict>> = {
 }
 
 export const ACCENT_NOTE = 'Op het proefwerk telt dit als fout. Let goed op de accenten!'
+export const CASE_NOTE = 'Op het proefwerk telt dit als fout. Let op de hoofdletter!'
+export const ACCENT_AND_CASE_NOTE = 'Op het proefwerk telt dit als fout. Let goed op de accenten en de hoofdletters!'
 export const TYPO_NOTE = 'Op het proefwerk telt dit als fout. Let goed op de spelling!'
 
 /**
@@ -90,9 +92,18 @@ export function buildFeedback(item: Item, outcome: AnswerOutcome, rules: Readonl
   }
 
   const feedback: Feedback = { verdict, given, correct, highlight: highlight(given, correct, outcome), explanation, steps, cards }
-  if (outcome.kind === 'accent') feedback.note = ACCENT_NOTE
+  if (outcome.kind === 'accent') feedback.note = accentNote(outcome)
   if (outcome.kind === 'typo') feedback.note = TYPO_NOTE
   return feedback
+}
+
+/** The note of an `accent` outcome, naming what differs: the accents, the capitals or both. */
+function accentNote(outcome: AnswerOutcome): string {
+  const kinds = new Set(outcome.check?.kind === 'accent' ? outcome.check.accents.map((diff) => diff.kind) : ['accent'])
+  const accents = kinds.has('accent') || kinds.has('both')
+  const capitals = kinds.has('case') || kinds.has('both')
+  if (accents && capitals) return ACCENT_AND_CASE_NOTE
+  return capitals ? CASE_NOTE : ACCENT_NOTE
 }
 
 /** The accepted text the answer was compared with, as written in the content. */

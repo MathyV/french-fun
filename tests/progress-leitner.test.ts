@@ -92,6 +92,26 @@ describe('items', () => {
   })
 })
 
+describe('repeat records', () => {
+  it('change no item and no rule', () => {
+    const state: LearningState = { items: { [KEY]: item(3) }, rules: { r: rule(2) } }
+    expect(leitnerUpdate(state, { ...record('diagnosis', ['r'], ['r']), repeat: true }, TODAY)).toBe(state)
+    expect(leitnerUpdate(state, { ...record('exact', ['r']), repeat: true }, TODAY)).toBe(state)
+  })
+
+  it('add their XP to the store and leave the boxes', () => {
+    const store = createProgressStore(new FakeStorage(), () => new Date(`${TODAY}T12:00:00`), leitnerUpdate)
+    store.recordAnswer('2026-2027/p1', { ...record('exact', ['r']), xp: 10 })
+    const before = store.proefwerk('2026-2027/p1')
+    store.recordAnswer('2026-2027/p1', { ...record('diagnosis', ['r'], ['r']), xp: 4, repeat: true })
+    const after = store.proefwerk('2026-2027/p1')
+    expect(after.xp).toBe(14)
+    expect(store.global().totalXp).toBe(14)
+    expect(after.items).toEqual(before.items)
+    expect(after.rules).toEqual(before.rules)
+  })
+})
+
 describe('rules', () => {
   it('moves a rule up one box on a correct answer and counts it right', () => {
     const state: LearningState = { items: {}, rules: { 'noun-gender': rule(2) } }

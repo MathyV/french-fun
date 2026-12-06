@@ -174,7 +174,9 @@ describe('a full round on the real proefwerk-1 content', () => {
           expect(round.phase).toBe('done')
 
           // One record per item asked, each valid for the store.
-          expect(records.map((record) => record.itemKey).sort()).toEqual([...items.keys()].sort())
+          expect(records.filter((record) => record.repeat !== true).map((record) => record.itemKey).sort()).toEqual([...items.keys()].sort())
+          // The summary's XP is what the store was given, repeats included.
+          expect(records.reduce((sum, record) => sum + record.xp, 0)).toBe(summary(round).xp)
           expect(items.size).toBeLessThanOrEqual(roundSize(exercise))
           for (const record of records) {
             const item = items.get(record.itemKey)
@@ -185,7 +187,7 @@ describe('a full round on the real proefwerk-1 content', () => {
             for (const rule of record.brokenRules) expect(rules.has(rule)).toBe(true)
           }
 
-          const kinds = new Set(records.map((record) => record.outcome))
+          const kinds = new Set(records.filter((record) => record.repeat !== true).map((record) => record.outcome))
           if (student.name === 'always correct') {
             expect([...kinds].every((kind) => kind === 'exact')).toBe(true)
             expect(summary(round).correct).toBe(summary(round).total)

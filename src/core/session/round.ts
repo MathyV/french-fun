@@ -16,7 +16,7 @@ type Judged = Pick<AnswerOutcome, 'given' | 'kind' | 'diagnosedRules' | 'check' 
 export interface AnswerResult {
   round: Round
   outcome: AnswerOutcome
-  /** Progress records to store: one for an item's first answer, none for a repeat. */
+  /** Progress records to store: one per answer, a repeat's record only adds XP (`repeat`). */
   records: AnswerRecord[]
 }
 
@@ -117,10 +117,15 @@ function conclude(
     xp: answerXp(baseXp, judged.kind, interaction),
     firstAttempt,
   }
-  const records: AnswerRecord[] = firstAttempt
-    ? [{ itemKey: item.key, outcome: outcome.kind, xp: outcome.xp, rules: item.rules, brokenRules: outcome.diagnosedRules }]
-    : []
-  return { outcome, records }
+  const record: AnswerRecord = {
+    itemKey: item.key,
+    outcome: outcome.kind,
+    xp: outcome.xp,
+    rules: item.rules,
+    brokenRules: outcome.diagnosedRules,
+    ...(firstAttempt ? {} : { repeat: true as const }),
+  }
+  return { outcome, records: [record] }
 }
 
 /**

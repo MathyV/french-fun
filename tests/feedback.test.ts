@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Rule } from '../src/core/content/schema.ts'
-import { ACCENT_NOTE, buildFeedback, TYPO_NOTE, wordDiff } from '../src/core/feedback/index.ts'
+import { ACCENT_AND_CASE_NOTE, ACCENT_NOTE, buildFeedback, CASE_NOTE, TYPO_NOTE, wordDiff } from '../src/core/feedback/index.ts'
 import { mulberry32 } from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
 import { answer, buildRound } from '../src/core/session/index.ts'
@@ -180,5 +180,28 @@ describe('wordDiff', () => {
       { text: 'ne pas', mark: true },
       { text: ' se lever', mark: false },
     ])
+  })
+})
+
+describe('buildFeedback: the note of an accent outcome names what differs', () => {
+  const belge = vocabItem('belge', 'un Belge', 'een Belg', ['type'])
+  const note = (text: string) => {
+    const outcome = outcomeOf(belge, { kind: 'text', text }, ['type'])
+    expect(outcome.kind).toBe('accent')
+    return buildFeedback(belge, outcome, CARDS).note
+  }
+
+  it('names the capital when only a capital is wrong', () => {
+    expect(note('un belge')).toBe(CASE_NOTE)
+    expect(CASE_NOTE).toBe('Op het proefwerk telt dit als fout. Let op de hoofdletter!')
+  })
+
+  it('names the accents when only accents are wrong', () => {
+    const lever = leverItem()
+    expect(buildFeedback(lever, typed(lever, 'je me leve'), CARDS).note).toBe(ACCENT_NOTE)
+  })
+
+  it('names both when accents and capitals are wrong', () => {
+    expect(note('un bélge')).toBe(ACCENT_AND_CASE_NOTE)
   })
 })
