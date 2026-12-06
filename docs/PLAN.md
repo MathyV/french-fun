@@ -256,7 +256,7 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
 - **"Mijn fouten"**: a section of the proefwerk home, under the exercises, with at most 5 rules the student
   missed recently and has not got back on track (ranked from the rule progress, see
   [PROGRESS.md](PROGRESS.md#mijn-fouten)). Each row shows the rule card's title, which opens the card, the number of
-  mistakes (*3× fout*) and *Oefen dit*: a round of that rule's items from every exercise that practises it, mixed
+  mistakes (*3× fout*) and *Oefen dit*: a round of that rule's items from every exercise that practises it, mixed with contrast items that ask another answer
   (see [SESSION.md](SESSION.md#rule-round)). The section is hidden while nothing went wrong.
 - **Badges**, global over all proefwerken, earned once and kept, each with the day it was earned. The proefwerk
   home shows them in the section "Achievements" as a second grid of small squares under the topic squares: earned

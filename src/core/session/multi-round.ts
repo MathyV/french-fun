@@ -34,19 +34,30 @@ export interface MultiRoundRequest {
   build?: (prepared: PreparedExercise, key: string, rng: Rng) => Item
 }
 
+/** A seed chosen for a round over several exercises, with the exercise that builds it. */
+export interface ChosenSeed {
+  prepared: PreparedExercise
+  seed: Seed
+}
+
+/** An item of a round over several exercises, with the exercise whose interactions plan it. */
+export interface PoolItem {
+  prepared: PreparedExercise
+  item: Item
+}
+
 /**
- * Builds a round over several exercises. Every pool ranks its own seeds by spaced repetition (`selectSeeds`, its
- * best `n`). The pools then take turns in a random order, one seed each: first only their due seeds, until no pool
- * has one left or `n` are chosen, then their other seeds in the order `selectSeeds` ranked them. So due items come
- * first and the round mixes the exercises instead of following the largest pool. A key that several pools share is
- * taken once, from the pool whose turn it is. Each item is planned with its own exercise's interactions. The round
- * has no match step, and its typing history starts empty: the typing share follows the item's box alone and adapts
- * to the round's own typed answers. Throws as buildRound does.
+ * Chooses up to `n` seeds over `pools`, due ones first. Every pool ranks its own seeds by spaced repetition
+ * (`selectSeeds`, its best `n`). The pools then take turns in a random order, one seed each: first only their due
+ * seeds, until no pool has one left or `n` are chosen, then their other seeds in the order `selectSeeds` ranked them.
+ * So due items come first and the choice mixes the exercises instead of following the largest pool. A key that
+ * several pools share is taken once, from the pool whose turn it is. The result is in the order of choice.
  */
-export function buildMultiRound(request: MultiRoundRequest): Round {
-  const { pools, progress, today, rng, n, settings = { onlyTyping: false } } = request
-  const build = request.build ?? ((prepared, key, buildRng) => prepared.build(key, buildRng))
-  if (!Number.isInteger(n) || n < 0) throw new Error(`buildMultiRound: n must be a non-negative integer, got ${n}`)
+export function chooseMultiSeeds(
+  request: Pick<MultiRoundRequest, 'pools' | 'progress' | 'today' | 'rng' | 'n'>,
+): ChosenSeed[] {
+  const { pools, progress, today, rng, n } = request
+  if (!Number.isInteger(n) || n < 0) throw new Error(`chooseMultiSeeds: n must be a non-negative integer, got ${n}`)
 
   const ranked = shuffle([...pools], rng).map(({ prepared, seeds }) => {
     const best = selectSeeds({ seeds, progress, today, rng, n })
@@ -56,7 +67,7 @@ export function buildMultiRound(request: MultiRoundRequest): Round {
     }
     return { prepared, due: best.filter(due), rest: best.filter((seed) => !due(seed)) }
   })
-  const chosen = new Map<string, { prepared: PreparedExercise; seed: Seed }>()
+  const chosen = new Map<string, ChosenSeed>()
   const takeTurns = (queues: { prepared: PreparedExercise; seeds: Seed[] }[]) => {
     while (chosen.size < n && queues.some((queue) => queue.seeds.length > 0)) {
       for (const queue of queues) {
@@ -69,14 +80,40 @@ export function buildMultiRound(request: MultiRoundRequest): Round {
   }
   takeTurns(ranked.map(({ prepared, due }) => ({ prepared, seeds: due })))
   takeTurns(ranked.map(({ prepared, rest }) => ({ prepared, seeds: rest })))
+  return [...chosen.values()]
+}
 
+/**
+ * The round of `items` in their order, each planned with its own exercise's interactions and its box. The round has
+ * no match step, and its typing history starts empty: the typing share follows the item's box alone and adapts to
+ * the round's own typed answers.
+ */
+export function planMultiRound(
+  items: readonly PoolItem[],
+  progress: ProefwerkProgress,
+  rng: Rng,
+  settings: RoundSettings = { onlyTyping: false },
+): Round {
   const typedHistory: boolean[] = []
-  const steps = shuffle([...chosen.values()], rng).map(({ prepared, seed }) => {
-    const item = build(prepared, seed.key, rng)
+  const steps = items.map(({ prepared, item }) => {
     const box = progress.items[item.key]?.box ?? NEW_BOX
     return planStep(item, prepared.exercise.interactions, box, typedHistory, settings, rng)
   })
   return startingRound(steps, typedHistory, { canListen: settings.canListen ?? false })
+}
+
+/**
+ * Builds a round over several exercises: the seeds of `chooseMultiSeeds` in a random order, each item built by its
+ * own exercise (or `build`) and planned by `planMultiRound`. Throws as buildRound does.
+ */
+export function buildMultiRound(request: MultiRoundRequest): Round {
+  const { progress, rng, settings } = request
+  const build = request.build ?? ((prepared, key, buildRng) => prepared.build(key, buildRng))
+  const items = shuffle(chooseMultiSeeds(request), rng).map(({ prepared, seed }) => ({
+    prepared,
+    item: build(prepared, seed.key, rng),
+  }))
+  return planMultiRound(items, progress, rng, settings)
 }
 
 /**

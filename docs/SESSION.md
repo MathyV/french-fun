@@ -168,9 +168,10 @@ round with "Alleen typen" has no tiles (unless an item fits nothing else) and no
 
 ### Rounds over several exercises
 
-The rule round and the mix round ask items of several exercises in one round. Both are built by
+The rule round and the mix round ask items of several exercises in one round. The mix round is built by
 `buildMultiRound({ pools, progress, today, rng, n, settings, build })` in `src/core/session/multi-round.ts`, where a
-pool is an exercise with the seeds it offers:
+pool is an exercise with the seeds it offers; it chooses the seeds with `chooseMultiSeeds` and plans the items with
+`planMultiRound`, which the rule round also uses for its two kinds of items:
 
 - **Seeds.** Every pool ranks its seeds with `selectSeeds` (its best `n`). The pools then take turns in a random
   order, one seed each: first only their due seeds, until none is left or `n` are chosen, then their other seeds in
@@ -193,12 +194,32 @@ pool is an exercise with the seeds it offers:
 ### Rule round
 
 *Oefen dit* in "Mijn fouten" (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#5-menu--free-choice)) practises one rule
-over the whole proefwerk. `buildRuleRound({ exercises, ruleId, progress, today, rng, n, settings })` in
-`src/core/session/rule-round.ts` is `buildMultiRound` over a pool per exercise whose seeds carry the rule
-(`seed.rules`), with those seeds, and `n` = `RULE_ROUND_SIZE` (10) by default. A rule with fewer items gives a
-shorter round, also below 4. A seed lists every rule its items can practise (a conjugation seed those of all its
-subjects), so each item is built with the rule (`build(key, rng, { rule })`, see
-[EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#2-generators-item-sources)) and always practises it.
+over the whole proefwerk. `buildRuleRound({ exercises, ruleId, related, progress, today, rng, n, settings })` in
+`src/core/session/rule-round.ts` asks `n` = `RULE_ROUND_SIZE` (10) items by default: about 60% items of the rule and
+`CONTRAST_SHARE` (40%) contrast items, so the student has to choose the rule instead of repeating one answer
+(a round of the *du* rule also asks *au*, *de* and *en*). `related` is the rule card's `related` list.
+
+- **Items of the rule.** `chooseMultiSeeds` (see above) over a pool per exercise whose seeds carry the rule
+  (`seed.rules`), with those seeds, so due items come first. A seed lists every rule its items can practise (a
+  conjugation seed those of all its subjects), so each item is built with the rule (`build(key, rng, { rule })`, see
+  [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#2-generators-item-sources)) and always practises it.
+- **Contrast items.** `contrastPools(exercises, ruleId, related)` takes, per exercise with seeds of the rule, its
+  seeds without the rule, in two tiers: seeds with a rule of `related` (any topic), then the other seeds that
+  compete with the rule: with at least one rule and in a topic where the exercise also has seeds of the rule.
+  `chooseMultiSeeds` ranks each tier (due first), the related tier before the competing one. A contrast item is
+  built as its exercise builds it, so it practises its own rules and its answer updates their progress, not the
+  progress of the round's rule. A contrast item whose correct answer (expected or alternative, normalised) is also
+  a correct answer of a chosen item of the rule is skipped: it would train the same answer.
+- **Share.** A full round has 6 items of the rule and 4 contrast items. Each contrast item needs 1.5 items of the
+  rule: a rule with 3 items gets 2 contrast items (a round of 5), a rule with 1 item none. Missing contrast is
+  filled with items of the rule; a rule without contrast (in proefwerk-1 `hoofdletters-landen-talen`,
+  `kleding-bij-weer`, and `negation` with its single item) gives a round of its own items only. A rule with fewer
+  items gives a shorter round, also below 4.
+- **Order.** The items of the rule and the contrast items are shuffled each, and the contrast items are spread at
+  evenly spaced places from a random start, so no two of them follow each other. Each item is planned with
+  `planMultiRound`.
+
+The quest *fouten* counts a finished rule round, whatever its items (see [PROGRESS.md](PROGRESS.md)).
 
 ### Mix round
 

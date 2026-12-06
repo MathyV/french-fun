@@ -48,35 +48,57 @@ function singles(round: Round): SingleStep[] {
 }
 
 function build(ruleId: string, seed: number, progress = EMPTY, onlyTyping = false): Round {
-  return buildRuleRound({ exercises, ruleId, progress, today: TODAY, rng: mulberry32(seed), settings: { onlyTyping } })
+  const related = content?.rules.find((rule) => rule.id === ruleId)?.related ?? []
+  return buildRuleRound({ exercises, ruleId, related, progress, today: TODAY, rng: mulberry32(seed), settings: { onlyTyping } })
 }
 
+/** Rules whose exercises have no item with another answer, or too few items for a contrast item. */
+const WITHOUT_CONTRAST = ['hoofdletters-landen-talen', 'kleding-bij-weer', 'negation']
+
 describe('buildRuleRound on the real content', () => {
-  it('builds a round for every rule card: only items of the rule, each once, as many as there are up to the round size', () => {
+  it('builds a round for every rule card: at least 60% items of the rule, contrast items with other answers, each once', () => {
     for (const rule of content.rules) for (const seed of [1, 2, 3]) {
       const round = build(rule.id, seed)
       const steps = singles(round)
-      expect(steps.length, rule.id).toBe(Math.min(RULE_ROUND_SIZE, ruleItemCount(exercises, rule.id)))
-      for (const step of steps) expect(step.item.rules, `${rule.id}: ${step.item.key}`).toContain(rule.id)
+      const practise = steps.filter((step) => step.item.rules.includes(rule.id))
+      const contrast = steps.filter((step) => !step.item.rules.includes(rule.id))
+      expect(practise.length, rule.id).toBe(Math.min(ruleItemCount(exercises, rule.id), RULE_ROUND_SIZE - contrast.length))
+      expect(practise.length, rule.id).toBeGreaterThanOrEqual(Math.ceil(steps.length * 0.6))
+      expect(steps.length, rule.id).toBeLessThanOrEqual(RULE_ROUND_SIZE)
+      const answers = new Set(practise.flatMap((step) => [step.item.check.expected, ...(step.item.check.alternatives ?? [])]))
+      for (const step of contrast) expect(answers.has(step.item.check.expected), `${rule.id}: ${step.item.key}`).toBe(false)
+      expect(contrast.length === 0, rule.id).toBe(WITHOUT_CONTRAST.includes(rule.id))
       expect(new Set(steps.map((step) => step.item.key)).size).toBe(steps.length)
       expect(round.typedHistory).toEqual([])
       expect(round.phase).toBe(steps.length === 0 ? 'done' : 'ask')
     }
   })
 
+  it('asks the du rule with contrast items of other prepositions: at least 3 different answers', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const steps = singles(build('prep-du-masculine', seed))
+      expect(steps.filter((step) => !step.item.rules.includes('prep-du-masculine')).length).toBe(4)
+      expect(new Set(steps.map((step) => step.item.check.expected)).size, `seed ${seed}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+
   it('plays what exists for a rule with few items', () => {
     const few = content.rules.find((rule) => ruleItemCount(exercises, rule.id) < 4)
     if (few === undefined) throw new Error('the content has no rule with fewer than 4 items')
-    expect(singles(build(few.id, 1)).length).toBe(ruleItemCount(exercises, few.id))
+    const steps = singles(build(few.id, 1))
+    expect(steps.filter((step) => step.item.rules.includes(few.id)).length).toBe(ruleItemCount(exercises, few.id))
   })
 
   it('mixes the exercises that practise the rule instead of following the largest pool', () => {
     // elision-je: about 200 items in werkwoorden-vervoegen, a handful in theorie.
     const owners = new Set(exercises.filter((p) => p.seeds.some((seed) => seed.rules.includes('elision-je'))).map((p) => p.exercise.id))
-    expect(owners.size).toBeGreaterThanOrEqual(4)
+    expect(owners.size).toBeGreaterThanOrEqual(6)
     for (const seed of [1, 2, 3]) {
-      const used = new Set(singles(build('elision-je', seed)).map((step) => step.item.exerciseId))
-      expect(used).toEqual(owners)
+      const practise = singles(build('elision-je', seed)).filter((step) => step.item.rules.includes('elision-je'))
+      const used = practise.map((step) => step.item.exerciseId)
+      expect(practise.length).toBe(6)
+      expect(new Set(used).size).toBe(used.length)
+      for (const id of used) expect(owners).toContain(id)
     }
   })
 

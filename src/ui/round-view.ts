@@ -95,7 +95,7 @@ export function startSourceRound(
 ): Round {
   const { progress, today, rng, onlyTyping, canListen } = request
   if (source.kind === 'rule') {
-    return buildRuleRound({ exercises, ruleId: source.rule.id, progress, today, rng, settings: { onlyTyping, canListen } })
+    return buildRuleRound({ exercises, ruleId: source.rule.id, related: source.rule.related ?? [], progress, today, rng, settings: { onlyTyping, canListen } })
   }
   if (source.kind === 'mix') {
     return buildMixRound({ exercises, topicId: source.topic?.id ?? null, progress, today, rng, settings: { onlyTyping, canListen } })

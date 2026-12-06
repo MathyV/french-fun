@@ -345,8 +345,8 @@ aanraden of afraden*).
     [PROGRESS.md](PROGRESS.md#mijn-fouten)). A row shows the rule card's title as a button that opens the card under
     it (RuleCard, as in the feedback), the number of mistakes (*3× fout*, not by colour alone) and the link
     *Oefen dit*, offered when at least one item practises the rule. *Oefen dit* starts a rule round
-    (`#/p/<schoolyear>/<id>/regel/<ruleId>`): up to 10 items of that rule from every exercise whose seeds carry it,
-    mixed, also when fewer than 4 exist (see [SESSION.md](SESSION.md#rule-round)). It does not follow the topic
+    (`#/p/<schoolyear>/<id>/regel/<ruleId>`): up to 10 items from every exercise whose seeds carry the rule, about 60%
+    of that rule and 40% contrast items with another answer, mixed, also when fewer than 4 exist (see [SESSION.md](SESSION.md#rule-round)). It does not follow the topic
     selection.
 - The student picks **any** type, optionally filtered by topic: selecting a topic shows only the tiles with at
   least 4 items of that topic and starts their rounds on that topic. There is no fixed path or locked levels.

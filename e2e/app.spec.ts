@@ -426,11 +426,12 @@ test('"Mijn fouten" lists a missed rule, opens its card and practises it over se
   await expect(page).toHaveURL(new RegExp(`${escape(homeHash)}/regel/noun-plural-only$`))
   await expect(page.getByRole('heading', { level: 1, name: /Oefen dit/ })).toContainText('Woorden die altijd meervoud zijn')
   await playCorrectly(page, mergeKeys([await keyOf('kleding-weer'), await keyOf('theorie')]))
-  await expect(page.getByText('6 van de 6')).toBeVisible()
+  // The rule's 6 items and 4 contrast items of the same exercises.
+  await expect(page.getByText('10 van de 10')).toBeVisible()
 
   const progress = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), PROGRESS_KEY)
   const asked = Object.keys(progress.data.items)
-  expect(asked.length).toBe(6)
+  expect(asked.length).toBe(10)
   expect(asked.some((key) => key.startsWith('theory:'))).toBe(true)
   expect(asked.some((key) => !key.startsWith('theory:'))).toBe(true)
   // A rule round is no exercise's play.
