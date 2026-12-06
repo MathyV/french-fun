@@ -388,6 +388,42 @@ Asks the theory questions on the rule cards in `rules.json`, one item per questi
 - `why` is shown after the answer.
 - **Diagnoses**: the id of the card each question belongs to: a wrong answer shows that card.
 
+#### `conjugation`
+
+Asks for a verb form in a tense, as the whole form with its subject (*elle s'est levée*). Interactions: `choice`,
+`type`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `tenses` | non-empty array of `present`, `futur-proche`, `passe-recent`, `passe-compose` | Tenses to practise. |
+| `verbs` | object, optional, default `{}` | Which verbs to practise; each given filter must match. |
+| `verbs.pronominal` | boolean, optional | Only pronominal (`true`) or only other verbs (`false`). |
+| `verbs.topics` | array of topic ids, optional | Only verbs of these topics. |
+| `verbs.ids` | array of verb ids, optional | Only these verbs. |
+| `pronouns` | non-empty array of `je`, `tu`, `il`, `elle`, `on`, `nous`, `vous`, `ils`, `elles`, optional, default all | Subjects drawn from. |
+| `negation` | `{ share, words }`, optional, default `{ "share": 0, "words": ["pas"] }` | `share` (0 to 1) of the items is asked with ne ... and one of `words` (`pas`, `jamais`, `plus`). |
+
+```json
+{ "tenses": ["present", "futur-proche", "passe-recent"], "verbs": { "pronominal": true }, "negation": { "share": 0.3, "words": ["pas", "jamais", "plus"] } }
+```
+
+- **Items**: one per verb and tense, key `conj:<verbId>:<tense>` (`conj:se-lever:passe-compose`). A verb is asked
+  in the tenses that both its `tenses` in `verbs.json` and the config list, in the order of `verbs.json`. The
+  helper verbs (`aller`, `venir`, `avoir`, `etre`) are asked like any verb, only in the tenses their own `tenses`
+  list; being the helper of another verb's form adds no item. The passé composé of a verb with a `directObject` is
+  left out: its participle does not agree, an exception the book does not teach. With an exercise `topic`, only
+  verbs of that topic take part. The item's topic is the verb's topic.
+- **Each time an item is built**, the subject is drawn from `pronouns`; in the passé composé je, tu, nous and vous
+  also get a gender and vous a number (singular for the polite form), which the prompt shows. The negation is
+  added with probability `negation.share`.
+- **Choice** options: the forms with one rule reversed first (*elle s'a levé*, *elle s'est levé*), then the forms
+  with the verb of another person (*elle se sont levée*), and forms with two rules reversed while there are fewer
+  than three.
+- **Diagnoses**: every flippable conjugation rule that occurs in the derivation of an item over all configured
+  pronouns (and negations, when `share` is above 0), and `person-form`. Each needs a rule card.
+- **Checks**: topic ids in `verbs.topics` and verb ids in `verbs.ids` exist, each verb in `verbs.ids` yields at least
+  one item, and with a negation every selected verb can be negated in every selected tense.
+
 ## Validation
 
 ```

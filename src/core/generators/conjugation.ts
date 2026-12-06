@@ -1,0 +1,282 @@
+// Generator `conjugation`: one item per verb and tense, asking for the whole form with its subject
+// (elle s'est levée). Node-runnable (see src/core/content/schema.ts). See docs/CONTENT-SCHEMA.md.
+//
+// Item key: `conj:<verbId>:<tense>`, e.g. `conj:se-lever:passe-compose`. The subject, its gender and number and
+// the negation are drawn when the item is built, so progress is kept per verb and tense.
+import * as v from 'valibot'
+import { conjugationCandidates } from '../checker/index.ts'
+import type { ConjugationCandidate } from '../checker/index.ts'
+import { IdSchema, TENSES } from '../content/schema.ts'
+import type { Exercise, ProefwerkContent, Tense, Verb } from '../content/schema.ts'
+import { conjugate, CONJUGATION_RULES, FLIPPABLE_RULES, NEGATION_WORDS, SUBJECT_PRONOUNS } from '../engine/index.ts'
+import type { Conjugation, ConjugationRequest, NegationWord, Subject, SubjectPronoun } from '../engine/index.ts'
+import { allowsElision, initialSound } from '../engine/sound.ts'
+import { ItemsPerRoundSchema } from './common.ts'
+import { defineGenerator } from './define.ts'
+import { pick } from './rng.ts'
+import type { DiagnosedCandidate, Distractor, ExerciseIssue, Item, ItemKey, Rng } from './types.ts'
+
+const ConjugationConfigSchema = v.strictObject({
+  itemsPerRound: ItemsPerRoundSchema,
+  /** Tenses to practise; a verb is asked only in the tenses verbs.json lists for it. */
+  tenses: v.pipe(v.array(v.picklist(TENSES)), v.minLength(1, 'must list at least one tense')),
+  /** Which verbs to practise; every given filter must match. Without filters, all verbs (of the exercise's topic). */
+  verbs: v.optional(
+    v.strictObject({
+      pronominal: v.optional(v.boolean()),
+      topics: v.optional(v.array(IdSchema)),
+      ids: v.optional(v.array(IdSchema)),
+    }),
+    {},
+  ),
+  /** Subject pronouns drawn from. */
+  pronouns: v.optional(
+    v.pipe(v.array(v.picklist(SUBJECT_PRONOUNS)), v.minLength(1, 'must list at least one pronoun')),
+    [...SUBJECT_PRONOUNS],
+  ),
+  /** Share of the items asked with a negation, and the negation words drawn from. */
+  negation: v.optional(
+    v.strictObject({
+      share: v.pipe(v.number(), v.minValue(0), v.maxValue(1)),
+      words: v.pipe(v.array(v.picklist(NEGATION_WORDS)), v.minLength(1, 'must list at least one negation word')),
+    }),
+    { share: 0, words: ['pas'] },
+  ),
+})
+
+type ConjugationConfig = v.InferOutput<typeof ConjugationConfigSchema>
+
+const PREFIX = 'conj'
+
+export const conjugationGenerator = defineGenerator<ConjugationConfig>({
+  name: 'conjugation',
+  configSchema: ConjugationConfigSchema,
+  interactions: ['choice', 'type'],
+  seeds: (content, exercise, config) =>
+    pool(content, config, exercise.topic).map(({ verb, tense }) => ({
+      key: itemKey(verb, tense),
+      topic: verb.topic,
+      rules: practisedRules(content.verbs, verb, tense, config),
+    })),
+  build,
+  check,
+  diagnosableRules: (content, exercise, config) => {
+    const rules = new Set<string>()
+    for (const { verb, tense } of pool(content, config, exercise.topic)) {
+      for (const rule of practisedRules(content.verbs, verb, tense, config)) rules.add(rule)
+    }
+    rules.add(CONJUGATION_RULES.personForm)
+    return [...rules]
+  },
+})
+
+/**
+ * The verb and tense pairs of the exercise, in the order of verbs.json and TENSES. A verb takes part in the tenses
+ * that both verbs.json and the config list. The helper verbs aller, venir, avoir and être are no exception: they
+ * are asked in the tenses verbs.json lists for them, and their use as a helper in another verb's form adds none.
+ * The passé composé of a verb with a direct object (se brosser les dents) is left out: its participle does not
+ * agree, an exception the book does not teach.
+ */
+function pool(
+  content: ProefwerkContent,
+  config: ConjugationConfig,
+  topic: string | undefined,
+): { verb: Verb; tense: Tense }[] {
+  return selectedVerbs(content, config)
+    .filter((verb) => topic === undefined || verb.topic === topic)
+    .flatMap((verb) => verbTenses(verb, config).map((tense) => ({ verb, tense })))
+}
+
+function selectedVerbs(content: ProefwerkContent, config: ConjugationConfig): Verb[] {
+  const { pronominal, topics, ids } = config.verbs
+  return content.verbs.filter(
+    (verb) =>
+      (pronominal === undefined || verb.pronominal === pronominal) &&
+      (topics === undefined || topics.includes(verb.topic)) &&
+      (ids === undefined || ids.includes(verb.id)),
+  )
+}
+
+function verbTenses(verb: Verb, config: ConjugationConfig): Tense[] {
+  return TENSES.filter(
+    (tense) =>
+      verb.tenses.includes(tense) &&
+      config.tenses.includes(tense) &&
+      !(tense === 'passe-compose' && verb.directObject !== undefined),
+  )
+}
+
+function itemKey(verb: Verb, tense: Tense): ItemKey {
+  return `${PREFIX}:${verb.id}:${tense}`
+}
+
+/**
+ * Every subject a pronoun can stand for in this tense. In the passé composé the participle agreement depends on
+ * the gender of je, tu, nous and vous and on the number of vous; elsewhere the pronoun alone decides the form.
+ */
+function subjectVariants(pronoun: SubjectPronoun, tense: Tense): Subject[] {
+  if (tense !== 'passe-compose') return [{ pronoun }]
+  switch (pronoun) {
+    case 'je':
+    case 'tu':
+    case 'nous':
+      return [
+        { pronoun, gender: 'm' },
+        { pronoun, gender: 'f' },
+      ]
+    case 'vous':
+      return [
+        { pronoun, gender: 'm', number: 'sg' },
+        { pronoun, gender: 'f', number: 'sg' },
+        { pronoun, gender: 'm', number: 'pl' },
+        { pronoun, gender: 'f', number: 'pl' },
+      ]
+    default:
+      return [{ pronoun }]
+  }
+}
+
+/** The negations an item can be asked with: none, and each configured word when the share is above 0. */
+function negationVariants(config: ConjugationConfig): (NegationWord | undefined)[] {
+  return config.negation.share > 0 ? [undefined, ...config.negation.words] : [undefined]
+}
+
+/**
+ * The flippable rules in the derivation of the correct form, over every configured subject and negation: the
+ * rules a student can get wrong in this item, and so every rule its mistakes can be diagnosed with.
+ */
+function practisedRules(verbs: readonly Verb[], verb: Verb, tense: Tense, config: ConjugationConfig): string[] {
+  const rules = new Set<string>()
+  for (const pronoun of config.pronouns) {
+    for (const subject of subjectVariants(pronoun, tense)) {
+      for (const negation of negationVariants(config)) {
+        const correct = conjugate(verbs, { verb, tense, subject, negation })
+        for (const s of correct.steps) if (FLIPPABLE_RULES.has(s.rule)) rules.add(s.rule)
+      }
+    }
+  }
+  return [...rules]
+}
+
+function build(
+  content: ProefwerkContent,
+  exercise: Exercise,
+  config: ConjugationConfig,
+  key: ItemKey,
+  rng: Rng,
+): Item {
+  const entry = pool(content, config, exercise.topic).find(({ verb, tense }) => itemKey(verb, tense) === key)
+  if (entry === undefined) throw new Error(`unknown item key "${key}" in exercise "${exercise.id}"`)
+  const { verb, tense } = entry
+
+  // The order of the draws is fixed, so a given rng always builds the same item.
+  const pronoun = pick(config.pronouns, rng)
+  const subject = pick(subjectVariants(pronoun, tense), rng)
+  const negation = rng() < config.negation.share ? pick(config.negation.words, rng) : undefined
+  const request: ConjugationRequest = { verb, tense, subject, negation }
+
+  const correct = conjugate(content.verbs, request)
+  const candidates = conjugationCandidates(content.verbs, request)
+  return {
+    key,
+    topic: verb.topic,
+    exerciseId: exercise.id,
+    prompt: {
+      kind: 'conjugate',
+      subject,
+      verbLabel: verbLabel(verb),
+      verbNl: verb.nl,
+      tense,
+      negation: negation ?? null,
+    },
+    check: {
+      expected: correct.text,
+      alternatives: correct.alternatives,
+      candidates: candidates.map(diagnosed),
+    },
+    derivation: correct.steps,
+    rules: flippableRules(correct),
+    distractors: distractors(candidates, key),
+    french: correct.text,
+    interactions: ['choice', 'type'],
+  }
+}
+
+function diagnosed(candidate: ConjugationCandidate): DiagnosedCandidate {
+  return { text: candidate.text, rules: candidate.rules, derivation: candidate.conjugation.steps }
+}
+
+function flippableRules(conjugation: Conjugation): string[] {
+  return [...new Set(conjugation.steps.map((s) => s.rule).filter((rule) => FLIPPABLE_RULES.has(rule)))]
+}
+
+/** Fewest options a choice needs besides the correct one. */
+const MIN_DISTRACTORS = 3
+
+/**
+ * The wrong options for a choice: the forms with one rule reversed, then the verb forms of other persons (the
+ * order conjugationCandidates gives), then forms with two rules reversed while there are fewer than three.
+ * conjugationCandidates already leaves out accepted answers and repeated texts.
+ */
+function distractors(candidates: readonly ConjugationCandidate[], key: ItemKey): Distractor[] {
+  const preferred = candidates.filter((candidate) => candidate.rules.length === 1)
+  const combined = candidates.filter((candidate) => candidate.rules.length > 1)
+  const chosen = [...preferred, ...combined.slice(0, Math.max(0, MIN_DISTRACTORS - preferred.length))]
+  if (chosen.length < MIN_DISTRACTORS) {
+    throw new Error(`item "${key}" has ${chosen.length} wrong forms; a choice needs at least ${MIN_DISTRACTORS}`)
+  }
+  return chosen.map((candidate) => ({
+    text: candidate.text,
+    rules: candidate.rules,
+    derivation: candidate.conjugation.steps,
+  }))
+}
+
+/** The verb as the prompt names it: the infinitive with se or s' and the direct object, e.g. s'amuser, se brosser les dents. */
+function verbLabel(verb: Verb): string {
+  let label = verb.infinitive
+  if (verb.pronominal) {
+    label = allowsElision(initialSound(verb.infinitive, verb.aspiratedH === true)) ? `s'${label}` : `se ${label}`
+  }
+  return verb.directObject === undefined ? label : `${label} ${verb.directObject}`
+}
+
+/**
+ * Checks the config against the content: topics and verb ids exist, every listed verb yields an item, and every
+ * selected verb can be negated when the config asks for negation.
+ */
+function check(content: ProefwerkContent, config: ConjugationConfig): ExerciseIssue[] {
+  const issues: ExerciseIssue[] = []
+  const topics = new Set(content.meta.topics.map((topic) => topic.id))
+  config.verbs.topics?.forEach((topic, i) => {
+    if (!topics.has(topic)) issues.push({ path: ['config', 'verbs', 'topics', i], message: `unknown topic id "${topic}"` })
+  })
+  config.verbs.ids?.forEach((id, i) => {
+    const verb = content.verbs.find((candidate) => candidate.id === id)
+    if (verb === undefined) {
+      issues.push({ path: ['config', 'verbs', 'ids', i], message: `unknown verb id "${id}"` })
+    } else if (verbTenses(verb, config).length === 0) {
+      issues.push({
+        path: ['config', 'verbs', 'ids', i],
+        message: `verb "${id}" yields no item: none of its tenses (${verb.tenses.join(', ')}) is in the config, or only the passé composé of a verb with a direct object`,
+      })
+    }
+  })
+  if (issues.length > 0 || config.negation.share === 0) return issues
+
+  // A negation can be impossible for the engine (pas de before an indefinite article). The subject does not
+  // matter for that, so il stands in for every pronoun.
+  for (const verb of selectedVerbs(content, config)) {
+    for (const tense of verbTenses(verb, config)) {
+      for (const negation of config.negation.words) {
+        try {
+          conjugate(content.verbs, { verb, tense, subject: { pronoun: 'il' }, negation })
+        } catch (error) {
+          if (!(error instanceof Error)) throw error
+          issues.push({ path: ['config', 'negation'], message: `verb "${verb.id}" cannot be negated: ${error.message}` })
+        }
+      }
+    }
+  }
+  return issues
+}
