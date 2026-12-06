@@ -154,10 +154,11 @@ two exercises share counts once.
 2. seen, not yet due seeds that train a weak rule (a rule in box 1 or 2 with `wrong > 0`), lowest box first, then
    answered longest ago;
 3. unseen seeds, those training a weak rule first, at most `ceil(n / 2)` of them;
-4. the other seen seeds, lowest box first, then answered longest ago, so free practice never runs dry.
+4. the other seen seeds, lowest box first, then answered longest ago, so free practice never runs dry;
+5. the remaining unseen seeds, so a round on a mostly new pool is still full.
 
-The cap on unseen seeds holds even when it leaves the round short: a first round of an exercise has at most half its
-usual length. Ties within a tier are broken at random and the chosen seeds are shuffled, both with the injected
+The cap in step 3 keeps new items to at most half a round while there is material to review; it never leaves a
+round short. Ties within a tier are broken at random and the chosen seeds are shuffled, both with the injected
 `rng`, so a selection is reproducible from the rng seed and the day.
 
 ## Adding a migration

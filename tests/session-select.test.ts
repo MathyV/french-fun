@@ -92,9 +92,9 @@ describe('selectSeeds', () => {
     expect(six).toEqual(expect.arrayContaining(['n5', 'old', 'older', 'box3']))
   })
 
-  it('keeps the unseen cap even when the round stays short', () => {
+  it('fills a round with unseen seeds once nothing else is left', () => {
     const seeds = ['a', 'b', 'c', 'd', 'e', 'f'].map((key) => seed(key))
-    expect(select(seeds, { items: {}, rules: {} }, 5)).toHaveLength(3)
+    expect(select(seeds, { items: {}, rules: {} }, 5)).toHaveLength(5)
   })
 
   it('returns the whole pool when it is smaller than the round', () => {

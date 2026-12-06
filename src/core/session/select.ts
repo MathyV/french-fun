@@ -24,8 +24,8 @@ function isWeakRule(progress: LearningState, ruleId: string): boolean {
 /**
  * Fills up to `n` slots in order: due seeds (lowest box, then most overdue); seen seeds training a weak rule
  * (lowest box, then oldest answer); unseen seeds, those training a weak rule first, at most ceil(n / 2) of them;
- * then the remaining seen seeds (lowest box, then oldest answer), so free practice never runs dry. Ties are broken
- * at random and the result is shuffled.
+ * then the remaining seen seeds (lowest box, then oldest answer), so free practice never runs dry; then more unseen
+ * seeds, so a round on a mostly new pool is still full. Ties are broken at random and the result is shuffled.
  */
 export function selectSeeds(request: SelectRequest): Seed[] {
   const { progress, today, rng, n, filter } = request
@@ -72,6 +72,7 @@ export function selectSeeds(request: SelectRequest): Seed[] {
   take(weak.map(({ seed }) => seed), Infinity)
   take(fresh, Math.ceil(n / 2))
   take(notDue.map(({ seed }) => seed), Infinity)
+  take(fresh, Infinity)
   return shuffle([...chosen.values()], rng)
 }
 
