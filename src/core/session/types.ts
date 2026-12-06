@@ -66,8 +66,6 @@ export interface AnswerOutcome {
   check?: CheckResult<DiagnosedCandidate>
   /** The chosen wrong option, for choice and truefalse. */
   chosen?: Distractor
-  /** Dutch hint of the item for this typed answer, such as a missing article (checkItemAnswer). */
-  hint?: string
   /** The item's first answer in this round; only first answers change its progress. */
   firstAttempt: boolean
 }

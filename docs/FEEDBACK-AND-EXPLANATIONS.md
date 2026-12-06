@@ -45,7 +45,7 @@ about the mistake; the texts below paraphrase the cards of proefwerk 1. ❌ is t
 | `Je me leve` | stem change forgotten, accent only (`accent` with `stem-acheter`) | ⚠️ *Se lever* is van het type *acheter*: e → **è** in je/tu/il/ils → *je me l**è**ve*. |
 | `Elle ne se pas est maquillée` | *pas* before the auxiliary (`negation-before-auxiliary`) | ❌ *Pas* staat **na** het hulpwerkwoord: *elle **ne** s'est **pas** maquillée*. |
 | `Je vais lever` (futur proche of *se lever*) | reflexive pronoun missing (`reflexive-pronoun`) | ❌ Het wederkerend voornaamwoord blijft bij het werkwoord: *je vais **me** lever*. |
-| `écharpe` for *une écharpe* (typed) | article missing (hint of the vocab generator) | ❌ *Vergeet het lidwoord niet*, also when the answer is close enough to count as a typo. |
+| `écharpe` for *une écharpe* (typed) | article missing, the word itself right (`Item.withoutArticle`) | ⚠️ *Op het proefwerk telt dit als fout. Vergeet het lidwoord niet!* (`article` outcome, also when the answer is close enough to count as a typo). |
 | `Au Portgual` for *au Portugal* | typo (per word) | ⚠️ *Op het proefwerk telt dit als fout. Let goed op de spelling!* |
 | `écharpe` → picked *un bonnet* (MC) | vocab confusion (a distractor without a rule) | ❌ *un bonnet = een muts.* |
 
@@ -73,6 +73,14 @@ The note names what differs. The checker marks each difference as `accent`, `cas
 (or a letter wrong in both): *"Op het proefwerk telt dit als fout. Let goed op de accenten en de hoofdletters!"*
 (`accentNote` in `src/core/feedback/feedback.ts`).
 
+## 2c. Missing article
+
+A noun typed without its article, with the word itself right, is "Bijna goed!" like an accent error: half XP,
+retype, a mistake for spaced repetition, no rule diagnosed. "The word is right" means the bare answer equals the
+word exactly or up to accents and capitals; a misspelled bare word stays a typo or wrong. Message: *"Op het
+proefwerk telt dit als fout. Vergeet het lidwoord niet!"*, extended with *en let goed op de accenten* or *en let op
+de hoofdletter* (or both) when the bare word has such errors (`articleNote` in `src/core/feedback/feedback.ts`).
+
 ## 3. What the feedback screen shows
 
 1. **A verdict** with an encouraging phrase that varies (*Goed zo!*, *Bijna goed!*, *Geen probleem, hiervan leer
@@ -90,7 +98,7 @@ The note names what differs. The checker marks each difference as `accent`, `cas
 6. **"Zo kom je eraan"**, collapsed: the derivation steps of the correct answer.
 7. A **"Meer uitleg"** button that opens the **rule cards** inline, below the button: a short theory summary in our
    own words with examples and exceptions, the broken rules first.
-8. For an accent error or typo, a field to **retype** the correct answer; otherwise the button *Verder*.
+8. For an accent error, a missing article or a typo, a field to **retype** the correct answer; otherwise the button *Verder*.
 
 The fields behind each part are in [SESSION.md](SESSION.md#feedback-model).
 

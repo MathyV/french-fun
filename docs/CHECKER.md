@@ -50,6 +50,7 @@ Every result has `kind`, `answer` (the student's answer, normalised) and `expect
 | `exact` | | The answer equals the expected answer. |
 | `alternative` | `matched` | The answer equals an alternative. |
 | `accent` | `matched`, `accents`, `candidate`, `rules` | The answer equals the expected answer or an alternative (`matched`) except for accents and letter case. If a candidate equals the answer exactly, it is `candidate` and its rules are in `rules`; otherwise `candidate` is `null` and `rules` is empty. |
+| `article` | | Not a checker result: `checkItemAnswer` reports it for a typed answer that equals the bare word of a noun, without its article, exactly or up to accents and letter case (`Item.withoutArticle`). The checker's own result for it is `wrong`. A misspelled bare word stays `wrong` or `typo`. It wins over `typo`: *Afghanistan* is close to *l'Afghanistan*. |
 | `diagnosis` | `candidate`, `rules`, `accents` | The answer equals a candidate, or equals one except for accents and letter case; `accents` lists those errors (empty for an exact match). |
 | `typo` | `matched`, `distance` | The answer is within the per-word typo distance of the expected answer or an alternative. |
 | `wrong` | | Nothing matched. |
@@ -176,11 +177,12 @@ An accented letter typed without its accent counts as one edit.
 | `exact` | 1 | no | no |
 | `alternative` | 1 | no | no |
 | `accent` | 0.5 | yes | yes |
+| `article` | 0.5 | yes | yes |
 | `diagnosis` | 0 | no | yes |
 | `typo` | 0.5 | yes | yes |
 | `wrong` | 0 | no | yes |
 
-Only answers wrong in accents or capitals only, and typos, are "bijna goed" (half XP, retype). Every recognised
+Only answers wrong in accents or capitals only, typos and a missing article are "bijna goed" (half XP, retype). Every recognised
 grammar mistake (`diagnosis`) earns 0 XP, is not retyped and counts as a mistake; a gentler tone for some diagnoses
 is a UI concern, not a policy difference.
 

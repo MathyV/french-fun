@@ -1,28 +1,43 @@
-// Checks a typed answer to an item: the checker's classification, with the item's hints applied on top.
+// Checks a typed answer to an item: the checker's classification, with a missing article recognised on top.
 // Node-runnable (see src/core/content/schema.ts). See docs/EXERCISE-SYSTEM.md.
-import { checkAnswer, normalise, stripAccents } from '../checker/index.ts'
-import type { CheckResult } from '../checker/index.ts'
+import { accentDiff, checkAnswer, normalise, stripAccents } from '../checker/index.ts'
+import type { CheckResult, OutcomeKind } from '../checker/index.ts'
+import type { AccentDiff } from '../checker/normalise.ts'
 import type { DiagnosedCandidate, Item } from './types.ts'
 
 export interface ItemAnswer {
   result: CheckResult<DiagnosedCandidate>
-  /** Dutch hint to show with the result, `null` when none applies. */
-  hint: string | null
+  /** The outcome kind of the answer: the checker's kind, or `article` for a right word without its article. */
+  kind: OutcomeKind
 }
 
-/** How hint answers are compared: normalised, without accents and in lower case (egypte matches Égypte). */
-export function hintKey(text: string): string {
+/** How bare words are compared: normalised, without accents and in lower case (egypte matches Égypte). */
+export function bareKey(text: string): string {
   return stripAccents(normalise(text)).toLowerCase()
 }
 
 /**
- * Classifies a typed answer to `item`. An answer listed in one of the item's hints (compared by hintKey) is
- * `wrong` with that hint, even when the checker alone would call it a typo: Afghanistan is close to
- * l'Afghanistan, but it misses the article.
+ * The bare word of `item` that `answer` equals up to accents and letter case, with those differences (empty when
+ * the answer is exact), or `null` when the answer is no bare word. A misspelled bare word does not match.
+ */
+export function missingArticleMatch(item: Item, answer: string): { bare: string; diffs: AccentDiff[] } | null {
+  const key = bareKey(answer)
+  for (const bare of item.withoutArticle ?? []) {
+    if (bareKey(bare) !== key) continue
+    const diffs = accentDiff(normalise(answer), normalise(bare))
+    if (diffs !== null) return { bare, diffs }
+  }
+  return null
+}
+
+/**
+ * Classifies a typed answer to `item`. A bare word without its article (see Item.withoutArticle) is `article`,
+ * even when the checker alone would call it a typo: Afghanistan is close to l'Afghanistan, but it misses the
+ * article. Its `result` is then `wrong`, as the checker finds no accepted answer.
  */
 export function checkItemAnswer(item: Item, answer: string): ItemAnswer {
-  const key = hintKey(answer)
-  const hint = item.hints?.find((h) => h.answers.some((text) => hintKey(text) === key))
-  if (hint === undefined) return { result: checkAnswer(item.check, answer), hint: null }
-  return { result: { kind: 'wrong', answer: normalise(answer), expected: normalise(item.check.expected) }, hint: hint.text }
+  const result = checkAnswer(item.check, answer)
+  if (result.kind === 'exact' || result.kind === 'alternative' || result.kind === 'accent') return { result, kind: result.kind }
+  if (missingArticleMatch(item, answer) === null) return { result, kind: result.kind }
+  return { result: { kind: 'wrong', answer: result.answer, expected: result.expected }, kind: 'article' }
 }

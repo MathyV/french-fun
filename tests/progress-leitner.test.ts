@@ -80,7 +80,7 @@ describe('items', () => {
     expect(next.items[KEY]).toMatchObject({ box: 5, due: '2026-10-19' })
   })
 
-  it.each(['accent', 'diagnosis', 'typo', 'wrong'] as const)('goes back to box 1 on %s', (outcome) => {
+  it.each(['accent', 'article', 'diagnosis', 'typo', 'wrong'] as const)('goes back to box 1 on %s', (outcome) => {
     const next = leitnerUpdate({ items: { [KEY]: item(4) }, rules: {} }, record(outcome), TODAY)
     expect(next.items[KEY]).toEqual({ box: 1, due: TODAY, last: TODAY, seen: 4, wrong: 2 })
   })
@@ -159,7 +159,7 @@ describe('rules', () => {
     expect(next.rules['article-definite']).toBeUndefined()
   })
 
-  it.each(['typo', 'wrong', 'accent'] as const)('leaves rules unchanged on %s without a diagnosis', (outcome) => {
+  it.each(['typo', 'wrong', 'accent', 'article'] as const)('leaves rules unchanged on %s without a diagnosis', (outcome) => {
     const known = rule(3)
     const state: LearningState = { items: {}, rules: { 'noun-gender': known } }
     const next = leitnerUpdate(state, record(outcome, ['noun-gender', 'elision-article']), TODAY)

@@ -1,7 +1,7 @@
 // What each outcome of the answer checker means for the student: XP, retyping and spaced repetition. This file is
 // the only place that decides it. See docs/CHECKER.md.
 
-export const OUTCOME_KINDS = ['exact', 'alternative', 'accent', 'diagnosis', 'typo', 'wrong'] as const
+export const OUTCOME_KINDS = ['exact', 'alternative', 'accent', 'article', 'diagnosis', 'typo', 'wrong'] as const
 export type OutcomeKind = (typeof OUTCOME_KINDS)[number]
 
 export interface OutcomePolicy {
@@ -17,9 +17,11 @@ export const OUTCOME_POLICY: Readonly<Record<OutcomeKind, Readonly<OutcomePolicy
   exact: { xpFactor: 1, retype: false, countsAsMistake: false },
   alternative: { xpFactor: 1, retype: false, countsAsMistake: false },
   accent: { xpFactor: 0.5, retype: true, countsAsMistake: true },
+  // The word is right but its article is missing: handled like an accent error.
+  article: { xpFactor: 0.5, retype: true, countsAsMistake: true },
   // A recognised grammar mistake earns nothing and is not retyped: the feedback explains the rule instead.
   diagnosis: { xpFactor: 0, retype: false, countsAsMistake: true },
-  // Only an answer wrong in accents or letter case only, or a typo, is "bijna goed": half XP, and the student
+  // Only an answer wrong in accents or letter case only, or a typo or a missing article, is "bijna goed": half XP, and the student
   // retypes it.
   typo: { xpFactor: 0.5, retype: true, countsAsMistake: true },
   wrong: { xpFactor: 0, retype: false, countsAsMistake: true },

@@ -11,7 +11,7 @@ import type { AnswerOutcome, MatchStep, Response, Round, RoundSummary, SingleSte
 export const REQUEUE_DISTANCE = 3
 
 /** What judging a response yields, before XP and first-attempt bookkeeping. */
-type Judged = Pick<AnswerOutcome, 'given' | 'kind' | 'diagnosedRules' | 'check' | 'chosen' | 'hint'>
+type Judged = Pick<AnswerOutcome, 'given' | 'kind' | 'diagnosedRules' | 'check' | 'chosen'>
 
 export interface AnswerResult {
   round: Round
@@ -44,9 +44,9 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
   let judged: Judged
   if (interaction === 'type') {
     if (response.kind !== 'text') throw new Error(`a typed step needs a text response, got "${response.kind}"`)
-    const { result: check, hint } = checkItemAnswer(item, response.text)
+    const { result: check, kind } = checkItemAnswer(item, response.text)
     const diagnosedRules = check.kind === 'diagnosis' || check.kind === 'accent' ? check.rules : []
-    judged = { given: response.text, kind: check.kind, diagnosedRules, check, ...(hint === null ? {} : { hint }) }
+    judged = { given: response.text, kind, diagnosedRules, check }
   } else {
     if (response.kind !== 'option') throw new Error(`a ${interaction} step needs an option response, got "${response.kind}"`)
     const option = step.options?.[response.index]

@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { Rule } from '../src/core/content/schema.ts'
-import { ACCENT_AND_CASE_NOTE, ACCENT_NOTE, buildFeedback, CASE_NOTE, TYPO_NOTE, wordDiff } from '../src/core/feedback/index.ts'
+import {
+  ACCENT_AND_CASE_NOTE,
+  ACCENT_NOTE,
+  ARTICLE_AND_ACCENT_AND_CASE_NOTE,
+  ARTICLE_AND_ACCENT_NOTE,
+  ARTICLE_AND_CASE_NOTE,
+  ARTICLE_NOTE,
+  buildFeedback,
+  CASE_NOTE,
+  TYPO_NOTE,
+  wordDiff,
+} from '../src/core/feedback/index.ts'
 import { mulberry32 } from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
 import { answer, buildRound } from '../src/core/session/index.ts'
@@ -105,15 +116,18 @@ describe('buildFeedback: typed answers', () => {
     expect(feedback.highlight.given).toEqual([{ text: 'il dort', mark: true }])
   })
 
-  it("puts the item's hint for the answer first in the explanation", () => {
+  it('a missing article is bijna, with a note that names accent and case errors in the bare word too', () => {
     const item: Item = {
       ...vocabItem('echarpe', 'une écharpe', 'sjaal', ['type']),
-      hints: [{ answers: ['écharpe'], text: 'Vergeet het lidwoord niet' }],
+      withoutArticle: ['écharpe'],
       why: 'Een sjaal is une écharpe.',
     }
-    const feedback = buildFeedback(item, typed(item, 'echarpe'), CARDS)
-    expect(feedback.verdict).toBe('fout')
-    expect(feedback.explanation).toEqual(['Vergeet het lidwoord niet', 'Een sjaal is une écharpe.'])
+    const exact = buildFeedback(item, typed(item, 'écharpe'), CARDS)
+    expect(exact).toMatchObject({ verdict: 'bijna', note: ARTICLE_NOTE, explanation: ['Een sjaal is une écharpe.'] })
+    expect(buildFeedback(item, typed(item, 'echarpe'), CARDS).note).toBe(ARTICLE_AND_ACCENT_NOTE)
+    const name: Item = { ...vocabItem('nord', 'la gare du Nord', 'noordstation', ['type']), withoutArticle: ['écart Nord'] }
+    expect(buildFeedback(name, typed(name, 'écart nord'), CARDS).note).toBe(ARTICLE_AND_CASE_NOTE)
+    expect(buildFeedback(name, typed(name, 'ecart nord'), CARDS).note).toBe(ARTICLE_AND_ACCENT_AND_CASE_NOTE)
   })
 
   it('shows the matched alternative as written in the content', () => {

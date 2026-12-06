@@ -4,6 +4,7 @@
 import { normalise } from '../checker/index.ts'
 import type { OutcomeKind } from '../checker/index.ts'
 import type { Rule } from '../content/schema.ts'
+import { missingArticleMatch } from '../generators/index.ts'
 import type { Item } from '../generators/index.ts'
 import type { AnswerOutcome } from '../session/index.ts'
 
@@ -44,6 +45,7 @@ export const VERDICTS: Readonly<Record<OutcomeKind, Verdict>> = {
   exact: 'goed',
   alternative: 'goed',
   accent: 'bijna',
+  article: 'bijna',
   typo: 'bijna',
   diagnosis: 'fout',
   wrong: 'fout',
@@ -52,6 +54,12 @@ export const VERDICTS: Readonly<Record<OutcomeKind, Verdict>> = {
 export const ACCENT_NOTE = 'Op het proefwerk telt dit als fout. Let goed op de accenten!'
 export const CASE_NOTE = 'Op het proefwerk telt dit als fout. Let op de hoofdletter!'
 export const ACCENT_AND_CASE_NOTE = 'Op het proefwerk telt dit als fout. Let goed op de accenten en de hoofdletters!'
+/** Notes of an `article` outcome: the bare word is right, up to accents and letter case when the note names them. */
+export const ARTICLE_NOTE = 'Op het proefwerk telt dit als fout. Vergeet het lidwoord niet!'
+export const ARTICLE_AND_ACCENT_NOTE = 'Op het proefwerk telt dit als fout. Vergeet het lidwoord niet en let goed op de accenten!'
+export const ARTICLE_AND_CASE_NOTE = 'Op het proefwerk telt dit als fout. Vergeet het lidwoord niet en let op de hoofdletter!'
+export const ARTICLE_AND_ACCENT_AND_CASE_NOTE =
+  'Op het proefwerk telt dit als fout. Vergeet het lidwoord niet en let goed op de accenten en de hoofdletters!'
 export const TYPO_NOTE = 'Op het proefwerk telt dit als fout. Let goed op de spelling!'
 
 /**
@@ -70,7 +78,7 @@ export function buildFeedback(item: Item, outcome: AnswerOutcome, rules: Readonl
     return card
   })
 
-  const explanation: string[] = outcome.hint === undefined ? [] : [outcome.hint]
+  const explanation: string[] = []
   const facts = outcome.check !== undefined && 'candidate' in outcome.check ? outcome.check.candidate?.facts : outcome.chosen?.facts
   for (const card of broken) {
     explanation.push(card.summary)
@@ -94,7 +102,18 @@ export function buildFeedback(item: Item, outcome: AnswerOutcome, rules: Readonl
   const feedback: Feedback = { verdict, given, correct, highlight: highlight(given, correct, outcome), explanation, steps, cards }
   if (outcome.kind === 'accent') feedback.note = accentNote(outcome)
   if (outcome.kind === 'typo') feedback.note = TYPO_NOTE
+  if (outcome.kind === 'article') feedback.note = articleNote(item, given)
   return feedback
+}
+
+/** The note of an `article` outcome, naming accent and case errors in the bare word too. */
+function articleNote(item: Item, given: string): string {
+  const kinds = new Set((missingArticleMatch(item, given)?.diffs ?? []).map((diff) => diff.kind))
+  const accents = kinds.has('accent') || kinds.has('both')
+  const capitals = kinds.has('case') || kinds.has('both')
+  if (accents && capitals) return ARTICLE_AND_ACCENT_AND_CASE_NOTE
+  if (accents) return ARTICLE_AND_ACCENT_NOTE
+  return capitals ? ARTICLE_AND_CASE_NOTE : ARTICLE_NOTE
 }
 
 /** The note of an `accent` outcome, naming what differs: the accents, the capitals or both. */

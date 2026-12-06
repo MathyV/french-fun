@@ -54,7 +54,7 @@ as well, to be asked again for a wrong pair. With fewer than 4 such items there 
 
 | Step | Response | Outcome |
 |---|---|---|
-| `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, text)`: any of the six kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer listed in one of the item's hints (a noun without its article) is `wrong` and the outcome carries the hint. |
+| `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, text)`: any of the seven kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer equal to a bare word in the item's `withoutArticle` (a noun without its article, up to accents and letter case) is `article`, even when the checker finds a typo. |
 | `choice`, `truefalse` | `{ kind: 'option', index }` | `exact` for a correct option; `diagnosis` for a distractor with rules (those are the broken rules); `wrong` otherwise. |
 | `match` | `{ kind: 'pairs', pairs: [{ itemKey, right }] }` | All pairs at once, one per item, each right side used once: per item `exact` or `wrong`, one outcome and one record each. |
 
@@ -65,8 +65,8 @@ xp = round(baseXp × OUTCOME_POLICY[kind].xpFactor × INTERACTION_XP[interaction
 ```
 
 with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, type 1.5 (decision D5, see
-[CHECKER.md](CHECKER.md#xp-per-interaction)). With `baseXp` 10: a typed exact answer earns 15, a typed accent error
-or typo 8, a choice 10, a true/false answer or a pair 5, a diagnosis or wrong answer 0.
+[CHECKER.md](CHECKER.md#xp-per-interaction)). With `baseXp` 10: a typed exact answer earns 15, a typed accent error,
+missing article or typo 8, a choice 10, a true/false answer or a pair 5, a diagnosis or wrong answer 0.
 
 **Records.** Every answer returns an `AnswerRecord` (`{ itemKey, outcome, xp, rules: item.rules, brokenRules }`)
 for the progress store. Only an item's first answer in the round updates the Leitner boxes; a later answer to the
@@ -77,7 +77,7 @@ inserts a step again 3 steps later (at the end when fewer steps follow), once pe
 step; for each wrong pair of a match step that item's choice step (the interaction it was planned with before the
 match step took it), in the order of the match step's items. Its answer is a repeat.
 
-**Retyping.** When the outcome's policy asks for it (accent errors and typos), the round goes to `retype`.
+**Retyping.** When the outcome's policy asks for it (accent errors, missing articles and typos), the round goes to `retype`.
 `retype(round, text)` accepts only an exact answer or an accepted alternative and then moves to `feedback`;
 anything else leaves the round in `retype`. Retyping earns no XP.
 
@@ -87,7 +87,7 @@ anything else leaves the round in `retype`. Retyping earns no XP.
 stateDiagram-v2
   [*] --> ask: buildRound (steps)
   [*] --> done: buildRound (no steps)
-  ask --> retype: answer (accent, typo)
+  ask --> retype: answer (accent, article, typo)
   ask --> feedback: answer (other kinds, all pairs of a match step)
   retype --> retype: retype not accepted
   retype --> feedback: retype accepted
@@ -112,14 +112,14 @@ proefwerk's rule cards by id.
 
 | Field | Content |
 |---|---|
-| `verdict` | `goed` (exact, alternative), `bijna` (accent, typo), `fout` (diagnosis, wrong). |
+| `verdict` | `goed` (exact, alternative), `bijna` (accent, article, typo), `fout` (diagnosis, wrong). |
 | `given` | The typed answer as the checker normalised it, the chosen option or the chosen right side. |
 | `correct` | The accepted answer it was compared with as written in the content: the matched alternative, the right side of a pair, otherwise the expected answer. |
 | `highlight` | `given` and `correct` as spans `{ text, mark }` that join to the full text. Nothing is marked for `goed`. For an accent error the characters with the wrong accent are marked (from the checker's `accents`); for everything else the words that the two texts do not share, compared normalised, with an elided word (*j'*, *m'*) a word of its own. |
-| `explanation` | Dutch sentences: the outcome's hint (*Vergeet het lidwoord niet*); the summary of each broken rule's card; for `person-form` the person whose form the student used (*Dit is de vorm van tu.*, from the candidate's or distractor's `facts.person`); for a distractor with a gloss its meaning (*un bonnet = een muts.*); the item's own `why`. |
+| `explanation` | Dutch sentences: the summary of each broken rule's card; for `person-form` the person whose form the student used (*Dit is de vorm van tu.*, from the candidate's or distractor's `facts.person`); for a distractor with a gloss its meaning (*un bonnet = een muts.*); the item's own `why`. |
 | `steps` | "Zo kom je eraan": the item's derivation steps whose rule has a card, `{ ruleId, title, from, to }`. |
 | `cards` | Rule cards for "Meer uitleg": the broken rules first, then the other rules the item practises that have a card. |
-| `note` | Accent error: *Op het proefwerk telt dit als fout. Let goed op de accenten!* Typo: *Op het proefwerk telt dit als fout. Let goed op de spelling!* |
+| `note` | Accent error: *Op het proefwerk telt dit als fout. Let goed op de accenten!* Typo: *Op het proefwerk telt dit als fout. Let goed op de spelling!* Missing article: *Op het proefwerk telt dit als fout. Vergeet het lidwoord niet!*, with the accent or capital remark added when the bare word has such errors. |
 
 A broken rule without a rule card throws: content validation guarantees a card for every rule an exercise can
 diagnose (decision D7), so a missing one is a bug.
@@ -138,7 +138,7 @@ the real content through it.
    *Stoppen*, which asks for confirmation inline and goes back to the proefwerk home. `stepView` turns the current
    step into what PromptView and ChoiceInteraction, TypeInteraction or MatchInteraction show.
 3. **Answer.** `playAnswer` calls `answer` with the exercise's `baseXp` and builds the feedback with the
-   proefwerk's rule cards. The screen shows the earned XP briefly and FeedbackPanel; an accent error or typo asks to
+   proefwerk's rule cards. The screen shows the earned XP briefly and FeedbackPanel; an accent error, missing article or typo asks to
    retype the answer first (`playRetype`). In a match step the student first builds every pair: a French card
    goes into a Dutch slot by dragging it (Pointer Events, so finger and mouse alike; only the cards have
    `touch-action: none`, the page still scrolls), by tapping the card and then the slot, or with the keyboard

@@ -15,11 +15,11 @@ import {
 import type { ArticleKind, ArticleRequest, DerivationStep, NounForm } from '../engine/index.ts'
 import { step } from '../engine/derivation.ts'
 import { allowsElision, initialSound } from '../engine/sound.ts'
-import { hintKey } from './answer.ts'
+import { bareKey } from './answer.ts'
 import { ItemsPerRoundSchema } from './common.ts'
 import { defineGenerator } from './define.ts'
 import { shuffle } from './rng.ts'
-import type { AnswerHint, DiagnosedCandidate, Distractor, ExerciseIssue, Item, Rng, Seed } from './types.ts'
+import type { DiagnosedCandidate, Distractor, ExerciseIssue, Item, Rng, Seed } from './types.ts'
 
 export const VOCAB_SOURCES = ['vocab', 'verbs'] as const
 export const VOCAB_POS = ['noun', 'adjective', 'country', 'city', 'other'] as const
@@ -27,9 +27,6 @@ export const VOCAB_DIRECTIONS = ['nl-fr', 'fr-nl'] as const
 
 type Source = (typeof VOCAB_SOURCES)[number]
 type Direction = (typeof VOCAB_DIRECTIONS)[number]
-
-/** Shown for a noun or country typed without its article; the checker classifies that answer as wrong. */
-export const MISSING_ARTICLE_HINT = 'Vergeet het lidwoord niet'
 
 /** Choice needs this many wrong options. */
 const MIN_DISTRACTORS = 3
@@ -387,12 +384,10 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
   }))
   const distractors = distinct([...variants, ...otherForms, ...others], new Set([...answers.accepted].map(option)))
 
-  const hints: AnswerHint[] = []
-  const blocked = new Set([...[entry.fr, ...answers.alternatives, ...answers.candidates.map((c) => c.text)].map(hintKey)])
-  const bare = [...new Set([entry, ...answers.synonyms].flatMap((e) => (e.bare === null ? [] : [e.bare])))].filter(
-    (text) => !blocked.has(hintKey(text)),
+  const blocked = new Set([...[entry.fr, ...answers.alternatives, ...answers.candidates.map((c) => c.text)].map(bareKey)])
+  const withoutArticle = [...new Set([entry, ...answers.synonyms].flatMap((e) => (e.bare === null ? [] : [e.bare])))].filter(
+    (text) => !blocked.has(bareKey(text)),
   )
-  if (bare.length > 0) hints.push({ answers: bare, text: MISSING_ARTICLE_HINT })
 
   return {
     ...shared,
@@ -402,7 +397,7 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
       ...(answers.alternatives.length === 0 ? {} : { alternatives: answers.alternatives }),
       ...(answers.candidates.length === 0 ? {} : { candidates: answers.candidates }),
     },
-    ...(hints.length === 0 ? {} : { hints }),
+    ...(withoutArticle.length === 0 ? {} : { withoutArticle }),
     distractors: enough(key, distractors),
     interactions: NL_FR_INTERACTIONS,
   }

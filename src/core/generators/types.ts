@@ -52,16 +52,6 @@ export interface Distractor {
   facts?: Readonly<Record<string, string>>
 }
 
-/**
- * A Dutch hint for typed answers that are wrong without a rule to diagnose, such as a noun typed without its
- * article. checkItemAnswer classifies an answer equal to one of `answers` (ignoring accents and letter case) as
- * wrong with `text`.
- */
-export interface AnswerHint {
-  answers: readonly string[]
-  text: string
-}
-
 /** One question of a round, ready for any interaction it fits. */
 export interface Item {
   key: ItemKey
@@ -70,8 +60,11 @@ export interface Item {
   prompt: Prompt
   /** Request for the checker for typed answers. */
   check: CheckRequest<DiagnosedCandidate>
-  /** Wrong typed answers with a hint; never an accepted answer or a candidate. Applied by checkItemAnswer. */
-  hints?: readonly AnswerHint[]
+  /**
+   * Bare words of a noun answer, without its article; never an accepted answer or a candidate. A typed answer
+   * equal to one of them, up to accents and letter case, is an `article` outcome (checkItemAnswer).
+   */
+  withoutArticle?: readonly string[]
   /** How the correct answer is derived. */
   derivation: readonly DerivationStep[]
   rules: readonly string[]

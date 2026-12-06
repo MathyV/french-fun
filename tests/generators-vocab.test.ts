@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { checkAnswer, normalise } from '../src/core/checker/index.ts'
 import { validateContentTree } from '../src/core/content/validate.ts'
 import type { Exercise, ProefwerkContent, VocabItem } from '../src/core/content/schema.ts'
-import { checkExercise, checkItemAnswer, GENERATOR_MODULES, mulberry32, prepareExercise } from '../src/core/generators/index.ts'
+import { checkExercise, checkItemAnswer, GENERATOR_MODULES, missingArticleMatch, mulberry32, prepareExercise } from '../src/core/generators/index.ts'
 import type { Item } from '../src/core/generators/index.ts'
-import { MISSING_ARTICLE_HINT } from '../src/core/generators/vocab.ts'
 import { TEST_GENERATORS } from './support/test-generator.ts'
 
 function load(glob: Record<string, string>, prefix: string): ProefwerkContent {
@@ -114,15 +113,23 @@ describe('vocab generator on the fixture', () => {
     expect(item.distractors[2].gloss).toEqual({ fr: item.distractors[2].text, nl: expect.any(String) })
   })
 
-  it('gives a hint for a word typed without its article, which the checker calls wrong', () => {
+  it('calls a word typed without its article an article outcome, also with accent or case errors only', () => {
     const item = build(fixture, landen, 'vocab:belgique:nl-fr')
-    expect(item.hints).toEqual([{ answers: ['Belgique'], text: MISSING_ARTICLE_HINT }])
+    expect(item.withoutArticle).toEqual(['Belgique'])
     expect(checkItemAnswer(item, ' belgique ')).toEqual({
       result: { kind: 'wrong', answer: 'belgique', expected: 'la Belgique' },
-      hint: MISSING_ARTICLE_HINT,
+      kind: 'article',
     })
-    expect(checkItemAnswer(item, 'BELGIQUE')).toMatchObject({ result: { kind: 'wrong' }, hint: MISSING_ARTICLE_HINT })
-    expect(checkItemAnswer(item, 'le Belgique')).toEqual({ result: checkAnswer(item.check, 'le Belgique'), hint: null })
+    expect(checkItemAnswer(item, 'BELGIQUE')).toMatchObject({ kind: 'article' })
+    expect(missingArticleMatch(item, 'belgique')?.diffs).toEqual([])
+    const wrongArticle = checkAnswer(item.check, 'le Belgique')
+    expect(checkItemAnswer(item, 'le Belgique')).toEqual({ result: wrongArticle, kind: wrongArticle.kind })
+  })
+
+  it('keeps a misspelled word without its article wrong or a typo', () => {
+    const item = build(fixture, landen, 'vocab:belgique:nl-fr')
+    expect(checkItemAnswer(item, 'Belgiqe').kind).not.toBe('article')
+    expect(missingArticleMatch(item, 'Belgiqe')).toBeNull()
   })
 
   it('calls a long word without its article wrong, not a typo', () => {
@@ -131,7 +138,7 @@ describe('vocab generator on the fixture', () => {
     const item = build(content, landen, 'vocab:afghanistan:nl-fr')
     expect(item.check.expected).toBe("l'Afghanistan")
     expect(checkAnswer(item.check, 'Afghanistan').kind).toBe('typo')
-    expect(checkItemAnswer(item, 'Afghanistan')).toMatchObject({ result: { kind: 'wrong' }, hint: MISSING_ARTICLE_HINT })
+    expect(checkItemAnswer(item, 'Afghanistan')).toMatchObject({ result: { kind: 'wrong' }, kind: 'article' })
   })
 
   it('asks French to Dutch as choice and match only', () => {
@@ -148,7 +155,7 @@ describe('vocab generator on the fixture', () => {
     const ex = exercise({ pos: ['country'], articles: false }, { topic: 'landen' })
     const item = build(fixture, ex, 'vocab:belgique:nl-fr')
     expect(item.check).toEqual({ expected: 'Belgique' })
-    expect(item.hints).toBeUndefined()
+    expect(item.withoutArticle).toBeUndefined()
     expect(item.rules).toEqual([])
     expect(item.derivation).toEqual([])
   })
@@ -167,7 +174,7 @@ describe('vocab generator on the fixture', () => {
     expect(item.check.expected).toBe('une météo')
     expect(item.check.alternatives).toEqual(['un bulletin météo'])
     expect(item.check.candidates?.map((c) => c.text)).toEqual(['un météo', 'une bulletin météo'])
-    expect(item.hints).toEqual([{ answers: ['météo', 'bulletin météo'], text: MISSING_ARTICLE_HINT }])
+    expect(item.withoutArticle).toEqual(['météo', 'bulletin météo'])
     expect(item.distractors.map((d) => d.text)).not.toContain('un bulletin météo')
     expect(checkAnswer(item.check, 'un bulletin météo').kind).toBe('alternative')
   })
@@ -261,7 +268,7 @@ describe('vocab generator on the fixture', () => {
       ['la français', ['noun-gender']],
       ["l'français", ['elision-article']],
     ])
-    expect(francais.hints).toEqual([{ answers: ['français'], text: MISSING_ARTICLE_HINT }])
+    expect(francais.withoutArticle).toEqual(['français'])
     const anglais = build(content, ex, 'vocab:anglais-taal:nl-fr')
     expect(anglais.check.expected).toBe("l'anglais")
     expect(anglais.check.candidates?.map((c) => [c.text, c.rules])).toEqual([['le anglais', ['elision-article']]])
@@ -284,7 +291,7 @@ describe('vocab generator on the fixture', () => {
     expect(taal.distractors.map((d) => d.text)).not.toContain('un Chinois')
     const inwoner = build(content, ex, 'vocab:chinois-inwoner:nl-fr:m')
     expect(inwoner.check.alternatives).toBeUndefined()
-    expect(inwoner.hints).toEqual([{ answers: ['Chinois'], text: MISSING_ARTICLE_HINT }])
+    expect(inwoner.withoutArticle).toEqual(['Chinois'])
   })
 
   it('tells words with the same Dutch text apart by a cue, and adds none without a clash', () => {
@@ -437,10 +444,8 @@ describe('vocab generator on the real content of proefwerk 1', () => {
           for (const candidate of item.check.candidates ?? []) {
             expect(checkAnswer(item.check, candidate.text)).toMatchObject({ kind: 'diagnosis', rules: candidate.rules })
           }
-          for (const hint of item.hints ?? []) {
-            for (const answer of hint.answers) {
-              expect(checkItemAnswer(item, answer)).toMatchObject({ result: { kind: 'wrong' }, hint: hint.text })
-            }
+          for (const answer of item.withoutArticle ?? []) {
+            expect(checkItemAnswer(item, answer)).toMatchObject({ result: { kind: 'wrong' }, kind: 'article' })
           }
           const texts = item.distractors.map((d) => normalise(d.text).toLowerCase())
           expect(texts.length).toBeGreaterThanOrEqual(3)
