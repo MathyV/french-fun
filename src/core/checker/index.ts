@@ -11,7 +11,7 @@ export type {
   PrepositionTarget,
 } from './preposition.ts'
 export { damerauLevenshtein } from './distance.ts'
-export { accentDiff, normalise, stripAccents } from './normalise.ts'
+export { accentDiff, normalise, significantAccentDiff, stripAccents } from './normalise.ts'
 export type { AccentDiff, DiffKind } from './normalise.ts'
 export { INTERACTION_XP, maxTypoDistance, OUTCOME_KINDS, OUTCOME_POLICY } from './policy.ts'
 export type { OutcomeKind, OutcomePolicy, ScoredInteraction } from './policy.ts'

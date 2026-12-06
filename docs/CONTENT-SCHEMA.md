@@ -36,6 +36,10 @@ Cross-file checks live in `src/core/content/validate.ts`.
   three files. Topic ids, rule ids and exercise ids are each unique within their own list. Theory question ids
   are unique across all rules of a proefwerk.
 - **Text** fields are non-empty and have no leading or trailing whitespace.
+- **Spelling**: French text uses the 1990 rectified spelling, like the book: no circumflex on i and u (*naitre*,
+  *il nait*, *connaitre*, *il plait*, *le gout*, *un gite*) except where it tells words apart (*dû*, *mûr*, *sûr*,
+  *jeûne*). The checker accepts the traditional spelling as an alternative (see
+  [CHECKER.md](CHECKER.md#optional-circumflex-on-i-and-u)).
 - **`page`** is the book page number (an integer from 1) the item was taken from. Dossier 1 and 2 number their
   pages continuously, so a page number identifies the source.
 - **`topic`** is the id of a topic in the same proefwerk's `meta.json`.

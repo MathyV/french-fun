@@ -295,7 +295,7 @@
   {"id":"defile","pos":"noun","fr":"défilé","nl":"modeshow","gender":"m","topic":"d1-er3-advertenties","page":62},
   {"id":"collection","pos":"noun","fr":"collection","nl":"collectie","gender":"f","topic":"d1-er3-advertenties","page":62},
   {"id":"nuit","pos":"noun","fr":"nuit","nl":"nacht","gender":"f","topic":"d1-er3-advertenties","page":62},
-  {"id":"gite","pos":"noun","fr":"gîte","nl":"vakantiewoning","gender":"m","topic":"d1-er3-advertenties","page":62},
+  {"id":"gite","pos":"noun","fr":"gite","nl":"vakantiewoning","gender":"m","topic":"d1-er3-advertenties","page":62},
   {"id":"cabane","pos":"noun","fr":"cabane","nl":"hut","gender":"f","topic":"d1-er3-advertenties","page":62},
   {"id":"parcours-aventure","pos":"noun","fr":"parcours aventure","nl":"avonturenparcours","gender":"m","topic":"d1-er3-advertenties","page":62},
   {"id":"stand-up-paddle","pos":"noun","fr":"stand-up paddle","nl":"suppen","gender":"m","topic":"d1-er3-advertenties","page":62},

@@ -2,7 +2,7 @@
 // other accepted spellings and the plausible wrong answers (candidates), each tagged with the rule ids it reverses.
 // Adapters per engine build these inputs (conjugation.ts for the conjugation engine). See docs/CHECKER.md.
 import { damerauLevenshtein } from './distance.ts'
-import { accentDiff, normalise } from './normalise.ts'
+import { normalise, significantAccentDiff } from './normalise.ts'
 import type { AccentDiff } from './normalise.ts'
 import { maxTypoDistance } from './policy.ts'
 
@@ -31,9 +31,12 @@ interface ResultBase {
 
 /**
  * - `exact`: the answer equals the expected answer.
- * - `alternative`: the answer equals an alternative; `matched` is that alternative, normalised.
+ * - `alternative`: the answer equals an alternative, or the expected answer or an alternative up to the circumflexes
+ *   on i and u that the 1990 spelling rectifications make optional (`significantAccentDiff`); `matched` is that
+ *   accepted text, normalised.
  * - `accent`: the answer equals the expected answer or an alternative (`matched`, normalised) except for accents
- *   and letter case; `accents` lists those characters, each with the `kind` of difference. When a candidate equals
+ *   and letter case; `accents` lists those characters, each with the `kind` of difference, leaving out optional
+ *   circumflexes. When a candidate equals
  *   the answer exactly, it is `candidate` and its rules are in `rules`, so the rule behind the accent
  *   (stem-acheter: e to è) can be explained.
  * - `diagnosis`: the answer matches a candidate; `rules` are the rules the student got wrong. `accents` lists accent
@@ -59,7 +62,7 @@ export type CheckResult<C extends Candidate = Candidate> =
  * Classifies a typed answer. Order: normalise, exact, alternative, accent or case only, diagnosis (a candidate
  * exactly, then a candidate up to accents and case), typo (per word, ignoring case), wrong. Throws on invalid input: an
  * empty expected answer or alternative, a candidate without text or rules, or a candidate that is itself an
- * accepted answer.
+ * accepted answer (up to optional circumflexes).
  */
 export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answer: string): CheckResult<C> {
   const expected = normaliseRequired(request.expected, 'expected answer')
@@ -70,7 +73,7 @@ export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answe
     if (candidate.rules.length === 0 || candidate.rules.some((rule) => typeof rule !== 'string' || rule === '')) {
       throw new Error(`candidate ${i} ("${candidate.text}") needs at least one non-empty rule id`)
     }
-    if (accepted.includes(text)) {
+    if (accepted.some((correct) => significantAccentDiff(text, correct)?.length === 0)) {
       throw new Error(`candidate ${i} ("${candidate.text}") is an accepted answer, so it cannot be a mistake`)
     }
     return { candidate, text }
@@ -81,10 +84,12 @@ export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answe
   if (normalised === expected) return { ...base, kind: 'exact' }
   const alternative = alternatives.find((text) => text === normalised)
   if (alternative !== undefined) return { ...base, kind: 'alternative', matched: alternative }
+  const rectified = accepted.find((text) => significantAccentDiff(normalised, text)?.length === 0)
+  if (rectified !== undefined) return { ...base, kind: 'alternative', matched: rectified }
 
   const exactCandidate = fewestRules(candidates.filter(({ text }) => text === normalised))
   for (const text of accepted) {
-    const accents = accentDiff(normalised, text)
+    const accents = significantAccentDiff(normalised, text)
     if (accents !== null) {
       const candidate = exactCandidate?.candidate ?? null
       return { ...base, kind: 'accent', matched: text, accents, candidate, rules: candidate?.rules ?? [] }
@@ -96,7 +101,7 @@ export function checkAnswer<C extends Candidate>(request: CheckRequest<C>, answe
     return { ...base, kind: 'diagnosis', candidate, rules: candidate.rules, accents: [] }
   }
   const accentCandidates = candidates.flatMap((entry) => {
-    const accents = accentDiff(normalised, entry.text)
+    const accents = significantAccentDiff(normalised, entry.text)
     return accents === null ? [] : [{ ...entry, accents }]
   })
   const accentCandidate = fewestRules(accentCandidates)

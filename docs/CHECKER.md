@@ -41,15 +41,15 @@ OUTCOME_POLICY[result.kind]  // { xpFactor: 0.5, retype: true, countsAsMistake: 
 | `candidates` | Optional. Known wrong answers `{ text, rules }`; `rules` lists the rule ids the student got wrong, at least one. A candidate may carry more fields (the adapter adds the wrong form's derivation); the result returns the same object. |
 
 It throws when the expected answer or an alternative is empty after normalisation, when a candidate has no text or
-no rules, and when a candidate equals an accepted answer.
+no rules, and when a candidate equals an accepted answer (up to an [optional circumflex](#optional-circumflex-on-i-and-u)).
 
 Every result has `kind`, `answer` (the student's answer, normalised) and `expected` (normalised). Per kind:
 
 | Kind | Extra fields | When |
 |---|---|---|
 | `exact` | | The answer equals the expected answer. |
-| `alternative` | `matched` | The answer equals an alternative. |
-| `accent` | `matched`, `accents`, `candidate`, `rules` | The answer equals the expected answer or an alternative (`matched`) except for accents and letter case. If a candidate equals the answer exactly, it is `candidate` and its rules are in `rules`; otherwise `candidate` is `null` and `rules` is empty. |
+| `alternative` | `matched` | The answer equals an alternative, or an accepted answer up to an [optional circumflex](#optional-circumflex-on-i-and-u) on i or u; `matched` is that accepted text. |
+| `accent` | `matched`, `accents`, `candidate`, `rules` | The answer equals the expected answer or an alternative (`matched`) except for accents and letter case (optional circumflexes left out of `accents`). If a candidate equals the answer exactly, it is `candidate` and its rules are in `rules`; otherwise `candidate` is `null` and `rules` is empty. |
 | `article` | | Not a checker result: `checkItemAnswer` reports it for a typed answer that equals the bare word of a noun, without its article, exactly or up to accents and letter case (`Item.withoutArticle`). The checker's own result for it is `wrong`. A misspelled bare word stays `wrong` or `typo`. It wins over `typo`: *Afghanistan* is close to *l'Afghanistan*. |
 | `diagnosis` | `candidate`, `rules`, `accents` | The answer equals a candidate, or equals one except for accents and letter case; `accents` lists those errors (empty for an exact match). |
 | `typo` | `matched`, `distance` | The answer is within the per-word typo distance of the expected answer or an alternative. |
@@ -142,9 +142,43 @@ form's derivation with the flipped step marked.
 Accents and capitals after the first character are never normalised away: they decide between `exact` and
 `accent`.
 
+### Optional circumflex on i and u
+
+The content uses the 1990 rectified spelling, like the book (*connaitre*, *il plait*, *le gout*). The traditional
+spelling is just as correct, so an answer that differs from an accepted answer only in a circumflex on i or u is
+`alternative`, in both directions: *il naît* for *il nait* and *naitre* for *naître*. `significantAccentDiff` in
+`normalise.ts` is `accentDiff` without these differences; `checkAnswer` uses it for the accent step, the
+accent-matched candidates and the check that no candidate is an accepted answer, and the missing-article match in
+`src/core/generators/answer.ts` uses it too.
+
+The rule, as in the 1990 report and the OQLF summary: the circumflex on i and u is no longer required, except where
+it tells words apart. The checker keeps it as an accent error in these words (the word around the letter that has
+the circumflex, in lower case):
+
+- *dû*, *mûr*, *sûr*: masculine singular only (*due*, *mure*, *surs* and derived words such as *surement* or *murir*
+  follow the general rule). *du* for *dû* or *sur* for *sûr* is another word, so it stays an accent error, in both
+  directions.
+- *jeûne*, *jeûnes* (noun or verb).
+- The forms of *croître* that would otherwise be forms of *croire*: *croîs*, *croît*, *crû*, *crûs*, *crût*,
+  *crûmes*, *crûtes*, *crûrent*, *crûsse*, *crûsses*, *crûssions*, *crûssiez*, *crûssent*.
+
+Other accents and letter case still count: *il naît a Paris* for *il nait à Paris* is `accent` with only the *à*
+listed, and *nâit* or *naìt* for *nait* is `accent`.
+
+The report also keeps the circumflex in the verb endings of the passé simple (*nous finîmes*, *vous fûtes*) and of
+the imparfait du subjonctif (*qu'il fût*). Those tenses are not in the course, and the endings cannot be told apart
+from nouns by their letters (*abîmes*, *boîtes*), so the checker treats them by the general rule.
+TODO: list those endings as distinctive when a proefwerk asks for the passé simple or the imparfait du subjonctif.
+
+Sources: Conseil supérieur de la langue française,
+[*Les rectifications de l'orthographe*](https://www.academie-francaise.fr/sites/academie-francaise.fr/files/rectifications_1990.pdf),
+Journal officiel, 6 December 1990 (published by the Académie française), and the Office québécois de la langue
+française,
+[*Rectifications liées à l'accent circonflexe*](https://vitrinelinguistique.oqlf.gouv.qc.ca/23166/lorthographe/rectifications-de-lorthographe/rectifications-liees-aux-accents-et-au-trema/rectifications-liees-a-laccent-circonflexe).
+
 ## Order of the checks
 
-normalise → exact → alternative → accent or case only → diagnosis → typo → wrong
+normalise → exact → alternative (also up to an optional circumflex) → accent or case only → diagnosis → typo → wrong
 (as in [PLAN.md](PLAN.md#6-answer-checking)).
 
 **Accent-only wins over a diagnosis.** *Je me leve* for *je me lève* is both accent-only and the `stem-acheter`

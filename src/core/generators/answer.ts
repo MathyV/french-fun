@@ -1,6 +1,6 @@
 // Checks a typed answer to an item: the checker's classification, with a missing article recognised on top.
 // Node-runnable (see src/core/content/schema.ts). See docs/EXERCISE-SYSTEM.md.
-import { accentDiff, checkAnswer, normalise, stripAccents } from '../checker/index.ts'
+import { checkAnswer, normalise, significantAccentDiff, stripAccents } from '../checker/index.ts'
 import type { CheckResult, OutcomeKind } from '../checker/index.ts'
 import type { AccentDiff } from '../checker/normalise.ts'
 import type { DiagnosedCandidate, Item } from './types.ts'
@@ -18,13 +18,14 @@ export function bareKey(text: string): string {
 
 /**
  * The bare word of `item` that `answer` equals up to accents and letter case, with those differences (empty when
- * the answer is exact), or `null` when the answer is no bare word. A misspelled bare word does not match.
+ * the answer is exact; optional circumflexes on i and u left out, see `significantAccentDiff`), or `null` when the
+ * answer is no bare word. A misspelled bare word does not match.
  */
 export function missingArticleMatch(item: Item, answer: string): { bare: string; diffs: AccentDiff[] } | null {
   const key = bareKey(answer)
   for (const bare of item.withoutArticle ?? []) {
     if (bareKey(bare) !== key) continue
-    const diffs = accentDiff(normalise(answer), normalise(bare))
+    const diffs = significantAccentDiff(normalise(answer), normalise(bare))
     if (diffs !== null) return { bare, diffs }
   }
   return null

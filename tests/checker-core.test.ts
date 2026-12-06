@@ -377,5 +377,94 @@ describe('checkAnswer', () => {
     expect(() => checkAnswer({ expected: 'a b', candidates: [{ text: 'A b.', rules: ['r'] }] }, 'x')).toThrow(
       /is an accepted answer/,
     )
+    expect(() => checkAnswer({ expected: 'il nait', candidates: [{ text: 'il naît', rules: ['r'] }] }, 'x')).toThrow(
+      /is an accepted answer/,
+    )
+  })
+})
+
+// The 1990 spelling rectifications make the circumflex on i and u optional, except where it tells words apart.
+describe('optional circumflex on i and u', () => {
+  it('accepts the traditional spelling for the rectified one', () => {
+    expect(checkAnswer({ expected: 'il nait' }, 'il naît')).toEqual({
+      kind: 'alternative',
+      answer: 'il naît',
+      expected: 'il nait',
+      matched: 'il nait',
+    })
+    expect(checkAnswer({ expected: "s'il vous plait" }, "S'il vous plaît !").kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'le gout' }, 'le goût').kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'mure' }, 'mûre').kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'surement' }, 'sûrement').kind).toBe('alternative')
+  })
+
+  it('accepts the rectified spelling for the traditional one', () => {
+    expect(checkAnswer({ expected: 'naître' }, 'naitre')).toEqual({
+      kind: 'alternative',
+      answer: 'naitre',
+      expected: 'naître',
+      matched: 'naître',
+    })
+    expect(checkAnswer({ expected: 'en août' }, 'en aout').kind).toBe('alternative')
+    expect(checkAnswer({ expected: 'un Gîte' }, 'un Gite').kind).toBe('alternative')
+  })
+
+  it('matches an alternative up to the circumflex', () => {
+    const result = checkAnswer({ expected: 'je connais', alternatives: ['il connait'] }, 'il connaît')
+    expect(result).toMatchObject({ kind: 'alternative', matched: 'il connait' })
+  })
+
+  it('keeps the distinctive circumflex of dû, mûr, sûr, jeûne and croître', () => {
+    expect(checkAnswer({ expected: "j'ai dû" }, "j'ai du")).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 6, expected: 'û', actual: 'u', kind: 'accent' }],
+    })
+    expect(checkAnswer({ expected: 'du pain' }, 'dû pain')).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 1, expected: 'u', actual: 'û', kind: 'accent' }],
+    })
+    expect(checkAnswer({ expected: 'un fruit mûr' }, 'un fruit mur').kind).toBe('accent')
+    expect(checkAnswer({ expected: 'un mur' }, 'un mûr').kind).toBe('accent')
+    expect(checkAnswer({ expected: "j'en suis sûr" }, "j'en suis sur").kind).toBe('accent')
+    expect(checkAnswer({ expected: 'Sûr' }, 'sur').kind).toBe('accent')
+    expect(checkAnswer({ expected: 'le jeûne' }, 'le jeune').kind).toBe('accent')
+    expect(checkAnswer({ expected: 'il croît' }, 'il croit').kind).toBe('accent')
+  })
+
+  it('still reports other accents and letter case, leaving the optional circumflex out', () => {
+    expect(checkAnswer({ expected: 'il nait à Paris' }, 'il naît a Paris')).toMatchObject({
+      kind: 'accent',
+      matched: 'il nait à Paris',
+      accents: [{ position: 8, expected: 'à', actual: 'a', kind: 'accent' }],
+    })
+    expect(checkAnswer({ expected: 'il nait' }, 'il nâit')).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 4, expected: 'a', actual: 'â', kind: 'accent' }],
+    })
+    expect(checkAnswer({ expected: 'il naît' }, 'il nâit')).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 4, expected: 'a', actual: 'â', kind: 'accent' }],
+    })
+    expect(checkAnswer({ expected: 'il nait' }, 'il naìt')).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 5, expected: 'i', actual: 'ì', kind: 'accent' }],
+    })
+    expect(checkAnswer({ expected: 'il naît' }, 'il naìt')).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 5, expected: 'î', actual: 'ì', kind: 'accent' }],
+    })
+    expect(checkAnswer({ expected: 'un Gîte' }, 'un gite')).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 3, expected: 'G', actual: 'g', kind: 'case' }],
+    })
+    expect(checkAnswer({ expected: 'il a dû naitre' }, 'il a du naître')).toMatchObject({
+      kind: 'accent',
+      accents: [{ position: 6, expected: 'û', actual: 'u', kind: 'accent' }],
+    })
+  })
+
+  it('diagnoses a candidate up to the optional circumflex', () => {
+    const request = { expected: 'ils naissent', candidates: [{ text: 'ils naitent', rules: ['r'] }] }
+    expect(checkAnswer(request, 'ils naîtent')).toMatchObject({ kind: 'diagnosis', rules: ['r'], accents: [] })
   })
 })

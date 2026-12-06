@@ -83,3 +83,75 @@ export function accentDiff(actual: string, expected: string): AccentDiff[] | nul
   }
   return diffs
 }
+
+/**
+ * Words whose circumflex on i or u the 1990 spelling rectifications keep because it tells them apart from another
+ * word: dû, mûr and sûr (masculine singular only), jeûne and jeûnes, and the forms of croître that would otherwise
+ * be forms of croire. Lower case, NFC. See docs/CHECKER.md.
+ */
+const DISTINCTIVE_CIRCUMFLEX: ReadonlySet<string> = new Set([
+  'dû',
+  'mûr',
+  'sûr',
+  'jeûne',
+  'jeûnes',
+  'croîs',
+  'croît',
+  'crû',
+  'crûs',
+  'crût',
+  'crûmes',
+  'crûtes',
+  'crûrent',
+  'crûsse',
+  'crûsses',
+  'crûssions',
+  'crûssiez',
+  'crûssent',
+])
+
+const OPTIONAL_CIRCUMFLEX_PAIRS: readonly (readonly [string, string])[] = [
+  ['i', 'î'],
+  ['u', 'û'],
+  ['I', 'Î'],
+  ['U', 'Û'],
+]
+
+/** The circumflexed letter of a pair that differs only in a circumflex on i or u, or null for any other pair. */
+function optionalCircumflex(a: string, b: string): string | null {
+  for (const [plain, circumflexed] of OPTIONAL_CIRCUMFLEX_PAIRS) {
+    if ((a === plain && b === circumflexed) || (a === circumflexed && b === plain)) return circumflexed
+  }
+  return null
+}
+
+function isLetter(character: string): boolean {
+  return /^\p{L}/u.test(character)
+}
+
+/** The word (a run of letters) around the character at `position`, in lower case. */
+function wordAt(chars: readonly string[], position: number): string {
+  let start = position
+  while (start > 0 && isLetter(chars[start - 1])) start--
+  let end = position + 1
+  while (end < chars.length && isLetter(chars[end])) end++
+  return chars.slice(start, end).join('').toLowerCase()
+}
+
+/**
+ * Like `accentDiff`, without the differences the 1990 spelling rectifications make optional: a circumflex on i or u
+ * (naît and nait, goût and gout) is right with or without, except in the words where it is distinctive (dû and du,
+ * sûr and sur stay different words). Other accents and letter case still count. Returns an empty list when the
+ * texts are equal up to optional circumflexes, or `null` when they differ in more than accents and case.
+ */
+export function significantAccentDiff(actual: string, expected: string): AccentDiff[] | null {
+  const diffs = accentDiff(actual, expected)
+  if (diffs === null || diffs.length === 0) return diffs
+  const a = characters(actual)
+  const e = characters(expected)
+  return diffs.filter((diff) => {
+    const circumflexed = optionalCircumflex(diff.actual, diff.expected)
+    if (circumflexed === null) return true
+    return DISTINCTIVE_CIRCUMFLEX.has(wordAt(diff.actual === circumflexed ? a : e, diff.position))
+  })
+}
