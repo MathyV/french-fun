@@ -209,6 +209,8 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
 - **Spaced repetition** per item and per rule: mistakes come back sooner.
 - **"Mijn fouten"**: the rules you get wrong most often, each with a "Oefen dit" button.
 - **Badges**, e.g. "Alle oefentypes geprobeerd", "Passé composé-kampioen", "7 dagen op rij", "Foutenjager".
+  TODO: performance achievements, shown with the other achievements: e.g. 10 correct answers in a row, 5 rounds
+  within an hour, a round without mistakes.
 - **Combo** multiplier for consecutive correct answers. Confetti in moderation.
 
 ### Motivation first: avatar & audio
