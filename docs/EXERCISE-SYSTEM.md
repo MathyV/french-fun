@@ -38,6 +38,7 @@ flowchart TB
   G1 --> I1 & I4 & I5
   G2 --> I1 & I4
   G4 --> I1 & I3 & I4 & I7
+  G6 --> I1 & I3 & I4
   G3 --> I1 & I6 & I4
   G3b --> I1 & I4 & I5
   G5 --> I1 & I2 & I4 & I5 & I7
@@ -121,7 +122,7 @@ derivation (for explanations), and a rule id. Each generator supports one or mor
 | `vocab` | word ↔ translation, gender, article | *een sjaal* → *une écharpe* |
 | `conjugation` | verb forms in any tense in scope | *(se lever, PC, elle)* → *elle s'est levée* |
 | `preposition` | preposition + place | *J'habite … Belgique* → *en* |
-| `template` | full sentences from templates + engines | *Hij is gisteren vroeg opgestaan.* → … |
+| `template` | full sentences from templates + engines | *Hij is gisteren vroeg opgestaan.* → *Hier, il s'est levé tôt.* |
 | `theory` | questions about the rules themselves | *Een land dat eindigt op -e is meestal …?* → *vrouwelijk* |
 | `theory-auto` | theory questions derived by the engines from the verbs and words | *Welk hulpwerkwoord gebruik je bij se lever in de passé composé?* → *être* |
 | `mapping` | situation → fitting items, from a mapping table in the content | *Il neige. Je porte …* → *un bonnet* |
@@ -130,7 +131,16 @@ derivation (for explanations), and a rule id. Each generator supports one or mor
 
 The generators that exist are `vocab`, `conjugation`, `preposition`, `theory`, `theory-auto`, `phrases`, `mapping`
 and `reading`, registered in `GENERATOR_MODULES` (`src/core/generators/registry.ts`); their configs and items are in
-[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config). TODO: `template` (milestone 4).
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config).
+
+The `template` generator reads the sentence templates of `templates.json` (see
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#templatesjson)): a verb or an activity (*faire du camping*), a subject, a tense,
+an optional negation and time expression, and a fixed rest, in French and Dutch. The student translates the Dutch
+sentence (*Gisteren zijn we naar het buitenland gereisd.*), choosing it, building it from tiles or typing it; the
+conjugation engine makes the form, so a wrong auxiliary, a missing agreement or a misplaced negation is diagnosed
+with its rule, and a time expression of another tense (*Demain, nous avons voyagé à l'étranger.*) with the
+exercise's time rule. Proefwerk 1 has one exercise per topic: the passé composé, what you did on holiday, and the
+futur proche and passé récent.
 
 The `mapping` generator reads a table of `mappings.json` (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#mappingsjson)):
 situations described by expressions from the vocab, and for each the items that fit and those that clearly do not.

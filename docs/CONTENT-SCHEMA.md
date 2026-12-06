@@ -13,11 +13,10 @@ Field values shown to students are Dutch (or French where they are French conten
     phrases.json
     rules.json
     mappings.json
+    templates.json
     texts.json
     exercises.json
 ```
-
-TODO: schema for `templates.json` (sentence templates), milestone 4. Until then the validator rejects this file.
 
 ## Source of truth
 
@@ -189,8 +188,13 @@ preposition engine rejects names with an article (*Le Havre*, *La Haye*).
 Words without grammatical data: adverbs, time markers, fixed expressions.
 
 ```json
-{ "id": "hier", "pos": "other", "fr": "hier", "nl": "gisteren", "topic": "d1-er3-passe-compose", "page": 75 }
+{ "id": "hier", "pos": "other", "fr": "hier", "nl": "gisteren", "time": ["passe-compose"], "topic": "d1-er3-passe-compose", "page": 75 }
 ```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `time` | list of tenses (`present`, `futur-proche`, `passe-recent`, `passe-compose`), optional | Marks a time expression and the tenses it goes with: *hier* `passe-compose`, *demain* `futur-proche`, *ce matin* both. A [template](#templatesjson) may use it only in one of these tenses, and the [`template`](#template) generator offers it as the wrong time in a sentence of any other tense, so list every tense it fits (*aujourd'hui* fits the présent, the futur proche and the passé composé). Its `nl` goes into Dutch sentences, so it has one meaning (no comma, slash or bracket). |
+| `nlVerb` | `{ infinitive, participle, auxiliary }`, optional | An activity that starts with a verb (*faire du camping*): the Dutch verb forms a [template](#templatesjson) needs, as for a verb in `verbs.json` (`{ "infinitive": "kamperen", "participle": "gekampeerd", "auxiliary": "hebben" }`). The first word of `fr` must be the infinitive of exactly one verb of `verbs.json` that is not pronominal. |
 
 ## verbs.json
 
@@ -227,6 +231,7 @@ A list of the verbs in scope, with the data the conjugation engine needs. No ver
 | `tenses` | list | Tenses practised for this verb: `present`, `futur-proche`, `passe-recent`, `passe-compose`. |
 | `aspiratedH` | `true`, optional | Infinitive starts with an aspirated h: no elision of *me / te / se*. |
 | `directObject` | text, optional, pronominal verbs only | Direct object that belongs to the verb item, placed after the verb: `"les dents"` for *se brosser les dents*. The reflexive pronoun is then an indirect object, so the participle does not agree in the passé composé (*elle s'est brossé les dents*). The engine flags these items, see [ENGINE.md](ENGINE.md#agreement-exception). |
+| `nlVerb` | object, optional | The Dutch verb forms a [template](#templatesjson) builds its Dutch sentence with; required for a verb a template uses. `infinitive`: the Dutch infinitive, with *zich* for a Dutch reflexive verb (`zich douchen`, but `opstaan` for *se lever*: whether the Dutch is reflexive is its own fact); `participle`: the Dutch past participle (`opgestaan`, `wakker geworden`); `auxiliary`: `hebben` or `zijn`, the Dutch auxiliary of the perfect, which need not be the French one (*voyager* takes avoir, *naar het buitenland gereisd* takes zijn). A verb group with more words is written whole (`naar bed gaan`, `naar bed gegaan`). |
 | `topic`, `page` | | As everywhere. |
 
 An irregular verb needs `present` when `present` is one of its tenses, or when it is a helper verb.
@@ -410,6 +415,55 @@ clothes you wear.
 Items are nouns from `vocab.json`, asked with *un* / *une* / *des* (the article engine, as in `vocab`). Keep a table
 common sense and unambiguous: an item in `fits` must fit for every student, one in `clashes` must clearly not fit,
 and an item that could go either way (a hat in the cold) is in neither list of that situation.
+
+## templates.json
+
+Sentence templates for the [`template`](#template) generator: a Dutch sentence the student translates into French,
+built from a verb (or an activity), a subject, a tense, a time expression and a fixed rest.
+
+```json
+[
+  {
+    "id": "pc-vroeg-opgestaan", "tense": "passe-compose", "verbs": ["se-lever", "se-reveiller"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "ma cousine", "nl": "mijn nicht", "gender": "f", "number": "sg" }],
+    "time": ["hier", "ce-matin", "samedi-passe"],
+    "fr": "{subject} {verb} tôt.", "nl": "{subject} {verb} vroeg {verbEnd}.",
+    "topic": "d1-er3-passe-compose"
+  }
+]
+```
+
+gives *Gisteren ben ik vroeg opgestaan.* → *Hier, je me suis levé tôt.* or *Mijn nicht is vanmorgen vroeg wakker
+geworden.* → *Ma cousine s'est réveillée tôt ce matin.*
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | id | Unique in the file; part of the item keys. |
+| `tense` | `passe-compose`, `futur-proche`, `passe-recent` | The tense of the sentence. The présent is not offered: its Dutch would need a Dutch conjugation of every verb, the other tenses need only *hebben*, *zijn* and *gaan*. |
+| `verbs` | list of ids, at least one, unique | What fills the verb, one item each: a verb of `verbs.json`, or an activity of `vocab.json` (`pos: "other"`, such as *faire du camping*) whose first word is the infinitive of a verb that is not pronominal; that verb is conjugated and the rest follows it (*j'ai fait du camping*). Each needs `nlVerb` and the template's tense in its verb's `tenses`. |
+| `subjects` | list, at least one, unique | The subjects drawn: the pronouns `je`, `tu`, `il`, `elle`, `nous`, `vous` (plural: *jullie*), `ils`, `elles`, or a person named by a noun, `{ "fr", "nl", "gender", "number" }` (*ma cousine*, *mijn nicht*), written as it stands at the start of the sentence after its capital. *on* is not offered: Dutch has no subject that asks for it. |
+| `negation` | `pas`, `jamais`, `plus`, optional | The sentence is negated with *ne ... pas* (*jamais*, *plus*). The Dutch frame says it (*niet* or *geen*, *nooit*, *meer*); a template without negation has none of *niet*, *geen*, *nooit*. |
+| `time` | list of vocab ids, optional | Time expressions (vocab with `time`) that go with the tense; every sentence of the template gets one of them. |
+| `fr` | text | The French frame: `{subject} {verb}`, then the rest of the sentence, ending with a full stop (`{subject} {verb} à l'étranger.`). `{verb}` stands for the whole conjugated form with its negation, and an activity's words after it. |
+| `nl` | text | The Dutch frame: `{subject} {verb}`, then the rest with `{verbEnd}` once where the Dutch verb group ends (`{subject} {verb} niet naar het buitenland {verbEnd}.`). |
+| `topic` | topic id | As everywhere; the items of the template take it. |
+
+**Building the sentences.** The French is the frame with the conjugation engine's form (the subject pronoun replaced
+by the noun subject) and the time expression first with a comma (*Hier, je me suis levé tôt.*) or last (*Je me suis
+levé tôt hier.*). The Dutch is built in `src/core/content/templates.ts`: the subject, the finite verb (the verb's
+Dutch `auxiliary` in the passé composé and the passé récent, *gaan* in the futur proche), the reflexive pronoun of a
+Dutch reflexive verb, *net* in the passé récent, the time expression, then the rest of the frame with `{verbEnd}` the
+Dutch participle (infinitive in the futur proche). With a time expression the Dutch may also start with it, the
+subject after the finite verb (*Gisteren ben je vroeg opgestaan.*). Write the rest of both frames so that it reads
+well in both orders.
+
+**Checks.** The validator checks the frames (`{subject} {verb}` at the start, `{verbEnd}` once in the Dutch, no
+other braces, a full stop at the end), the negation in the Dutch, that every verb and activity resolves, has
+`nlVerb` and is practised in the tense, that every time expression goes with the tense, and that every verb
+conjugates for every subject. It also rejects what the engine cannot derive or the book does not teach: no time
+expression and no negation in the passé récent; no negation before an indefinite or partitive object (*pas de
+camping*); no passé composé of a verb with a `directObject`; and a frame whose rest starts with an article is a
+direct object, which only a verb with avoir that is not pronominal takes, and not an activity, which has its own.
 
 ## texts.json
 
@@ -818,6 +872,45 @@ Asks for a verb form in a tense, as the whole form with its subject (*elle s'est
   pronouns (and negations, when `share` is above 0), and `person-form`. Each needs a rule card.
 - **Checks**: topic ids in `verbs.topics` and verb ids in `verbs.ids` exist, each verb in `verbs.ids` yields at least
   one item, and with a negation every selected verb can be negated in every selected tense.
+
+#### template
+
+Translates a Dutch sentence from a [template](#templatesjson) into French: *Gisteren ben ik vroeg opgestaan.* →
+*Hier, je me suis levé tôt.* Interactions: `choice`, `tiles`, `type`.
+
+```json
+{ "timeRule": "tijdsaanduidingen-pc" }
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `templates` | list of template ids, optional | The templates asked. Default: those of the exercise's `topic`, or all for an exercise without one. Each must exist. |
+| `timeRule` | rule id, optional | The rule card of the time expressions. With it, a sentence with a time expression is also offered with one of another tense (*Demain, je me suis levé tôt.*, see `time` in [other](#other)), diagnosed with this rule; without it no such option is made. |
+
+- **Items**: one per template and entry of its `verbs`, key `tpl:<template id>:<verb or activity id>`
+  (`tpl:pc-vroeg-opgestaan:se-lever`, `tpl:vv-activiteit:faire-du-camping`). The subject, the time expression and the
+  word order are drawn each time the item is built, so progress is kept per template and verb: a verb with être and
+  one with avoir in one template are two skills. Keep template, verb and vocab ids stable. The item's topic is the
+  template's.
+- **Prompt**: the Dutch sentence (`translate`, from Dutch).
+- **Accepted answers**: the French sentence of every subject the Dutch allows, with the time expression first or
+  last: *ik* is *je* with either gender (*je me suis levé* or *levée*), likewise *je* (tu), *we* (nous) and *jullie*
+  (vous, plural); *ze* in the plural is *ils* or *elles*. The expected answer follows the drawn subject and the Dutch
+  word order (time first in French when the Dutch starts with it).
+- **Wrong options** (`choice`, at least 3): the drawn subject's forms with one engine rule reversed or the verb of
+  another person, as in `conjugation`, with the sentence with a wrong time expression second (with `timeRule`), then
+  forms with two rules reversed while there are fewer than three. A typed answer or a built row that matches the
+  wrong form of any accepted subject, in either word order, is diagnosed with its rules.
+- **Tiles**: a sentence of four words or more. The wrong tiles are the words of the wrong options, then the wrong time
+  expression when it is one word, then the French rules (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#tiles)); never a
+  word of an accepted sentence, so no wrong tile makes another right sentence.
+- **Rules**: an item practises the flippable rules of its form whose reversal is wrong for every accepted subject
+  (*je* does not practise `pc-agreement-etre`, as *levé* and *levée* are both right), and `timeRule` when it has one.
+  Built for a rule, only subjects that practise it are drawn.
+- **Diagnoses**: every rule of the engine's wrong forms over every subject, `person-form`, and `timeRule`. Each
+  needs a rule card.
+- **Checks**: template ids in `templates` exist. The templates themselves are checked with the content (see
+  [templates.json](#templatesjson)).
 
 #### vocab
 

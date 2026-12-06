@@ -104,8 +104,8 @@ describe('validateContentTree', () => {
     })
 
     it('reports unexpected files in a proefwerk folder', () => {
-      const files = new Map(fixture).set(`${PW}/templates.json`, '[]')
-      expectIssue(files, `${PW}/templates.json`, '$', /unexpected file/)
+      const files = new Map(fixture).set(`${PW}/notes.json`, '[]')
+      expectIssue(files, `${PW}/notes.json`, '$', /unexpected file/)
     })
 
     it('reports a missing meta.json', () => {
@@ -524,6 +524,156 @@ describe('validateContentTree', () => {
       expectIssue(withMapping((table) => {
         table.contrasts = [['koud', 'warm'], ['warm', 'koud']]
       }), MAP, '$[0].contrasts[1][0]', /situation "warm" is already in a contrast/)
+    })
+  })
+
+  describe('templates.json', () => {
+    const TPL = `${PW}/templates.json`
+
+    /**
+     * The fixture with Dutch verb forms for se-lever, s-habiller and finir, an activity (finir le film), time
+     * expressions (hier, demain) and one valid template, changed by `change`.
+     */
+    function withTemplate(change: (template: Record<string, unknown>) => void = () => {}): Map<string, string> {
+      const verbs = withJson(`${PW}/verbs.json`, (json) => {
+        const forms: Record<string, unknown> = {
+          'se-lever': { infinitive: 'opstaan', participle: 'opgestaan', auxiliary: 'zijn' },
+          's-habiller': { infinitive: 'zich aankleden', participle: 'aangekleed', auxiliary: 'hebben' },
+          finir: { infinitive: 'afmaken', participle: 'afgemaakt', auxiliary: 'hebben' },
+          'se-brosser-les-dents': { infinitive: 'zijn tanden poetsen', participle: 'zijn tanden gepoetst', auxiliary: 'hebben' },
+        }
+        for (const verb of json as Record<string, unknown>[]) {
+          if (typeof verb.id === 'string' && verb.id in forms) verb.nlVerb = forms[verb.id]
+        }
+      })
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        const hier = (json as Record<string, unknown>[]).find((item) => item.id === 'hier') as Record<string, unknown>
+        hier.time = ['passe-compose']
+        json.push(
+          { id: 'demain', pos: 'other', fr: 'demain', nl: 'morgen', time: ['futur-proche'], topic: 'routine', page: 74 },
+          {
+            id: 'finir-le-film', pos: 'other', fr: 'finir le film', nl: 'de film afmaken',
+            nlVerb: { infinitive: 'de film afmaken', participle: 'de film afgemaakt', auxiliary: 'hebben' }, topic: 'film', page: 74,
+          },
+        )
+      }, verbs)
+      const template: Record<string, unknown> = {
+        id: 'opgestaan', tense: 'passe-compose', verbs: ['se-lever', 's-habiller'],
+        subjects: ['je', 'elles', { fr: 'ma cousine', nl: 'mijn nicht', gender: 'f', number: 'sg' }],
+        time: ['hier'], fr: '{subject} {verb}.', nl: '{subject} {verb} {verbEnd}.', topic: 'routine',
+      }
+      change(template)
+      return new Map(files).set(TPL, JSON.stringify([template]))
+    }
+
+    it('accepts a valid template, a verb and an activity with Dutch verb forms, and time expressions', () => {
+      const [content] = validate(withTemplate()).proefwerken
+      expect(content.templates.map((template) => template.id)).toEqual(['opgestaan'])
+      expect(() => validate(withTemplate((t) => {
+        t.verbs = ['finir', 'finir-le-film']
+      }))).not.toThrow()
+    })
+
+    it('defaults to no templates without the file', () => {
+      expect(validate(fixture).proefwerken[0].templates).toEqual([])
+    })
+
+    it('reports frames that do not start with the subject and the verb or misplace {verbEnd}', () => {
+      expectIssue(withTemplate((t) => {
+        t.fr = 'Hier, {subject} {verb}.'
+      }), TPL, '$[0].fr', /must start with \{subject\} \{verb\}/)
+      expectIssue(withTemplate((t) => {
+        t.fr = '{subject} {verb} {time}.'
+      }), TPL, '$[0].fr', /no other braces/)
+      expectIssue(withTemplate((t) => {
+        t.nl = '{subject} {verb} vroeg.'
+      }), TPL, '$[0].nl', /\{verbEnd\} once/)
+    })
+
+    it('reports a negation the Dutch does not show, and Dutch negation without one', () => {
+      expectIssue(withTemplate((t) => {
+        t.negation = 'pas'
+      }), TPL, '$[0].nl', /negated with pas/)
+      expectIssue(withTemplate((t) => {
+        t.nl = '{subject} {verb} niet {verbEnd}.'
+      }), TPL, '$[0].nl', /needs a negation/)
+    })
+
+    it('reports a negated indefinite object, which would need pas de', () => {
+      expectIssue(withTemplate((t) => {
+        t.verbs = ['finir']
+        t.negation = 'pas'
+        t.fr = '{subject} {verb} un film.'
+        t.nl = '{subject} {verb} geen film {verbEnd}.'
+      }), TPL, '$[0].fr', /pas de/)
+    })
+
+    it('reports a time expression of another tense and one in the passé récent', () => {
+      expectIssue(withTemplate((t) => {
+        t.time = ['demain']
+      }), TPL, '$[0].time[0]', /"demain" does not go with the passe-compose; it goes with futur-proche/)
+      expectIssue(withTemplate((t) => {
+        t.time = ['belge']
+      }), TPL, '$[0].time[0]', /not a time expression/)
+      expectIssue(withTemplate((t) => {
+        t.tense = 'passe-recent'
+        t.verbs = ['se-lever']
+      }), TPL, '$[0].time', /passé récent takes no time expression/)
+    })
+
+    it('reports verbs without Dutch forms, unknown ids, tenses the verb lacks and the passé composé of a verb with a direct object', () => {
+      expectIssue(withTemplate((t) => {
+        t.verbs = ['payer']
+      }), TPL, '$[0].verbs[0]', /no Dutch verb forms/)
+      expectIssue(withTemplate((t) => {
+        t.verbs = ['bestaat-niet']
+      }), TPL, '$[0].verbs[0]', /unknown verb or activity id/)
+      expectIssue(withTemplate((t) => {
+        t.verbs = ['hier']
+      }), TPL, '$[0].verbs[0]', /no words after its verb/)
+      expectIssue(withTemplate((t) => {
+        t.tense = 'futur-proche'
+        t.time = ['demain']
+        t.verbs = ['s-habiller']
+      }), TPL, '$[0].verbs[0]', /not practised in the futur-proche/)
+      expectIssue(withTemplate((t) => {
+        t.verbs = ['se-brosser-les-dents']
+      }), TPL, '$[0].verbs[0]', /does not agree in the passé composé/)
+    })
+
+    it('reports a direct object after a verb that takes none', () => {
+      expectIssue(withTemplate((t) => {
+        t.fr = '{subject} {verb} le film.'
+        t.nl = '{subject} {verb} de film {verbEnd}.'
+      }), TPL, '$[0].verbs[0]', /"se-lever" takes no direct object/)
+      expectIssue(withTemplate((t) => {
+        t.verbs = ['finir-le-film']
+        t.fr = '{subject} {verb} le film.'
+        t.nl = '{subject} {verb} de film {verbEnd}.'
+      }), TPL, '$[0].verbs[0]', /has its own object/)
+    })
+
+    it('reports Dutch verb forms on a vocab word that is no activity, and a time expression with several meanings', () => {
+      const files = withJson(`${PW}/vocab.json`, (json) => {
+        const hier = (json as Record<string, unknown>[]).find((item) => item.id === 'hier') as Record<string, unknown>
+        hier.nlVerb = { infinitive: 'gisteren', participle: 'gisteren', auxiliary: 'hebben' }
+        hier.time = ['passe-compose']
+        hier.nl = 'gisteren, eergisteren'
+      })
+      expectIssue(files, `${PW}/vocab.json`, '$[11].nlVerb', /only an activity has Dutch verb forms/)
+      expectIssue(files, `${PW}/vocab.json`, '$[11].nl', /one meaning/)
+    })
+
+    it('reports duplicate ids and subjects, and on as a subject', () => {
+      const files = withTemplate()
+      const twice = new Map(files).set(TPL, JSON.stringify([...JSON.parse(files.get(TPL) as string), ...JSON.parse(files.get(TPL) as string)]))
+      expectIssue(twice, TPL, '$[1].id', /duplicate template id/)
+      expectIssue(withTemplate((t) => {
+        t.subjects = ['je', 'je']
+      }), TPL, '$[0].subjects[1]', /unique/)
+      expectIssue(withTemplate((t) => {
+        t.subjects = ['on']
+      }), TPL, '$[0].subjects[0]', /Invalid/)
     })
   })
 

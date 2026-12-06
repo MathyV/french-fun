@@ -59,7 +59,8 @@ mechanic needs a generator module (see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md#3
    exercise through its generator: the config, the interactions, the minimum number of items per exercise and per
    topic, that every item builds, and that every rule the exercise can diagnose has a rule card. It reports every
    problem as file plus JSON path and exits non-zero if there is any. It validates hidden proefwerken too. CI runs
-   it before the build. TODO: also check that templates only reference existing data, once templates exist.
+   it before the build. Templates are checked against the verbs and vocab they use (see
+   [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#templatesjson)).
 7. **Review**: you review the content and try it out, see [Checking locally](#checking-locally).
 8. **Publish**, see [Publishing](#publishing).
 
@@ -81,9 +82,16 @@ Each exercise in `exercises.json` is one tile on the proefwerk home. The generat
 | Grammar theory on the rule cards | one `theory` exercise without `topic` | `theorie` |
 | Grammar the engines can derive (auxiliary, agreement, country gender, prepositions, elision) | `theory-auto` without `topic`, a few `families` per exercise | `regels-passe-compose`: `{ "families": ["auxiliary", "agreement"] }`, `regels-landen`, `regels-inkorten` |
 | Matching things to a situation (*zeggen hoe ik me kleed* for the weather) | `mapping` with a table in `mappings.json` and its own rule card | `wat-trek-je-aan`: `{ "table": "weer-kleding" }` |
+| Telling what happened or will happen (*beschrijven wat ik op vakantie gedaan heb*, tenses of a grammar row) in whole sentences | `template` with sentence templates in `templates.json`, one exercise per row, `timeRule` the card on time expressions | `zinnen-passe-compose`, `zinnen-vakantie-verleden`, `zinnen-straks-en-net`: `{ "timeRule": "tijdsaanduidingen-pc" }` |
 | Reading (texts, ads, posters) | one `reading` exercise without `topic` over all texts of `texts.json` | `lezen`: `{}` |
 
-TODO: the `template` generator (milestone 4), for rows such as *beschrijven wat ik op vakantie gedaan heb*.
+- **Templates.** Write templates for a row where the student must make whole sentences in a tense the conjugation
+  engine knows (passé composé, futur proche, passé récent): routines, activities, trips. Use only in-scope words in
+  the fixed rest of both frames, give each verb and activity its `nlVerb` and each time expression its `time`, and
+  write a natural Dutch frame (*niet* where Dutch puts it). Put verbs with être and with avoir in one template only
+  where the sentence fits both (*partir* and *voyager à l'étranger*): each gets its own item. Negate a template
+  only when its object is not indefinite (*pas de camping* is not derived). Keep a sentence that tiles can build in
+  another right order out of templates: only the place of the time expression is accepted both ways.
 
 - **Interactions.** List every interaction the generator supports that suits the row: `choice` and `type` almost
   always, `match` for word and phrase lists, `truefalse` for `theory`, `sort` where the items have
@@ -166,9 +174,11 @@ So once a proefwerk is published, keep these stable:
 
 - `schoolyear` and `id` in `index.json`: they name the progress document.
 - Item ids in `vocab.json`, `verbs.json` and `phrases.json`, theory question ids in `rules.json`, table and situation
-  ids in `mappings.json`, and text and question ids in `texts.json`: item keys are built from them
+  ids in `mappings.json`, text and question ids in `texts.json`, and template ids
+  in `templates.json`: item keys are built from them
   (`vocab:echarpe:nl-fr`, `conj:se-lever:passe-compose`, `theory:<question id>`,
-  `theory-auto:elision-article:<noun id>`, `reading:<text id>:<question id>`).
+  `theory-auto:elision-article:<noun id>`, `reading:<text id>:<question id>`,
+  `tpl:pc-vroeg-opgestaan:se-lever`).
 - Exercise ids: plays, the typing history and the discovery bonus are kept per exercise id.
 - Rule ids are the engines' global ids and do not change with the content.
 

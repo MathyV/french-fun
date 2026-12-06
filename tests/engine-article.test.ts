@@ -17,6 +17,7 @@ import {
 } from '../src/core/engine/index.ts'
 import type { ArticleKind, ArticleRuleId, GrammaticalNumber, NounArticle, NounForm } from '../src/core/engine/index.ts'
 import realMetaText from '../content/2026-2027/proefwerk-1/meta.json?raw'
+import realVerbsText from '../content/2026-2027/proefwerk-1/verbs.json?raw'
 import realVocabText from '../content/2026-2027/proefwerk-1/vocab.json?raw'
 import metaText from './fixtures/engine/meta.json?raw'
 import vocabText from './fixtures/engine/vocab.json?raw'
@@ -26,6 +27,8 @@ const real: readonly VocabItem[] = parseProefwerk(
   new Map([
     ['meta.json', realMetaText],
     ['vocab.json', realVocabText],
+    // The activities in vocab.json are checked against the verbs they start with.
+    ['verbs.json', realVerbsText],
   ]),
 ).vocab
 

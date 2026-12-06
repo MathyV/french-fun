@@ -62,6 +62,9 @@ export const MetaSchema = v.strictObject({
   topics: v.pipe(v.array(TopicSchema), v.minLength(1, 'must list at least one topic')),
 })
 
+/** The tenses in scope, in the order generators list them. */
+export const TENSES = ['present', 'futur-proche', 'passe-recent', 'passe-compose'] as const
+
 // vocab.json
 
 const vocabBase = {
@@ -112,9 +115,23 @@ export const CitySchema = v.strictObject({
   aspiratedH: v.optional(v.literal(true)),
 })
 
+/**
+ * The Dutch verb forms a sentence template needs: the infinitive (with zich for a reflexive verb), the past
+ * participle and the auxiliary of the Dutch perfect. For an activity the whole Dutch verb group (een trektocht maken).
+ */
+export const NlVerbSchema = v.strictObject({
+  infinitive: TextSchema,
+  participle: TextSchema,
+  auxiliary: v.picklist(['hebben', 'zijn']),
+})
+
 export const OtherWordSchema = v.strictObject({
   ...vocabBase,
   pos: v.literal('other'),
+  /** A time expression: the tenses it goes with (hier: passé composé, demain: futur proche). */
+  time: v.optional(v.pipe(v.array(v.picklist(TENSES)), v.minLength(1, 'must list at least one tense'))),
+  /** An activity that starts with a verb of verbs.json (faire du camping): its Dutch verb forms for sentence templates. */
+  nlVerb: v.optional(NlVerbSchema),
 })
 
 export const VocabItemSchema = v.variant('pos', [
@@ -130,7 +147,6 @@ export const VocabSchema = v.array(VocabItemSchema)
 // verbs.json
 
 export const PERSONS = ['je', 'tu', 'il', 'nous', 'vous', 'ils'] as const
-export const TENSES = ['present', 'futur-proche', 'passe-recent', 'passe-compose'] as const
 export const STEM_CHANGES = ['acheter', 'repeter', 'payer', 'appeler'] as const
 
 /** Conjugated forms without subject and reflexive pronoun, e.g. avoir: { je: "ai", ... }. */
@@ -156,6 +172,8 @@ export const VerbSchema = v.strictObject({
   tenses: v.pipe(v.array(v.picklist(TENSES)), v.minLength(1, 'must list at least one tense')),
   aspiratedH: v.optional(v.literal(true)),
   directObject: v.optional(TextSchema),
+  /** Dutch verb forms, needed when a sentence template uses the verb. */
+  nlVerb: v.optional(NlVerbSchema),
   topic: IdSchema,
   page: PageSchema,
 })
@@ -184,6 +202,46 @@ export const PhraseSchema = v.strictObject({
 })
 
 export const PhrasesSchema = v.array(PhraseSchema)
+
+// templates.json
+
+/** Subject pronouns a template can use: on is left out, as Dutch has no word that asks for it. */
+export const TEMPLATE_PRONOUNS = ['je', 'tu', 'il', 'elle', 'nous', 'vous', 'ils', 'elles'] as const
+
+/** Tenses of a template: those whose Dutch is built with hebben, zijn or gaan (see docs/CONTENT-SCHEMA.md). */
+export const TEMPLATE_TENSES = ['futur-proche', 'passe-recent', 'passe-compose'] as const
+
+/** Negation words, as the conjugation engine's NEGATION_WORDS. */
+export const TEMPLATE_NEGATIONS = ['pas', 'jamais', 'plus'] as const
+
+/** A person named by a noun (ma cousine), with the gender and number the participle agrees with. */
+export const TemplateNounSubjectSchema = v.strictObject({
+  fr: TextSchema,
+  nl: TextSchema,
+  gender: GenderSchema,
+  number: NumberSchema,
+})
+
+export const TemplateSchema = v.strictObject({
+  id: IdSchema,
+  tense: v.picklist(TEMPLATE_TENSES),
+  /** Verb ids of verbs.json and ids of activities in vocab.json (faire du camping); one item per entry. */
+  verbs: v.pipe(v.array(IdSchema), v.minLength(1, 'must list at least one verb')),
+  subjects: v.pipe(
+    v.array(v.union([v.picklist(TEMPLATE_PRONOUNS), TemplateNounSubjectSchema])),
+    v.minLength(1, 'must list at least one subject'),
+  ),
+  negation: v.optional(v.picklist(TEMPLATE_NEGATIONS)),
+  /** Vocab ids of time expressions; every sentence gets one of them. */
+  time: v.optional(v.pipe(v.array(IdSchema), v.minLength(1, 'must list at least one time expression'))),
+  /** French frame: `{subject} {verb}` and then the rest of the sentence. */
+  fr: TextSchema,
+  /** Dutch frame: `{subject} {verb}`, the rest of the sentence with `{verbEnd}` once. */
+  nl: TextSchema,
+  topic: IdSchema,
+})
+
+export const TemplatesSchema = v.array(TemplateSchema)
 
 // rules.json
 
@@ -403,6 +461,12 @@ export type Person = (typeof PERSONS)[number]
 export type Tense = (typeof TENSES)[number]
 export type StemChange = (typeof STEM_CHANGES)[number]
 export type PresentForms = v.InferOutput<typeof PresentFormsSchema>
+export type NlVerb = v.InferOutput<typeof NlVerbSchema>
+export type Template = v.InferOutput<typeof TemplateSchema>
+export type TemplateNounSubject = v.InferOutput<typeof TemplateNounSubjectSchema>
+export type TemplateSubject = Template['subjects'][number]
+export type TemplatePronoun = (typeof TEMPLATE_PRONOUNS)[number]
+export type TemplateTense = (typeof TEMPLATE_TENSES)[number]
 export type Phrase = v.InferOutput<typeof PhraseSchema>
 export type Slot = v.InferOutput<typeof SlotSchema>
 export type Rule = v.InferOutput<typeof RuleSchema>
@@ -427,6 +491,7 @@ export interface ProefwerkContent {
   phrases: Phrase[]
   rules: Rule[]
   mappings: Mapping[]
+  templates: Template[]
   texts: ReadingText[]
   exercises: Exercise[]
 }

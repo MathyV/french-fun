@@ -61,6 +61,21 @@
     "baseXp": 12
   },
   {
+    "id": "zinnen-passe-compose", "title": "Zinnen bouwen in de passé composé", "icon": "🧩", "topic": "d1-er3-passe-compose",
+    "generator": "template", "interactions": ["choice", "tiles", "type"], "config": { "timeRule": "tijdsaanduidingen-pc" },
+    "baseXp": 12
+  },
+  {
+    "id": "zinnen-vakantie-verleden", "title": "Zinnen: wat heb je op vakantie gedaan?", "icon": "🧳", "topic": "d1-er3-vakantie-verleden",
+    "generator": "template", "interactions": ["choice", "tiles", "type"], "config": { "timeRule": "tijdsaanduidingen-pc" },
+    "baseXp": 12
+  },
+  {
+    "id": "zinnen-straks-en-net", "title": "Zinnen: straks of net gebeurd", "icon": "⏩", "topic": "d1-er2-wederkerende-werkwoorden",
+    "generator": "template", "interactions": ["choice", "tiles", "type"], "config": { "timeRule": "tijdsaanduidingen-pc" },
+    "baseXp": 12
+  },
+  {
     "id": "vakantieactiviteiten", "title": "Vakantieactiviteiten", "icon": "🏄", "topic": "d1-er3-activiteiten",
     "generator": "vocab", "interactions": ["choice", "match", "sort", "type", "listen"], "config": { "sources": ["vocab", "verbs"] }, "baseXp": 8
   },

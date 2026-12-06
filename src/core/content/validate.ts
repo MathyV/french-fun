@@ -13,6 +13,7 @@ import {
   MetaSchema,
   PhrasesSchema,
   RulesSchema,
+  TemplatesSchema,
   TextsSchema,
   VerbsSchema,
   VocabSchema,
@@ -20,6 +21,17 @@ import {
 import { conjugate, ENGINE_RULE_IDS, ruleVariants, SUBJECT_PRONOUNS } from '../engine/index.ts'
 import type { Subject } from '../engine/index.ts'
 import { linkedWords, slotFitProblem } from './slots.ts'
+import {
+  activityVerb,
+  DIRECT_OBJECT_START,
+  FRAME_START,
+  INDEFINITE_START,
+  NL_ANY_NEGATION,
+  NL_NEGATION,
+  resolveTemplateVerb,
+  subjectVariants,
+  VERB_END,
+} from './templates.ts'
 import type { ContentIndex, ProefwerkContent, ProefwerkEntry, Tense, Verb, VocabItem } from './schema.ts'
 
 export const INDEX_FILE = 'index.json'
@@ -31,6 +43,7 @@ export const PROEFWERK_FILES = [
   'phrases.json',
   'rules.json',
   'mappings.json',
+  'templates.json',
   'texts.json',
   'exercises.json',
 ] as const
@@ -202,6 +215,7 @@ function collectProefwerk(
   const phrases = optional('phrases.json', PhrasesSchema)
   const rules = optional('rules.json', RulesSchema)
   const mappings = optional('mappings.json', MappingsSchema)
+  const templates = optional('templates.json', TemplatesSchema)
   const texts = optional('texts.json', TextsSchema)
   const exercises = optional('exercises.json', ExercisesSchema)
 
@@ -212,12 +226,13 @@ function collectProefwerk(
     phrases === undefined ||
     rules === undefined ||
     mappings === undefined ||
+    templates === undefined ||
     texts === undefined ||
     exercises === undefined
   ) {
     return undefined
   }
-  const content: ProefwerkContent = { entry, meta, vocab, verbs, phrases, rules, mappings, texts, exercises }
+  const content: ProefwerkContent = { entry, meta, vocab, verbs, phrases, rules, mappings, templates, texts, exercises }
   checkProefwerk(content, issues)
   // Generators rely on consistent content, so the exercises are checked against them only after it passed.
   if (issues.issues.length === before) {
@@ -293,6 +308,18 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
       }
       if (item.nlPlural !== undefined && item.nlPlural === item.nl) {
         issues.add(file('vocab.json'), [i, 'nlPlural'], 'the Dutch plural form must differ from nl')
+      }
+    }
+    if (item.pos === 'other') {
+      if (item.time !== undefined && new Set(item.time).size !== item.time.length) {
+        issues.add(file('vocab.json'), [i, 'time'], 'tenses must be unique')
+      }
+      if (item.time !== undefined && /[,/(]/.test(item.nl)) {
+        issues.add(file('vocab.json'), [i, 'nl'], 'a time expression goes into Dutch sentences, so its nl has one meaning')
+      }
+      if (item.nlVerb !== undefined) {
+        const activity = activityVerb(item.fr, content.verbs)
+        if (typeof activity === 'string') issues.add(file('vocab.json'), [i, 'nlVerb'], `only an activity has Dutch verb forms: ${activity}`)
       }
     }
   })
@@ -424,6 +451,10 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
       }
     })
   })
+  // Templates conjugate their verbs, so they are checked once the verbs passed.
+  if (issues.issues.length === before) {
+    checkTemplates(content, checkTopic, (segments, message) => issues.add(file('templates.json'), segments, message))
+  }
 
   const exerciseIds = new Set<string>()
   content.exercises.forEach((exercise, i) => {
@@ -512,6 +543,110 @@ function checkMappings(
         else if (contrasted.has(id)) report([i, 'contrasts', j, k], `situation "${id}" is already in a contrast`)
         contrasted.add(id)
       })
+    })
+  })
+}
+
+/**
+ * Cross-checks of templates.json: unique ids, a known topic, frames that start with `{subject} {verb}` and end with a
+ * full stop, a Dutch frame with `{verbEnd}` once and the negation the template asks for, verbs and activities that
+ * resolve, have Dutch verb forms, are practised in the tense and take a direct object only when they can, time
+ * expressions that fit the tense, and every verb conjugated for every subject.
+ */
+function checkTemplates(
+  content: ProefwerkContent,
+  checkTopic: (name: string, i: number, topic: string | undefined) => void,
+  report: Report,
+): void {
+  const vocab = new Map(content.vocab.map((item) => [item.id, item]))
+  const ids = new Set<string>()
+  content.templates.forEach((template, i) => {
+    if (ids.has(template.id)) report([i, 'id'], `duplicate template id "${template.id}"`)
+    ids.add(template.id)
+    checkTopic('templates.json', i, template.topic)
+
+    const frRest = template.fr.startsWith(FRAME_START) ? template.fr.slice(FRAME_START.length) : null
+    if (frRest === null || /[{}]/.test(frRest) || !/^(\s.*)?\.$/su.test(frRest)) {
+      report([i, 'fr'], `must start with ${FRAME_START}, end with a full stop and hold no other braces`)
+    }
+    const nlRest = template.nl.startsWith(FRAME_START) ? template.nl.slice(FRAME_START.length) : null
+    if (
+      nlRest === null ||
+      nlRest.split(VERB_END).length !== 2 ||
+      /[{}]/.test(nlRest.replace(VERB_END, '')) ||
+      !/^\s.*\.$/su.test(nlRest)
+    ) {
+      report([i, 'nl'], `must start with ${FRAME_START}, hold ${VERB_END} once and no other braces, and end with a full stop`)
+    }
+    if (template.negation !== undefined && !NL_NEGATION[template.negation].test(template.nl)) {
+      report([i, 'nl'], `the template is negated with ${template.negation}, so the Dutch says so too`)
+    }
+    if (template.negation === undefined && NL_ANY_NEGATION.test(template.nl)) {
+      report([i, 'nl'], 'the Dutch is negated, so the template needs a negation')
+    }
+    if (template.tense === 'passe-recent' && template.negation !== undefined) {
+      report([i, 'negation'], 'a sentence in the passé récent is not negated')
+    }
+    const complement = (frRest ?? '').replace(/\.$/, '').trim()
+    if (template.negation !== undefined && INDEFINITE_START.test(complement)) {
+      report([i, 'fr'], 'negation turns the article into de (pas de), which the engine does not derive')
+    }
+
+    const seenSubjects = new Set<string>()
+    template.subjects.forEach((subject, j) => {
+      const key = typeof subject === 'string' ? subject : subject.fr.toLowerCase()
+      if (seenSubjects.has(key)) report([i, 'subjects', j], 'subjects must be unique')
+      seenSubjects.add(key)
+    })
+
+    if (template.time !== undefined) {
+      if (template.tense === 'passe-recent') report([i, 'time'], 'a sentence in the passé récent takes no time expression')
+      if (new Set(template.time).size !== template.time.length) report([i, 'time'], 'time expressions must be unique')
+      template.time.forEach((id, j) => {
+        const word = vocab.get(id)
+        if (word === undefined) report([i, 'time', j], `unknown vocab id "${id}"`)
+        else if (word.pos !== 'other' || word.time === undefined) report([i, 'time', j], `"${id}" is not a time expression (an expression with time)`)
+        else if (!word.time.includes(template.tense)) report([i, 'time', j], `"${id}" does not go with the ${template.tense}; it goes with ${word.time.join(', ')}`)
+      })
+    }
+
+    if (new Set(template.verbs).size !== template.verbs.length) report([i, 'verbs'], 'verbs must be unique')
+    template.verbs.forEach((id, j) => {
+      const resolved = resolveTemplateVerb(id, content.verbs, vocab)
+      if (typeof resolved === 'string') {
+        report([i, 'verbs', j], resolved)
+        return
+      }
+      const { verb, object } = resolved
+      if (!verb.tenses.includes(template.tense)) {
+        report([i, 'verbs', j], `verb "${verb.id}" is not practised in the ${template.tense}; verbs.json lists ${verb.tenses.join(', ')}`)
+        return
+      }
+      if (template.tense === 'passe-compose' && verb.directObject !== undefined) {
+        report([i, 'verbs', j], `the participle of "${verb.id}" does not agree in the passé composé, an exception the book does not teach`)
+      }
+      if (DIRECT_OBJECT_START.test(complement)) {
+        if (object !== null) report([i, 'verbs', j], `activity "${id}" has its own object, so the frame cannot add a direct object`)
+        else if (verb.pronominal || verb.auxiliary !== 'avoir') {
+          report([i, 'verbs', j], `"${verb.id}" takes no direct object: the frame adds "${complement}"`)
+        }
+      }
+      if (template.negation !== undefined && object !== null && INDEFINITE_START.test(object)) {
+        report([i, 'verbs', j], `negation turns the article of "${object}" into de (pas de), which the engine does not derive`)
+      }
+      const problems = new Set<string>()
+      for (const subject of template.subjects) {
+        for (const variant of subjectVariants(subject, template.tense)) {
+          try {
+            conjugate(content.verbs, { verb, tense: template.tense, subject: variant.subject, negation: template.negation })
+            ruleVariants(content.verbs, { verb, tense: template.tense, subject: variant.subject, negation: template.negation })
+          } catch (error) {
+            if (!(error instanceof Error)) throw error
+            problems.add(error.message)
+          }
+        }
+      }
+      for (const problem of problems) report([i, 'verbs', j], `cannot conjugate "${verb.id}": ${problem}`)
     })
   })
 }

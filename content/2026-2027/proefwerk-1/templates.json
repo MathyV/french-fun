@@ -1,0 +1,119 @@
+[
+  {
+    "id": "pc-vroeg-opgestaan", "tense": "passe-compose", "verbs": ["se-lever", "se-reveiller"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "ma cousine", "nl": "mijn nicht", "gender": "f", "number": "sg" }],
+    "time": ["hier", "ce-matin", "samedi-passe"],
+    "fr": "{subject} {verb} tôt.", "nl": "{subject} {verb} vroeg {verbEnd}.",
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-laat-naar-bed", "tense": "passe-compose", "verbs": ["se-coucher"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "mes grands-parents", "nl": "mijn grootouders", "gender": "m", "number": "pl" }],
+    "time": ["hier-soir", "samedi-passe"],
+    "fr": "{subject} {verb} tard.", "nl": "{subject} {verb} laat {verbEnd}.",
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-routine", "tense": "passe-compose",
+    "verbs": ["se-doucher", "s-habiller", "se-laver", "se-preparer", "se-reposer", "s-amuser"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "ma cousine", "nl": "mijn nicht", "gender": "f", "number": "sg" }],
+    "time": ["ce-matin", "hier"],
+    "fr": "{subject} {verb}.", "nl": "{subject} {verb} {verbEnd}.",
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-niet-gewassen", "tense": "passe-compose", "negation": "pas",
+    "verbs": ["se-doucher", "se-laver", "se-peigner", "s-habiller"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "mon cousin", "nl": "mijn neef", "gender": "m", "number": "sg" }],
+    "time": ["ce-matin", "hier"],
+    "fr": "{subject} {verb}.", "nl": "{subject} {verb} niet {verbEnd}.",
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-laat-thuis", "tense": "passe-compose", "verbs": ["rentrer"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "ma cousine", "nl": "mijn nicht", "gender": "f", "number": "sg" }],
+    "time": ["hier-soir", "samedi-passe"],
+    "fr": "{subject} {verb} tard.", "nl": "{subject} {verb} laat {verbEnd}.",
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "pc-film-gezien", "tense": "passe-compose", "verbs": ["voir"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "mes grands-parents", "nl": "mijn grootouders", "gender": "m", "number": "pl" }],
+    "time": ["hier-soir", "samedi-passe", "la-semaine-passee"],
+    "fr": "{subject} {verb} un film.", "nl": "{subject} {verb} een film {verbEnd}.",
+    "topic": "d1-er3-passe-compose"
+  },
+  {
+    "id": "vv-activiteit", "tense": "passe-compose",
+    "verbs": ["faire-du-camping", "faire-une-randonnee", "faire-du-kayak", "faire-un-feu-de-camp", "prendre-l-avion", "faire-du-geocaching"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "mes grands-parents", "nl": "mijn grootouders", "gender": "m", "number": "pl" }],
+    "time": ["hier", "la-semaine-passee", "le-mois-dernier", "pendant-les-vacances"],
+    "fr": "{subject} {verb}.", "nl": "{subject} {verb} {verbEnd}.",
+    "topic": "d1-er3-vakantie-verleden"
+  },
+  {
+    "id": "vv-naar-buitenland", "tense": "passe-compose", "verbs": ["partir", "voyager"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "ma cousine", "nl": "mijn nicht", "gender": "f", "number": "sg" }],
+    "time": ["la-semaine-passee", "le-mois-dernier", "pendant-les-vacances"],
+    "fr": "{subject} {verb} à l'étranger.", "nl": "{subject} {verb} naar het buitenland {verbEnd}.",
+    "topic": "d1-er3-vakantie-verleden"
+  },
+  {
+    "id": "vv-niet-naar-buitenland", "tense": "passe-compose", "negation": "pas", "verbs": ["partir", "voyager"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "mes grands-parents", "nl": "mijn grootouders", "gender": "m", "number": "pl" }],
+    "time": ["le-mois-dernier", "pendant-les-vacances"],
+    "fr": "{subject} {verb} à l'étranger.", "nl": "{subject} {verb} niet naar het buitenland {verbEnd}.",
+    "topic": "d1-er3-vakantie-verleden"
+  },
+  {
+    "id": "vv-in-belgie-gebleven", "tense": "passe-compose", "verbs": ["rester"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "ma cousine", "nl": "mijn nicht", "gender": "f", "number": "sg" }],
+    "time": ["pendant-les-vacances", "le-mois-dernier"],
+    "fr": "{subject} {verb} en Belgique.", "nl": "{subject} {verb} in België {verbEnd}.",
+    "topic": "d1-er3-vakantie-verleden"
+  },
+  {
+    "id": "vv-jeugdherberg", "tense": "passe-compose", "verbs": ["loger"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "mon cousin", "nl": "mijn neef", "gender": "m", "number": "sg" }],
+    "time": ["la-semaine-passee", "pendant-les-vacances"],
+    "fr": "{subject} {verb} dans une auberge de jeunesse.", "nl": "{subject} {verb} in een jeugdherberg {verbEnd}.",
+    "topic": "d1-er3-vakantie-verleden"
+  },
+  {
+    "id": "fp-vroeg-opstaan", "tense": "futur-proche", "verbs": ["se-lever", "se-reveiller"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "ma cousine", "nl": "mijn nicht", "gender": "f", "number": "sg" }],
+    "time": ["demain"],
+    "fr": "{subject} {verb} tôt.", "nl": "{subject} {verb} vroeg {verbEnd}.",
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "fp-niet-vroeg-opstaan", "tense": "futur-proche", "negation": "pas", "verbs": ["se-lever", "se-reveiller"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "mon cousin", "nl": "mijn neef", "gender": "m", "number": "sg" }],
+    "time": ["demain"],
+    "fr": "{subject} {verb} tôt.", "nl": "{subject} {verb} niet vroeg {verbEnd}.",
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "fp-routine", "tense": "futur-proche",
+    "verbs": ["se-doucher", "s-habiller", "se-reposer", "se-promener", "se-preparer"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "mes grands-parents", "nl": "mijn grootouders", "gender": "m", "number": "pl" }],
+    "time": ["demain", "ce-matin"],
+    "fr": "{subject} {verb}.", "nl": "{subject} {verb} {verbEnd}.",
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "fp-activiteit", "tense": "futur-proche",
+    "verbs": ["faire-une-randonnee", "faire-du-kayak", "faire-du-camping", "prendre-l-avion"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "mon cousin", "nl": "mijn neef", "gender": "m", "number": "sg" }],
+    "time": ["demain", "pendant-les-vacances"],
+    "fr": "{subject} {verb}.", "nl": "{subject} {verb} {verbEnd}.",
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  },
+  {
+    "id": "pr-net-gedaan", "tense": "passe-recent",
+    "verbs": ["se-lever", "se-reveiller", "se-doucher", "s-habiller", "partir", "rentrer"],
+    "subjects": ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles", { "fr": "mes grands-parents", "nl": "mijn grootouders", "gender": "m", "number": "pl" }],
+    "fr": "{subject} {verb}.", "nl": "{subject} {verb} {verbEnd}.",
+    "topic": "d1-er2-wederkerende-werkwoorden"
+  }
+]

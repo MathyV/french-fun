@@ -26,8 +26,8 @@ Sources (in `assets/2026-2027/proefwerk-1/`, private):
 ## Dossier 1: Adieu les vacances
 
 The *In app* column says how the app covers a row. The exercises in `content/2026-2027/proefwerk-1/exercises.json`
-cover the rows marked vocab, preposition engine, conjugation engine and theory, and the rows marked original texts,
-ads and posters with the exercise *Lezen* over `texts.json`. TODO: templates (milestone 4).
+cover the rows marked vocab, preposition engine, conjugation engine, theory and templates, and the rows marked
+original texts, ads and posters with the exercise *Lezen* over `texts.json`.
 
 ### En route 1: Destinations ailleurs
 

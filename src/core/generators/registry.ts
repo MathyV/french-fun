@@ -4,6 +4,7 @@ import { NO_TOPIC } from './common.ts'
 import { conjugationGenerator } from './conjugation.ts'
 import { mappingGenerator } from './mapping.ts'
 import { phrasesGenerator } from './phrases.ts'
+import { templateGenerator } from './template.ts'
 import { theoryGenerator } from './theory.ts'
 import { theoryAutoGenerator } from './theory-auto.ts'
 import { mulberry32 } from './rng.ts'
@@ -34,6 +35,7 @@ export const GENERATOR_MODULES: GeneratorRegistry = {
   phrases: phrasesGenerator,
   preposition: prepositionGenerator,
   reading: readingGenerator,
+  template: templateGenerator,
   theory: theoryGenerator,
   'theory-auto': theoryAutoGenerator,
   vocab: vocabGenerator,

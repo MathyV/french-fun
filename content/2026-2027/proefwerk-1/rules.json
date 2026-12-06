@@ -2016,8 +2016,8 @@
   {
     "id": "tijdsaanduidingen-pc",
     "theoryOnly": true,
-    "title": "Présent of passé composé? Kijk naar de tijdsaanduiding",
-    "summary": "Woorden als maintenant, aujourd'hui en en ce moment wijzen op nu: gebruik de présent. Woorden als hier, la semaine passée en le mois dernier wijzen op het verleden: gebruik de passé composé.",
+    "title": "Welke tijd? Kijk naar de tijdsaanduiding",
+    "summary": "Woorden als maintenant, aujourd'hui en en ce moment wijzen op nu: gebruik de présent. Woorden als hier, la semaine passée en le mois dernier wijzen op het verleden: gebruik de passé composé. Woorden als demain wijzen op de toekomst: gebruik de futur proche.",
     "examples": [
       {
         "fr": "En ce moment, je loge chez mon oncle.",
@@ -2030,10 +2030,15 @@
       {
         "fr": "Le mois dernier, nous sommes allés à la plage.",
         "nl": "le mois dernier: passé composé"
+      },
+      {
+        "fr": "Demain, je vais faire une randonnée.",
+        "nl": "demain: futur proche"
       }
     ],
     "related": [
-      "passe-compose"
+      "passe-compose",
+      "futur-proche"
     ],
     "questions": [
       {
