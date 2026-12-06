@@ -48,7 +48,13 @@ describe('mapping generator on the real content', () => {
     const expected = table.situations.flatMap((situation) => situation.fits.map((item) => `mapping:weer-kleding:${situation.id}:${item}`))
     expect(seeds.map((seed) => seed.key)).toEqual(expected)
     expect(seeds.length).toBeGreaterThanOrEqual(4)
-    for (const seed of seeds) expect(seed).toMatchObject({ topic: TOPIC, rules: ['kleding-bij-weer'] })
+    for (const seed of seeds) {
+      // A plural's Dutch has no article: it also practises that French needs one, and des.
+      const rules = table.plural.some((id) => seed.key.endsWith(`:${id}`))
+        ? ['kleding-bij-weer', 'article-required', 'plural-des-les']
+        : ['kleding-bij-weer']
+      expect(seed).toMatchObject({ topic: TOPIC, rules })
+    }
   })
 
   it('builds every seed: the expected answer is exact, every wrong option clashes and is not accepted', () => {
@@ -93,6 +99,7 @@ describe('mapping generator on the real content', () => {
     expect(item.check.expected).toBe('un bonnet')
     expect(item.check.candidates?.map((candidate) => candidate.text)).toEqual(['une bonnet'])
     expect(item.withoutArticle).toEqual(['bonnet'])
+    expect(item.nlBare).toBeUndefined()
     expect(item.french).toBe('Il neige. Je porte un bonnet.')
     expect(item.interactions).toEqual(['choice', 'type'])
     expect(checkItemAnswer(item, 'bonnet').kind).toBe('article')
@@ -102,6 +109,10 @@ describe('mapping generator on the real content', () => {
     const gloves = build(real, exercise, 'mapping:weer-kleding:koud:gant')
     expect(gloves.check.expected).toBe('des gants')
     expect(gloves.prompt).toMatchObject({ nlTyped: 'Het is koud. Ik draag handschoenen.' })
+    expect(gloves.nlBare).toBe('handschoenen')
+    expect(gloves.check.candidates).toContainEqual(expect.objectContaining({ text: 'les gants', rules: ['plural-des-les'] }))
+    expect(checkItemAnswer(gloves, 'gants')).toMatchObject({ kind: 'article', rules: ['article-required'] })
+    expect(checkItemAnswer(gloves, 'les gants')).toMatchObject({ kind: 'diagnosis', rules: ['plural-des-les'] })
     const sun = build(real, exercise, 'mapping:weer-kleding:warm-zon:lunettes-de-soleil')
     expect(sun.prompt).toMatchObject({ before: 'Il fait chaud. Il y a du soleil. Je porte ', nlTyped: 'Het is warm. De zon schijnt. Ik draag een zonnebril.' })
     expect(sun.check.expected).toBe('des lunettes de soleil')
@@ -139,7 +150,9 @@ describe('mapping generator on the real content', () => {
   it('diagnoses the table rule and the article rules of its items', () => {
     const bound = GENERATOR_MODULES.mapping?.bind(real, exercise)
     if (bound === undefined || !bound.ok) throw new Error('expected a bound generator')
-    expect(new Set(bound.generator.diagnosableRules())).toEqual(new Set(['kleding-bij-weer', 'noun-gender', 'noun-plural-only']))
+    expect(new Set(bound.generator.diagnosableRules())).toEqual(
+      new Set(['kleding-bij-weer', 'noun-gender', 'noun-plural-only', 'article-required', 'plural-des-les']),
+    )
   })
 })
 

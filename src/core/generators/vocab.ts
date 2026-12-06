@@ -13,6 +13,7 @@ import {
   joinParts,
   NOUN_FORMS,
   nounArticle,
+  pluralArticleVariant,
 } from '../engine/index.ts'
 import type { ArticleKind, ArticleRequest, DerivationStep, GrammaticalNumber, NounForm } from '../engine/index.ts'
 import { step } from '../engine/derivation.ts'
@@ -151,6 +152,8 @@ export const vocabGenerator = defineGenerator<VocabConfig>({
     for (const { entry, direction } of pool.seeds.values()) {
       if (direction !== 'nl-fr' || entry.error !== null) continue
       for (const candidate of answersOf(pool, entry).candidates) for (const rule of candidate.rules) rules.add(rule)
+      // A typed answer without its article is diagnosed as such.
+      if (entry.bare !== null) rules.add(ARTICLE_RULES.articleRequired)
     }
     return [...rules]
   },
@@ -200,7 +203,7 @@ function makePool(content: ProefwerkContent, exercise: Exercise, config: VocabCo
     const suffix = entry.plural ? ':pl' : entry.form === null ? '' : `:${entry.form}`
     for (const direction of config.directions) {
       const key = `vocab:${entry.id}:${direction}${suffix}`
-      const rules = direction === 'nl-fr' ? entry.rules : []
+      const rules = direction === 'nl-fr' ? [...entry.rules, ...(bareDutch(entry) === null ? [] : [ARTICLE_RULES.articleRequired])] : []
       seeds.set(key, { seed: { key, topic: entry.topic, rules }, entry, direction })
     }
   }
@@ -269,16 +272,31 @@ function kindAndSense(item: VocabItem): Pick<Entry, 'articleKind' | 'sense'> {
   return { articleKind, sense }
 }
 
-/** Answer of a noun or country with its article from the article engine. */
+/**
+ * Answer of a noun or country with its article from the article engine. A plural also has the other plural article
+ * as a variant: the Dutch shows no article before a plural with des and de before one with les (`announceArticle`).
+ */
 function withArticle(request: ArticleRequest, word: string): Answer {
   const article = nounArticle(request)
-  const variants = articleVariants(request).map((variant) => ({
+  const plural = pluralArticleVariant(request)
+  const variants = [...articleVariants(request), ...(plural === null ? [] : [plural])].map((variant) => ({
     text: variant.article.phrase,
     rules: [variant.rule],
     derivation: variant.article.steps,
   }))
-  const rules = [...new Set(article.steps.filter((s) => ARTICLE_FLIPPABLE_RULES.has(s.rule)).map((s) => s.rule))]
+  const flippable = article.steps.filter((s) => ARTICLE_FLIPPABLE_RULES.has(s.rule)).map((s) => s.rule)
+  const rules = [...new Set([...flippable, ...(plural === null ? [] : [plural.rule])])]
   return { fr: article.phrase, bare: word, derivation: article.steps, variants, rules }
+}
+
+/**
+ * The Dutch of a noun or country answer when the prompt shows it without an article (België, handschoenen, Vlaanderen):
+ * its first meaning. `null` when the answer has no article or the Dutch shows one (een hoed, de vakantie, het
+ * Verenigd Koninkrijk).
+ */
+function bareDutch(entry: Entry): string | null {
+  if (entry.bare === null || entry.announce !== null || startsWithDutchArticle(entry.nl)) return null
+  return dutchMeanings(entry.nl)[0]
 }
 
 function vocabEntry(item: VocabItem, form: NounForm | null, articles: boolean): Entry {
@@ -532,6 +550,7 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
 
   const sort = genderSort(entry)
   const blocked = new Set([...[entry.fr, ...answers.alternatives, ...answers.candidates.map((c) => c.text)].map(bareKey)])
+  const nlBare = bareDutch(entry)
   const withoutArticle = [...new Set([entry, ...answers.synonyms].flatMap((e) => (e.bare === null ? [] : [e.bare])))].filter(
     (text) => !blocked.has(bareKey(text)),
   )
@@ -545,6 +564,7 @@ function build(pool: Pool, exercise: Exercise, config: VocabConfig, key: string,
       ...(answers.candidates.length === 0 ? {} : { candidates: answers.candidates }),
     },
     ...(withoutArticle.length === 0 ? {} : { withoutArticle }),
+    ...(nlBare === null ? {} : { nlBare }),
     distractors: enough(key, distractors),
     ...(sort === undefined ? {} : { sort }),
     // The item reads its own answer, so it can also be typed from what a French voice reads.

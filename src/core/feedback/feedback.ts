@@ -100,7 +100,7 @@ export function buildFeedback(item: Item, outcome: AnswerOutcome, rules: Readonl
   const facts = outcome.check !== undefined && 'candidate' in outcome.check ? outcome.check.candidate?.facts : outcome.chosen?.facts
   for (const card of broken) {
     // The rule applied to this item says it all for the student; the card's general summary stays behind Meer uitleg.
-    const applied = appliedExplanation(card.id, item.derivation)
+    const applied = appliedExplanation(card.id, item.derivation, item.nlBare === undefined ? {} : { nlBare: item.nlBare })
     if (card.id === 'person-form' && facts?.person !== undefined) explanation.push(`Jij schreef de vorm van ${fr(facts.person)}.`)
     explanation.push(applied ?? card.summary)
   }

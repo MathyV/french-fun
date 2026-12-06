@@ -235,7 +235,7 @@ const agreement: Family = {
       expected,
       distractors,
       derivation: correct.steps.filter((s) => s.part === 'participle' || AUXILIARY_RULES.has(s.rule)),
-      why: `${fr(capitalise(pronoun))} is ${GENDER_NL[gender]} ${NUMBER_NL[number]}, dus ${ending === '' ? 'komt er niets bij' : `komt er -${ending} bij`}.`,
+      why: `${fr(pronoun)} is ${GENDER_NL[gender]} ${NUMBER_NL[number]}, dus ${ending === '' ? 'komt er niets bij' : `komt er -${ending} bij`}.`,
     }
   },
 }
@@ -381,7 +381,7 @@ const nounGender: Family = {
       wrong: { [gender === 'm' ? 'f' : 'm']: [ARTICLE_RULES.nounGender] },
     }
     const base = { key: keyOf('noun-gender', ids), expected: correct.text, sort, topic: noun.topic }
-    const isGender = `${genderLabel(word, (w) => fr(capitalise(w)))} is ${GENDER_NL[gender]}`
+    const isGender = `${marked} is ${GENDER_NL[gender]}`
 
     if (kind === 'indefinite') {
       const rule = ARTICLE_RULES.nounGender

@@ -116,6 +116,11 @@ export interface Item {
    * equal to one of them, up to accents and letter case, is an `article` outcome (checkItemAnswer).
    */
   withoutArticle?: readonly string[]
+  /**
+   * The Dutch of a noun or country answer when the prompt shows it without an article (België, handschoenen), its
+   * first meaning: the explanation of a missing or wrong article quotes it.
+   */
+  nlBare?: string
   /** How the correct answer is derived. */
   derivation: readonly DerivationStep[]
   rules: readonly string[]

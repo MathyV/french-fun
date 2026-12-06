@@ -4,6 +4,7 @@ import { checkAnswer, normalise, OUTCOME_POLICY, significantAccentDiff, stripAcc
 import type { CheckResult, OutcomeKind } from '../checker/index.ts'
 import type { AccentDiff } from '../checker/normalise.ts'
 import type { Interaction } from '../content/schema.ts'
+import { ARTICLE_RULES } from '../engine/index.ts'
 import type { DiagnosedCandidate, Item } from './types.ts'
 
 /**
@@ -19,6 +20,8 @@ export interface ItemAnswer {
   result: CheckResult<DiagnosedCandidate>
   /** The outcome kind of the answer: the checker's kind, or `article` for a right word without its article. */
   kind: OutcomeKind
+  /** The rules the answer breaks: the checker's for a diagnosis or an accent error, `article-required` for `article`. */
+  rules: readonly string[]
 }
 
 /** How bare words are compared: normalised, without accents and in lower case (egypte matches Égypte). */
@@ -44,13 +47,14 @@ export function missingArticleMatch(item: Item, answer: string): { bare: string;
 /**
  * Classifies a typed answer to `item`. A bare word without its article (see Item.withoutArticle) is `article`,
  * even when the checker alone would call it a typo: Afghanistan is close to l'Afghanistan, but it misses the
- * article. Its `result` is then `wrong`, as the checker finds no accepted answer.
+ * article. Its `result` is then `wrong`, as the checker finds no accepted answer, and it breaks `article-required`.
  */
 export function checkItemAnswer(item: Item, answer: string): ItemAnswer {
   const result = checkAnswer(item.check, answer)
-  if (result.kind === 'exact' || result.kind === 'alternative' || result.kind === 'accent') return { result, kind: result.kind }
-  if (missingArticleMatch(item, answer) === null) return { result, kind: result.kind }
-  return { result: { kind: 'wrong', answer: result.answer, expected: result.expected }, kind: 'article' }
+  const rules = result.kind === 'diagnosis' || result.kind === 'accent' ? result.rules : []
+  if (result.kind === 'exact' || result.kind === 'alternative' || result.kind === 'accent') return { result, kind: result.kind, rules }
+  if (missingArticleMatch(item, answer) === null) return { result, kind: result.kind, rules }
+  return { result: { kind: 'wrong', answer: result.answer, expected: result.expected }, kind: 'article', rules: [ARTICLE_RULES.articleRequired] }
 }
 
 /** Whether the answer goes on right after `prefix`, without a space: when the prefix ends in an apostrophe (j'). */

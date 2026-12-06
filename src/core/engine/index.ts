@@ -1,5 +1,5 @@
 // Public API of the French engines. See docs/ENGINE.md.
-export { ARTICLE_KINDS, articleVariants, NOUN_FORMS, nounArticle } from './article.ts'
+export { ARTICLE_KINDS, articleVariants, NOUN_FORMS, nounArticle, pluralArticleVariant } from './article.ts'
 export type { ArticleKind, ArticleRequest, NounArticle, NounArticleVariant, NounForm } from './article.ts'
 export { ARTICLE_FLIPPABLE_RULES, ARTICLE_RULE_IDS, ARTICLE_RULES } from './article-rules.ts'
 export type { ArticleRuleId } from './article-rules.ts'

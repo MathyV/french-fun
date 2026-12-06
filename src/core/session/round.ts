@@ -62,8 +62,7 @@ function answerSingle(round: Round, step: SingleStep, response: Response, baseXp
   if (interaction === 'type' || interaction === 'listen') {
     if (response.kind !== 'text') throw new Error(`a ${interaction} step needs a text response, got "${response.kind}"`)
     const given = typedAnswer(item, response.text)
-    const { result: check, kind } = checkItemAnswer(item, given)
-    const diagnosedRules = check.kind === 'diagnosis' || check.kind === 'accent' ? check.rules : []
+    const { result: check, kind, rules: diagnosedRules } = checkItemAnswer(item, given)
     judged = { given, kind, diagnosedRules, check }
   } else if (interaction === 'tiles') {
     if (response.kind !== 'tiles') throw new Error(`a tiles step needs a tiles response, got "${response.kind}"`)

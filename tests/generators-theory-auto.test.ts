@@ -265,7 +265,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       prompt: { text: 'Vul de juiste vorm van het voltooid deelwoord in: *Elles sont* … (*partir*)' },
       check: { expected: 'parties' },
       rules: ['pc-agreement-etre'],
-      why: '*Elles* is vrouwelijk meervoud, dus komt er -es bij.',
+      why: '*elles* is vrouwelijk meervoud, dus komt er -es bij.',
     })
     expect(item.distractors.map((d) => d.text).sort()).toEqual(['parti', 'partie', 'partis'])
     const keys = prepared.seeds.map((s) => s.key)
@@ -362,7 +362,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       prompt: { kind: 'question', text: 'Vul *un* of *une* in: … *écharpe*' },
       check: { expected: 'une' },
       rules: ['noun-gender'],
-      why: '*Écharpe* is vrouwelijk: *une écharpe*.',
+      why: '*écharpe* is vrouwelijk: *une écharpe*.',
       sort: {
         card: 'écharpe',
         group: 'f',
@@ -390,16 +390,21 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
     expect(build('theory-auto:noun-gender:acteur:f')).toMatchObject({
       prompt: { text: 'Vul *un* of *une* in: … *actrice*' },
       check: { expected: 'une' },
-      why: '*Actrice* is vrouwelijk: *une actrice*.',
+      why: '*actrice* is vrouwelijk: *une actrice*.',
       sort: { card: 'actrice', group: 'f', wrong: { m: ['noun-gender'] } },
     })
     expect(build('theory-auto:noun-gender:styliste:f')).toMatchObject({
       prompt: { text: 'Vul *un* of *une* in: … *styliste* (v.)' },
       check: { expected: 'une' },
-      why: '*Styliste* (v.) is vrouwelijk: *une styliste*.',
+      why: '*styliste* (v.) is vrouwelijk: *une styliste*.',
       sort: { card: 'styliste (v.)', group: 'f' },
     })
     expect(build('theory-auto:noun-gender:styliste:m').sort?.card).toBe('styliste (m.)')
+  })
+
+  it('keeps the French word in its own case at the start of the explanation', () => {
+    expect(build('theory-auto:noun-gender:allemand-taal').why).toBe("*allemand* is mannelijk en begint met een klinker: *l'allemand*.")
+    expect(build('theory-auto:noun-gender:allemand-inwoner:m').why).toBe('*Allemand* is mannelijk: *un Allemand*.')
   })
 
   it("asks le, la or l' before a noun learnt with le, la or l', the rule of l' being elision", () => {
@@ -407,7 +412,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       prompt: { text: "Vul *le*, *la* of *l'* in: … *neige*" },
       check: { expected: 'la' },
       rules: ['noun-gender'],
-      why: '*Neige* is vrouwelijk: *la neige*.',
+      why: '*neige* is vrouwelijk: *la neige*.',
       distractors: [
         { text: "l'", rules: ['elision-article'] },
         { text: 'le', rules: ['noun-gender'] },
@@ -418,7 +423,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       prompt: { text: "Vul *le*, *la* of *l'* in: … *été*" },
       check: { expected: "l'" },
       rules: ['elision-article'],
-      why: "*Été* is mannelijk en begint met een klinker: *l'été*.",
+      why: "*été* is mannelijk en begint met een klinker: *l'été*.",
       distractors: [
         { text: 'le', rules: ['elision-article'] },
         { text: 'la', rules: ['noun-gender', 'elision-article'] },

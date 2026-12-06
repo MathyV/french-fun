@@ -29,6 +29,7 @@ const CARDS: ReadonlyMap<string, Rule> = new Map(
     card('person-form', 'De juiste persoon', 'Elke persoon heeft een eigen vorm van het werkwoord.'),
     card('elision-reflexive', 'Me wordt m’', 'Voor een klinker wordt me m’.'),
     card('noun-gender', 'Mannelijk of vrouwelijk', 'Leer elk woord met zijn lidwoord.'),
+    card('article-required', 'Frans houdt van lidwoorden', 'Het Frans zet bijna altijd een lidwoord.'),
   ].map((rule) => [rule.id, rule]),
 )
 
@@ -117,14 +118,20 @@ describe('buildFeedback: typed answers', () => {
     expect(feedback.highlight.given).toEqual([{ text: 'il dort', mark: true }])
   })
 
-  it('a missing article is bijna, with a note that names accent and case errors in the bare word too', () => {
+  it('a missing article is bijna, diagnosed as article-required, with a note that names accent and case errors in the bare word too', () => {
     const item: Item = {
       ...vocabItem('echarpe', 'une écharpe', 'sjaal', ['type']),
       withoutArticle: ['écharpe'],
       why: 'Een sjaal is une écharpe.',
     }
     const exact = buildFeedback(item, typed(item, 'écharpe'), CARDS)
-    expect(exact).toMatchObject({ verdict: 'bijna', note: ARTICLE_NOTE, explanation: ['Een sjaal is une écharpe.'] })
+    // Without the article step in its derivation, the item gets the card's summary.
+    expect(exact).toMatchObject({
+      verdict: 'bijna',
+      note: ARTICLE_NOTE,
+      explanation: ['Het Frans zet bijna altijd een lidwoord.', 'Een sjaal is une écharpe.'],
+    })
+    expect(exact.cards.map((c) => c.id)).toEqual(['article-required'])
     expect(buildFeedback(item, typed(item, 'echarpe'), CARDS).note).toBe(ARTICLE_AND_ACCENT_NOTE)
     const name: Item = { ...vocabItem('nord', 'la gare du Nord', 'noordstation', ['type']), withoutArticle: ['écart Nord'] }
     expect(buildFeedback(name, typed(name, 'écart nord'), CARDS).note).toBe(ARTICLE_AND_CASE_NOTE)
@@ -256,6 +263,45 @@ describe('buildFeedback: the rule applied to the item', () => {
     expect(feedback.explanation[0]).toBe('*Royaume-Uni* eindigt niet op -e, dus het is mannelijk: *au Royaume-Uni*.')
     expect(feedback.explanation).not.toContain(rules.get('country-gender-e')?.summary)
     expect(feedback.cards.map((card) => card.id)).toEqual(['country-gender-e'])
+  })
+
+  const vocabExercises = content.exercises.filter((e) => e.generator === 'vocab').map((e) => prepareExercise(content, e))
+
+  function vocabItemOf(key: string): Item {
+    for (const p of vocabExercises) {
+      if (p.seeds.some((seed) => seed.key === key)) return p.build(key, mulberry32(1))
+    }
+    throw new Error(`no vocab item ${key}`)
+  }
+
+  it('a country without its article: why French needs one where Dutch has none', () => {
+    const item = vocabItemOf('vocab:belgique:nl-fr')
+    const feedback = buildFeedback(item, typed(item, 'Belgique'), rules)
+    expect(feedback).toMatchObject({ verdict: 'bijna', note: ARTICLE_NOTE })
+    expect(feedback.explanation).toEqual([
+      '*Belgique* krijgt in het Frans een lidwoord, ook al zegt het Nederlands gewoon België: *la Belgique*.',
+    ])
+    expect(feedback.cards.map((c) => c.id)).toEqual(['article-required'])
+  })
+
+  it('les for a Dutch plural without article: wrong, with why des', () => {
+    const item = vocabItemOf('vocab:gant:nl-fr:pl')
+    const feedback = buildFeedback(item, typed(item, 'les gants'), rules)
+    expect(feedback.verdict).toBe('fout')
+    expect(feedback.explanation).toEqual([
+      'Het Nederlands zegt gewoon handschoenen, zonder lidwoord, en dan wordt het in het Frans *des gants*. *les gants* betekent de handschoenen.',
+    ])
+    expect(feedback.cards.map((c) => c.id)).toEqual(['plural-des-les'])
+  })
+
+  it('des for a plural shown with de: wrong, with why les', () => {
+    const item = vocabItemOf('vocab:previsions:nl-fr')
+    expect(item.prompt).toMatchObject({ text: 'de weersvoorspellingen' })
+    const feedback = buildFeedback(item, typed(item, 'des prévisions'), rules)
+    expect(feedback.verdict).toBe('fout')
+    expect(feedback.explanation).toEqual([
+      'Het Nederlands zet er een lidwoord voor, en dan wordt het in het Frans *les prévisions*. *des prévisions* gebruik je als het Nederlands geen lidwoord heeft.',
+    ])
   })
 
   it('names the engine codes of place steps in Dutch', () => {

@@ -664,11 +664,12 @@ Asks which item fits a situation, from a table in [mappings.json](#mappingsjson)
 - **Interactions**: `choice` and `type` for every item, and `sort` for an item of a contrast that clashes with the
   other situation ([sort cards](#sort-cards)).
 - **Answer**: the item with its indefinite article (*un bonnet*, *des gants*, *des lunettes de soleil*). Typed, the
-  wrong articles are diagnosed (*une bonnet*), and the bare word is wrong with the hint *Vergeet het lidwoord niet*,
-  as in `vocab`.
+  wrong articles are diagnosed (*une bonnet*, *les gants* under `plural-des-les`), and the bare word is a missing
+  article (`article-required`), as in `vocab`. A plural item's Dutch has no article: the item carries it in `nlBare`
+  (*handschoenen*) and practises `article-required` and `plural-des-les` besides the table's rule.
 - **Wrong options**: the situation's `clashes`, shuffled, each with its Dutch.
-- **Diagnoses**: the table's `rule` (a wrong option or a card in the wrong group), and `noun-gender` and
-  `noun-plural-only` as far as the items reach them.
+- **Diagnoses**: the table's `rule` (a wrong option or a card in the wrong group), `article-required`, and
+  `noun-gender`, `noun-plural-only` and `plural-des-les` as far as the items reach them.
 
 #### phrases
 
@@ -852,7 +853,8 @@ Asks theory questions derived by the engines from `verbs.json` and `vocab.json` 
 - **First tip**: a fixed Dutch sentence per family (`THEORY_AUTO_TIPS`) that says what to look at and names neither
   the answer nor an option, shown instead of the card the question asks about.
 - `why` gives the reason from the derivation (*Mexique eindigt op -e, maar is een uitzondering: le Mexique.*), or
-  examples from the content for a kind of place.
+  examples from the content for a kind of place. A French word keeps its own case at the start of the sentence, as
+  in the applied explanation (*neige is vrouwelijk: la neige.*, *allemand* the language, *Allemand* the inhabitant).
 - **Checks**: a family without any question in the proefwerk, and a question an engine cannot derive (such as a
   missing helper verb `avoir` or `etre`, or a noun in y-), are reported at `config.families`. Every place of a
   kind must give the same preposition, otherwise the item fails to build.
@@ -976,7 +978,7 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
   energie*, *de keuken, het koken*, *de vakantie*), and its plural form *de* (*de zonnen*). A country, a plural with
   *des*, a plural-only noun with *des* and a noun with `nlArticle: "none"` show the bare Dutch (*België*,
   *handschoenen*, *zonnebril*, *Vlaanderen*): Dutch has no article there, and that French needs one is what the item
-  drills; a missing article gets the missing-article hint (see below). A Dutch text that starts with an article of
+  drills; a missing article is diagnosed as such (see below). A Dutch text that starts with an article of
   its own stays as it is (*het Verenigd Koninkrijk*). A pronominal verb
   whose Dutch does not start with *zich* gets the cue *wederkerend* (*opstaan (wederkerend)*; *zich wassen* needs
   none). Without `articles` only the verb cue is added. The Dutch of a French to Dutch item, its answer and its
@@ -1005,19 +1007,21 @@ Translates words from `vocab.json` and infinitives from `verbs.json`, from Dutch
   (*weerbericht*: *une météo* or *un bulletin météo*; *Chinees*: *un Chinois*, the inhabitant, and *le chinois*,
   the language, are not accepted for each other). Only the noun's own article kind is correct, the indefinite one
   unless `article: "definite"`: the gender behind *l'écharpe* cannot be seen, and the article is what the item
-  drills. *les gants* for *des gants* is `wrong` without a diagnosis: a short article has no typo
-  tolerance.
-- **Missing article**: a noun or country typed without its article (*écharpe*, accents and capitals ignored) is wrong with the hint *Vergeet het
-  lidwoord niet*, also when the checker alone would call it a typo (*Afghanistan* for *l'Afghanistan*). Items carry
-  it in `hints`; `checkItemAnswer` in `src/core/generators/answer.ts` applies it.
+  drills. For a plural the other plural article is diagnosed (`plural-des-les`): *les gants* for bare *handschoenen*,
+  *des prévisions* for *de weersvoorspellingen*.
+- **Missing article**: a noun or country typed without its article (*écharpe*, accents and capitals ignored) is an
+  `article` outcome that breaks `article-required`, also when the checker alone would call it a typo (*Afghanistan*
+  for *l'Afghanistan*). Items carry the bare words in `withoutArticle`; `checkItemAnswer` in
+  `src/core/generators/answer.ts` applies it. An item whose Dutch shows no article carries that Dutch in `nlBare`
+  (*België*, *handschoenen*, the first meaning), so the explanation can quote it, and practises `article-required`.
 - **Wrong options**: first the article mistakes of the answer with their rule (*un écharpe*, *la Mexique*,
   *l'Mexique*, *le Pays-Bas*) or, for a pronominal verb, *se habiller* and *habiller*; then the other forms of the
   same word (*un Allemand* for *une Allemande*, *un gant* for *des gants*); then other words of the same part of
   speech, those in the answer's number first (plurals and plural-only nouns for a plural answer), within each number
   the same topic first, each shown with its translation. A word with the same Dutch or French text as the answer is never offered.
-- **Diagnoses**: with `articles`, `noun-gender`, `noun-plural-only`, `elision-article`, `country-gender-e`,
-  `country-gender-exceptions` and `country-plural`, as far as the selected words reach them (see
-  [ENGINE.md](ENGINE.md#article-rule-ids)); the plural of a noun with `plural` has no diagnosable mistake, as
+- **Diagnoses**: with `articles`, `article-required`, and `noun-gender`, `noun-plural-only`, `elision-article`,
+  `country-gender-e`, `country-gender-exceptions`, `country-plural` and `plural-des-les`, as far as the selected words
+  reach them (see [ENGINE.md](ENGINE.md#article-rule-ids)); in the plural only the article kind can be diagnosed, as
   *les* and *des* do not depend on the gender (*un gants* is plainly wrong); with `verbs`, `reflexive-pronoun` (the infinitive without *se*) and
   `elision-reflexive` (*se habiller*).
 

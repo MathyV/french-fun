@@ -797,6 +797,55 @@
     "topic": "d1-er2-kleding-weer"
   },
   {
+    "id": "article-required",
+    "title": "Frans houdt van lidwoorden",
+    "summary": "Het Frans zet bijna altijd een lidwoord voor een zelfstandig naamwoord, ook waar het Nederlands er geen heeft: België is *la Belgique*, Frans is *le français* en handschoenen zijn *des gants*. Leer elk woord daarom samen met zijn lidwoord. Zonder lidwoord telt het op het proefwerk als fout.",
+    "examples": [
+      {
+        "fr": "la Belgique",
+        "nl": "België: een land krijgt *le*, *la*, *l'* of *les*"
+      },
+      {
+        "fr": "le français",
+        "nl": "Frans: een taal krijgt *le* of *l'*"
+      },
+      {
+        "fr": "des gants",
+        "nl": "handschoenen: een meervoud zonder lidwoord krijgt *des*"
+      }
+    ],
+    "related": [
+      "plural-des-les",
+      "noun-gender",
+      "country-gender-e"
+    ],
+    "topic": "d1-er1-landen"
+  },
+  {
+    "id": "plural-des-les",
+    "title": "*des* of *les*?",
+    "summary": "Zegt het Nederlands gewoon handschoenen, zonder lidwoord, dan wordt het in het Frans *des gants*. Zegt het Nederlands de handschoenen, dan wordt het *les gants*. *Des* is het meervoud van *un* en *une*, *les* dat van *le* en *la*.",
+    "examples": [
+      {
+        "fr": "J'achète des gants.",
+        "nl": "Ik koop handschoenen: geen lidwoord, dus *des*"
+      },
+      {
+        "fr": "Les gants sont dans le tiroir.",
+        "nl": "De handschoenen liggen in de lade: de, dus *les*"
+      },
+      {
+        "fr": "une écharpe, des écharpes",
+        "nl": "*des* is het meervoud van *une*"
+      }
+    ],
+    "related": [
+      "article-required",
+      "noun-plural-only"
+    ],
+    "topic": "d1-er2-kleding-weer"
+  },
+  {
     "id": "kleding-bij-weer",
     "title": "Welke kleding past bij het weer?",
     "summary": "Kies kleding die bij het weer past. Is het koud, vriest het of sneeuwt het, dan houden *un bonnet*, *une écharpe*, *des gants* en *des moufles* je warm. Is het warm en schijnt de zon, dan draag je luchtige kleding zoals *un T-shirt* of *un short*, en beschermen *des lunettes de soleil* en *un chapeau* je tegen de zon. Regent het, dan neem je *un parapluie* mee.",

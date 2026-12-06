@@ -235,7 +235,7 @@ items, so a round without due items asks each item from another exercise; due it
 
 | Step | Response | Outcome |
 |---|---|---|
-| `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, typedAnswer(item, text))`: any of the seven kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer equal to a bare word in the item's `withoutArticle` (a noun without its article, up to accents and letter case) is `article`, even when the checker finds a typo. |
+| `type` | `{ kind: 'text', text }` | `checkItemAnswer(item, typedAnswer(item, text))`: any of the seven kinds; the broken rules are the checker's `rules` for `diagnosis` and `accent`. An answer equal to a bare word in the item's `withoutArticle` (a noun without its article, up to accents and letter case) is `article`, even when the checker finds a typo, and breaks `article-required`. |
 | `listen` | `{ kind: 'text', text }` | As `type`: what the student typed after hearing the item's French. |
 | `choice`, `truefalse` | `{ kind: 'option', index }` | `exact` for a correct option; `diagnosis` for a distractor with rules (those are the broken rules); `wrong` otherwise. |
 | `tiles` | `{ kind: 'tiles', order }` (indices into the step's tiles, at least one, each once) | The tiles joined into a sentence (`joinTiles`) and checked with `checkItemAnswer` like a typed answer: `exact`, `alternative` or `diagnosis` (the checker's rules); any other result is `wrong`, without a retype. |

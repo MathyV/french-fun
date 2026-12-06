@@ -13,6 +13,7 @@ import {
   ENGINE_RULE_IDS,
   joinParts,
   nounArticle,
+  pluralArticleVariant,
   PREPOSITION_RULE_IDS,
 } from '../src/core/engine/index.ts'
 import type { ArticleKind, ArticleRuleId, GrammaticalNumber, NounArticle, NounForm } from '../src/core/engine/index.ts'
@@ -391,6 +392,30 @@ describe('rule variants', () => {
   })
 })
 
+describe('pluralArticleVariant', () => {
+  const other = (id: string, kind: ArticleKind, number?: 'pl') => {
+    const variant = pluralArticleVariant({ item: item(id), kind, ...(number === undefined ? {} : { number }) })
+    return variant === null ? null : [variant.rule, variant.article.phrase]
+  }
+
+  it('gives a plural the other plural article', () => {
+    expect(other('gant', 'indefinite', 'pl')).toEqual([R.pluralDesLes, 'les gants'])
+    expect(other('gant', 'definite', 'pl')).toEqual([R.pluralDesLes, 'des gants'])
+    expect(other('lunettes-de-soleil', 'indefinite')).toEqual([R.pluralDesLes, 'les lunettes de soleil'])
+    expect(other('vacances', 'definite')).toEqual([R.pluralDesLes, 'des vacances'])
+  })
+
+  it('gives none for a singular or a country', () => {
+    expect(other('gant', 'indefinite')).toBeNull()
+    expect(other('echarpe', 'definite')).toBeNull()
+    expect(other('pays-bas', 'definite')).toBeNull()
+  })
+
+  it('starts from the correct answer', () => {
+    expect(() => pluralArticleVariant({ item: item('vetements'), kind: 'definite', flip: [R.nounPluralOnly] })).toThrow(/without flip/)
+  })
+})
+
 describe('rule ids', () => {
   it('lists the article ids, flippable ones among them', () => {
     expect(ARTICLE_RULE_IDS).toEqual([
@@ -402,6 +427,8 @@ describe('rule ids', () => {
       'country-gender-e',
       'country-gender-exceptions',
       'country-plural',
+      'article-required',
+      'plural-des-les',
     ])
     for (const id of ARTICLE_FLIPPABLE_RULES) expect(ARTICLE_RULE_IDS).toContain(id)
   })

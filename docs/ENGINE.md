@@ -461,6 +461,13 @@ Result (`NounArticle`):
 
 The word keeps the spelling of `vocab.json`, capitals included (*le Belge*).
 
+#### `pluralArticleVariant(request): NounArticleVariant | null`
+
+For a plural noun (a plural-only noun or `number: "pl"`), the phrase with the other plural article under
+`plural-des-les`: *les gants* for *des gants*, *des vacances* for *les vacances*. `null` for a singular and for a
+country. Which of the two is right depends on the Dutch the caller shows (none: *des*; *de*: *les*). The request
+must not contain `flip`.
+
 #### `articleVariants(request): NounArticleVariant[]`
 
 For each flippable rule in the derivation of the correct answer, the answer with only that rule reversed:
@@ -508,6 +515,13 @@ singular elides: *l'États-Unis*).
 | `country-gender-e` | a country ending in -e is feminine, others masculine (shared) | prediction reversed: *le Belgique*. For an exception the stored gender still wins (*le Mexique*) |
 | `country-gender-exceptions` | stored gender differs from the -e rule (shared) | the exception missed: *la Mexique*. Only for a country that is an exception; otherwise throws |
 | `country-plural` | the country is plural (shared) | taken as singular: *le Pays-Bas*, *l'États-Unis* |
+| `article-required` | French puts an article where Dutch has none (*la Belgique* for *België*) | (checker only) |
+| `plural-des-les` | a plural takes *des* where Dutch has no article, *les* where it has *de* | (`pluralArticleVariant`) |
+
+`article-required` and `plural-des-les` are in `ARTICLE_RULE_IDS` so rule cards and mistake statistics can use them,
+but no derivation step carries them and they cannot be flipped. `checkItemAnswer` diagnoses `article-required` for a
+noun or country typed without its article; `pluralArticleVariant` gives a plural noun the other plural article under
+`plural-des-les`. Their explanations are built from the article step.
 
 The country rules are the preposition engine's ids: *la Belgique* and *en Belgique* follow from the same gender,
 explained by one rule card and counted as one weak point.

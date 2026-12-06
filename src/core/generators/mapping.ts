@@ -5,7 +5,7 @@ import * as v from 'valibot'
 import { normalise } from '../checker/index.ts'
 import { IdSchema } from '../content/schema.ts'
 import type { Exercise, Mapping, MappingSituation, Noun, ProefwerkContent } from '../content/schema.ts'
-import { articleVariants, nounArticle } from '../engine/index.ts'
+import { ARTICLE_RULES, articleVariants, nounArticle, pluralArticleVariant } from '../engine/index.ts'
 import type { ArticleRequest, DerivationStep } from '../engine/index.ts'
 import { ItemsPerRoundSchema } from './common.ts'
 import { defineGenerator } from './define.ts'
@@ -36,6 +36,8 @@ interface Word {
   bare: string
   /** The Dutch as it stands in a sentence: een muts, handschoenen, een zonnebril. */
   nl: string
+  /** Whether the Dutch has no article: a plural (handschoenen). */
+  bareNl: boolean
   derivation: readonly DerivationStep[]
   /** Wrong articles with the rule each one breaks. */
   variants: readonly DiagnosedCandidate[]
@@ -81,18 +83,25 @@ function word(content: ProefwerkContent, table: Mapping, id: string): Word {
   const article = nounArticle(request)
   const firstMeaning = (text: string): string => text.split(', ')[0]
   const nl = plural ? firstMeaning(item.nlPlural ?? item.nl) : `een ${firstMeaning(item.nl)}`
+  const other = pluralArticleVariant(request)
   return {
     id,
     fr: article.phrase,
     bare: plural ? (item.plural ?? item.fr) : item.fr,
     nl,
+    bareNl: plural,
     derivation: article.steps,
-    variants: articleVariants(request).map((variant) => ({
+    variants: [...articleVariants(request), ...(other === null ? [] : [other])].map((variant) => ({
       text: variant.article.phrase,
       rules: [variant.rule],
       derivation: variant.article.steps,
     })),
   }
+}
+
+/** The table's rule; a plural, whose Dutch has no article, also practises that French needs one, and des for it. */
+function seedRules(table: Mapping, item: string): string[] {
+  return table.plural.includes(item) ? [table.rule, ARTICLE_RULES.articleRequired, ARTICLE_RULES.pluralDesLes] : [table.rule]
 }
 
 function tableOf(content: ProefwerkContent, config: Config): Mapping {
@@ -107,7 +116,7 @@ function entries(content: ProefwerkContent, exercise: Exercise, config: Config):
   if (exercise.topic !== undefined && exercise.topic !== table.topic) return []
   return table.situations.flatMap((situation) =>
     situation.fits.map((item) => ({
-      seed: { key: `${PREFIX}${table.id}:${situation.id}:${item}`, topic: table.topic, rules: [table.rule] },
+      seed: { key: `${PREFIX}${table.id}:${situation.id}:${item}`, topic: table.topic, rules: seedRules(table, item) },
       table,
       situation,
       item,
@@ -174,6 +183,7 @@ function build(content: ProefwerkContent, exercise: Exercise, config: Config, ke
     },
     check: { expected: answer.fr, ...(candidates.length === 0 ? {} : { candidates }) },
     withoutArticle: [answer.bare],
+    ...(answer.bareNl ? { nlBare: answer.nl } : {}),
     derivation: answer.derivation,
     rules: seed.rules,
     distractors,
@@ -195,7 +205,8 @@ export const mappingGenerator = defineGenerator<Config>({
       : [{ path: ['config', 'table'], message: `unknown mapping id "${config.table}"` }],
   diagnosableRules: (content, exercise, config) => {
     const table = tableOf(content, config)
-    const rules = new Set([table.rule])
+    // A typed answer without its article is diagnosed as such.
+    const rules = new Set([table.rule, ARTICLE_RULES.articleRequired])
     for (const { item } of entries(content, exercise, config)) {
       for (const variant of word(content, table, item).variants) for (const rule of variant.rules) rules.add(rule)
     }

@@ -158,12 +158,12 @@ describe('answer: XP per outcome kind', () => {
     expect(answer(round, { kind: 'option', index: 0 }, BASE_XP).outcomes[0]).toMatchObject({ kind: 'exact', xp: 5, interaction: 'truefalse' })
   })
 
-  it('judges a bare noun as article: half XP, retype, a mistake without a diagnosed rule, not a typo', () => {
+  it('judges a bare noun as article: half XP, retype, a mistake that breaks article-required, not a typo', () => {
     const bare: Item = { ...echarpe, withoutArticle: ['echarpe'] }
     const result = answer(typedRound(bare), { kind: 'text', text: 'Écharpe' }, BASE_XP)
-    expect(result.outcomes[0]).toMatchObject({ kind: 'article', xp: 8, diagnosedRules: [] })
+    expect(result.outcomes[0]).toMatchObject({ kind: 'article', xp: 8, diagnosedRules: ['article-required'] })
     expect(result.round.phase).toBe('retype')
-    expect(result.records[0]).toMatchObject({ outcome: 'article', brokenRules: [] })
+    expect(result.records[0]).toMatchObject({ outcome: 'article', brokenRules: ['article-required'] })
     expect(answer(typedRound(bare), { kind: 'text', text: 'une echarpe' }, BASE_XP).outcomes[0]).toMatchObject({ kind: 'accent' })
   })
 

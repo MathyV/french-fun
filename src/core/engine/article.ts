@@ -62,7 +62,7 @@ export interface NounArticle {
 }
 
 export interface NounArticleVariant {
-  /** The flipped rule. */
+  /** The flipped rule, or `plural-des-les` for the other plural article (pluralArticleVariant). */
   rule: ArticleRuleId
   /** The article with only this rule's decision reversed. */
   article: NounArticle
@@ -98,6 +98,21 @@ export function articleVariants(request: ArticleRequest): NounArticleVariant[] {
     }
   }
   return variants.filter((variant, i) => !variants.slice(i + 1).some((later) => later.article.text === variant.article.text))
+}
+
+/**
+ * For a plural noun (a plural-only noun or a request with `number: "pl"`), the phrase with the other plural article
+ * under `plural-des-les`: les gants for des gants, des vacances for les vacances. `null` for a singular or a country.
+ * Which article is right depends on the Dutch, which the caller knows: des where Dutch has no article, les for de.
+ */
+export function pluralArticleVariant(request: ArticleRequest): NounArticleVariant | null {
+  if (request.flip !== undefined && request.flip.length > 0) {
+    throw new Error('pluralArticleVariant starts from the correct answer; pass a request without flip')
+  }
+  const correct = build(request)
+  if (correct.pos !== 'noun' || (correct.text !== 'les' && correct.text !== 'des')) return null
+  const article = build({ ...request, kind: correct.kind === 'definite' ? 'indefinite' : 'definite' })
+  return { rule: R.pluralDesLes, article }
 }
 
 /** Whether the step's rule can be flipped in this derivation: an exception step only when the country is one. */

@@ -34,8 +34,11 @@ The feedback text states, per broken rule, **the rule applied to this item**: on
 step of that rule in the derivation of the correct answer (its input, output and facts), so the student reads why
 the answer is what it is here, not only the general rule (`appliedExplanation` in `src/core/feedback/applied.ts`).
 It replaces the card's summary, which stays one tap away behind *Meer uitleg*. Every engine rule a checker can
-diagnose (`DIAGNOSABLE_RULE_IDS`: the flippable rules of every engine and `person-form`) has a sentence; a test fails
-when a new one has none. A rule without a step in the derivation (a content rule such as *tijdsaanduidingen-pc*, a
+diagnose (`DIAGNOSABLE_RULE_IDS`: the flippable rules of every engine, `person-form`, `article-required` and
+`plural-des-les`) has a sentence; a test fails when a new one has none. The rules without a step of their own are
+built from the step that carries what they need: `person-form` from the subject, the two article rules from the
+article step. The article sentences also quote the Dutch when the prompt shows it without an article
+(`Item.nlBare`: *België*, *handschoenen*). A rule without a step in the derivation (a content rule such as *tijdsaanduidingen-pc*, a
 theory question that keeps only part of the derivation) gets the card's summary instead. A French word keeps its own
 case at the start of a sentence (*habite begint met een stomme h, dus j'habite.*), and every French word is
 marked to show in italics ([section 3a](#3a-french-words-in-dutch-text)). For `person-form` the
@@ -55,7 +58,10 @@ person whose form the student wrote comes first (*Jij schreef de vorm van tu.*).
 | `Je me leve` | stem change forgotten, accent only (`accent` with `stem-acheter`) | ⚠️ *se lever is van het type acheter: bij je wordt de e een è, dus lève.* |
 | `Elle ne se pas est maquillée` | *pas* before the auxiliary (`negation-before-auxiliary`) | ❌ *pas komt na est, niet ervoor: est pas.* |
 | `Je vais lever` (futur proche of *se lever*) | reflexive pronoun missing (`reflexive-pronoun`) | ❌ *Een wederkerend werkwoord krijgt een voornaamwoord dat bij het onderwerp past: bij je hoort me.* |
-| `écharpe` for *une écharpe* (typed) | article missing, the word itself right (`Item.withoutArticle`) | ⚠️ *Op het proefwerk telt dit als fout. Vergeet het lidwoord niet!* (`article` outcome, also when the answer is close enough to count as a typo). |
+| `Belgique` for *België* (typed) | article missing, the word itself right (`article-required`, `Item.withoutArticle`) | ⚠️ *Op het proefwerk telt dit als fout. Vergeet het lidwoord niet!* and *Belgique krijgt in het Frans een lidwoord, ook al zegt het Nederlands gewoon België: la Belgique.* (`article` outcome, also when the answer is close enough to count as a typo). |
+| `écharpe` for *een sjaal* (typed) | article missing where the Dutch shows one (`article-required`) | ⚠️ the note above and *Ook in het Frans hoort er een lidwoord bij: une écharpe.* |
+| `les gants` for *handschoenen* | definite plural where Dutch has no article (`plural-des-les`) | ❌ *Het Nederlands zegt gewoon handschoenen, zonder lidwoord, en dan wordt het in het Frans des gants. les gants betekent de handschoenen.* |
+| `des prévisions` for *de weersvoorspellingen* | indefinite plural where Dutch has *de* (`plural-des-les`) | ❌ *Het Nederlands zet er een lidwoord voor, en dan wordt het in het Frans les prévisions. des prévisions gebruik je als het Nederlands geen lidwoord heeft.* |
 | `Au Portgual` for *au Portugal* | typo (per word) | ⚠️ *Op het proefwerk telt dit als fout. Let goed op de spelling!* |
 | `écharpe` → picked *un bonnet* (MC) | vocab confusion (a distractor without a rule) | ❌ *un bonnet = een muts.* |
 
@@ -87,7 +93,9 @@ The note names what differs. The checker marks each difference as `accent`, `cas
 ## 2c. Missing article
 
 A noun typed without its article, with the word itself right, is "Bijna goed!" like an accent error: half XP,
-retype, a mistake for spaced repetition, no rule diagnosed. "The word is right" means the bare answer equals the
+retype, a mistake for spaced repetition. It breaks `article-required` (card *Frans houdt van lidwoorden*): the
+explanation says that French needs the article here, quoting the Dutch when it has none (*België*), and the card is
+behind *Meer uitleg*. "The word is right" means the bare answer equals the
 word exactly or up to accents and capitals; a misspelled bare word stays a typo or wrong. Message: *"Op het
 proefwerk telt dit als fout. Vergeet het lidwoord niet!"*, extended with *en let goed op de accenten* or *en let op
 de hoofdletter* (or both) when the bare word has such errors (`articleNote` in `src/core/feedback/feedback.ts`).
@@ -112,7 +120,7 @@ de hoofdletter* (or both) when the bare word has such errors (`articleNote` in `
    so it reads as something to open, not as an empty heading; Enter or Space opens it.
 7. A **"Meer uitleg"** button that opens the **rule cards** inline, below the button: a short theory summary in our
    own words with examples and exceptions, of the broken (diagnosed) rules only. Without a diagnosed rule (an
-   accent or case error, a typo, an article outcome, a plain wrong answer) there are no cards and no button.
+   accent or case error without an accent rule, a typo, a plain wrong answer) there are no cards and no button.
 8. For an accent error, a missing article or a typo, a field to **retype** the correct answer; otherwise the button *Verder*.
 
 The fields behind each part are in [SESSION.md](SESSION.md#feedback-model).

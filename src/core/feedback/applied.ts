@@ -17,27 +17,54 @@ const C = CONJUGATION_RULES
 const P = PREPOSITION_RULES
 const A = ARTICLE_RULES
 
-/** The engine rules a checker can diagnose: every flippable rule of every engine, and the verb form of another person. */
+/**
+ * The engine rules a checker can diagnose: every flippable rule of every engine, the verb form of another person, a
+ * missing article and the other plural article (les for des).
+ */
 export const DIAGNOSABLE_RULE_IDS: readonly EngineRuleId[] = [
-  ...new Set<EngineRuleId>([...FLIPPABLE_RULES, ...PREPOSITION_FLIPPABLE_RULES, ...ARTICLE_FLIPPABLE_RULES, C.personForm]),
+  ...new Set<EngineRuleId>([
+    ...FLIPPABLE_RULES,
+    ...PREPOSITION_FLIPPABLE_RULES,
+    ...ARTICLE_FLIPPABLE_RULES,
+    C.personForm,
+    A.articleRequired,
+    A.pluralDesLes,
+  ]),
 ]
 
+/** What the item shows besides its derivation. */
+export interface AppliedContext {
+  /** The Dutch of the answer when the prompt shows it without an article (België, handschoenen); see Item.nlBare. */
+  nlBare?: string
+}
+
 type Steps = readonly DerivationStep[]
-/** Builds the sentence from the rule's step in the correct derivation and the whole derivation. */
-type Sentence = (step: DerivationStep, steps: Steps) => string
+/**
+ * Builds the sentence from the rule's step in the correct derivation, the whole derivation and the item's context;
+ * `null` when the item gives too little to apply the rule to it.
+ */
+type Sentence = (step: DerivationStep, steps: Steps, context: AppliedContext) => string | null
+
+/** Rules without a step of their own and the step that carries what they need. */
+const OWN_STEP: Readonly<Partial<Record<EngineRuleId, (s: DerivationStep) => boolean>>> = {
+  // The subject step carries the person.
+  [C.personForm]: (s) => s.rule === C.subjectPerson,
+  // The article step carries the article and the word.
+  [A.articleRequired]: (s) => s.rule === A.definite || s.rule === A.indefinite,
+  [A.pluralDesLes]: (s) => s.rule === A.definite || s.rule === A.indefinite,
+}
 
 /**
  * The applied sentence for `rule` on the correct derivation `steps`, or `null` when the rule is no diagnosable
  * engine rule or does not occur in the derivation (a content rule, a theory item).
  */
-export function appliedExplanation(rule: string, steps: Steps): string | null {
+export function appliedExplanation(rule: string, steps: Steps, context: AppliedContext = {}): string | null {
   const sentence = SENTENCES[rule as EngineRuleId]
   if (sentence === undefined) return null
-  // person-form has no step of its own: the subject step carries the person.
-  const own = steps.find((s) => s.rule === (rule === C.personForm ? C.subjectPerson : rule))
+  const own = steps.find(OWN_STEP[rule as EngineRuleId] ?? ((s) => s.rule === rule))
   if (own === undefined) return null
   try {
-    return sentence(own, steps)
+    return sentence(own, steps, context)
   } catch (error) {
     // A generator may keep only part of the derivation (a theory question keeps the steps it asks about).
     if (error instanceof MissingStep) return null
@@ -86,6 +113,12 @@ const SENTENCES: Readonly<Partial<Record<EngineRuleId, Sentence>>> = {
   // Article engine: the noun.
   [A.nounGender]: (s, steps) => `${fr(s.input)} is ${GENDER[s.output]}, dus ${fr(phrase(steps))}.`,
   [A.nounPluralOnly]: (s, steps) => `${fr(s.input)} staat altijd in het meervoud, dus ${fr(phrase(steps))}.`,
+  // Article engine: the article itself, as the Dutch shows it or not.
+  [A.articleRequired]: (s, steps, { nlBare }) =>
+    nlBare === undefined
+      ? `Ook in het Frans hoort er een lidwoord bij: ${fr(phrase(steps))}.`
+      : `${fr(s.input)} krijgt in het Frans een lidwoord, ook al zegt het Nederlands gewoon ${nlBare}: ${fr(phrase(steps))}.`,
+  [A.pluralDesLes]: (s, steps, { nlBare }) => pluralArticleSentence(s, steps, nlBare),
   // Conjugation engine.
   [C.personForm]: (s, steps) => {
     const form = fr(finiteForm(steps))
@@ -121,6 +154,25 @@ const SENTENCES: Readonly<Partial<Record<EngineRuleId, Sentence>>> = {
 // A diagnosable rule without a sentence fails on loading, so a new flippable engine rule cannot ship without one.
 const missing = DIAGNOSABLE_RULE_IDS.filter((rule) => SENTENCES[rule] === undefined)
 if (missing.length > 0) throw new Error(`diagnosable rules without an applied sentence: ${missing.join(', ')}`)
+
+/**
+ * Why a plural takes des or les. des where the Dutch shows no article, with what les would mean; les where the Dutch
+ * has one. Otherwise, as when the Dutch shows een before a plural-only noun (een zonnebril), what des and les are.
+ */
+function pluralArticleSentence(s: DerivationStep, steps: Steps, nlBare: string | undefined): string {
+  const indefinite = s.rule === A.indefinite
+  const answer = fr(phrase(steps))
+  const other = fr(join(indefinite ? 'les' : 'des', s.input))
+  if (indefinite && nlBare !== undefined) {
+    return `Het Nederlands zegt gewoon ${nlBare}, zonder lidwoord, en dan wordt het in het Frans ${answer}. ${other} betekent de ${nlBare}.`
+  }
+  if (!indefinite && nlBare === undefined) {
+    return `Het Nederlands zet er een lidwoord voor, en dan wordt het in het Frans ${answer}. ${other} gebruik je als het Nederlands geen lidwoord heeft.`
+  }
+  return indefinite
+    ? `*des* is het meervoud van *un* en *une*, *les* dat van *le* en *la*: hier wordt het ${answer}.`
+    : `*les* is het meervoud van *le* en *la*, *des* dat van *un* en *une*: hier wordt het ${answer}.`
+}
 
 /** The gender of a singular country: the -e rule, or the exception when the country is one. */
 function countryGenderSentence(steps: Steps): string {

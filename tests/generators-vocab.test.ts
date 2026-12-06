@@ -78,18 +78,19 @@ describe('vocab generator on the fixture', () => {
     expect(GENERATOR_MODULES.vocab?.name).toBe('vocab')
     expect(checkExercise(fixture, landen)).toEqual([
       { path: [], message: 'rule "elision-article" can be diagnosed in this exercise but has no rule card in rules.json' },
+      { path: [], message: 'rule "article-required" can be diagnosed in this exercise but has no rule card in rules.json' },
     ])
   })
 
   it('keys items by word and direction and lists the rules each one practises', () => {
     expect(prepareExercise(fixture, landen).seeds).toEqual([
-      { key: 'vocab:belgique:nl-fr', topic: 'landen', rules: ['country-gender-e', 'country-gender-exceptions', 'elision-article'] },
+      { key: 'vocab:belgique:nl-fr', topic: 'landen', rules: ['country-gender-e', 'country-gender-exceptions', 'elision-article', 'article-required'] },
       { key: 'vocab:belgique:fr-nl', topic: 'landen', rules: [] },
-      { key: 'vocab:mexique:nl-fr', topic: 'landen', rules: ['country-gender-e', 'country-gender-exceptions', 'elision-article'] },
+      { key: 'vocab:mexique:nl-fr', topic: 'landen', rules: ['country-gender-e', 'country-gender-exceptions', 'elision-article', 'article-required'] },
       { key: 'vocab:mexique:fr-nl', topic: 'landen', rules: [] },
-      { key: 'vocab:pays-bas:nl-fr', topic: 'landen', rules: ['country-plural'] },
+      { key: 'vocab:pays-bas:nl-fr', topic: 'landen', rules: ['country-plural', 'article-required'] },
       { key: 'vocab:pays-bas:fr-nl', topic: 'landen', rules: [] },
-      { key: 'vocab:hongrie:nl-fr', topic: 'landen', rules: ['country-gender-e', 'country-gender-exceptions', 'elision-article'] },
+      { key: 'vocab:hongrie:nl-fr', topic: 'landen', rules: ['country-gender-e', 'country-gender-exceptions', 'elision-article', 'article-required'] },
       { key: 'vocab:hongrie:fr-nl', topic: 'landen', rules: [] },
     ])
   })
@@ -129,11 +130,13 @@ describe('vocab generator on the fixture', () => {
     expect(checkItemAnswer(item, ' belgique ')).toEqual({
       result: { kind: 'wrong', answer: 'belgique', expected: 'la Belgique' },
       kind: 'article',
+      rules: ['article-required'],
     })
+    expect(item.nlBare).toBe('België')
     expect(checkItemAnswer(item, 'BELGIQUE')).toMatchObject({ kind: 'article' })
     expect(missingArticleMatch(item, 'belgique')?.diffs).toEqual([])
     const wrongArticle = checkAnswer(item.check, 'le Belgique')
-    expect(checkItemAnswer(item, 'le Belgique')).toEqual({ result: wrongArticle, kind: wrongArticle.kind })
+    expect(checkItemAnswer(item, 'le Belgique')).toEqual({ result: wrongArticle, kind: wrongArticle.kind, rules: ['country-gender-e'] })
   })
 
   it('keeps a misspelled word without its article wrong or a typo', () => {
@@ -175,7 +178,10 @@ describe('vocab generator on the fixture', () => {
     expect(build(clothing, ex, 'vocab:echarpe:nl-fr').check.expected).toBe('une écharpe')
     const vetements = build(clothing, ex, 'vocab:vetements:nl-fr')
     expect(vetements.check.expected).toBe('des vêtements')
-    expect(vetements.check.candidates).toEqual([expect.objectContaining({ text: 'un vêtements', rules: ['noun-plural-only'] })])
+    expect(vetements.check.candidates).toEqual([
+      expect.objectContaining({ text: 'un vêtements', rules: ['noun-plural-only'] }),
+      expect.objectContaining({ text: 'les vêtements', rules: ['plural-des-les'] }),
+    ])
   })
 
   it('sorts a singular noun with one form by gender, un or une, from Dutch to French only', () => {
@@ -219,9 +225,12 @@ describe('vocab generator on the fixture', () => {
 
     const gants = build(clothing, ex, 'vocab:gant:nl-fr:pl')
     expect(gants.prompt).toEqual({ kind: 'translate', from: 'nl', text: 'handschoenen' })
-    expect(gants.check).toEqual({ expected: 'des gants' })
-    expect(gants.rules).toEqual([])
+    expect(gants.check).toEqual({ expected: 'des gants', candidates: [expect.objectContaining({ text: 'les gants', rules: ['plural-des-les'] })] })
+    expect(gants.rules).toEqual(['plural-des-les', 'article-required'])
     expect(gants.withoutArticle).toEqual(['gants'])
+    expect(gants.nlBare).toBe('handschoenen')
+    expect(checkItemAnswer(gants, 'les gants')).toMatchObject({ kind: 'diagnosis', rules: ['plural-des-les'] })
+    expect(gant.nlBare).toBeUndefined()
     expect(gants.distractors.map((d) => d.text)).toContain('un gant')
     expect(checkAnswer(gants.check, 'un gants').kind).toBe('wrong')
 

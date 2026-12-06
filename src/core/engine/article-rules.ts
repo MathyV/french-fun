@@ -20,6 +20,18 @@ export const ARTICLE_RULES = {
   countryGenderExceptions: PREPOSITION_RULES.countryGenderExceptions,
   /** Some country names are plural (les Pays-Bas). */
   countryPlural: PREPOSITION_RULES.countryPlural,
+  /**
+   * French puts an article before a noun or country, also where Dutch has none (la Belgique for België, des gants
+   * for handschoenen). No step carries it and it cannot be flipped: a typed answer without its article is diagnosed
+   * with it (checkItemAnswer).
+   */
+  articleRequired: 'article-required',
+  /**
+   * A plural takes des where Dutch has no article (des gants for handschoenen) and les where Dutch has de (les
+   * vacances for de vakantie). No step carries it and it cannot be flipped: `articleVariants` gives a plural noun
+   * the other article with this rule.
+   */
+  pluralDesLes: 'plural-des-les',
 } as const
 
 export type ArticleRuleId = (typeof ARTICLE_RULES)[keyof typeof ARTICLE_RULES]
