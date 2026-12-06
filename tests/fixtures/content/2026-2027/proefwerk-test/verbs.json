@@ -48,5 +48,10 @@
   {
     "id": "finir", "infinitive": "finir", "nl": "beëindigen", "pronominal": false, "group": "ir",
     "auxiliary": "avoir", "participle": "fini", "tenses": ["present", "passe-compose"], "topic": "routine", "page": 74
+  },
+  {
+    "id": "se-brosser-les-dents", "infinitive": "brosser", "nl": "de tanden poetsen", "pronominal": true, "group": "er",
+    "auxiliary": "etre", "participle": "brossé", "directObject": "les dents",
+    "tenses": ["present", "passe-compose"], "topic": "routine", "page": 52
   }
 ]

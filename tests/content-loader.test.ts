@@ -7,6 +7,7 @@ describe('content loader', () => {
     expect(index.proefwerken.length).toBeGreaterThan(0)
     for (const entry of index.proefwerken) {
       const content = await loadProefwerk(entry)
+      expect(entry.preview).toBe(!entry.visible)
       expect(content.entry).toBe(entry)
       expect(content.meta.topics.length).toBeGreaterThan(0)
     }

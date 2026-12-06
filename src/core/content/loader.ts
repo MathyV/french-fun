@@ -1,17 +1,25 @@
-// Loads content in the browser. Vite bundles every file under /content as a lazy chunk; each load
-// validates the files it returns and throws a ContentError instead of returning partial content.
-import { INDEX_FILE, parseIndex, parseProefwerk, proefwerkDir } from './validate.ts'
-import type { ContentIndex, ProefwerkContent, ProefwerkEntry } from './schema.ts'
+// Loads content in the browser from `virtual:content` (plugins/content.ts), which holds every included file
+// as a lazy chunk. Each load validates the files it returns and throws a ContentError instead of returning
+// partial content.
+import { files, indexText } from 'virtual:content'
+import { parseIndex, parseProefwerk, proefwerkDir } from './validate.ts'
+import type { ProefwerkContent, ProefwerkEntry } from './schema.ts'
 
-const ROOT = '/content/'
+/** An index entry as loaded by the app. */
+export interface LoadedEntry extends ProefwerkEntry {
+  /** The proefwerk is hidden (`visible: false`) and loadable only because the dev server includes it. */
+  preview: boolean
+}
 
-const contentFiles = import.meta.glob<string>('/content/**/*.json', { query: '?raw', import: 'default' })
+export interface LoadedIndex {
+  proefwerken: LoadedEntry[]
+}
 
 /** Content file paths relative to the content root. */
-const filePaths = Object.keys(contentFiles).map((key) => key.slice(ROOT.length))
+const filePaths = Object.keys(files)
 
 async function readFile(path: string): Promise<string> {
-  const load = contentFiles[ROOT + path]
+  const load = files[path]
   if (load === undefined) throw new Error(`content file ${path} does not exist`)
   try {
     return await load()
@@ -20,9 +28,13 @@ async function readFile(path: string): Promise<string> {
   }
 }
 
-/** Loads and validates `content/index.json`, including that every registered proefwerk folder exists. */
-export async function loadIndex(): Promise<ContentIndex> {
-  return parseIndex(await readFile(INDEX_FILE), filePaths)
+/**
+ * Loads and validates the index, including that every listed proefwerk folder exists. A production build
+ * lists only visible proefwerken; the dev server also lists hidden ones, marked `preview`.
+ */
+export async function loadIndex(): Promise<LoadedIndex> {
+  const index = parseIndex(indexText, filePaths)
+  return { proefwerken: index.proefwerken.map((entry) => ({ ...entry, preview: !entry.visible })) }
 }
 
 /** Loads and validates every file of one proefwerk. */

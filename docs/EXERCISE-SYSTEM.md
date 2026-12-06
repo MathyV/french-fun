@@ -102,7 +102,7 @@ When a new proefwerk is added:
 
 - **Same mechanics, different content**: only `exercises.json` and data files change. No code.
 - **A new mechanic** (e.g. "telling the time", "number dictation"): add one generator module in
-  `src/generators/`, register it by name, and reuse the existing interactions. It is
+  `src/core/generators/`, register it by name, and reuse the existing interactions. It is
   documented in `docs/` when added.
 
 ## 4. Theory exercises

@@ -270,10 +270,20 @@ function checkProefwerk(content: ProefwerkContent, issues: IssueCollector): void
     })
   })
 
+  // Question ids are unique across all rules of the proefwerk: progress is stored per question id.
   const ruleIds = new Set<string>()
+  const questionIds = new Map<string, string>()
   content.rules.forEach((rule, i) => {
     if (ruleIds.has(rule.id)) issues.add(file('rules.json'), [i, 'id'], `duplicate rule id "${rule.id}"`)
     ruleIds.add(rule.id)
+    rule.questions?.forEach((question, j) => {
+      const first = questionIds.get(question.id)
+      if (first !== undefined) {
+        issues.add(file('rules.json'), [i, 'questions', j, 'id'], `duplicate question id "${question.id}" (also at ${first})`)
+      } else {
+        questionIds.set(question.id, `$[${i}].questions[${j}]`)
+      }
+    })
   })
   content.rules.forEach((rule, i) => {
     checkTopic('rules.json', i, rule.topic)
@@ -339,6 +349,9 @@ function checkVerb(verb: Verb, report: Report): void {
   if (new Set(verb.tenses).size !== verb.tenses.length) report(['tenses'], 'tenses must be unique')
   if (verb.aspiratedH && !startsWithH(verb.infinitive)) {
     report(['aspiratedH'], 'only verbs starting with h can have an aspirated h')
+  }
+  if (verb.directObject !== undefined && !verb.pronominal) {
+    report(['directObject'], 'only pronominal verbs have a direct object (se brosser les dents)')
   }
 }
 

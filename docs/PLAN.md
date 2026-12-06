@@ -1,12 +1,11 @@
 # French Fun: project plan
 
-A browser-based, Duolingo-style practice app to study for school tests (*proefwerken*). It starts with
-**French**, and other subjects can be added later.
+**French=FUN** is a browser-based, Duolingo-style practice app to study French for school tests (*proefwerken*).
 It is made for **one class** of Dutch-speaking students (2nd year secondary, 13–14 years old). It is a static site
 hosted on GitHub Pages, with no accounts and no server. The repository is `french-fun`, served at
 `https://<github-user>.github.io/french-fun/`.
 
-TODO: choose the Dutch display name of the app.
+The display name is **French=FUN**, shown in the UI and the browser title.
 
 > Status: in development, milestone 1.
 > Scope of the first test: [scope/frans-2026-2027-proefwerk-1.md](scope/frans-2026-2027-proefwerk-1.md).
@@ -23,7 +22,6 @@ TODO: choose the Dutch display name of the app.
 | Helpful typing | Typed answers get fuzzy comparison with *specific* feedback, not just right or wrong. |
 | Explain every mistake | Every wrong answer shows **why** it is wrong and which rule applies. See [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md). |
 | Theory too | Rules are practised directly as well ("Een land op -e is …? → vrouwelijk"). |
-| Multi-subject | The start page has a **menu**: choose a subject (Frans, later others) → choose a proefwerk → practise. Subject-specific logic lives in a subject module. |
 | Extensible | Each proefwerk is a data folder. Exercise types are **defined per proefwerk**, so a later proefwerk can drop or add exercise kinds. See [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md). |
 | Copyright-safe | No images, audio, texts or example sentences from the book are published. The book is used only as a data source for facts. `assets/` is git-ignored. |
 
@@ -41,11 +39,11 @@ TODO: choose the Dutch display name of the app.
 
 ```mermaid
 flowchart LR
-  A["assets/ (private, git-ignored)<br/>PDFs + studiewijzer photos"] -->|extraction by Claude, reviewed by you| B["content/&lt;subject&gt;/&lt;year&gt;/&lt;proefwerk&gt;/*.json<br/>(own wording, public)"]
-  M[Start menu<br/>subject → proefwerk] --> E
+  A["assets/ (private, git-ignored)<br/>PDFs + studiewijzer photos"] -->|extraction by Claude, reviewed by you| B["content/&lt;schoolyear&gt;/&lt;proefwerk&gt;/*.json<br/>(own wording, public)"]
+  M[Start menu<br/>choose a proefwerk] --> E
   B --> X[Exercise definitions<br/>per proefwerk]
   X --> C[Generators]
-  D["Subject module (e.g. Frans)<br/>conjugation · prepositions · diagnosis"] --> C
+  D["French engines<br/>conjugation · prepositions · diagnosis"] --> C
   C --> E[Session builder<br/>chosen type + topic, spaced repetition]
   E --> F[Interaction components<br/>MC · match · tiles · type · sort]
   F --> G[Answer checker<br/>fuzzy + error diagnosis]
@@ -56,8 +54,14 @@ flowchart LR
 ### 3.1 Tech stack
 
 - **Vite + TypeScript** with **Svelte** for the UI. The output is plain static files.
-- **Vitest** for unit tests on the engines and answer checker. These are the parts where mistakes would teach students wrong French.
-- **GitHub Actions** (`.github/workflows/deploy.yml`) runs check, test and build on every push to `main` and deploys `dist/` to GitHub Pages.
+- **Valibot** validates all content at runtime. The content types are inferred from its schemas, so code and
+  validation cannot drift. See [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md).
+- **Node 24** runs the scripts directly with type stripping (`node scripts/validate-content.ts`), without tsx.
+  `package.json` declares `engines` node `^24.0.0 || >=26.0.0`.
+- **Vitest** for unit tests on the engines, the answer checker, the content loading and the storage migrations. These are the
+  parts where mistakes would teach students wrong French or lose progress. Vitest shares Vite's transforms and can
+  test Svelte code.
+- **GitHub Actions** (`.github/workflows/deploy.yml`) runs content validation, check, test and build on every push to `main` and deploys `dist/` to GitHub Pages.
 - A plain website: every visit loads the latest deployed version and needs a connection.
 - Drag and drop uses **Pointer Events** so it works on touch screens, with tap-to-place as a fallback.
 - **Web Speech API** (`speechSynthesis`, `fr-FR`) for pronunciation: a 🔊 button on French text,
@@ -69,63 +73,71 @@ flowchart LR
 ```
 /docs                     ← all documentation
 /content
-  index.json              ← subjects and their proefwerken (title, visible yes/no, current)
-  /frans/2026-2027/proefwerk-1
+  index.json              ← all proefwerken (title, schoolyear, visible yes/no, current)
+  /<schoolyear>/<proefwerk>   ← e.g. 2026-2027/proefwerk-1
     meta.json             ← title, topics (= studiewijzer rows)
-    vocab.json            ← words: fr, nl, gender, plural, topic, source page
+    vocab.json            ← words: fr, nl, pos-specific fields, topic, source page
     verbs.json            ← verbs in scope + conjugation data
     phrases.json          ← "actes de parole" expressions
     rules.json            ← rule cards + theory questions (own wording)
-    templates.json        ← sentence templates
-    texts.json            ← original short reading texts/ads (own writing)
     exercises.json        ← which exercise types exist for this proefwerk + their config
+    templates.json        ← sentence templates (milestone 4)
+    texts.json            ← original short reading texts/ads (own writing) (milestone 4)
 /src
-  /core                   ← subject-independent: menu, sessions, generic generators, checker base
-  /subjects
-    /frans                ← French module: conjugation, agreement, prepositions (with derivations),
-                            French-specific generators and error diagnosis
-  /generators             ← generic item generators (vocab, theory, mapping, reading, …)
-  /interactions           ← UI per interaction kind (MC, match, tiles, type, sort)
-  /checker                ← normalisation, fuzzy matching, error diagnosis
-  /progress               ← storage, XP, streaks, spaced repetition, badges
-  /ui                     ← screens
-/tests
+  /core
+    /content              ← Valibot schemas, validation, loader (`virtual:content`)
+    /engine               ← conjugation, agreement, prepositions, with derivations
+    /generators           ← item generators (see EXERCISE-SYSTEM.md)
+    /checker              ← normalisation, fuzzy matching, error diagnosis
+    /progress             ← storage, XP, streaks, spaced repetition, badges
+  /ui                     ← Svelte: screens and interaction components
+/plugins                  ← Vite plugin providing `virtual:content`
+/scripts                  ← Node scripts, e.g. validate-content.ts
+/tests                    ← Vitest tests (Svelte/browser-side code, content loading and validation)
+  /node                   ← tests that run in plain Node, e.g. the Vite plugin
 /assets                   ← PRIVATE, git-ignored
 ```
 
-## 3.3 Navigation & subjects
+Everything under `src/core` is plain TypeScript that runs in the browser and in Node 24 (type stripping),
+so scripts and tests can use it directly. Everything that needs Svelte or the DOM lives under `src/ui`.
+
+## 3.3 Navigation
 
 ```mermaid
 flowchart LR
-  S[Start: kies een vak<br/>🇫🇷 Frans · later others] --> P[Kies een proefwerk<br/>current one on top,<br/>older ones under 'Vorige proefwerken']
-  P --> H[Proefwerk home<br/>topics + exercise types + mastery]
+  P[Start: kies een proefwerk<br/>current one on top,<br/>older ones under 'Vorige proefwerken'] --> H[Proefwerk home<br/>topics + exercise types + mastery]
   H --> R[Round]
   R --> H
 ```
 
-- The **start page** lists the subjects. With only one subject it can go straight to it, but the menu is
-  always reachable.
-- Per subject, the **current** proefwerk is on top. **Older proefwerken stay available** for revision (e.g. before
-  exams). Proefwerken marked `visible: false` in `content/index.json` are hidden, so the next one can
-  be prepared without students seeing it.
-- A **subject module** registers its own generators, engines and error diagnosis (e.g. `frans` provides
-  conjugation and prepositions). Generic generators (vocab, theory, mapping, reading, phrases) work for any
-  subject. Adding a subject means a content folder plus, if needed, a subject module.
-- **Global** across all subjects: avatar, unlocks, total XP, streak, badges, settings. **Per proefwerk**: learning
+- The **start screen** is the choice of a proefwerk. The **current** proefwerk is on top. **Older proefwerken stay
+  available** under "Vorige proefwerken" for revision (e.g. before exams).
+- Proefwerken marked `visible: false` in `content/index.json` are **not deployed**: the production build
+  (`npm run build`) leaves them out through the `virtual:content` module (`plugins/content.ts`), so students cannot
+  see them and not even their title is published. `npm run dev` includes them for preview, so the next
+  proefwerk can be prepared and tried out. See [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#indexjson).
+- The French engines (conjugation, prepositions) and error diagnosis are shared by all proefwerken. Generic
+  generators (vocab, theory, mapping, reading, phrases) read the proefwerk's data.
+- **Global** across all proefwerken: avatar, unlocks, total XP, streak, badges, settings. **Per proefwerk**: learning
   progress and mastery.
 
 ## 4. Content model
 
-All content is **data**. Every vocab item records its **source page**, so it's easy to verify that
+All content is **data**, validated by [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md), which is the reference for every
+file and field. Every vocab, verb and phrase item records its **source page**, so it's easy to verify that
 nothing outside the studied pages slipped in.
 
-- **Vocab item**: `{ id, fr, nl, gender, article, plural?, feminine?, topic, page }`.
-  Countries carry gender and number so the preposition engine can derive `en / au / aux / à`.
-- **Verb**: `{ infinitive, nl, pronominal, stemChange, participle, auxiliary, page }`.
-  Only verbs and tenses that are in scope.
-- **Template**: a sentence pattern with slots and a Dutch prompt, filled with random in-scope values.
-- **Rule card**: a grammar rule in Dutch with examples, exceptions and **theory questions**.
-  The engine tags every derivation step with a rule id, which is how mistakes get explained.
+- **Vocab item**: a word with a part of speech (`noun`, `adjective`, `country`, `city`, `other`) and the fields
+  of that kind. Articles are derived from gender, number and the first letter, not stored. Countries carry
+  gender and number so the preposition engine can derive `en / au / aux` and `de / d' / du / des`; cities
+  take `à / de`.
+- **Verb**: infinitive, Dutch meaning, pronominal, group, stem change, auxiliary, participle, tenses, and the
+  `present` forms of irregular verbs. Only verbs and tenses that are in scope.
+- **Phrase**: a frame from the actes de parole, with slots filled from vocab, and optionally the phrases that answer it.
+- **Rule card**: a grammar rule in Dutch with examples, exceptions and **theory questions**. Every theory question
+  has a stable id, which spaced repetition uses. The engine tags every derivation step with a rule id, which is
+  how mistakes get explained.
+- **Template**: a sentence pattern with slots and a Dutch prompt, filled with random in-scope values (milestone 4).
 - **Topic**: one row of the studiewijzer ("Ik kan …"), used for progress and for choosing what to practise.
 - **Exercise definition**: see [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md).
 
@@ -200,7 +212,15 @@ There are no accounts and there is one profile per device. Progress is stored in
 A cookie is too small (≈4 KB) for per-item and per-rule data. There is **no export/import**: progress
 lives on one device and is lost if browser data is cleared. Stored data is versioned so it can be migrated
 when the app changes. Learning progress (items, rules, mastery) is kept **per proefwerk**. Avatar, unlocks,
-total XP, streak and badges are **global**.
+total XP, streak and badges are **global** across proefwerken.
+
+Storage failures are never silent:
+
+- Stored progress is validated on load. If it cannot be parsed, has an unknown or newer version, or a migration
+  fails, the raw value is kept under a backup key, the student sees a visible notice (in Dutch), and the app
+  starts fresh. Progress is never wiped silently.
+- If saving fails (quota exceeded, private mode), the student sees a visible notice. Failures are never swallowed.
+- Migrations between storage versions are covered by unit tests.
 
 ## 8. Content pipeline
 

@@ -1,9 +1,7 @@
-# French Fun 🇫🇷
+# French=FUN 🇫🇷
 
-The app is called **French=FUN** (shown in the UI and the browser title).
-
-A playful, Duolingo-style practice app for school tests (*proefwerken*), starting with French.
-Other subjects can be added later. It runs entirely in the
+A playful, Duolingo-style practice app for French school tests (*proefwerken*). The name
+**French=FUN** is shown in the UI and the browser title. It runs entirely in the
 browser and is hosted on GitHub Pages. There are no accounts, and progress is stored on the device.
 
 **Status:** in development, milestone 1.
@@ -16,6 +14,22 @@ browser and is hosted on GitHub Pages. There are no accounts, and progress is st
 - [Content pipeline](docs/CONTENT-PIPELINE.md): how to add a new proefwerk
 - [Content schema](docs/CONTENT-SCHEMA.md): every content file and field
 - Scope per proefwerk: [Frans 2026-2027 Proefwerk 1](docs/scope/frans-2026-2027-proefwerk-1.md)
+
+## Development
+
+Requires Node `^24.0.0 || >=26.0.0` (scripts run with Node's type stripping).
+
+| Command | Does |
+|---|---|
+| `npm run dev` | Dev server. Includes hidden (`visible: false`) proefwerken for preview. |
+| `npm run build` | Production build into `dist/`. Hidden proefwerken are left out. |
+| `npm run preview` | Serves the production build locally. |
+| `npm test` | Vitest. |
+| `npm run check` | `svelte-check` and `tsc`. |
+| `npm run validate-content` | Validates all files under `content/`. |
+
+Deployment: GitHub Actions deploys to GitHub Pages. In the repository, set Settings > Pages > Source to
+GitHub Actions.
 
 ## Copyright
 

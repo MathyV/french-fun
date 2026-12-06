@@ -60,6 +60,12 @@ Passé composé rules: auxiliary choice (avoir/être; all pronominal verbs → �
 with the subject when the auxiliary is être, negation `ne + pronom + auxiliaire + pas + participe`, time markers
 (hier, la semaine passée, le mois dernier vs. maintenant, aujourd'hui, en ce moment).
 
+The book teaches agreement with the subject for every pronominal verb in the passé composé. Pronominal
+verbs followed by a direct object (se brosser les dents, se sécher les cheveux) are an exception in French
+(*elle s'est brossé les dents*, no agreement), and the book does not cover it. Exercises therefore never ask for the
+passé composé of such verbs; the engine flags these forms (see docs/ENGINE.md) and generators skip them.
+The other tenses of these verbs are practised normally.
+
 ## Dossier 2: La francophonie, En route 1: Au cinéma
 
 | Ik kan … | Theorie | Oefeningen (book) | In app |

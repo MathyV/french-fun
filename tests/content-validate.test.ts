@@ -215,6 +215,38 @@ describe('validateContentTree', () => {
       expectIssue(files, `${PW}/rules.json`, '$[0].questions[0].options', /must include the answer "onzijdig"/)
     })
 
+    it('requires a question id', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        const questions = (json[0] as Record<string, unknown>).questions as Record<string, unknown>[]
+        delete questions[2].id
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[0].questions[2].id', /Expected "id"/)
+    })
+
+    it('reports a question id that is not kebab-case', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        const questions = (json[0] as Record<string, unknown>).questions as Record<string, unknown>[]
+        questions[0].id = 'Vraag 1'
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[0].questions[0].id', /kebab-case/)
+    })
+
+    it('reports a question id used twice within one rule', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        const questions = (json[0] as Record<string, unknown>).questions as Record<string, unknown>[]
+        questions[2].id = 'land-op-e-geslacht'
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[0].questions[2].id', /duplicate question id "land-op-e-geslacht" \(also at \$\[0\]\.questions\[0\]\)/)
+    })
+
+    it('reports a question id used in two rules of the same proefwerk', () => {
+      const files = withJson(`${PW}/rules.json`, (json) => {
+        const questions = (json[1] as Record<string, unknown>).questions as Record<string, unknown>[]
+        questions[0].id = 'mexique-geslacht'
+      })
+      expectIssue(files, `${PW}/rules.json`, '$[1].questions[0].id', /duplicate question id "mexique-geslacht" \(also at \$\[0\]\.questions\[1\]\)/)
+    })
+
     it('reports a truefalse question with a text answer', () => {
       const files = withJson(`${PW}/rules.json`, (json) => {
         const questions = (json[0] as Record<string, unknown>).questions as Record<string, unknown>[]
@@ -315,6 +347,18 @@ describe('validateContentTree', () => {
         v.infinitive = 'se lever'
       })
       expectIssue(files, `${PW}/verbs.json`, '$[4].infinitive', /without se/)
+    })
+
+    it('accepts a direct object on a pronominal verb', () => {
+      const content = validateContentTree(fixture).proefwerken[0]
+      expect(content.verbs.find((v) => v.id === 'se-brosser-les-dents')).toMatchObject({ directObject: 'les dents' })
+    })
+
+    it('rejects a direct object on a non-pronominal verb', () => {
+      const files = verb(9, (v) => {
+        v.directObject = 'le travail'
+      })
+      expectIssue(files, `${PW}/verbs.json`, '$[9].directObject', /only pronominal verbs/)
     })
 
     it('requires the helper verbs of the tenses in use', () => {

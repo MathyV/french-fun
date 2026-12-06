@@ -140,6 +140,7 @@ export const VerbSchema = v.strictObject({
   present: v.optional(PresentFormsSchema),
   tenses: v.pipe(v.array(v.picklist(TENSES)), v.minLength(1, 'must list at least one tense')),
   aspiratedH: v.optional(v.literal(true)),
+  directObject: v.optional(TextSchema),
   topic: IdSchema,
   page: PageSchema,
 })
@@ -170,6 +171,7 @@ export const PhrasesSchema = v.array(PhraseSchema)
 // rules.json
 
 const questionBase = {
+  id: IdSchema,
   q: TextSchema,
   why: v.optional(TextSchema),
 }
