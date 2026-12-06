@@ -51,6 +51,10 @@ These are generic and know nothing about French:
 | `chat` | answer the avatar's question in a chat layout (choice or tiles) | actes de parole |
 | `listen` | hear French (text-to-speech) and type it | spelling, pronunciation |
 
+A round plays `choice`, `truefalse`, `match` and `type` (`src/ui/interactions/`). `truefalse` is shown by the choice
+component with the options *waar* and *niet waar*. TODO: components for `tiles` and `sort` (milestone 4), `chat`
+and `listen`.
+
 ## 2. Generators (item sources)
 
 A generator takes content data and produces **items**: prompt, correct answer(s), distractors,
@@ -67,6 +71,10 @@ derivation (for explanations), and a rule id. Each generator supports one or mor
 | `reading` | questions about an original short text/ad | *Welk kamp is het goedkoopst?* |
 | `phrases` | expression ↔ meaning / situation | *Ik verkies …* → *Je préfère …* |
 
+The generators that exist are `vocab`, `conjugation`, `preposition` and `theory`, registered in
+`GENERATOR_MODULES` (`src/core/generators/registry.ts`); their configs and items are in
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config). TODO: `template`, `mapping` and `reading` (milestone 4), and `phrases`.
+
 **Distractors** are generated smartly: same category and plausible mistakes (e.g. `au` vs `en`,
 `levé` vs `levée`, a word of the same topic). Random noise is avoided.
 
@@ -77,14 +85,24 @@ derivation (for explanations), and a rule id. Each generator supports one or mor
 ```json
 [
   {
-    "id": "weer-kleding",
-    "title": "Weerbericht & kleding",
-    "icon": "🌦️",
-    "topic": "er2-kleding-weer",
-    "generator": "mapping",
-    "interactions": ["choice", "sort"],
-    "config": { "mapping": "weather-to-clothing", "itemsPerRound": 8 },
-    "baseXp": 10
+    "id": "kleding-weer",
+    "title": "Kleding & weer",
+    "icon": "🧣",
+    "topic": "d1-er2-kleding-weer",
+    "generator": "vocab",
+    "interactions": ["choice", "match", "type"],
+    "config": {},
+    "baseXp": 8
+  },
+  {
+    "id": "passe-compose",
+    "title": "Passé composé",
+    "icon": "⏪",
+    "topic": "d1-er3-passe-compose",
+    "generator": "conjugation",
+    "interactions": ["choice", "type"],
+    "config": { "tenses": ["passe-compose"], "negation": { "share": 0.2, "words": ["pas"] } },
+    "baseXp": 12
   },
   {
     "id": "theorie",
@@ -92,36 +110,45 @@ derivation (for explanations), and a rule id. Each generator supports one or mor
     "icon": "📘",
     "generator": "theory",
     "interactions": ["choice", "truefalse", "type"],
-    "config": { "rules": "all" },
+    "config": {},
     "baseXp": 8
   }
 ]
 ```
 
+These are entries of `content/2026-2027/proefwerk-1/exercises.json`. Content validation checks every exercise
+against its generator: the config, the interactions, at least 4 items overall and per topic, and a rule card for
+every rule the exercise can diagnose (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config)).
+
 When a new proefwerk is added:
 
 - **Same mechanics, different content**: only `exercises.json` and data files change. No code.
 - **A new mechanic** (e.g. "telling the time", "number dictation"): add one generator module in
-  `src/core/generators/`, register it by name, and reuse the existing interactions. It is
-  documented in `docs/` when added.
+  `src/core/generators/`, register it by name in `GENERATOR_MODULES`, and reuse the existing interactions. Its
+  config and items are documented in [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#exercisesjson-config).
 
 ## 4. Theory exercises
 
-Every rule card in `rules.json` includes its own theory questions, written in Dutch:
+Every rule card in `rules.json` includes its own theory questions, written in Dutch, each with a stable `id`:
 
 ```json
 {
   "id": "country-gender-e",
   "questions": [
-    { "kind": "choice", "q": "Een land dat eindigt op -e is meestal …", "a": "vrouwelijk", "options": ["vrouwelijk", "mannelijk", "meervoud"] },
-    { "kind": "truefalse", "q": "Le Mexique is vrouwelijk, want het eindigt op -e.", "a": false,
-      "why": "Mexique is een uitzondering: le Mexique is mannelijk." },
-    { "kind": "choice", "q": "Welk land is een uitzondering op de -e-regel?", "a": "le Cambodge", "options": ["le Cambodge", "la France", "la Chine"] }
+    { "id": "er1-geslacht-op-e", "kind": "choice", "q": "Een land dat eindigt op -e is meestal ...", "a": "vrouwelijk", "options": ["vrouwelijk", "mannelijk", "meervoud"] },
+    { "id": "er1-geslacht-maroc", "kind": "type", "q": "Is le Maroc mannelijk of vrouwelijk?", "a": "mannelijk",
+      "why": "Maroc eindigt niet op -e, dus het is mannelijk." },
+    { "id": "er1-geslacht-turquie", "kind": "truefalse", "q": "Turquie is vrouwelijk.", "a": true,
+      "why": "Turquie eindigt op -e: la Turquie." }
   ]
 }
 ```
 
-The `theory` generator can also produce questions **automatically** from engine data, e.g.
+The `theory` generator asks these questions, one item per question, with the question's `kind` as its
+interaction; a wrong answer shows the question's rule card (see
+[CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#theory)).
+
+TODO: questions produced **automatically** from engine data, e.g.
 "Welk hulpwerkwoord gebruik je bij *se lever* in de passé composé?" or
 "Welk voorzetsel gebruik je voor een land in het meervoud?".
 
@@ -142,13 +169,28 @@ in-scope words. They are practised at four levels:
 
 ## 5. Menu & free choice
 
-- The home screen shows the topics (studiewijzer rows) and all exercise types as tiles.
-- The student picks **any** type, optionally filtered by topic. There is no fixed path or locked levels.
-- A "Mix" button gives a varied session for students who don't want to choose.
-- Tiles show mastery, and a **discovery bonus** badge (×1.5 / ×2 XP) on types the student has
-  played least. See PLAN.md §7.
+- The proefwerk home (`src/ui/ProefwerkHome.svelte`) shows the topics (studiewijzer rows) with their mastery, and
+  the exercise types as tiles.
+- The student picks **any** type, optionally filtered by topic: selecting a topic shows only the tiles with at
+  least 4 items of that topic and starts their rounds on that topic. There is no fixed path or locked levels.
+- Tiles show mastery: the share of the exercise's items in Leitner box 4 or higher (see
+  [PROGRESS.md](PROGRESS.md)).
+- TODO: a "Mix" button that gives a varied session for students who don't want to choose.
+- TODO: a **discovery bonus** badge (×1.5 / ×2 XP) on types the student has played least (milestone 5, see
+  PLAN.md §7).
 
 ## 6. Rounds
 
-A round is about 8–12 items of the chosen type. Within a round, items that the student has already
-mastered move to harder interactions (choice → tiles → type), and mistakes return later in the round.
+A round is `itemsPerRound` items of the chosen type (default 10, from 4 to 20), picked by spaced repetition. Each
+item's interaction follows its Leitner box: an item in box 1 or 2 is recognised (choice), from box 3 it is
+recalled (type), within the interactions the exercise and the item allow. When the exercise lists `match`, four
+choice items with a pair are joined into one match step. A first answer that counts as a mistake comes back 3
+steps later in the round. The details are in [SESSION.md](SESSION.md#building-a-round).
+
+```mermaid
+flowchart LR
+  N[new item] --> C["box 1-2: choice"]
+  C -->|correct answers move it up| T["box 3-5: type"]
+  T -->|mistake: back to box 1| C
+  C -->|mistake: back to box 1| C
+```

@@ -22,7 +22,7 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 | `french-fun/progress/<schoolyear>/<id>` | Progress of one proefwerk, e.g. `french-fun/progress/2026-2027/proefwerk-1` | 1 |
 | `french-fun/backup/<key>` | The one backup slot of `<key>`: `{ "savedAt": ISO time, "raw": the unreadable value as it was }` | none |
 
-A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number (interaction factors make it fractional).
+A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round awards whole numbers (see [SESSION.md](SESSION.md#answering)).
 
 ### Global, version 1
 
@@ -133,7 +133,7 @@ stateDiagram-v2
 ### Updating after an answer
 
 `leitnerUpdate` is the `AnswerUpdate` the store is created with. The round passes only the first attempt at an
-item; a repeat within the round records XP but no box change.
+item; a repeat within the round produces no record, so it changes no box and adds no stored XP.
 
 - **Item.** `exact` and `alternative` move it up one box (at most 5); every outcome that counts as a mistake in
   `OUTCOME_POLICY` (`accent`, `diagnosis`, `typo`, `wrong`) puts it in box 1. An unseen item starts in box 1, so a

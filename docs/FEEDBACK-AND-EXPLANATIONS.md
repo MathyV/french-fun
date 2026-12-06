@@ -27,22 +27,35 @@ The checker compares the student's answer with the alternatives each step *could
 That shows which step went wrong, so the feedback points at the actual misconception.
 How answers are compared and classified is in [CHECKER.md](CHECKER.md).
 
-| Student wrote | Diagnosis | Feedback (NL) |
-|---|---|---|
-| `J'habite au Belgique` | treated the country as masculine (step 4) | ❌ **au** → ✅ **en**. *Belgique* eindigt op **-e**, dus het is een **vrouwelijk** land. Voor een vrouwelijk land gebruik je **en**. |
-| `Je vais en Mexique` | applied the -e rule but missed the exception (step 3) | ❌ **en** → ✅ **au**. *Mexique* eindigt op -e, maar is een **uitzondering**: *le* Mexique is mannelijk → **au**. |
-| `Je vais à Portugal` | treated the country as a city (step 1) | ❌ **à** → ✅ **au**. *À* gebruik je voor steden en dorpen. Portugal is een land, mannelijk (eindigt niet op -e) → **au**. |
-| `Il vient de Brésil` | forgot contraction *de + le* | ❌ **de** → ✅ **du**. *Le* Brésil is mannelijk: *de + le* = **du**. |
-| `Elle s'est levé` | missing agreement | ⚠️ Bijna! Bij de passé composé met **être** pas je het voltooid deelwoord aan bij het onderwerp. *Elle* is vrouwelijk → levé**e**. |
-| `Je me ai levé` | wrong auxiliary + elision | ❌ Wederkerende werkwoorden krijgen altijd **être** in de passé composé → *je me suis levé(e)*. |
-| `Je me amuse` | missing elision | ⚠️ Voor een klinker of stomme h wordt *me* → **m'**: *je **m'**amuse*. |
-| `Je me leve` | stem change forgotten | ⚠️ *Se lever* is van het type *acheter*: e → **è** in je/tu/il/ils → *je me l**è**ve*. |
-| `Elle ne se pas est maquillée` | negation in wrong place | ❌ *Ne … pas* staat rond het **hulpwerkwoord**: *elle **ne** s'est **pas** maquillée*. |
-| `Je vais lever` (futur proche of *se lever*) | reflexive pronoun missing | ❌ Het wederkerend voornaamwoord blijft bij het werkwoord: *je vais **me** lever*. |
-| `écharpe` → picked *un bonnet* (MC) | vocab confusion | ❌ *Un bonnet* = een muts. *Une écharpe* = een sjaal. (+ 🔊 pronunciation) |
+The table shows what the checker and the feedback model (`src/core/feedback/feedback.ts`) do with typical mistakes.
+The feedback text is the **summary of the rule card** of each broken rule, in the card's own wording, plus facts
+about the mistake; the texts below paraphrase the cards of proefwerk 1. ❌ is the verdict *fout* (0 XP), ⚠️ is
+*bijna* (half XP, retype).
 
-If no specific step can be identified, the feedback falls back to showing the correct answer with the full
-derivation ("Zo kom je eraan: …").
+| Student wrote | Diagnosis (rule id) | Feedback (NL) |
+|---|---|---|
+| `J'habite au Belgique` | treated the country as masculine (`country-gender-e`) | ❌ **au** → ✅ **en**. *Belgique* eindigt op **-e**, dus het is een **vrouwelijk** land. |
+| `Je vais en Mexique` | applied the -e rule but missed the exception (`country-gender-exceptions`) | ❌ **en** → ✅ **au**. *Mexique* eindigt op -e, maar is een **uitzondering**: *le* Mexique is mannelijk. |
+| `Je vais à Portugal` | treated the country as a city (`prep-country-vs-city`) | ❌ **à** → ✅ **au**. *À* gebruik je voor steden en dorpen; landen krijgen een lidwoord. |
+| `Il vient de Brésil` | forgot the contraction *de + le* (`prep-du-masculine`) | ❌ **de** → ✅ **du**. *Le* Brésil is mannelijk: *de + le* = **du**. |
+| `Elle s'est levé` | missing agreement (`pc-agreement-etre`) | ❌ Bij de passé composé met **être** pas je het voltooid deelwoord aan bij het onderwerp. *Elle* is vrouwelijk → levé**e**. |
+| `Je me ai levé` | wrong auxiliary and elision (`pc-auxiliary-pronominal` + `elision-reflexive`) | ❌ Wederkerende werkwoorden krijgen altijd **être** in de passé composé → *je me suis levé(e)*. |
+| `Je me amuse` | missing elision (`elision-reflexive`) | ❌ Voor een klinker of stomme h wordt *me* → **m'**: *je **m'**amuse*. |
+| `Je m'amuses` | the verb form of another person (`person-form`) | ❌ Het werkwoord past zich aan bij het onderwerp. *Dit is de vorm van tu.* |
+| `Je me leve` | stem change forgotten, accent only (`accent` with `stem-acheter`) | ⚠️ *Se lever* is van het type *acheter*: e → **è** in je/tu/il/ils → *je me l**è**ve*. |
+| `Elle ne se pas est maquillée` | *pas* before the auxiliary (`negation-before-auxiliary`) | ❌ *Pas* staat **na** het hulpwerkwoord: *elle **ne** s'est **pas** maquillée*. |
+| `Je vais lever` (futur proche of *se lever*) | reflexive pronoun missing (`reflexive-pronoun`) | ❌ Het wederkerend voornaamwoord blijft bij het werkwoord: *je vais **me** lever*. |
+| `écharpe` for *une écharpe* (typed) | article missing (hint of the vocab generator) | ❌ *Vergeet het lidwoord niet*, also when the answer is close enough to count as a typo. |
+| `Au Portgual` for *au Portugal* | typo (per word) | ⚠️ *Op het proefwerk telt dit als fout. Let goed op de spelling!* |
+| `écharpe` → picked *un bonnet* (MC) | vocab confusion (a distractor without a rule) | ❌ *un bonnet = een muts.* |
+
+A typo is judged per word: each word that differs may be off by 0 letters up to 4 characters, 1 up to 12, and 2
+above, so a short word that carries grammar (*au*, *du*, *il*) is never a typo
+(see [CHECKER.md](CHECKER.md#order-of-the-checks)).
+
+An explanation never stands alone: every answer also offers **"Zo kom je eraan"**, the derivation steps of the
+correct answer whose rule has a card, so a mistake without a specific diagnosis still shows how the answer is
+built.
 
 ## 2b. Accent errors
 
@@ -51,19 +64,32 @@ An answer that is correct except for accents gets **"Bijna goed!"** with the acc
 for spaced repetition. Message: *"Op het proefwerk telt dit als fout. Let goed op de accenten!"*
 Where an accent rule exists (e.g. *se lever* → type *acheter*: e → è), the rule is explained as well.
 
-A wrong capital is treated the same way (*un belge* for *un Belge*, *le Français* for *le français*), with the
-letter highlighted and the message *"Op het proefwerk telt dit als fout. Let op de hoofdletter!"*; with accent and
-capital errors together, both are named. The first letter of the answer is free: a sentence start or a phone's
+A wrong capital is treated the same way (*un belge* for *un Belge*, *le Français* for *le français*): it is an
+`accent` outcome with the letter highlighted. The first letter of the answer is free: a sentence start or a phone's
 auto-capitalisation is never an error.
+
+TODO: name the capital in the message (*"Op het proefwerk telt dit als fout. Let op de hoofdletter!"*, both
+messages when accent and capital errors come together). The checker marks each difference as `accent`, `case` or
+`both`, but the feedback note is the accent message for every `accent` outcome (`ACCENT_NOTE` in
+`src/core/feedback/feedback.ts`).
 
 ## 3. What the feedback screen shows
 
-1. **Your answer vs. the correct answer**, with the differing part highlighted.
-2. **One-sentence explanation** of the specific mistake (table above).
-3. **Contrast example** showing the other case, e.g. *en Belgique* (f) ↔ *au Portugal* (m) ↔ *aux Pays-Bas* (mv).
-4. A **"Meer uitleg"** button that opens the full **rule card**: a short theory summary in our own words
-   with examples and exceptions.
-5. Buttons: *Opnieuw proberen* (a similar new item is generated) and *Verder*.
+1. **A verdict** with an encouraging phrase that varies (*Goed zo!*, *Bijna goed!*, *Geen probleem, hiervan leer
+   je!*), never mocking (`src/ui/feedback/messages.ts`).
+2. **Your answer vs. the correct answer**, with the differing part highlighted: the characters with a wrong accent
+   or capital, otherwise the words the two texts do not share.
+3. For *bijna*, the **note** that the test counts it as wrong.
+4. **The explanation** of the specific mistake (table above).
+5. **"Zo kom je eraan"**, collapsed: the derivation steps of the correct answer.
+6. A **"Meer uitleg"** button that opens the **rule cards** inline, below the button: a short theory summary in our
+   own words with examples and exceptions, the broken rules first.
+7. For an accent error or typo, a field to **retype** the correct answer; otherwise the button *Verder*.
+
+The fields behind each part are in [SESSION.md](SESSION.md#feedback-model).
+
+TODO: a **contrast example** showing the other case, e.g. *en Belgique* (f) ↔ *au Portugal* (m) ↔ *aux Pays-Bas*
+(mv), and an *Opnieuw proberen* button that generates a similar new item.
 
 ## 4. Rule cards (content)
 
@@ -74,29 +100,34 @@ can add their own:
 {
   "id": "country-gender-e",
   "title": "Is een land mannelijk of vrouwelijk?",
-  "summary": "Landen die eindigen op -e zijn vrouwelijk, de andere zijn mannelijk.",
+  "summary": "Eindigt de naam van een land op -e, dan is het land vrouwelijk (la). Eindigt het op een andere letter, dan is het mannelijk (le).",
   "examples": [
-    { "fr": "la Belgique", "nl": "vrouwelijk: eindigt op -e" },
-    { "fr": "le Portugal", "nl": "mannelijk: eindigt niet op -e" }
+    { "fr": "la Norvège", "nl": "eindigt op -e: vrouwelijk" },
+    { "fr": "le Danemark", "nl": "eindigt niet op -e: mannelijk" }
   ],
-  "exceptions": ["le Mexique", "le Cambodge", "le Mozambique", "le Zimbabwe", "le Bengale"],
-  "related": ["prep-en-feminine", "prep-au-masculine", "prep-aux-plural"]
+  "exceptions": ["le Bengale", "le Cambodge", "le Mexique", "le Mozambique", "le Zimbabwe"],
+  "related": ["country-gender-exceptions", "prep-en-feminine", "prep-au-masculine"]
 }
 ```
 
-Rule cards can also be browsed outside of exercises in a **"Spiekbriefje"** (cheat sheet)
-section per proefwerk, as a study aid.
+TODO: a **"Spiekbriefje"** (cheat sheet) section per proefwerk where rule cards can be browsed outside of
+exercises, as a study aid.
 
 ## 5. Learning from mistakes over time
 
-- Every mistake is logged **per rule** (not just per word): "3× verkeerd: vrouwelijk land → en".
-- A **"Mijn fouten"** screen lists the rules you get wrong most often, each with its rule card and a
-  "Oefen dit" button that starts a short session targeting only that rule.
+- Every mistake is logged **per rule** (not just per word), with its own Leitner box and `wrong` count (see
+  [PROGRESS.md](PROGRESS.md#spaced-repetition)).
+- The round summary lists the rules broken in that round under *Hier kun je nog op oefenen*.
 - The session builder brings back items that exercise weak rules sooner (spaced repetition per rule
-  *and* per item).
-- Badge: *"Foutenjager"* for turning a weak rule into a mastered one.
+  *and* per item, see [PROGRESS.md](PROGRESS.md)).
+- TODO: a **"Mijn fouten"** screen that lists the rules you get wrong most often ("3× verkeerd: vrouwelijk land →
+  en"), each with its rule card and a "Oefen dit" button that starts a short session targeting only that rule
+  (milestone 5).
+- TODO: badge *"Foutenjager"* for turning a weak rule into a mastered one (milestone 5).
 
 ## 6. Testing
 
-Every diagnosis in the table above becomes a unit test (`input → expected diagnosis id`), so
-explanations stay correct as rules are added.
+Every diagnosis in the table above is a unit test (`input → expected diagnosis id`, in
+`tests/checker-conjugation.test.ts`, `tests/checker-preposition.test.ts` and the generator tests), and what the
+feedback model makes of an outcome is tested in `tests/feedback.test.ts`, so explanations stay correct as rules are
+added.

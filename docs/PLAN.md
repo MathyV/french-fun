@@ -7,7 +7,8 @@ hosted on GitHub Pages, with no accounts and no server. The repository is `frenc
 
 The display name is **French=FUN**, shown in the UI and the browser title.
 
-> Status: in development, milestone 1.
+> Status: in development. Milestones 1 to 3 (section 9) are built; proefwerk 1 is still hidden (`visible: false`)
+> pending the owner's review of its content.
 > Scope of the first test: [scope/frans-2026-2027-proefwerk-1.md](scope/frans-2026-2027-proefwerk-1.md).
 
 ## 1. Goals
@@ -43,7 +44,7 @@ flowchart LR
   M[Start menu<br/>choose a proefwerk] --> E
   B --> X[Exercise definitions<br/>per proefwerk]
   X --> C[Generators]
-  D["French engines<br/>conjugation · prepositions · diagnosis"] --> C
+  D["French engines<br/>conjugation · prepositions · articles · diagnosis"] --> C
   C --> E[Session builder<br/>chosen type + topic, spaced repetition]
   E --> F[Interaction components<br/>MC · match · tiles · type · sort]
   F --> G[Answer checker<br/>fuzzy + error diagnosis]
@@ -58,9 +59,11 @@ flowchart LR
   validation cannot drift. See [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md).
 - **Node 24** runs the scripts directly with type stripping (`node scripts/validate-content.ts`), without tsx.
   `package.json` declares `engines` node `^24.0.0 || >=26.0.0`.
-- **Vitest** for unit tests on the engines, the answer checker, the content loading and the storage migrations. These are the
-  parts where mistakes would teach students wrong French or lose progress. Vitest shares Vite's transforms and can
-  test Svelte code.
+- **Vitest** for unit tests on the engines, the answer checker, the generators, the round and feedback logic, the
+  content loading and the storage migrations. These are the parts where mistakes would teach students wrong French
+  or lose progress. No DOM environment is installed: Svelte components are checked by `svelte-check`, and the
+  logic behind them lives in pure `.ts` files (`src/ui/route.ts`, `src/ui/home.ts`, `src/ui/round-view.ts`, …) that
+  are unit tested, including whole rounds on the real content (`tests/ui-round-smoke.test.ts`).
 - **GitHub Actions** (`.github/workflows/deploy.yml`) runs content validation, check, test and build on every push to `main` and deploys `dist/` to GitHub Pages.
 - A plain website: every visit loads the latest deployed version and needs a connection.
 - Drag and drop uses **Pointer Events** so it works on touch screens, with tap-to-place as a fallback.
@@ -88,12 +91,20 @@ flowchart LR
     /content              ← Valibot schemas, validation, loader (`virtual:content`)
     /engine               ← conjugation, agreement, prepositions, with derivations
     /generators           ← item generators (see EXERCISE-SYSTEM.md)
-    /checker              ← normalisation, fuzzy matching, error diagnosis
-    /progress             ← storage, XP, streaks, spaced repetition, badges
-  /ui                     ← Svelte: screens and interaction components
+    /checker              ← normalisation, fuzzy matching, error diagnosis, outcome policy and XP weights
+    /progress             ← versioned storage, XP totals, spaced repetition (Leitner), mastery (see PROGRESS.md)
+    /session              ← round: seed selection, round builder, answer reducer, summary (see SESSION.md)
+    /feedback             ← what the feedback screen shows for one answer (see SESSION.md)
+  /ui                     ← Svelte screens plus the pure .ts logic behind them
+    route.ts, router.svelte.ts   ← hash routes
+    StartScreen, ProefwerkHome, TopicList, ExerciseTile, MasteryBar, RoundScreen, …
+    /interactions         ← choice (also true/false), match, type with accent bar, prompt view
+    /feedback             ← feedback panel, answer diff, rule card, round summary, Dutch messages
+    /state                ← loaded content and the progress store as Svelte state
+  App.svelte, main.ts     ← app shell: header, routing to the screens
 /plugins                  ← Vite plugin providing `virtual:content`
 /scripts                  ← Node scripts, e.g. validate-content.ts
-/tests                    ← Vitest tests (Svelte/browser-side code, content loading and validation)
+/tests                    ← Vitest tests (core logic, pure UI logic, content loading and validation)
   /node                   ← tests that run in plain Node, e.g. the Vite plugin
 /assets                   ← PRIVATE, git-ignored
 ```
@@ -105,10 +116,21 @@ so scripts and tests can use it directly. Everything that needs Svelte or the DO
 
 ```mermaid
 flowchart LR
-  P[Start: kies een proefwerk<br/>current one on top,<br/>older ones under 'Vorige proefwerken'] --> H[Proefwerk home<br/>topics + exercise types + mastery]
-  H --> R[Round]
-  R --> H
+  P["Start: kies een proefwerk<br/>#/<br/>current one on top,<br/>older ones under 'Vorige proefwerken'"] --> H["Proefwerk home<br/>#/p/&lt;schoolyear&gt;/&lt;id&gt;<br/>topics + mastery + exercise tiles"]
+  H --> R["Round<br/>#/p/&lt;schoolyear&gt;/&lt;id&gt;/oefen/&lt;exerciseId&gt;?onderwerp=&lt;topicId&gt;"]
+  R -->|Stoppen| H
+  R --> S[Summary inside the round screen]
+  S -->|Nog een ronde| R
+  S -->|Terug naar het overzicht| H
+  H -->|Alle proefwerken| P
 ```
+
+- Navigation uses **hash routes** (`src/ui/route.ts`), so the static site needs no server-side routing. The round
+  route takes the selected topic as `?onderwerp=`; without it the round covers all topics. An unknown route,
+  proefwerk, exercise or topic shows a Dutch "not found" message with a way back.
+- A round ends in its **summary**, shown inside the round screen: score, XP, the rules broken in the round, and
+  the buttons *Nog een ronde* and *Terug naar het overzicht*. *Stoppen* during a round asks for confirmation and
+  goes back to the proefwerk home. See [SESSION.md](SESSION.md#round-screen).
 
 - The **start screen** is the choice of a proefwerk. The **current** proefwerk is on top. **Older proefwerken stay
   available** under "Vorige proefwerken" for revision (e.g. before exams).
@@ -116,7 +138,7 @@ flowchart LR
   (`npm run build`) leaves them out through the `virtual:content` module (`plugins/content.ts`), so students cannot
   see them and not even their title is published. `npm run dev` includes them for preview, so the next
   proefwerk can be prepared and tried out. See [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#indexjson).
-- The French engines (conjugation, prepositions) and error diagnosis are shared by all proefwerken. Generic
+- The French engines (conjugation, prepositions, articles) and error diagnosis are shared by all proefwerken. Generic
   generators (vocab, theory, mapping, reading, phrases) read the proefwerk's data.
 - **Global** across all proefwerken: avatar, unlocks, total XP, streak, badges, settings. **Per proefwerk**: learning
   progress and mastery.
@@ -156,19 +178,24 @@ The full design is in [EXERCISE-SYSTEM.md](EXERCISE-SYSTEM.md). In short:
 
 ## 6. Answer checking
 
-Typed answers: normalise → exact → accent-only → known grammar error patterns → typo → wrong with
-progressive hints. Every answer comes with its **derivation**, so the specific step that went wrong
+Typed answers: normalise → exact → alternative → accent or capital only → known grammar error patterns →
+typo → wrong. TODO: progressive hints after a wrong answer. Every answer comes with its **derivation**, so the specific step that went wrong
 is explained. Full design: [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md); implementation:
 [CHECKER.md](CHECKER.md).
 
-**Accent-only errors:** "Bijna goed!" earns half XP, the student retypes the word correctly, and it counts as a
-mistake for spaced repetition. The message reminds them that the teacher counts it as wrong on the test.
+**Accent-only errors** (and capitals, apart from the first letter) and **typos**: "Bijna goed!" earns half XP,
+the student retypes the answer correctly, and it counts as a mistake for spaced repetition. The message reminds
+them that the teacher counts it as wrong on the test. A recognised grammar mistake earns no XP
+(`OUTCOME_POLICY` in `src/core/checker/policy.ts`).
 
 An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phones and PCs.
 
 ## 7. Gamification
 
-- **XP** per correct answer. The base value depends on the exercise type: recall (typing) is worth more than recognition (MC).
+- **XP** per answer: `round(baseXp × outcome factor × interaction weight)`. `baseXp` is set per exercise type in
+  `exercises.json`; the outcome factor is 1 for a correct answer, 0.5 for "bijna goed" and 0 otherwise; the
+  interaction weight (`INTERACTION_XP` in `src/core/checker/policy.ts`) makes recall worth more than recognition:
+  type 1.5, choice 1, true/false 0.5, a match pair 0.5. See [SESSION.md](SESSION.md#answering).
 - **Ontdekbonus** (discovery bonus): exercise types the student played least recently/least often show a
   **×1.5 / ×2 badge** on their tile in the menu. This nudges them to try everything.
 - **Daily quest**, e.g. "Speel 3 verschillende soorten oefeningen", "Typ 10 antwoorden zonder hint".
@@ -232,7 +259,8 @@ See [CONTENT-PIPELINE.md](CONTENT-PIPELINE.md).
 1. **Foundation**: project setup, deploy pipeline, content schema, engines **with derivations**,
    answer checker + error diagnosis + tests.
 2. **Content PW1**: extract and review all data for proefwerk 1 (both dossiers).
-3. **Core loop**: exercise menu (free choice), session builder, MC, match pairs, typing with feedback.
-4. **More exercise types**: tiles, sorting, theory quiz, mapping scenarios, reading texts.
+3. **Core loop**: exercise menu (free choice), session builder, MC, match pairs, typing with feedback, and the
+   theory quiz (theory generator; true/false shown with the choice component).
+4. **More exercise types**: tiles, sorting, mapping scenarios, reading texts.
 5. **Gamification**: avatar with moods, audio feedback, XP per type, discovery bonus, quests, streaks, mastery, badges, unlockables.
 6. **Polish**: mobile layout, accessibility, docs for adding proefwerken.

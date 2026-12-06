@@ -324,8 +324,15 @@ The exercise types the student can pick, as in [EXERCISE-SYSTEM.md](EXERCISE-SYS
 
 ```json
 {
-  "id": "landen-voorzetsels", "title": "Landen & voorzetsels", "icon": "🌍", "topic": "d1-er1-voorzetsels",
-  "generator": "preposition", "interactions": ["choice", "type"], "config": { "itemsPerRound": 8 }, "baseXp": 10
+  "id": "voorzetsels", "title": "Naar en van: landen & steden", "icon": "✈️", "topic": "d1-er1-voorzetsels",
+  "generator": "preposition", "interactions": ["choice", "type"],
+  "config": {
+    "frames": {
+      "to": [{ "fr": "J'habite {place}.", "nl": "Ik woon in {place}." }, { "fr": "Je vais {place}.", "nl": "Ik ga naar {place}." }],
+      "from": [{ "fr": "Je viens {place}.", "nl": "Ik kom uit {place}." }]
+    }
+  },
+  "baseXp": 10
 }
 ```
 
@@ -338,7 +345,7 @@ The exercise types the student can pick, as in [EXERCISE-SYSTEM.md](EXERCISE-SYS
 | `generator` | `vocab`, `conjugation`, `preposition`, `template`, `theory`, `mapping`, `reading`, `phrases` | Item source. |
 | `interactions` | list, at least one, unique | `choice`, `truefalse`, `match`, `tiles`, `type`, `sort`, `chat`, `listen`. |
 | `config` | object | Generator settings. |
-| `baseXp` | integer from 1 | XP per correct answer before bonuses. |
+| `baseXp` | integer from 1 | XP of a correct choice answer; an answer earns `round(baseXp × outcome factor × interaction weight)` (see [SESSION.md](SESSION.md#answering)). |
 
 A visible proefwerk needs at least one exercise.
 

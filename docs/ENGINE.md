@@ -25,8 +25,8 @@ function that returns `{ rule, <result> }` per flippable rule, so the answer che
 
 Rule ids are one global namespace shared by all engines: an id names a grammar rule, whichever engine applies it.
 Rule cards in `rules.json` use the same ids, and mistakes are counted per rule id, so ids stay stable once
-published. `ENGINE_RULE_IDS` lists every id of every engine once (type `EngineRuleId`), for checking rule card
-ids (see the TODO in [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#rulesjson)). Each engine also exports its own list:
+published. `ENGINE_RULE_IDS` lists every id of every engine once (type `EngineRuleId`), which content validation
+checks every rule card id against (see [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#rulesjson)). Each engine also exports its own list:
 `CONJUGATION_RULE_IDS`, `PREPOSITION_RULE_IDS` and `ARTICLE_RULE_IDS`. An id used by two engines is in both lists:
 `elision-de` (conjugation and preposition), `country-gender-e`, `country-gender-exceptions` and `country-plural`
 (preposition and article).

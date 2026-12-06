@@ -68,8 +68,8 @@ with `INTERACTION_XP` choice 1, truefalse 0.5, match 0.5 per pair, type 1.5 (dec
 or typo 8, a choice 10, a true/false answer or a pair 5, a diagnosis or wrong answer 0.
 
 **First attempts.** Only an item's first answer in the round returns an `AnswerRecord` (`{ itemKey, outcome, xp,
-rules: item.rules, brokenRules }`) for the progress store; a later answer to the same item earns XP but changes no
-box.
+rules: item.rules, brokenRules }`) for the progress store; a later answer to the same item earns XP in the round
+(`summary`) but returns no record, so it changes no box and adds nothing to the stored XP.
 
 **Repetition.** A first answer that counts as a mistake (`OUTCOME_POLICY[kind].countsAsMistake`) on a single step
 inserts the same step again 3 steps later (at the end when fewer steps follow), once per item. In a match step a
@@ -101,6 +101,9 @@ stateDiagram-v2
 `summary(round)` returns `correct` (first answers that are `exact` or `alternative`), `total` (items answered),
 `xp` (every answer, repeats included) and `weakRules` (rules broken in the round, in the order they were first
 broken).
+
+TODO: the summary's `xp` counts repeated answers, the stored XP (`AnswerRecord.xp`) only first answers, so the
+round summary can show more XP than the totals grow by. Decide which one is right.
 
 ## Feedback model
 
