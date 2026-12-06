@@ -3,7 +3,7 @@
 import type { Exercise, Topic } from '../core/content/schema.ts'
 import { MIN_SEEDS } from '../core/generators/registry.ts'
 import type { PreparedExercise } from '../core/generators/types.ts'
-import { progressOf, type DailyStatus, type LearningState, type Progress } from '../core/progress/index.ts'
+import { progressOf, type BadgeView, type DailyStatus, type Day, type LearningState, type Progress } from '../core/progress/index.ts'
 
 /** The parts of a prepared exercise the home needs. */
 export type HomeExercise = Pick<PreparedExercise, 'exercise' | 'seeds'>
@@ -84,4 +84,36 @@ export function streakText(streak: number): string {
 export function selectionText(boxes: readonly TopicBox[], selected: string | null, proefwerkTitle: string): string {
   const box = boxes.find((candidate) => candidate.topic.id === selected)
   return `Gekozen: ${box === undefined ? proefwerkTitle : box.topic.label}`
+}
+
+const MONTHS = [
+  'januari',
+  'februari',
+  'maart',
+  'april',
+  'mei',
+  'juni',
+  'juli',
+  'augustus',
+  'september',
+  'oktober',
+  'november',
+  'december',
+] as const
+
+/** A calendar day in Dutch, e.g. 5 oktober 2026. */
+export function dayText(day: Day): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return `${date} ${MONTHS[month - 1]} ${year}`
+}
+
+/** The accessible name of a badge square: its name and whether it is earned. */
+export function badgeLabel(badge: BadgeView): string {
+  return `${badge.name}: ${badge.earnedOn === null ? 'nog niet behaald' : 'behaald'}`
+}
+
+/** The line under the badge squares for the tapped badge: what it is for and when it was earned. */
+export function badgeText(badge: BadgeView): string {
+  const state = badge.earnedOn === null ? 'Nog niet behaald.' : `Behaald op ${dayText(badge.earnedOn)}.`
+  return `${badge.name}: ${badge.description} ${state}`
 }

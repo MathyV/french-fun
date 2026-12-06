@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { Rule } from '../../core/content/schema.ts'
-  import type { RoundDaily } from '../../core/progress/index.ts'
+  import type { BadgeView, RoundDaily } from '../../core/progress/index.ts'
   import type { RoundSummary } from '../../core/session/index.ts'
   import { dailyGoalMessage, scoreMessage, weakRuleTitles } from './messages.ts'
 
   let {
     summary,
     daily,
+    badges,
     rules,
     onagain,
     onhome,
@@ -14,6 +15,8 @@
     summary: RoundSummary
     /** What the round did to the daily goal; null when unknown. */
     daily: RoundDaily | null
+    /** Badges this round earned. */
+    badges: readonly BadgeView[]
     rules: ReadonlyMap<string, Rule>
     onagain: () => void
     onhome: () => void
@@ -30,6 +33,16 @@
   <p>{message.text}</p>
   {#if goalLine !== null}
     <p class="goal"><span aria-hidden="true">🔥</span> {goalLine}</p>
+  {/if}
+  {#if badges.length > 0}
+    <div class="badges">
+      <h2>Nieuw behaald!</h2>
+      <ul>
+        {#each badges as badge (badge.key)}
+          <li><span class="badge-icon" aria-hidden="true">{badge.icon}</span> {badge.name}</li>
+        {/each}
+      </ul>
+    </div>
   {/if}
 
   <dl class="figures">
@@ -65,6 +78,32 @@
     background: var(--color-accent-bg);
     color: var(--color-accent-text);
     font-weight: 700;
+  }
+
+  .badges {
+    margin-bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+  }
+
+  .badges h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+  }
+
+  .badges ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.25rem;
+    font-weight: 700;
+  }
+
+  .badge-icon {
+    font-size: 1.25rem;
   }
 
   .figures {

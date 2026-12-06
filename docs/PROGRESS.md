@@ -11,6 +11,7 @@ tests.
 | `store.ts` | `createProgressStore`: loads on first use, records answers and rounds, saves, reports notices |
 | `day.ts` | Local calendar days (`localDay`, `addDays`, `daysBetween`) |
 | `daily.ts` | Daily XP goal and streak: `DAILY_GOAL_XP`, `addDailyXp`, `dailyStatus`, `roundDaily` |
+| `badges.ts` | Badges: `BADGES`, `badgeAnswer`, `badgeRoundEnd`, `badgeViews`, `newBadges` |
 | `leitner.ts` | Spaced repetition: `leitnerUpdate`, `LEITNER_INTERVALS`, `dueDay`, `isDue`, `progressOf`, `masteryOf` |
 
 ## Keys and documents
@@ -19,13 +20,13 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 
 | Key | Document | Current version |
 |---|---|---|
-| `french-fun/global` | Global progress, shared by all proefwerken | 3 |
+| `french-fun/global` | Global progress, shared by all proefwerken | 4 |
 | `french-fun/progress/<schoolyear>/<id>` | Progress of one proefwerk, e.g. `french-fun/progress/2026-2027/proefwerk-1` | 2 |
 | `french-fun/backup/<key>` | The one backup slot of `<key>`: `{ "savedAt": ISO time, "raw": the unreadable value as it was }` | none |
 
 A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round awards whole numbers (see [SESSION.md](SESSION.md#answering)).
 
-### Global, version 3
+### Global, version 4
 
 ```ts
 {
@@ -33,6 +34,12 @@ A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round
   settings: { muted: boolean; autoSpeak: boolean; onlyTyping: boolean }   // empty: false, true, false
   daily: { day: Day; xp: number } | null                                  // empty: null
   streak: { current: number; best: number; last: Day | null }             // empty: 0, 0, null
+  badges: {
+    earned: Record<BadgeKey, Day>                                         // empty: {}
+    run: { current: number; best: number }                                // empty: 0, 0
+    corrected: number                                                     // empty: 0
+    roundEnds: number[]                                                   // empty: [], at most 5
+  }
 }
 ```
 
@@ -42,8 +49,15 @@ which the daily goal was reached, the last of them `streak.last`; `best` is the 
 requires `best >= current`, and `last` to be null exactly when `current` is 0 (see
 [Daily goal and streak](#daily-goal-and-streak)).
 
+`badges` holds what the badges need (see [Badges](#badges)): `earned` the day each badge was earned, by badge key;
+`run` the correct answers in a row now and the longest run (the schema requires `best >= current`); `corrected` the
+mistakes answered correctly when the item came back later in the round; `roundEnds` the end times (milliseconds since
+the epoch) of the last `ROUNDS_IN_HOUR` (5) finished rounds, oldest first.
+
 Migration from version 1: adds `onlyTyping: false`. Migration from version 2: adds `daily: null` and an empty
-streak; earlier days are not counted, as version 2 kept no XP per day.
+streak; earlier days are not counted, as version 2 kept no XP per day. Migration from version 3: adds empty
+`badges`. Runs, corrected mistakes and round times before it are not known; the badges that depend on XP, the
+daily streak or the stored proefwerk progress are earned at the next finished round.
 
 ### Proefwerk, version 2
 
@@ -120,8 +134,9 @@ the key as on first use, with the same notices, and emits `changed`.
 the Leitner rules in `leitner.ts`. The store adds `record.xp` to the proefwerk's `xp` and to the global
 `totalXp`, appends `record.typed.correct` to the typing history of `record.typed.exerciseId` when the record has
 `typed` (an item's first typed answer in a round; the exercise's entry is created with 0 plays when it has none),
-updates the global daily XP and streak with `addDailyXp`, saves both documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId)` counts a play of the
-exercise. `clock` gives the current time: `today` is its local day.
+updates the global daily XP and streak with `addDailyXp` and the badge counters with `badgeAnswer`, saves both
+documents and emits `changed`. `recordRoundEnd(pwKey, exerciseId, end)` counts a play of the exercise and awards
+badges with `badgeRoundEnd` (see [Badges](#badges)). `clock` gives the current time: `today` is its local day.
 
 ## Daily goal and streak
 
@@ -144,6 +159,46 @@ calendar days (`day.ts`).
   midnight), `streak` is the streak after the round and `newBest` says the round made it the longest ever. Reaching
   the goal is exactly what extends the streak, so `goalReachedThisRound` is also the signal that the streak grew.
   The round summary shows a line for it.
+
+## Badges
+
+`badges.ts` defines every badge in `BADGES`: an id, an emoji icon, a Dutch name of one to four words, a one-sentence
+Dutch description and a pure condition `earned(stats)` over `BadgeStats`. A badge is earned once and kept, with
+the day it was earned; nothing takes it away. A badge with scope `proefwerk` is earned separately in every
+proefwerk: its key is `<id>:<pwKey>`, the key of any other badge is its id.
+
+| Icon | Name | Description | Earned when |
+|---|---|---|---|
+| 🎉 | Eerste ronde | Je hebt je eerste ronde helemaal uitgespeeld. | a round is finished |
+| ⭐ | Foutloze ronde | Een hele ronde met elk antwoord in één keer juist. | a finished round has every first answer right |
+| 🎯 | 10 juist op rij | Tien antwoorden na elkaar juist. | `run.best >= 10` |
+| 🚀 | 25 juist op rij | Vijfentwintig antwoorden na elkaar juist, ook over rondes heen. | `run.best >= 25` |
+| ⏱️ | 5 rondes per uur | Vijf rondes uitgespeeld binnen één uur. | the last 5 round ends lie within 60 minutes |
+| 🧭 | Alles geprobeerd | Van elke oefening van een proefwerk minstens één ronde uitgespeeld. | every exercise of the round's proefwerk has a play |
+| 📅 | 7 dagen op rij | Zeven dagen na elkaar je dagdoel gehaald. | `streak.best >= 7` |
+| 🔍 | Foutenjager | Twintig fouten later in de ronde alsnog juist beantwoord. | `corrected >= 20` |
+| 🥉 | 100 XP | In totaal 100 XP verdiend. | `totalXp >= 100` |
+| 🥈 | 500 XP | In totaal 500 XP verdiend. | `totalXp >= 500` |
+| 🥇 | 1000 XP | In totaal 1000 XP verdiend. | `totalXp >= 1000` |
+| 🎓 | Proefwerk-pro | Elk onderwerp van dit proefwerk staat op minstens 25%. | scope `proefwerk`: every topic's progress is at least `MASTERY_BADGE_SHARE` (0.25) |
+
+- **Counters.** `badgeAnswer(badges, outcome, repeat)` runs with every recorded answer: an outcome that does not count
+  as a mistake in `OUTCOME_POLICY` extends `run.current` (and `run.best`), any other ends it. A run goes on over
+  rounds and proefwerken, and every pair of a match step is an answer. A correct `repeat` answer (the item came back
+  after a mistake on its first answer) adds one to `corrected`.
+- **Awarding.** `badgeRoundEnd(global, pwKey, proefwerk, end, now, today)` runs at the end of a finished round, after
+  its play is counted: it appends `now` to `roundEnds` (keeping the last 5) and earns on `today` every badge whose
+  condition holds. `end` (`RoundEnd`) comes from the round screen: `perfect`, and the exercise ids and seeds of the
+  whole proefwerk. A badge whose counter was reached in a round the student stopped is earned at the next finished
+  round.
+- **Alles geprobeerd** counts the exercises the proefwerk has when the round ends. An exercise added later does not
+  take the badge away; until it is earned, a new exercise has to be played too.
+- **Proefwerk-pro** uses the progress share of the topic rings (`progressOf`), not the stricter mastery: proefwerk 1
+  has about 2000 items, and 25% on every topic means about one correct answer per item, some 200 rounds of 10. Every
+  ring at 100% would take four correct answers per item, about 800 rounds.
+- **Showing.** `badgeViews(earned, pwKey)` lists every badge with the day it was earned or null, the global ones and
+  the proefwerk badge of `pwKey`. `newBadges(before, after, pwKey)` lists those earned in between: the round summary
+  compares the start of the round with its end.
 
 ## Spaced repetition
 
@@ -202,7 +257,7 @@ the proefwerk; an item that two exercises share counts once.
   |---|---|---|---|---|---|---|
   | `boxProgress` | 0 | 0 | 0.25 | 0.5 | 0.75 | 1 |
 
-- **Mastery** is the stricter measure for badges: `masteryOf(seeds, progress, topic?)` returns
+- **Mastery** is the stricter measure: `masteryOf(seeds, progress, topic?)` returns
   `{ mastered, total, share }`, with `mastered` the seeds in box `MASTERED_BOX` (4) or higher ("onder de knie").
 
 ### Choosing the seeds of a round

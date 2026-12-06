@@ -3,6 +3,8 @@
 // mutated, so a caller can compare them by identity; callers must not mutate them either.
 import * as v from 'valibot'
 import type { OutcomeKind } from '../checker/policy.ts'
+import { badgeAnswer, badgeRoundEnd } from './badges.ts'
+import type { RoundEnd } from './badges.ts'
 import { addDailyXp } from './daily.ts'
 import { localDay } from './day.ts'
 import type { Day } from './day.ts'
@@ -43,7 +45,8 @@ export interface ProgressStore {
   /** Progress of one proefwerk; `pwKey` is `<schoolyear>/<proefwerk id>`. */
   proefwerk(pwKey: string): ProefwerkProgress
   recordAnswer(pwKey: string, record: AnswerRecord): void
-  recordRoundEnd(pwKey: string, exerciseId: string): void
+  /** Counts a play of the exercise, keeps the round's end time and awards the badges the round earned. */
+  recordRoundEnd(pwKey: string, exerciseId: string, end: RoundEnd): void
   updateSettings(patch: Partial<Settings>): void
   /** Every notice of this session so far, oldest first, including those raised before anyone subscribed. */
   notices(): readonly StorageNotice[]
@@ -81,7 +84,8 @@ interface Entry<T> {
 
 /**
  * Creates the store. `storage` is null when the browser offers none. `applyAnswer` is the spaced-repetition
- * update (leitner.ts); the store itself keeps XP, the daily goal and the streak (daily.ts).
+ * update (leitner.ts); the store itself keeps XP, the daily goal and the streak (daily.ts) and the badges
+ * (badges.ts).
  */
 export function createProgressStore(
   storage: KeyValueStorage | null,
@@ -175,6 +179,7 @@ export function createProgressStore(
         ...globalEntry.value,
         totalXp: globalEntry.value.totalXp + record.xp,
         ...addDailyXp(globalEntry.value, record.xp, today),
+        badges: badgeAnswer(globalEntry.value.badges, record.outcome, record.repeat === true),
       }
       const exercises = record.typed === undefined ? entry.value.exercises : withTyped(entry.value.exercises, record.typed, today)
       commit(entry, { ...entry.value, xp: entry.value.xp + record.xp, items, rules, exercises })
@@ -184,15 +189,21 @@ export function createProgressStore(
       emit({ type: 'changed' })
     },
 
-    recordRoundEnd(pwKey, exerciseId) {
+    recordRoundEnd(pwKey, exerciseId, end) {
       const entry = proefwerkEntry(pwKey)
+      const now = clock()
+      const today = localDay(now)
       const stored = entry.value.exercises[exerciseId]
       const exercises = {
         ...entry.value.exercises,
-        [exerciseId]: { plays: (stored?.plays ?? 0) + 1, last: localDay(clock()), typed: stored?.typed ?? [] },
+        [exerciseId]: { plays: (stored?.plays ?? 0) + 1, last: today, typed: stored?.typed ?? [] },
       }
-      commit(entry, { ...entry.value, exercises })
+      const nextProefwerk = { ...entry.value, exercises }
+      const badges = badgeRoundEnd(globalEntry.value, pwKey, nextProefwerk, end, now, today)
+      commit(entry, nextProefwerk)
+      commit(globalEntry, { ...globalEntry.value, badges })
       save(entry)
+      save(globalEntry)
       emit({ type: 'changed' })
     },
 

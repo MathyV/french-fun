@@ -1,4 +1,18 @@
 // Public API of the progress store. See docs/PROGRESS.md.
+export {
+  BADGES,
+  badgeAnswer,
+  badgeKey,
+  badgeRoundEnd,
+  badgeViews,
+  HOUR_MS,
+  lowestTopicShare,
+  MASTERY_BADGE_SHARE,
+  newBadges,
+  ROUNDS_IN_HOUR,
+  roundsWithinHour,
+} from './badges.ts'
+export type { BadgeDefinition, BadgeStats, BadgeView, RoundEnd } from './badges.ts'
 export { addDailyXp, DAILY_GOAL_XP, dailyStatus, roundDaily } from './daily.ts'
 export type { DailyState, DailyStatus, RoundDaily } from './daily.ts'
 export { addDays, daysBetween, isDay, localDay } from './day.ts'
@@ -15,6 +29,7 @@ export {
   TYPED_HISTORY_LENGTH,
 } from './schema.ts'
 export type {
+  BadgeProgress,
   DailyXp,
   ExerciseProgress,
   GlobalProgress,

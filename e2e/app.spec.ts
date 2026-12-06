@@ -115,6 +115,30 @@ test('the round that reaches the daily goal extends the streak', async ({ page }
   await expect(page.getByText('Reeks: 3 dagen op rij.')).toBeAttached()
 })
 
+test('the first finished round earns a badge, announced in the summary and shown on the home', async ({ page }) => {
+  const key = await keyOf('theorie')
+  await seedChoiceOnly(page, 'theorie', choiceItems(key))
+  await open(page, homeHash)
+  const badge = page.getByRole('button', { name: /^Eerste ronde: / })
+  await expect(badge).toHaveAccessibleName('Eerste ronde: nog niet behaald')
+
+  await page.getByRole('link', { name: /Theorie-quiz/ }).click()
+  await playCorrectly(page, key)
+  const announced = page.locator('.summary .badges')
+  await expect(announced.getByRole('heading', { name: 'Nieuw behaald!' })).toBeVisible()
+  await expect(announced.getByText('Eerste ronde')).toBeVisible()
+  await expect(announced.getByText('Foutloze ronde')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Terug naar het overzicht' }).click()
+  await expect(badge).toHaveAccessibleName('Eerste ronde: behaald')
+  await expect(page.getByRole('button', { name: '25 juist op rij: nog niet behaald' })).toBeVisible()
+  await badge.click()
+  await expect(badge).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText(`Eerste ronde: Je hebt je eerste ronde helemaal uitgespeeld. Behaald op 5 oktober 2026.`)).toBeVisible()
+  // The badges are no topic filters: every exercise stays listed.
+  await expect(page.locator('.overall-button')).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('an answer without its accent is bijna goed and is retyped with the accent bar', async ({ page }) => {
   const key = await keyOf('landen-talen')
   await seedOnlyTyping(page, accentedTypedItems(key))

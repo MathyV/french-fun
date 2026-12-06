@@ -205,7 +205,11 @@ the real content through it.
    French), and the screen shows the pairs right with *Verder*. The board logic is pure, in
    `src/ui/interactions/match.ts`.
 4. **Verder.** `playNext` goes to the next step. After the last one the round is `done`: the screen calls
-   `recordRoundEnd` and shows RoundSummary, with *Nog een ronde* (a new round) and *Terug naar het overzicht*.
+   `recordRoundEnd` with `roundEnd(round, exercises)` (whether the round was perfect, and the exercises and seeds of
+   the proefwerk, for the badges) and shows RoundSummary, with *Nog een ronde* (a new round) and *Terug naar het
+   overzicht*. The summary lists the badges the round earned: `newBadges` compares the earned badges at the start
+   of the round with those at its end. The screen keeps them in `earnedBadges`, the signal for the mascot's
+   celebrating mood.
 
 **Sounds.** The screen calls `sounds.answered` with the answers of each judged step and `sounds.ended` with the
 summary when the round is done (`src/ui/audio/round-sounds.ts`, see [PLAN.md](PLAN.md#motivation-first-avatar--audio)).

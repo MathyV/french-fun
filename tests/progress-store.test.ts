@@ -6,6 +6,7 @@ import type {
   AnswerRecord,
   AnswerUpdate,
   ProgressStore,
+  RoundEnd,
   StorageNotice,
   StoreEvent,
 } from '../src/core/progress/index.ts'
@@ -14,6 +15,11 @@ import { FakeStorage } from './progress-fake-storage.ts'
 const PW = '2026-2027/proefwerk-1'
 const PW_KEY = progressKey(PW)
 const clock = () => new Date(2026, 9, 12, 14, 0)
+
+/** A round end that earns no badge apart from the first round. */
+const END: RoundEnd = { perfect: false, exerciseIds: [], seeds: [] }
+
+const NO_BADGES = { earned: {}, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] }
 
 const ANSWER: AnswerRecord = {
   itemKey: 'vocab:echarpe:nl-fr',
@@ -56,6 +62,7 @@ describe('createProgressStore', () => {
       settings: { muted: false, autoSpeak: true, onlyTyping: false },
       daily: null,
       streak: { current: 0, best: 0, last: null },
+      badges: NO_BADGES,
     })
     expect(store.proefwerk(PW)).toEqual({ xp: 0, items: {}, rules: {}, exercises: {} })
     expect(store.notices()).toEqual([])
@@ -77,6 +84,7 @@ describe('createProgressStore', () => {
       settings: { muted: true, autoSpeak: false, onlyTyping: false },
       daily: null,
       streak: { current: 0, best: 0, last: null },
+      badges: NO_BADGES,
     })
     expect(store.proefwerk(PW).exercises).toEqual({ woordenschat: { plays: 2, last: '2026-10-01', typed: [] } })
     expect(store.notices()).toEqual([])
@@ -146,7 +154,7 @@ describe('recordAnswer', () => {
     for (const correct of results) store.recordAnswer(PW, { ...ANSWER, typed: { exerciseId: 'woordenschat', correct } })
     store.recordAnswer(PW, ANSWER)
     expect(store.proefwerk(PW).exercises).toEqual({ woordenschat: { plays: 0, last: '2026-10-12', typed: results.slice(1) } })
-    store.recordRoundEnd(PW, 'woordenschat')
+    store.recordRoundEnd(PW, 'woordenschat', END)
     expect(store.proefwerk(PW).exercises.woordenschat).toEqual({ plays: 1, last: '2026-10-12', typed: results.slice(1) })
   })
 
@@ -160,9 +168,9 @@ describe('recordRoundEnd and updateSettings', () => {
   it('counts plays per exercise with the local day', () => {
     const storage = new FakeStorage()
     const store = createProgressStore(storage, clock, fakeUpdate())
-    store.recordRoundEnd(PW, 'woordenschat')
-    store.recordRoundEnd(PW, 'woordenschat')
-    store.recordRoundEnd(PW, 'vervoegen')
+    store.recordRoundEnd(PW, 'woordenschat', END)
+    store.recordRoundEnd(PW, 'woordenschat', END)
+    store.recordRoundEnd(PW, 'vervoegen', END)
     expect(store.proefwerk(PW).exercises).toEqual({
       woordenschat: { plays: 2, last: '2026-10-12', typed: [] },
       vervoegen: { plays: 1, last: '2026-10-12', typed: [] },
@@ -203,7 +211,7 @@ describe('notices', () => {
       reason: 'newer-version',
     }
     expect(events).toEqual([{ type: 'notice', notice }])
-    store.recordRoundEnd(PW, 'woordenschat')
+    store.recordRoundEnd(PW, 'woordenschat', END)
     expect(stored(storage, PW_KEY)).toEqual({ version: PROEFWERK_DOC_VERSION, data: store.proefwerk(PW) })
     expect(JSON.parse(storage.data.get(notice.backupKey ?? '') ?? '').raw).toBe(envelope(PROEFWERK_DOC_VERSION + 1, { xp: 1 }))
   })
@@ -231,15 +239,15 @@ describe('notices', () => {
     const storage = new FakeStorage()
     const store = createProgressStore(storage, clock, fakeUpdate())
     storage.failWrites.add(PW_KEY)
-    store.recordRoundEnd(PW, 'woordenschat')
-    store.recordRoundEnd(PW, 'woordenschat')
+    store.recordRoundEnd(PW, 'woordenschat', END)
+    store.recordRoundEnd(PW, 'woordenschat', END)
     expect(store.notices()).toEqual([{ kind: 'save-failed', key: PW_KEY }])
 
     storage.failWrites.clear()
-    store.recordRoundEnd(PW, 'woordenschat')
+    store.recordRoundEnd(PW, 'woordenschat', END)
     expect(stored(storage, PW_KEY)).toEqual({ version: PROEFWERK_DOC_VERSION, data: store.proefwerk(PW) })
     storage.failWrites.add(PW_KEY)
-    store.recordRoundEnd(PW, 'woordenschat')
+    store.recordRoundEnd(PW, 'woordenschat', END)
     expect(store.notices()).toEqual([
       { kind: 'save-failed', key: PW_KEY },
       { kind: 'save-failed', key: PW_KEY },
@@ -314,7 +322,7 @@ describe('reload', () => {
     store.proefwerk(PW)
     storage.data.set(PW_KEY, envelope(PROEFWERK_DOC_VERSION, { xp: 3, items: {}, rules: {}, exercises: {} }))
     store.reload(PW_KEY)
-    store.recordRoundEnd(PW, 'woordenschat')
+    store.recordRoundEnd(PW, 'woordenschat', END)
     expect(stored(storage, PW_KEY)).toEqual({ version: PROEFWERK_DOC_VERSION, data: store.proefwerk(PW) })
     expect(store.proefwerk(PW).xp).toBe(3)
   })
@@ -336,9 +344,9 @@ describe('subscribe', () => {
     const store = createProgressStore(new FakeStorage(), clock, fakeUpdate())
     const events: StoreEvent[] = []
     const unsubscribe = store.subscribe((event) => events.push(event))
-    store.recordRoundEnd(PW, 'woordenschat')
+    store.recordRoundEnd(PW, 'woordenschat', END)
     unsubscribe()
-    store.recordRoundEnd(PW, 'woordenschat')
+    store.recordRoundEnd(PW, 'woordenschat', END)
     expect(events).toEqual([{ type: 'changed' }])
   })
 })

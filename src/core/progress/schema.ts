@@ -4,6 +4,7 @@
 // See docs/PROGRESS.md.
 import * as v from 'valibot'
 import { IdSchema } from '../content/schema.ts'
+import { ROUNDS_IN_HOUR } from './badges.ts'
 import { isDay } from './day.ts'
 import type { VersionedDoc } from './storage.ts'
 
@@ -30,7 +31,7 @@ const XpSchema = v.pipe(v.number(), v.finite(), v.minValue(0))
 const BoxSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(5))
 const ItemKeySchema = v.pipe(v.string(), v.nonEmpty())
 
-// Global progress, shared by all proefwerken: version 3.
+// Global progress, shared by all proefwerken: version 4.
 
 export const SettingsSchema = v.strictObject({
   muted: v.boolean(),
@@ -56,17 +57,34 @@ export const StreakSchema = v.pipe(
   v.check((streak) => (streak.last === null) === (streak.current === 0), 'last is set exactly when current is above 0'),
 )
 
+/** Earned badges and the counters their conditions need (badges.ts). */
+export const BadgeProgressSchema = v.strictObject({
+  /** The day each badge was earned, by stored badge id. */
+  earned: v.record(v.pipe(v.string(), v.nonEmpty()), DaySchema),
+  /** Correct answers in a row, over rounds and proefwerken: the current run and the longest. */
+  run: v.pipe(
+    v.strictObject({ current: CountSchema, best: CountSchema }),
+    v.check((run) => run.best >= run.current, 'best must be at least current'),
+  ),
+  /** Mistakes answered correctly when the item came back later in the round. */
+  corrected: CountSchema,
+  /** End times (ms since the epoch) of the last finished rounds, oldest first. */
+  roundEnds: v.pipe(v.array(CountSchema), v.maxLength(ROUNDS_IN_HOUR)),
+})
+
 export const GlobalProgressSchema = v.strictObject({
   totalXp: XpSchema,
   settings: SettingsSchema,
   /** Null before the first answer. */
   daily: v.nullable(DailyXpSchema),
   streak: StreakSchema,
+  badges: BadgeProgressSchema,
 })
 
 export type Settings = v.InferOutput<typeof SettingsSchema>
 export type DailyXp = v.InferOutput<typeof DailyXpSchema>
 export type Streak = v.InferOutput<typeof StreakSchema>
+export type BadgeProgress = v.InferOutput<typeof BadgeProgressSchema>
 export type GlobalProgress = v.InferOutput<typeof GlobalProgressSchema>
 
 const GlobalProgressV1Schema = v.strictObject({
@@ -79,9 +97,20 @@ const GlobalProgressV2Schema = v.strictObject({
   settings: SettingsSchema,
 })
 
-export const GLOBAL_DOC_VERSION = 3
+const GlobalProgressV3Schema = v.strictObject({
+  totalXp: XpSchema,
+  settings: SettingsSchema,
+  daily: v.nullable(DailyXpSchema),
+  streak: StreakSchema,
+})
+
+export const GLOBAL_DOC_VERSION = 4
 
 const NO_STREAK: Streak = { current: 0, best: 0, last: null }
+
+function noBadges(): BadgeProgress {
+  return { earned: {}, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] }
+}
 
 export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
   key: GLOBAL_KEY,
@@ -96,12 +125,14 @@ export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
       const data = v.parse(GlobalProgressV2Schema, old)
       return { ...data, daily: null, streak: { ...NO_STREAK } }
     },
+    3: (old) => ({ ...v.parse(GlobalProgressV3Schema, old), badges: noBadges() }),
   },
   empty: () => ({
     totalXp: 0,
     settings: { muted: false, autoSpeak: true, onlyTyping: false },
     daily: null,
     streak: { ...NO_STREAK },
+    badges: noBadges(),
   }),
 }
 

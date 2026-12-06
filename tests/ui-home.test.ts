@@ -3,7 +3,10 @@ import type { Exercise, Topic } from '../src/core/content/schema.ts'
 import type { Seed } from '../src/core/generators/types.ts'
 import type { ItemProgress } from '../src/core/progress/index.ts'
 import {
+  badgeLabel,
+  badgeText,
   dailyGoalText,
+  dayText,
   DEFAULT_TOPIC_ICON,
   overallProgress,
   percentText,
@@ -146,5 +149,24 @@ describe('daily goal and streak texts', () => {
     expect(streakText(0)).toBe('Nog geen reeks')
     expect(streakText(1)).toBe('Reeks: 1 dag op rij')
     expect(streakText(5)).toBe('Reeks: 5 dagen op rij')
+  })
+})
+
+describe('badge texts', () => {
+  const badge = { key: 'xp-100', icon: '🥉', name: '100 XP', description: 'In totaal 100 XP verdiend.' }
+
+  it('names a day in Dutch', () => {
+    expect(dayText('2026-10-05')).toBe('5 oktober 2026')
+    expect(dayText('2027-01-31')).toBe('31 januari 2027')
+  })
+
+  it('says in the name whether a badge is earned, not only with colour', () => {
+    expect(badgeLabel({ ...badge, earnedOn: null })).toBe('100 XP: nog niet behaald')
+    expect(badgeLabel({ ...badge, earnedOn: '2026-10-05' })).toBe('100 XP: behaald')
+  })
+
+  it('describes the tapped badge with the day it was earned', () => {
+    expect(badgeText({ ...badge, earnedOn: null })).toBe('100 XP: In totaal 100 XP verdiend. Nog niet behaald.')
+    expect(badgeText({ ...badge, earnedOn: '2026-10-05' })).toBe('100 XP: In totaal 100 XP verdiend. Behaald op 5 oktober 2026.')
   })
 })

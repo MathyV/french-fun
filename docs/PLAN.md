@@ -220,9 +220,12 @@ An on-screen accent bar (`é è ê à â ç ù û î ï ô ë œ`) helps on phon
 - **Progress per topic** (studiewijzer row) as progress rings, i.e. "wat moet ik nog studeren".
 - **Spaced repetition** per item and per rule: mistakes come back sooner.
 - **"Mijn fouten"**: the rules you get wrong most often, each with a "Oefen dit" button.
-- **Badges**, e.g. "Alle oefentypes geprobeerd", "Passé composé-kampioen", "7 dagen op rij", "Foutenjager".
-  TODO: performance achievements, shown with the other achievements: e.g. 10 correct answers in a row, 5 rounds
-  within an hour, a round without mistakes.
+- **Badges**, global over all proefwerken, earned once and kept, each with the day it was earned. The proefwerk
+  home shows them in the section "Achievements" as a second grid of small squares under the topic squares: earned
+  badges in colour, locked ones dimmed with a lock; tapping one shows its name and description under the grid. The
+  round summary of the round that earns badges lists them (icon and name) under *Nieuw behaald!*. Badges are
+  awarded at the end of a finished round. The badges, their conditions and the stored counters are in
+  [PROGRESS.md](PROGRESS.md#badges); mastery of one topic is shown by its square, so there is no badge per topic.
 - **Combo** multiplier for consecutive correct answers. Confetti in moderation.
 
 ### Motivation first: avatar & audio
@@ -257,7 +260,7 @@ The app is meant **first of all as a motivational tool**. Feedback should always
 - **Accessories** are layered later into the empty anchor groups of the drawing: `head` (beret), `eyes`
   (sunglasses) and `neck` (scarf), each with its origin on that spot.
 - **Unlockables:** XP milestones and badges unlock accessories (beret, sunglasses, scarf, …), colours,
-  backgrounds and celebration moves. Some are tied to specific badges (e.g. "Alle oefentypes geprobeerd").
+  backgrounds and celebration moves. Some are tied to specific badges (e.g. "Alles geprobeerd").
   Everything is earned, with no real money and no ads. The avatar and its unlocks are **global** and carry over to every
   proefwerk, so the collection grows through the school year.
 

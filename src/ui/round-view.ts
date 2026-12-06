@@ -7,8 +7,8 @@ import { buildFeedback } from '../core/feedback/index.ts'
 import type { Feedback } from '../core/feedback/index.ts'
 import { ItemsPerRoundSchema } from '../core/generators/index.ts'
 import type { Item, PreparedExercise, Prompt, Rng } from '../core/generators/index.ts'
-import type { AnswerRecord, Day, ProefwerkProgress } from '../core/progress/index.ts'
-import { answer, buildRound, currentStep, next, retype, selectSeeds } from '../core/session/index.ts'
+import type { AnswerRecord, Day, ProefwerkProgress, RoundEnd } from '../core/progress/index.ts'
+import { answer, buildRound, currentStep, next, retype, selectSeeds, summary } from '../core/session/index.ts'
 import type { Response, Round, SingleInteraction } from '../core/session/index.ts'
 import type { MatchPair } from './interactions/match.ts'
 
@@ -234,4 +234,15 @@ export function roundProgress(round: Round): { current: number; total: number; d
   const total = round.steps.length
   const done = round.phase === 'feedback' || round.phase === 'done' ? round.index + 1 : round.index
   return { current: Math.min(round.index + 1, total), total, done: Math.min(done, total) }
+}
+
+/** What the store needs to know about a finished round of a proefwerk with the prepared `exercises`. */
+export function roundEnd(round: Round, exercises: readonly Pick<PreparedExercise, 'exercise' | 'seeds'>[]): RoundEnd {
+  if (round.phase !== 'done') throw new Error('the round is not done')
+  const { correct, total } = summary(round)
+  return {
+    perfect: total > 0 && correct === total,
+    exerciseIds: exercises.map((prepared) => prepared.exercise.id),
+    seeds: exercises.flatMap((prepared) => prepared.seeds),
+  }
 }

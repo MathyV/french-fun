@@ -2,7 +2,7 @@
   import type { Exercise, Topic } from '../core/content/schema.ts'
   import { mulberry32 } from '../core/generators/index.ts'
   import type { PreparedExercise } from '../core/generators/index.ts'
-  import { localDay, roundDaily } from '../core/progress/index.ts'
+  import { localDay, newBadges, roundDaily } from '../core/progress/index.ts'
   import type { AnswerRecord, GlobalProgress } from '../core/progress/index.ts'
   import { summary } from '../core/session/index.ts'
   import type { Response } from '../core/session/index.ts'
@@ -21,6 +21,7 @@
     playNext,
     playRetype,
     roundProgress,
+    roundEnd,
     rulesById,
     startPlay,
     startRound,
@@ -64,6 +65,10 @@
   const bar = $derived(round === undefined ? null : roundProgress(round))
   /** What the finished round did to the daily goal and streak; also the signal for the mascot's proud mood. */
   const daily = $derived(round?.phase === 'done' ? roundDaily(startGlobal, progress.global, localDay(new Date())) : null)
+  /** The badges the finished round earned, for the summary; non-empty is the signal for the mascot's celebrating mood. */
+  const earnedBadges = $derived(
+    round?.phase === 'done' ? newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey) : [],
+  )
 
   function guarded(action: () => void): void {
     try {
@@ -127,7 +132,7 @@
       if (play === null) return
       play = playNext(play)
       if (play.round.phase === 'done') {
-        progress.store.recordRoundEnd(loaded.pwKey, exercise.id)
+        progress.store.recordRoundEnd(loaded.pwKey, exercise.id, roundEnd(play.round, loaded.exercises))
         sounds.ended(summary(play.round))
       }
       mascot =
@@ -172,7 +177,7 @@
     </div>
   {:else if round.phase === 'done'}
     <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} /></div>
-    <RoundSummary summary={summary(round)} {daily} {rules} onagain={newRound} onhome={onBack} />
+    <RoundSummary summary={summary(round)} {daily} badges={earnedBadges} {rules} onagain={newRound} onhome={onBack} />
   {:else if view !== null}
     <div class="top">
       <div class="head-row">

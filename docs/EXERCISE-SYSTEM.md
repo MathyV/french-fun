@@ -211,7 +211,10 @@ and one per question with answers (`choice`), with the slots filled from vocab e
   - the section "Achievements" (the one English word in the UI, chosen as a known motivator): a grid of small
     squares, one per topic with exercise items, each with the topic's `icon` inside a progress ring. The label is the
     square's name and tooltip; the selected topic is named once under the grid, and tapping it again selects all
-    topics;
+    topics. Under it a second grid of squares shows the badges (`src/ui/BadgeGrid.svelte`, see
+    [PROGRESS.md](PROGRESS.md#badges)): earned ones in colour, locked ones dimmed with a 🔒, each named with its state
+    for screen readers. Tapping a badge shows its name, description and the day it was earned under that grid; badges
+    filter nothing;
   - the exercise types as tiles, under the switch *Alleen typen* ("Enkel typen, geen meerkeuze", the global
     setting `onlyTyping`).
 - The student picks **any** type, optionally filtered by topic: selecting a topic shows only the tiles with at

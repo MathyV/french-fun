@@ -12,7 +12,7 @@ import { createProgressStore, leitnerUpdate, PROEFWERK_DOC_VERSION, progressKey 
 import type { AnswerRecord, ProefwerkProgress } from '../src/core/progress/index.ts'
 import { currentStep, summary } from '../src/core/session/index.ts'
 import type { Response, Round } from '../src/core/session/index.ts'
-import { matchResponse, playAnswer, playNext, playRetype, roundSize, rulesById, startPlay, startRound, stepView, type Play } from '../src/ui/round-view.ts'
+import { matchResponse, playAnswer, playNext, playRetype, roundEnd, roundSize, rulesById, startPlay, startRound, stepView, type Play } from '../src/ui/round-view.ts'
 import { FakeStorage } from './progress-fake-storage.ts'
 
 const PREFIX = '../content/'
@@ -174,8 +174,12 @@ function playRound(exercise: Exercise, student: Student, seed: number): { round:
     }
     play = playNext(play)
   }
-  store.recordRoundEnd(PW_KEY, exercise.id)
+  const end = roundEnd(play.round, [prepared])
+  expect(end.perfect).toBe(summary(play.round).correct === summary(play.round).total)
+  expect(end.exerciseIds).toEqual([exercise.id])
+  store.recordRoundEnd(PW_KEY, exercise.id, end)
   expect(store.proefwerk(PW_KEY).exercises[exercise.id]?.plays).toBe(1)
+  expect(store.global().badges.earned['eerste-ronde']).toBe(TODAY)
   // The stored typing history is the round's: every first typed answer, the last ten of them.
   const typed = records.flatMap((record) => (record.typed === undefined ? [] : [record.typed.correct]))
   expect(store.proefwerk(PW_KEY).exercises[exercise.id]?.typed).toEqual(typed.slice(-10))

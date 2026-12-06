@@ -163,6 +163,7 @@ describe('migration of the global document to version 3', () => {
       settings: { muted: false, autoSpeak: true, onlyTyping: true },
       daily: null,
       streak: { current: 0, best: 0, last: null },
+      badges: { earned: {}, run: { current: 0, best: 0 }, corrected: 0, roundEnds: [] },
     })
   })
 
@@ -176,8 +177,8 @@ describe('migration of the global document to version 3', () => {
     const doc = (streak: unknown) =>
       new FakeStorage({
         [GLOBAL_KEY]: JSON.stringify({
-          version: 3,
-          data: { totalXp: 0, settings: { muted: false, autoSpeak: true, onlyTyping: false }, daily: null, streak },
+          version: GLOBAL_DOC_VERSION,
+          data: { ...GLOBAL_DOC.empty(), streak },
         }),
       })
     for (const streak of [

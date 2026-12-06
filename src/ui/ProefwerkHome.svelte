@@ -1,7 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { LoadedEntry } from '../core/content/loader.ts'
-  import { dailyStatus, localDay } from '../core/progress/index.ts'
+  import { badgeViews, dailyStatus, localDay } from '../core/progress/index.ts'
+  import BadgeGrid from './BadgeGrid.svelte'
   import DailyGoal from './DailyGoal.svelte'
   import ExerciseTile from './ExerciseTile.svelte'
   import { overallProgress, tiles, topicBoxes } from './home.ts'
@@ -25,6 +26,7 @@
   const overall = $derived(overallProgress(loaded.exercises, stored))
   const shown = $derived(tiles(loaded.exercises, selected, stored))
   const daily = $derived(dailyStatus(progress.global, localDay(new Date())))
+  const badges = $derived(badgeViews(progress.global.badges.earned, loaded.pwKey))
   /** Coco greets once per proefwerk shown: later progress changes (another tab) do not make it change its words. */
   const greeting = $derived.by(() => {
     const pwKey = loaded.pwKey
@@ -73,6 +75,7 @@
   <section aria-labelledby="topics-heading">
     <h2 id="topics-heading">Achievements</h2>
     <TopicGrid {boxes} {selected} proefwerkTitle={entry.title} onSelect={(topicId) => (selected = topicId)} />
+    <BadgeGrid {badges} />
   </section>
 
   <section aria-labelledby="exercises-heading">
