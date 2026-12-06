@@ -1,6 +1,6 @@
 // Reading and answering the steps of a round the way a student does: through the visible controls.
 import type { Locator, Page } from '@playwright/test'
-import { promptId } from './answer-key.ts'
+import { promptId, resolveAnswer } from './answer-key.ts'
 import type { AnswerKey } from './answer-key.ts'
 import { expect, PROEFWERK } from './fixtures.ts'
 
@@ -46,11 +46,15 @@ export async function shownPromptId(page: Page): Promise<string> {
   return promptId((await french.innerText()).trim(), cueText)
 }
 
+/** The texts of the options of the open question, or null when it is typed. */
+async function shownOptions(page: Page): Promise<string[] | null> {
+  const texts = await page.locator('.question .options button.option .text').allInnerTexts()
+  return texts.length === 0 ? null : texts
+}
+
+/** The correct answer of the open question, told apart from others with the same prompt by its options. */
 export async function expectedAnswer(page: Page, key: AnswerKey): Promise<string> {
-  const id = await shownPromptId(page)
-  const answer = key.answers.get(id)
-  if (answer === undefined) throw new Error(`the answer key has no single answer for "${id}"`)
-  return answer
+  return resolveAnswer(key, await shownPromptId(page), await shownOptions(page))
 }
 
 const fold = (text: string) => text.trim().toLocaleLowerCase('fr')

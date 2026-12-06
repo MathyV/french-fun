@@ -10,9 +10,15 @@ import { promptText } from '../src/ui/interactions/prompt-text.ts'
 
 const CONTENT_ROOT = fileURLToPath(new URL('../content/', import.meta.url))
 
+/** An item a shown prompt can belong to: its answer and, when they do not depend on the round, its options. */
+export interface Candidate {
+  expected: string
+  options: readonly string[] | null
+}
+
 export interface AnswerKey {
-  /** The expected answer of a translate or question prompt, by `promptId` of what the screen shows. */
-  answers: ReadonlyMap<string, string>
+  /** The items a translate or question prompt can belong to, by `promptId` of what the screen shows. */
+  answers: ReadonlyMap<string, readonly Candidate[]>
   /** The right sides of match pairs by their left side. */
   pairs: ReadonlyMap<string, string>
   /** Every item of the exercise's pool. */
@@ -21,7 +27,7 @@ export interface AnswerKey {
 
 /**
  * Identifies a prompt by its visible text: the shown text and, for a translation, its form cue (`mannelijk`), or
- * null. The same text with different answers is ambiguous and left out of the key.
+ * null. Several items can share it; `resolveAnswer` tells them apart by the options shown.
  */
 export function promptId(text: string, cue: string | null): string {
   return cue === null ? text : `${text} (${cue})`
@@ -43,7 +49,7 @@ export async function answerKey(proefwerkId: string, exerciseId: string): Promis
   if (exercise === undefined) throw new Error(`no exercise "${exerciseId}" in ${proefwerkId}`)
   const prepared = prepareExercise(content, exercise)
 
-  const answers = new Map<string, string | null>()
+  const answers = new Map<string, Candidate[]>()
   const pairs = new Map<string, string | null>()
   const add = (map: Map<string, string | null>, id: string, value: string) => {
     map.set(id, map.has(id) && map.get(id) !== value ? null : value)
@@ -54,10 +60,39 @@ export async function answerKey(proefwerkId: string, exerciseId: string): Promis
   for (const seed of prepared.seeds) {
     const item = prepared.build(seed.key, rng)
     items.push({ key: item.key, expected: item.check.expected, interactions: item.interactions })
-    add(answers, idOf(item.prompt), item.check.expected)
+    const id = idOf(item.prompt)
+    const candidate = { expected: item.check.expected, options: item.fixedOptions ?? null }
+    answers.set(id, [...(answers.get(id) ?? []), candidate])
     if (item.pair !== undefined) add(pairs, item.pair.left, item.pair.right)
   }
-  return { answers: unambiguous(answers), pairs: unambiguous(pairs), items }
+  return { answers, pairs: unambiguous(pairs), items }
+}
+
+const fold = (text: string) => text.trim().toLocaleLowerCase('fr')
+
+/**
+ * The answer to the prompt `id`, with `shown` the texts of the options on screen, or null for a typed step.
+ * Candidates that share the prompt are narrowed to those whose fixed options are the ones shown, or whose answer
+ * is among them; throws when no single answer is left.
+ */
+export function resolveAnswer(key: AnswerKey, id: string, shown: readonly string[] | null): string {
+  const all = key.answers.get(id)
+  if (all === undefined) throw new Error(`the answer key has no item with the prompt "${id}"`)
+  let candidates = all
+  if (shown !== null) {
+    const shownSet = new Set(shown.map(fold))
+    const fits = (candidate: Candidate) =>
+      candidate.options === null
+        ? shownSet.has(fold(candidate.expected))
+        : candidate.options.length === shownSet.size && candidate.options.every((option) => shownSet.has(fold(option)))
+    candidates = all.filter(fits)
+  }
+  const expected = new Set(candidates.map((candidate) => candidate.expected))
+  if (expected.size !== 1) {
+    const options = shown === null ? 'a typed step' : `options ${shown.join(', ')}`
+    throw new Error(`the answer key has ${expected.size} answers for "${id}" with ${options}`)
+  }
+  return [...expected][0]!
 }
 
 function unambiguous(map: ReadonlyMap<string, string | null>): Map<string, string> {

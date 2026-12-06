@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
+  // The users' timezone and locale, so "today" and the drawn rounds do not depend on the machine running the tests.
+  use: { timezoneId: 'Europe/Brussels', locale: 'nl-BE' },
   projects: [
     {
       name: 'phone',

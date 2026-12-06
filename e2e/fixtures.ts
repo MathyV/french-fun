@@ -15,8 +15,11 @@ const DIST = fileURLToPath(new URL('../dist-e2e/', import.meta.url))
 export const APP_ORIGIN = 'http://app.test'
 export const BASE_PATH = '/french-fun/'
 
-/** The moment every test runs at: the rng of a round is seeded with it, and "today" follows from it. */
-export const FIXED_NOW = new Date('2026-10-05T10:00:00')
+/**
+ * The moment every test runs at: the rng of a round is seeded with it, and "today" follows from it. An absolute
+ * instant in Brussels time, the browser's timezone (playwright.config.ts), so every machine draws the same rounds.
+ */
+export const FIXED_NOW = new Date('2026-10-05T10:00:00+02:00')
 export const TODAY = '2026-10-05'
 export const YESTERDAY = '2026-10-04'
 
