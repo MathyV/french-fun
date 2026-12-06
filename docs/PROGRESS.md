@@ -110,7 +110,7 @@ in a box is due again a fixed number of local days after it was last answered:
 
 | Box | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| Due after (days) | 0 | 1 | 3 | 7 | 14 |
+| Due after (days) | 0 | 1 | 2 | 4 | 7 |
 
 An item or rule is due when `due <= today`. An item in box 4 or higher counts as mastered (see
 [Progress and mastery](#progress-and-mastery)).

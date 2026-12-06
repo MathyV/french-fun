@@ -13,7 +13,7 @@ export const MAX_BOX = 5
 export const MASTERED_BOX = 4
 
 /** Days from the last answer until an item or rule in each box is due again; box 1 is due the same day. */
-export const LEITNER_INTERVALS: Readonly<Record<number, number>> = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 }
+export const LEITNER_INTERVALS: Readonly<Record<number, number>> = { 1: 0, 2: 1, 3: 2, 4: 4, 5: 7 }
 
 /** The day an item or rule in `box` answered on `today` is due again. */
 export function dueDay(box: number, today: Day): Day {

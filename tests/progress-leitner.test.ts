@@ -32,19 +32,19 @@ function rule(box: number, extra: Partial<RuleProgress> = {}): RuleProgress {
 }
 
 describe('intervals and due days', () => {
-  it('uses 0/1/3/7/14 days for boxes 1 to 5', () => {
-    expect(LEITNER_INTERVALS).toEqual({ 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 })
+  it('uses 0/1/2/4/7 days for boxes 1 to 5', () => {
+    expect(LEITNER_INTERVALS).toEqual({ 1: 0, 2: 1, 3: 2, 4: 4, 5: 7 })
     expect([1, 2, 3, 4, 5].map((box) => dueDay(box, TODAY))).toEqual([
       '2026-10-12',
       '2026-10-13',
-      '2026-10-15',
+      '2026-10-14',
+      '2026-10-16',
       '2026-10-19',
-      '2026-10-26',
     ])
   })
 
   it('counts local calendar days across a month end', () => {
-    expect(dueDay(5, '2026-12-25')).toBe('2027-01-08')
+    expect(dueDay(5, '2026-12-25')).toBe('2027-01-01')
   })
 
   it('rejects a box outside 1 to 5', () => {
@@ -72,12 +72,12 @@ describe('items', () => {
 
   it.each(['exact', 'alternative'] as const)('moves up one box on %s', (outcome) => {
     const next = leitnerUpdate({ items: { [KEY]: item(3) }, rules: {} }, record(outcome), TODAY)
-    expect(next.items[KEY]).toEqual({ box: 4, due: '2026-10-19', last: TODAY, seen: 4, wrong: 1 })
+    expect(next.items[KEY]).toEqual({ box: 4, due: '2026-10-16', last: TODAY, seen: 4, wrong: 1 })
   })
 
   it('stays in box 5 when correct', () => {
     const next = leitnerUpdate({ items: { [KEY]: item(5) }, rules: {} }, record('exact'), TODAY)
-    expect(next.items[KEY]).toMatchObject({ box: 5, due: '2026-10-26' })
+    expect(next.items[KEY]).toMatchObject({ box: 5, due: '2026-10-19' })
   })
 
   it.each(['accent', 'diagnosis', 'typo', 'wrong'] as const)('goes back to box 1 on %s', (outcome) => {
@@ -118,7 +118,7 @@ describe('rules', () => {
   it('moves a rule up one box on a correct answer and counts it right', () => {
     const state: LearningState = { items: {}, rules: { 'noun-gender': rule(2) } }
     const next = leitnerUpdate(state, record('exact', ['noun-gender']), TODAY)
-    expect(next.rules['noun-gender']).toEqual({ box: 3, due: '2026-10-15', last: TODAY, wrong: 1, right: 3 })
+    expect(next.rules['noun-gender']).toEqual({ box: 3, due: '2026-10-14', last: TODAY, wrong: 1, right: 3 })
   })
 
   it('starts an unseen rule answered correctly in box 2', () => {
