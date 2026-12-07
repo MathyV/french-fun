@@ -394,17 +394,21 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       sort: { card: 'actrice', group: 'f', wrong: { m: ['noun-gender'] } },
     })
     expect(build('theory-auto:noun-gender:styliste:f')).toMatchObject({
-      prompt: { text: 'Vul *un* of *une* in: … *styliste* (v.)' },
+      prompt: { text: 'Vul *un* of *une* in: … *styliste* (f.)' },
       check: { expected: 'une' },
-      why: '*styliste* (v.) is vrouwelijk: *une styliste*.',
-      sort: { card: 'styliste (v.)', group: 'f' },
+      why: '*styliste* (f.) is vrouwelijk: *une styliste*.',
+      sort: { card: 'styliste (f.)', group: 'f' },
     })
     expect(build('theory-auto:noun-gender:styliste:m').sort?.card).toBe('styliste (m.)')
   })
 
   it('keeps the French word in its own case at the start of the explanation', () => {
-    expect(build('theory-auto:noun-gender:allemand-taal').why).toBe("*allemand* is mannelijk en begint met een klinker: *l'allemand*.")
+    expect(build('theory-auto:noun-gender:neige').why).toBe('*neige* is vrouwelijk: *la neige*.')
     expect(build('theory-auto:noun-gender:allemand-inwoner:m').why).toBe('*Allemand* is mannelijk: *un Allemand*.')
+  })
+
+  it('leaves languages out: always masculine, and written like their inhabitants', () => {
+    expect(prepared.seeds.some((seed) => seed.key.startsWith('theory-auto:noun-gender:allemand-taal'))).toBe(false)
   })
 
   it("asks le, la or l' before a noun learnt with le, la or l', the rule of l' being elision", () => {

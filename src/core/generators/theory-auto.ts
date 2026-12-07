@@ -329,8 +329,11 @@ const NOUN_GENDER_GROUPS: readonly SortGroup[] = [
   { id: 'f', label: 'vrouwelijk' },
 ]
 
-/** The mark after a noun whose two forms are written alike (un or une élève), so the card names one of them. */
-const FORM_MARK: Readonly<Record<NounForm, string>> = { m: 'm.', f: 'v.' }
+/**
+ * The mark after a noun whose two forms are written alike (un or une élève), so the card names one of them. It
+ * follows the French word, so it uses the French abbreviations: masculin, féminin.
+ */
+const FORM_MARK: Readonly<Record<NounForm, string>> = { m: 'm.', f: 'f.' }
 
 /** One noun-gender question's word: the noun, and with `feminine` the form asked. */
 interface GenderWord {
@@ -338,9 +341,12 @@ interface GenderWord {
   form: NounForm | null
 }
 
-/** The id parts of a noun's questions: one for a noun with one form, one per form for a noun with `feminine`. */
+/**
+ * The id parts of a noun's questions: one for a noun with one form, one per form for a noun with `feminine`. A
+ * plural noun has no gender to choose, and a language (always masculine, written like its inhabitant) is left out.
+ */
 function genderIds(noun: Noun): string[][] {
-  if (noun.number === 'pl') return []
+  if (noun.number === 'pl' || noun.kind === 'language') return []
   return noun.feminine === undefined ? [[noun.id]] : NOUN_FORMS.map((form) => [noun.id, form])
 }
 
