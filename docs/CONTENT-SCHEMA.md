@@ -344,7 +344,7 @@ rule id, which links a mistake to its card.
 | `title` | mixed text | Card title. |
 | `summary` | mixed text | The rule in one or two sentences. |
 | `examples` | list, at least one | `{ "fr", "nl" }`: a French example (text) and a Dutch note (mixed text). |
-| `exceptions` | list of text, optional | Exceptions as shown on the card. |
+| `exceptions` | list of text, optional | French words or short French phrases that are exceptions to the rule, shown as a French list on the card. An explanation in Dutch goes in an example's `nl`. |
 | `related` | list of rule ids, optional | Other cards to show; not the rule itself. |
 | `questions` | list, optional | Theory questions, see below. |
 | `topic` | topic id, optional | Studiewijzer row the rule belongs to. |

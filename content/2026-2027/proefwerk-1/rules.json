@@ -882,10 +882,11 @@
       {
         "fr": "le pull, la montre",
         "nl": "medeklinker: *le* en *la* blijven staan"
+      },
+      {
+        "fr": "le haricot, la hache",
+        "nl": "aangeblazen *h*: *le* en *la* blijven staan, ook al begint het woord met een *h*"
       }
-    ],
-    "exceptions": [
-      "Voor een aangeblazen h blijft le of la staan, ook al begint het woord met een h: le haricot."
     ],
     "related": [
       "noun-gender",
