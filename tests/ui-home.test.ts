@@ -14,6 +14,7 @@ import {
   overallProgress,
   percentText,
   questLabel,
+  questCountParts,
   questProgressText,
   selectionText,
   streakText,
@@ -272,6 +273,8 @@ describe('quest texts', () => {
   it('shows the progress, or that the quest is done with its reward', () => {
     expect(questProgressText(quest)).toBe('2/3')
     expect(questProgressText({ ...quest, count: 3, done: true })).toBe('Gehaald! +20 XP')
+    expect(questCountParts(quest)).toEqual(['2/3'])
+    expect(questCountParts({ ...quest, count: 3, done: true })).toEqual(['✓ Gehaald!', '+20 XP'])
   })
 
   it('reads the task, the progress and the reward to a screen reader', () => {

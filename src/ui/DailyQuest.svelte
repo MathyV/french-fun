@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { QuestView } from '../core/progress/index.ts'
-  import { questLabel, questProgressText } from './home.ts'
+  import { questCountParts, questLabel } from './home.ts'
 
   /** Today's quest as one compact line: its icon, the task and the progress, or a check mark once it is done. */
   let { quest }: { quest: QuestView } = $props()
@@ -10,7 +10,10 @@
   <span class="icon" aria-hidden="true">{quest.icon}</span>
   <span class="text" aria-hidden="true"><span class="label">Dagopdracht</span> {quest.text}</span>
   <!-- Done shows a check mark and the word, not a colour alone. -->
-  <span class="count" aria-hidden="true">{quest.done ? '✓ ' : ''}{questProgressText(quest)}</span>
+  <!-- The count may wrap between its parts on a narrow screen, so the label beside it keeps its room. -->
+  <span class="count" aria-hidden="true">
+    {#each questCountParts(quest) as part, index (index)}{index > 0 ? ' ' : ''}<span class="part">{part}</span>{/each}
+  </span>
   <span class="visually-hidden">{questLabel(quest)}</span>
 </p>
 
@@ -30,9 +33,10 @@
     font-size: 1.25rem;
   }
 
+  /* Never narrower than its longest word, so on a narrow screen the count wraps instead. */
   .text {
     flex: 1;
-    min-width: 0;
+    min-width: min-content;
   }
 
   .label {
@@ -45,8 +49,12 @@
 
   .count {
     font-weight: 700;
-    white-space: nowrap;
+    text-align: end;
     font-variant-numeric: tabular-nums;
+  }
+
+  .part {
+    white-space: nowrap;
   }
 
   .done {

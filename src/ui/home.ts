@@ -207,6 +207,11 @@ export function questProgressText(quest: QuestView): string {
   return quest.done ? `Gehaald! +${quest.reward} XP` : `${quest.count}/${quest.goal}`
 }
 
+/** The progress of today's quest in the parts that stay on one line each: a check mark with "Gehaald!" and the reward, or "2/3". */
+export function questCountParts(quest: QuestView): string[] {
+  return quest.done ? ['✓ Gehaald!', `+${quest.reward} XP`] : [questProgressText(quest)]
+}
+
 /** The screen-reader text of today's quest. */
 export function questLabel(quest: QuestView): string {
   const state = quest.done ? `gehaald, +${quest.reward} XP verdiend` : `${quest.count} van ${quest.goal}, beloning ${quest.reward} XP`
