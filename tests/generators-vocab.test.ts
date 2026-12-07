@@ -192,8 +192,8 @@ describe('vocab generator on the fixture', () => {
       card: 'écharpe',
       group: 'f',
       groups: [
-        { id: 'm', label: 'un (mannelijk)' },
-        { id: 'f', label: 'une (vrouwelijk)' },
+        { id: 'm', label: '*un* (mannelijk)' },
+        { id: 'f', label: '*une* (vrouwelijk)' },
       ],
       wrong: { m: ['noun-gender'] },
     })

@@ -1,5 +1,6 @@
 <script lang="ts">
   import MixedText from '../MixedText.svelte'
+  import { plainText } from '../../core/content/mixed-text.ts'
   import { tick } from 'svelte'
   import type { SortGroup } from '../../core/generators/index.ts'
   import type { SortResult } from '../round-view.ts'
@@ -81,7 +82,7 @@
     board = next
     const at = next.placed[card]
     if (next.selected === card) announcement = `${cards[card]} gekozen. Kies nu de groep waar het bij hoort.`
-    else if (at !== null && at !== undefined) announcement = `${cards[card]} ligt nu bij ${groups[at]?.label}.`
+    else if (at !== null && at !== undefined) announcement = `${cards[card]} ligt nu bij ${plainText(groups[at]?.label ?? '')}.`
     else announcement = `${cards[card]} ligt weer bij de kaarten.`
   }
 
@@ -224,7 +225,7 @@
       <section
         class="group"
         class:over={drag?.over?.kind === 'group' && drag.over.index === index}
-        aria-label={group.label}
+        aria-label={plainText(group.label)}
         bind:this={groupElements[index]}
       >
         <button
@@ -233,10 +234,10 @@
           class:ready={board.selected !== null && !locked}
           data-group={index}
           disabled={locked}
-          aria-label={board.selected === null || locked ? group.label : `Leg ${cards[board.selected]} bij ${group.label}`}
+          aria-label={board.selected === null || locked ? plainText(group.label) : `Leg ${cards[board.selected]} bij ${plainText(group.label)}`}
           onclick={(event) => ongroup(event, index)}
         >
-          {group.label}
+          <MixedText text={group.label} />
         </button>
         <ul class="placed">
           {#each groupCards(index) as card (card)}
@@ -249,7 +250,7 @@
                 {#if result.ok}
                   <span class="verdict"><span aria-hidden="true">✔</span> Goed</span>
                 {:else}
-                  <span class="verdict"><span aria-hidden="true">✘</span> Hoort bij: <strong>{result.correct}</strong></span>
+                  <span class="verdict"><span aria-hidden="true">✘</span> Hoort bij: <strong><MixedText text={result.correct} /></strong></span>
                   {#if result.why !== undefined}
                     <span class="why"><MixedText text={result.why} /></span>
                   {/if}

@@ -16,6 +16,7 @@ import {
 } from '../src/core/engine/index.ts'
 import type { ArticleKind, ConjugationRequest, DerivationStep, EngineRuleId, PlaceDirection, Subject, SubjectPronoun } from '../src/core/engine/index.ts'
 import { textParts } from '../src/core/content/mixed-text.ts'
+import { unmarkedFrenchSpelling } from './support/french-markup.ts'
 import { appliedExplanation, DIAGNOSABLE_RULE_IDS } from '../src/core/feedback/applied.ts'
 import type { AppliedContext } from '../src/core/feedback/applied.ts'
 import { ALL_PROEFWERKEN } from './support/real-content.ts'
@@ -59,17 +60,17 @@ const honduras: Country = { ...(word('portugal') as Country), id: 'honduras', fr
 /** Rule, label, the correct derivation, the sentence and what the item shows besides the derivation. */
 const EXAMPLES: readonly [string, string, () => readonly DerivationStep[], string, AppliedContext?][] = [
   ['prep-country-vs-city', 'Portugal', () => prep('portugal', 'to'), '*Portugal* is een land en geen stad, dus niet *à* maar *au Portugal*.'],
-  ['country-gender-e', 'Royaume-Uni (to)', () => prep('royaume-uni', 'to'), '*Royaume-Uni* eindigt niet op -e, dus het is mannelijk: *au Royaume-Uni*.'],
-  ['country-gender-e', 'Belgique (article)', () => article('belgique', 'definite'), '*Belgique* eindigt op -e, dus het is vrouwelijk: *la Belgique*.'],
-  ['country-gender-exceptions', 'Mexique (to)', () => prep('mexique', 'to'), '*Mexique* eindigt op -e, maar is een uitzondering: *le Mexique*, dus *au Mexique*.'],
-  ['country-gender-exceptions', 'Mexique (article)', () => article('mexique', 'definite'), '*Mexique* eindigt op -e, maar is een uitzondering: *le Mexique*.'],
+  ['country-gender-e', 'Royaume-Uni (to)', () => prep('royaume-uni', 'to'), '*Royaume-Uni* eindigt niet op *-e*, dus het is mannelijk: *au Royaume-Uni*.'],
+  ['country-gender-e', 'Belgique (article)', () => article('belgique', 'definite'), '*Belgique* eindigt op *-e*, dus het is vrouwelijk: *la Belgique*.'],
+  ['country-gender-exceptions', 'Mexique (to)', () => prep('mexique', 'to'), '*Mexique* eindigt op *-e*, maar is een uitzondering: *le Mexique*, dus *au Mexique*.'],
+  ['country-gender-exceptions', 'Mexique (article)', () => article('mexique', 'definite'), '*Mexique* eindigt op *-e*, maar is een uitzondering: *le Mexique*.'],
   ['country-plural', 'Pays-Bas (to)', () => prep('pays-bas', 'to'), '*Pays-Bas* is meervoud: *les Pays-Bas*, dus *aux Pays-Bas*.'],
   ['prep-masculine-vowel', 'Irak (to)', () => prep('irak', 'to'), '*Irak* is mannelijk, maar begint met een klinker, dus *en Irak*.'],
   [
     'prep-masculine-vowel',
     'Honduras (aspirated h)',
     () => placePreposition({ place: honduras, direction: 'to' }).steps,
-    '*Honduras* begint met een aangeblazen h, en die telt als medeklinker: *au Honduras*.',
+    '*Honduras* begint met een aangeblazen *h*, en die telt als medeklinker: *au Honduras*.',
   ],
   ['prep-du-masculine', 'Portugal (from)', () => prep('portugal', 'from'), '*Portugal* is mannelijk: *de* + *le* wordt *du*, dus *du Portugal*.'],
   ['prep-des-plural', 'Pays-Bas (from)', () => prep('pays-bas', 'from'), '*Pays-Bas* is meervoud: *de* + *les* wordt *des*, dus *des Pays-Bas*.'],
@@ -126,17 +127,17 @@ const EXAMPLES: readonly [string, string, () => readonly DerivationStep[], strin
   ],
   ['person-form', 'elle se lève', () => conj('se-lever', 'present', { pronoun: 'elle' }), '*elle* gebruikt de vorm van *il*: *lève*.'],
   ['person-form', 'je me lève', () => conj('se-lever', 'present', { pronoun: 'je' }), 'Bij *je* hoort *lève*.'],
-  ['stem-acheter', 'je me lève', () => conj('se-lever', 'present', { pronoun: 'je' }), '*se lever* is van het type *acheter*: bij *je* wordt de e een è, dus *lève*.'],
-  ['stem-acheter', 'nous nous levons', () => conj('se-lever', 'present', { pronoun: 'nous' }), '*se lever* is van het type *acheter*, maar bij *nous* blijft de e: *levons*.'],
-  ['stem-repeter', 'tu préfères', () => conj('preferer', 'present', { pronoun: 'tu' }), '*préférer* is van het type *répéter*: bij *tu* wordt de é een è, dus *préfères*.'],
-  ['stem-payer', "il s'ennuie", () => conj('s-ennuyer', 'present', { pronoun: 'il' }), "*s'ennuyer* is van het type *payer*: bij *il* wordt de y een i, dus *ennuie*."],
-  ['stem-appeler', "je m'appelle", () => conj('s-appeler', 'present', { pronoun: 'je' }), "*s'appeler* is van het type *appeler*: bij *je* verdubbelt de l, dus *appelle*."],
-  ['spelling-ger', 'nous mangeons', () => conj('manger', 'present', { pronoun: 'nous' }), 'Bij *nous* komt er een e na de g, zodat de g zacht blijft: *mangeons*.'],
+  ['stem-acheter', 'je me lève', () => conj('se-lever', 'present', { pronoun: 'je' }), '*se lever* is van het type *acheter*: bij *je* wordt de *e* een *è*, dus *lève*.'],
+  ['stem-acheter', 'nous nous levons', () => conj('se-lever', 'present', { pronoun: 'nous' }), '*se lever* is van het type *acheter*, maar bij *nous* blijft de *e*: *levons*.'],
+  ['stem-repeter', 'tu préfères', () => conj('preferer', 'present', { pronoun: 'tu' }), '*préférer* is van het type *répéter*: bij *tu* wordt de *é* een *è*, dus *préfères*.'],
+  ['stem-payer', "il s'ennuie", () => conj('s-ennuyer', 'present', { pronoun: 'il' }), "*s'ennuyer* is van het type *payer*: bij *il* wordt de *y* een *i*, dus *ennuie*."],
+  ['stem-appeler', "je m'appelle", () => conj('s-appeler', 'present', { pronoun: 'je' }), "*s'appeler* is van het type *appeler*: bij *je* verdubbelt de *l*, dus *appelle*."],
+  ['spelling-ger', 'nous mangeons', () => conj('manger', 'present', { pronoun: 'nous' }), 'Bij *nous* komt er een *e* na de *g*, zodat de *g* zacht blijft: *mangeons*.'],
   [
     'spelling-cer',
     'nous commençons',
     () => conjugate([...verbs, commencer], { verb: commencer, tense: 'present', subject: { pronoun: 'nous' } }).steps,
-    'Bij *nous* wordt de c een ç, zodat de c zacht blijft: *commençons*.',
+    'Bij *nous* wordt de *c* een *ç*, zodat de *c* zacht blijft: *commençons*.',
   ],
   [
     'reflexive-pronoun',
@@ -195,8 +196,8 @@ const EXAMPLES: readonly [string, string, () => readonly DerivationStep[], strin
     () => conj('se-lever', 'passe-compose', { pronoun: 'il' }, 'pas'),
     "*Ne* staat vóór het wederkerend voornaamwoord: *ne s'*.",
   ],
-  ['elision-je', "j'habite", () => conj('habiter', 'present', { pronoun: 'je' }), "*habite* begint met een stomme h, dus *j'habite*."],
-  ['elision-ne', "je n'habite pas", () => conj('habiter', 'present', { pronoun: 'je' }, 'pas'), "*habite* begint met een stomme h, dus *n'habite*."],
+  ['elision-je', "j'habite", () => conj('habiter', 'present', { pronoun: 'je' }), "*habite* begint met een stomme *h*, dus *j'habite*."],
+  ['elision-ne', "je n'habite pas", () => conj('habiter', 'present', { pronoun: 'je' }, 'pas'), "*habite* begint met een stomme *h*, dus *n'habite*."],
   ['elision-reflexive', "je m'appelle", () => conj('s-appeler', 'present', { pronoun: 'je' }), "*appelle* begint met een klinker, dus *m'appelle*."],
   ['elision-reflexive', 'je me lève', () => conj('se-lever', 'present', { pronoun: 'je' }), "*lève* begint met een medeklinker, dus geen *m'*: *me lève*."],
 ]
@@ -230,9 +231,11 @@ describe('appliedExplanation', () => {
     expect(appliedExplanation(rule, steps(), context)).toBe(sentence)
   })
 
-  it('marks every French word of the derivation it names', () => {
+  it('marks every French word of the derivation it names, and every French ending and letter', () => {
     for (const [rule, , steps, , context] of EXAMPLES) {
-      expect(unmarkedFrench(appliedExplanation(rule, steps(), context) ?? '', steps()), rule).toEqual([])
+      const sentence = appliedExplanation(rule, steps(), context) ?? ''
+      expect(unmarkedFrench(sentence, steps()), rule).toEqual([])
+      expect(unmarkedFrenchSpelling(sentence), `${rule}: ${sentence}`).toEqual([])
     }
   })
 
@@ -290,6 +293,7 @@ describe('appliedExplanation', () => {
           const label = `${rule} in ${steps.map((s) => s.output).join(' ')}`
           expect(sentence, label).toMatch(/^\S.*\.$/)
           expect(unmarkedFrench(sentence ?? '', steps), `${label}: ${sentence}`).toEqual([])
+          expect(unmarkedFrenchSpelling(sentence ?? ''), `${label}: ${sentence}`).toEqual([])
           sentences++
         }
       }

@@ -1,6 +1,8 @@
 // Dutch text with French words marked between asterisks.
 import { describe, expect, it } from 'vitest'
 import { fr, frenchParts, markupIssue, plainText, textParts } from '../src/core/content/mixed-text.ts'
+import { unmarkedFrenchSpelling } from './support/french-markup.ts'
+import { ALL_PROEFWERKEN } from './support/real-content.ts'
 
 describe('mixed text', () => {
   it('splits a text into its Dutch and French parts', () => {
@@ -32,5 +34,22 @@ describe('mixed text', () => {
     expect(fr("j'habite")).toBe("*j'habite*")
     expect(`Bij ${fr('je')} hoort ${fr('amuse')}.`).toBe('Bij *je* hoort *amuse*.')
     for (const bad of ['', ' je', 'je ', 'a*b']) expect(() => fr(bad), JSON.stringify(bad)).toThrow()
+  })
+})
+
+describe('the mixed texts of the content', () => {
+  it('mark every French ending, letter and function word, also those spelt like a Dutch word', () => {
+    for (const content of ALL_PROEFWERKEN) {
+      const texts = [
+        ...content.rules.flatMap((rule) => [
+          rule.title,
+          rule.summary,
+          ...rule.examples.map((example) => example.nl),
+          ...(rule.questions ?? []).flatMap((q) => [q.q, q.tip, q.why ?? '']),
+        ]),
+        ...content.texts.flatMap((text) => text.questions.flatMap((q) => [q.q, q.why, q.tip ?? ''])),
+      ]
+      expect(texts.filter((text) => unmarkedFrenchSpelling(text).length > 0)).toEqual([])
+    }
   })
 })

@@ -77,7 +77,10 @@ export interface Distractor {
   facts?: Readonly<Record<string, string>>
 }
 
-/** A group of a sort step: `id` is what an item's sort names, `label` what the student reads. */
+/**
+ * A group of a sort step: `id` is what an item's sort names, `label` what the student reads, a Dutch text with its
+ * French words marked (src/core/content/mixed-text.ts).
+ */
 export interface SortGroup {
   id: string
   label: string

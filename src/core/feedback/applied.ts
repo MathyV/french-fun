@@ -79,16 +79,16 @@ const GENDER: Readonly<Record<string, string>> = { m: 'mannelijk', f: 'vrouwelij
 const NUMBER: Readonly<Record<string, string>> = { sg: 'enkelvoud', pl: 'meervoud' }
 const SOUND: Readonly<Record<string, string>> = {
   vowel: 'een klinker',
-  'mute-h': 'een stomme h',
-  'aspirated-h': 'een aangeblazen h',
+  'mute-h': 'een stomme *h*',
+  'aspirated-h': 'een aangeblazen *h*',
   consonant: 'een medeklinker',
 }
 
 const STEM: Readonly<Record<string, { type: string; letter: (stem: string) => string; change: (letter: string) => string }>> = {
-  [C.stemAcheter]: { type: 'acheter', letter: () => 'e', change: () => 'wordt de e een è' },
-  [C.stemRepeter]: { type: 'répéter', letter: () => 'é', change: () => 'wordt de é een è' },
-  [C.stemPayer]: { type: 'payer', letter: () => 'y', change: () => 'wordt de y een i' },
-  [C.stemAppeler]: { type: 'appeler', letter: (stem) => stem.slice(-1), change: (letter) => `verdubbelt de ${letter}` },
+  [C.stemAcheter]: { type: 'acheter', letter: () => 'e', change: () => 'wordt de *e* een *è*' },
+  [C.stemRepeter]: { type: 'répéter', letter: () => 'é', change: () => 'wordt de *é* een *è*' },
+  [C.stemPayer]: { type: 'payer', letter: () => 'y', change: () => 'wordt de *y* een *i*' },
+  [C.stemAppeler]: { type: 'appeler', letter: (stem) => stem.slice(-1), change: (letter) => `verdubbelt de ${fr(letter)}` },
 }
 
 const SENTENCES: Readonly<Partial<Record<EngineRuleId, Sentence>>> = {
@@ -128,8 +128,8 @@ const SENTENCES: Readonly<Partial<Record<EngineRuleId, Sentence>>> = {
   [C.stemRepeter]: (s, steps) => stemChange(s, steps),
   [C.stemPayer]: (s, steps) => stemChange(s, steps),
   [C.stemAppeler]: (s, steps) => stemChange(s, steps),
-  [C.spellingGer]: (_s, steps) => `Bij *nous* komt er een e na de g, zodat de g zacht blijft: ${fr(presentForm(steps))}.`,
-  [C.spellingCer]: (_s, steps) => `Bij *nous* wordt de c een ç, zodat de c zacht blijft: ${fr(presentForm(steps))}.`,
+  [C.spellingGer]: (_s, steps) => `Bij *nous* komt er een *e* na de *g*, zodat de *g* zacht blijft: ${fr(presentForm(steps))}.`,
+  [C.spellingCer]: (_s, steps) => `Bij *nous* wordt de *c* een *ç*, zodat de *c* zacht blijft: ${fr(presentForm(steps))}.`,
   [C.reflexivePronoun]: (s, steps) => {
     const subject = stepOf(steps, C.subjectPerson)
     if (subject === undefined) return `${fr(join(reflexive(steps), s.input))} is een wederkerend werkwoord: vergeet ${fr(reflexive(steps))} niet.`
@@ -190,7 +190,7 @@ function exceptionSentence(s: DerivationStep, steps: Steps): string {
 }
 
 function endingText(s: DerivationStep): string {
-  return fact(s, 'ending') === 'e' ? 'eindigt op -e' : 'eindigt niet op -e'
+  return fact(s, 'ending') === 'e' ? 'eindigt op *-e*' : 'eindigt niet op *-e*'
 }
 
 /** `text` and, when the answer is another phrase than the one `text` ends with, `, dus` and the answer. */
@@ -212,7 +212,7 @@ function stemChange(s: DerivationStep, steps: Steps): string {
   const subject = fr(subjectOf(steps))
   const form = fr(presentForm(steps))
   if (s.applied) return `${verb} is van het type ${fr(type)}: bij ${subject} ${change(letter(s.input))}, dus ${form}.`
-  return `${verb} is van het type ${fr(type)}, maar bij ${subject} blijft de ${letter(s.input)}: ${form}.`
+  return `${verb} is van het type ${fr(type)}, maar bij ${subject} blijft de ${fr(letter(s.input))}: ${form}.`
 }
 
 /** The preposition or article with the place or noun, as in the answer: au Royaume-Uni, d'Italie, l'écharpe. */

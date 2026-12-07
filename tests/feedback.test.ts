@@ -79,7 +79,7 @@ describe('buildFeedback: typed answers', () => {
         { text: 've', mark: false },
       ],
     })
-    expect(feedback.explanation).toEqual(['*se lever* is van het type *acheter*: bij *je* wordt de e een è, dus *lève*.'])
+    expect(feedback.explanation).toEqual(['*se lever* is van het type *acheter*: bij *je* wordt de *e* een *è*, dus *lève*.'])
     expect(feedback.cards[0].id).toBe('stem-acheter')
   })
 
@@ -260,7 +260,7 @@ describe('buildFeedback: the rule applied to the item', () => {
     const item = placeItem('royaume-uni', 'to')
     const feedback = buildFeedback(item, typed(item, 'en'), rules)
     expect(feedback.verdict).toBe('fout')
-    expect(feedback.explanation[0]).toBe('*Royaume-Uni* eindigt niet op -e, dus het is mannelijk: *au Royaume-Uni*.')
+    expect(feedback.explanation[0]).toBe('*Royaume-Uni* eindigt niet op *-e*, dus het is mannelijk: *au Royaume-Uni*.')
     expect(feedback.explanation).not.toContain(rules.get('country-gender-e')?.summary)
     expect(feedback.cards.map((card) => card.id)).toEqual(['country-gender-e'])
   })
@@ -313,6 +313,6 @@ describe('buildFeedback: the rule applied to the item', () => {
   it('Mexique with en: the exception applied to Mexique', () => {
     const item = placeItem('mexique', 'to')
     const feedback = buildFeedback(item, typed(item, 'en'), rules)
-    expect(feedback.explanation[0]).toBe('*Mexique* eindigt op -e, maar is een uitzondering: *le Mexique*, dus *au Mexique*.')
+    expect(feedback.explanation[0]).toBe('*Mexique* eindigt op *-e*, maar is een uitzondering: *le Mexique*, dus *au Mexique*.')
   })
 })

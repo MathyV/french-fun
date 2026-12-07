@@ -153,16 +153,22 @@ theory and reading questions (`q`, `tip`, `why`); other fields reject it
 ([CONTENT-SCHEMA.md](CONTENT-SCHEMA.md#general-rules)).
 
 - **Mark** every French word, phrase or sentence: words and forms (*se lever*, *lève*), places with their
-  preposition or article (*au Royaume-Uni*), French grammar terms (*passé composé*, *être*), and labels, titles and
-  quotes from a reading text (`Kijk bij *Prix*`).
+  preposition or article (*au Royaume-Uni*), French grammar terms (*passé composé*, *être*, *accent grave*), and
+  labels, titles and quotes from a reading text (`Kijk bij *Prix*`).
+- **Also words spelt like a Dutch word**: French *en*, *de*, *à*, *le*, *la*, *des*, *on*, *me*, *te*, *ne*, *pas*,
+  *je* are marked like any other French word (`dan gebruik je *en*`), since unmarked they read as Dutch. The same
+  word used as Dutch stays plain (`Kijk naar de zin en kies.`). Judge each occurrence by hand.
+- **Also endings and letters** of French spelling: `eindigt op *-e*`, `de *-e*-regel`, `*-er* wordt *-é*`,
+  `*+es* voor vrouwelijk meervoud`, `de *e* wordt een *è*`, `een stomme *h*`, `verdubbelt de *l*`.
 - **One part per phrase**: `*au Royaume-Uni*`, not `*au* *Royaume-Uni*`. A French sentence keeps its own
   punctuation inside (`*Je viens de France.*`); the punctuation of the Dutch sentence stays outside.
-- **Not marked**: letters and endings (*-e*, *de e wordt een è*), numbers, and Dutch words, also where French spells
-  them the same: Dutch *en* and *de* stay plain, French *en* and *de* are marked. A French quote replaces quotation
-  marks: `*Je vais à Portugal* is juist.`, not `"Je vais à Portugal" is juist.`.
+- **Not marked**: numbers, Dutch words, person names and place names written as in Dutch (*Portugal*, *Canada*).
+  A French quote replaces quotation marks: `*Je vais à Portugal* is juist.`, not `"Je vais à Portugal" is juist.`.
 
-Sentences the app builds itself (the applied explanation, the theory questions of `theory-auto`) mark their French
-words the same way.
+Sentences the app builds itself (the applied explanation, the theory questions of `theory-auto`, the sort group
+labels) mark their French words, endings and letters the same way. A test over the content and over the generated
+sentences finds unmarked endings, letters and French function words that are no Dutch words (`tests/support/french-markup.ts`);
+French words spelt like Dutch ones need the author's judgement.
 
 ## Rules that commonly bite
 

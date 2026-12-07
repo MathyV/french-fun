@@ -119,12 +119,12 @@ function stepOf<S extends DerivationStep>(steps: readonly S[], rule: string): S 
 /** The first sound of the next word, as the elision steps name it. */
 const SOUND_NL: Partial<Record<StepReason, string>> = {
   vowel: 'een klinker',
-  'mute-h': 'een stomme h',
-  'aspirated-h': 'een aangeblazen h',
+  'mute-h': 'een stomme *h*',
+  'aspirated-h': 'een aangeblazen *h*',
   consonant: 'een medeklinker',
 }
 
-/** "habite begint met een stomme h, dus j'." from an elision step. */
+/** "habite begint met een stomme *h*, dus j'." from an elision step. */
 function elisionWhy(step: DerivationStep): string {
   const sound = SOUND_NL[step.because]
   if (sound === undefined) throw new Error(`step "${step.rule}" is no elision step`)
@@ -153,8 +153,8 @@ function auxiliaryStep(conjugation: Conjugation): DerivationStep {
 
 /** The groups of the auxiliary family's sort: the answers themselves. */
 const AUXILIARY_GROUPS: readonly SortGroup[] = [
-  { id: 'avoir', label: 'avoir' },
-  { id: 'être', label: 'être' },
+  { id: 'avoir', label: '*avoir*' },
+  { id: 'être', label: '*être*' },
 ]
 
 /** The subject of the auxiliary question's example: il needs no gender for the participle. */
@@ -235,7 +235,7 @@ const agreement: Family = {
       expected,
       distractors,
       derivation: correct.steps.filter((s) => s.part === 'participle' || AUXILIARY_RULES.has(s.rule)),
-      why: `${fr(pronoun)} is ${GENDER_NL[gender]} ${NUMBER_NL[number]}, dus ${ending === '' ? 'komt er niets bij' : `komt er -${ending} bij`}.`,
+      why: `${fr(pronoun)} is ${GENDER_NL[gender]} ${NUMBER_NL[number]}, dus ${ending === '' ? 'komt er niets bij' : `komt er ${fr(`-${ending}`)} bij`}.`,
     }
   },
 }
@@ -247,9 +247,9 @@ const PLURAL_WORD = 'meervoud'
 
 /** The groups of the country-gender family's sort: the answers, with the definite article each one takes. */
 const COUNTRY_GENDER_GROUPS: readonly SortGroup[] = [
-  { id: 'mannelijk', label: 'le (mannelijk)' },
-  { id: 'vrouwelijk', label: 'la (vrouwelijk)' },
-  { id: 'meervoud', label: 'les (meervoud)' },
+  { id: 'mannelijk', label: '*le* (mannelijk)' },
+  { id: 'vrouwelijk', label: '*la* (vrouwelijk)' },
+  { id: 'meervoud', label: '*les* (meervoud)' },
 ]
 
 function countryOf(content: ProefwerkContent, ids: readonly string[]): Country {
@@ -302,7 +302,7 @@ const countryGender: Family = {
     if (rule === ARTICLE_RULES.countryPlural) {
       why = `${name} staat in het meervoud: ${fr(correct.phrase)}.`
     } else {
-      const ends = stepOf(correct.steps, ARTICLE_RULES.countryGenderE).facts.ending === 'e' ? 'eindigt op -e' : 'eindigt niet op -e'
+      const ends = stepOf(correct.steps, ARTICLE_RULES.countryGenderE).facts.ending === 'e' ? 'eindigt op *-e*' : 'eindigt niet op *-e*'
       why =
         rule === ARTICLE_RULES.countryGenderExceptions
           ? `${name} ${ends}, maar is een uitzondering: ${fr(correct.phrase)}.`
@@ -654,7 +654,7 @@ const FAMILIES: Readonly<Record<TheoryAutoFamily, Family>> = {
 }
 
 /** Neutral hint before the elided form: the sound after the gap decides. */
-const ELISION_TIP = 'Kijk naar de eerste letter van het woord direct na het gat: een klinker, een stomme h of een medeklinker?'
+const ELISION_TIP = 'Kijk naar de eerste letter van het woord direct na het gat: een klinker, een stomme *h* of een medeklinker?'
 
 /**
  * The first tip of each family. The question asks about the rule of its own card, which states the answer, so the
@@ -670,8 +670,8 @@ export const THEORY_AUTO_TIPS: Readonly<Record<TheoryAutoFamily, string>> = {
   'elision-ne': ELISION_TIP,
   'elision-reflexive': ELISION_TIP,
   'noun-gender':
-    'Met welk lidwoord heb je het woord geleerd? Het einde kan helpen: denk aan woorden op -tion, -té of -ette. Begint het woord met een klinker of een stomme h?',
-  'elision-article': 'Kijk naar de eerste letter van het woord: een klinker, een stomme h of een medeklinker? En is het woord mannelijk of vrouwelijk?',
+    'Met welk lidwoord heb je het woord geleerd? Het einde kan helpen: denk aan woorden op *-tion*, *-té* of *-ette*. Begint het woord met een klinker of een stomme *h*?',
+  'elision-article': 'Kijk naar de eerste letter van het woord: een klinker, een stomme *h* of een medeklinker? En is het woord mannelijk of vrouwelijk?',
 }
 
 /**

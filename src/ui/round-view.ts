@@ -255,7 +255,7 @@ export interface PairResult {
 export interface SortResult {
   /** The id of the group the student put the card into. */
   group: string
-  /** The label of the group the card belongs in. */
+  /** The label of the group the card belongs in, a mixed text. */
   correct: string
   ok: boolean
   /** Why the card belongs there, for a wrong card whose item explains its answer. */

@@ -436,8 +436,8 @@ function senseCue(pool: Pool, entry: Entry): string | null {
 
 /** The groups of a noun's sort: its gender, named by the indefinite article. */
 const GENDER_GROUPS: readonly SortGroup[] = [
-  { id: 'm', label: 'un (mannelijk)' },
-  { id: 'f', label: 'une (vrouwelijk)' },
+  { id: 'm', label: '*un* (mannelijk)' },
+  { id: 'f', label: '*une* (vrouwelijk)' },
 ]
 
 /**

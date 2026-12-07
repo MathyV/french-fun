@@ -10,6 +10,7 @@ import { checkExercise, GENERATOR_MODULES, MIN_SEEDS, mulberry32, prepareExercis
 import { THEORY_AUTO_TIPS } from '../src/core/generators/theory-auto.ts'
 import type { TheoryAutoFamily } from '../src/core/generators/theory-auto.ts'
 import type { Item } from '../src/core/generators/index.ts'
+import { unmarkedFrenchSpelling } from './support/french-markup.ts'
 import { TEST_GENERATORS } from './support/test-generator.ts'
 
 function load(glob: Record<string, string>, prefix: string): ProefwerkContent {
@@ -140,7 +141,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
     }
   })
 
-  it('marks the French words of every question and explanation: the words of the derivation, the answer and the options', () => {
+  it('marks the French words, endings and letters of every question and explanation: the words of the derivation, the answer and the options', () => {
     const wordsOf = (text: string): string[] => text.toLowerCase().match(/\p{L}+'?/gu) ?? []
     // French words that are Dutch words too, as the Dutch text uses them.
     const DUTCH_HOMOGRAPHS = new Set(['de', 'en'])
@@ -161,6 +162,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
           .flatMap((part) => wordsOf(part.text))
           .filter((word) => word.length >= 2 && !DUTCH_HOMOGRAPHS.has(word) && french.has(word))
         expect(unmarked, `${seed.key}: ${text}`).toEqual([])
+        expect(unmarkedFrenchSpelling(text), `${seed.key}: ${text}`).toEqual([])
       }
     }
   })
@@ -237,8 +239,8 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       card: 'se lever',
       group: 'être',
       groups: [
-        { id: 'avoir', label: 'avoir' },
-        { id: 'être', label: 'être' },
+        { id: 'avoir', label: '*avoir*' },
+        { id: 'être', label: '*être*' },
       ],
       wrong: { avoir: ['pc-auxiliary-pronominal'] },
     })
@@ -250,9 +252,9 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       card: 'Mexique',
       group: 'mannelijk',
       groups: [
-        { id: 'mannelijk', label: 'le (mannelijk)' },
-        { id: 'vrouwelijk', label: 'la (vrouwelijk)' },
-        { id: 'meervoud', label: 'les (meervoud)' },
+        { id: 'mannelijk', label: '*le* (mannelijk)' },
+        { id: 'vrouwelijk', label: '*la* (vrouwelijk)' },
+        { id: 'meervoud', label: '*les* (meervoud)' },
       ],
       wrong: { vrouwelijk: ['country-gender-exceptions'], meervoud: ['country-plural'] },
     })
@@ -265,7 +267,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       prompt: { text: 'Vul de juiste vorm van het voltooid deelwoord in: *Elles sont* … (*partir*)' },
       check: { expected: 'parties' },
       rules: ['pc-agreement-etre'],
-      why: '*elles* is vrouwelijk meervoud, dus komt er -es bij.',
+      why: '*elles* is vrouwelijk meervoud, dus komt er *-es* bij.',
     })
     expect(item.distractors.map((d) => d.text).sort()).toEqual(['parti', 'partie', 'partis'])
     const keys = prepared.seeds.map((s) => s.key)
@@ -285,7 +287,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
         { text: 'mannelijk', rules: ['country-gender-e'] },
         { text: 'meervoud', rules: ['country-plural'] },
       ],
-      why: '*Belgique* eindigt op -e, dus vrouwelijk.',
+      why: '*Belgique* eindigt op *-e*, dus vrouwelijk.',
     })
     expect(build('theory-auto:country-gender:mexique')).toMatchObject({
       check: { expected: 'mannelijk' },
@@ -294,7 +296,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
         { text: 'vrouwelijk', rules: ['country-gender-exceptions'] },
         { text: 'meervoud', rules: ['country-plural'] },
       ],
-      why: '*Mexique* eindigt op -e, maar is een uitzondering: *le Mexique*.',
+      why: '*Mexique* eindigt op *-e*, maar is een uitzondering: *le Mexique*.',
     })
     expect(build('theory-auto:country-gender:pays-bas')).toMatchObject({
       check: { expected: 'meervoud' },
@@ -341,7 +343,7 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       check: { expected: "j'" },
       rules: ['elision-je'],
       distractors: [{ text: 'je', rules: ['elision-je'] }],
-      why: "*habite* begint met een stomme h, dus *j'*.",
+      why: "*habite* begint met een stomme *h*, dus *j'*.",
     })
     expect(build('theory-auto:elision-ne:s-amuser')).toMatchObject({
       prompt: { text: "Vul *ne* of *n'* in: *Je* … *m'amuse pas*" },

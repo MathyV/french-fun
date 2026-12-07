@@ -34,8 +34,8 @@ Cross-file checks live in `src/core/content/validate.ts`.
   three files. Topic ids, rule ids, mapping ids and exercise ids are each unique within their own list. Theory question ids
   are unique across all rules of a proefwerk; reading question ids are unique within their text.
 - **Text** fields are non-empty and have no leading or trailing whitespace.
-- **Dutch text with French words** marks each French word, phrase or sentence with asterisks:
-  `"Bij *je* hoort *amuse*."`. The app shows the marked parts in italics, read out as French. Only the fields
+- **Dutch text with French words** marks each French word, phrase or sentence with asterisks, also a French word
+  spelt like a Dutch one and a French ending or letter: `"Bij *je* hoort *amuse*."`, `"eindigt op *-e*"`. The app shows the marked parts in italics, read out as French. Only the fields
   marked *mixed text* below accept the markup (`title`, `summary` and `examples[].nl` of a rule card; `q`, `tip`
   and `why` of a theory or reading question); every other text field rejects `*`. The validator rejects
   unbalanced markup: an unclosed `*`, an empty part (`**`) or a part that starts or ends with a space. How to mark
@@ -375,8 +375,8 @@ direction without giving the answer (*Wat gebeurt er met het lidwoord van een vr
 about its own rule card, so the app shows the tip instead of the card, which would all but state the answer (see
 [FEEDBACK-AND-EXPLANATIONS.md](FEEDBACK-AND-EXPLANATIONS.md)). The validator reports a tip that names the answer of
 a `type` question (without its `prefix`), or the answer of a `choice` question unless the tip names every other
-option too (*Avoir of être?*), compared as whole words without accents and case; the Dutch words *en* and *de* do
-not count as the answer. A true/false tip cannot be checked: make sure it does not settle the statement.
+option too (*Avoir of être?*), compared as whole words without accents and case; *en* and *de* count as the answer only
+where the tip marks them as French. A true/false tip cannot be checked: make sure it does not settle the statement.
 
 A `type` question may have `prefix`: French text the app shows in front of the input, so the student types only the
 rest. It makes clear what the answer starts with, such as the subject of a form to conjugate:

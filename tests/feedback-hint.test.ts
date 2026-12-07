@@ -85,6 +85,12 @@ describe('hintExplanation', () => {
     expect(hintExplanation(item, rules).cards).toHaveLength(1)
   })
 
+  it('reads the French word en, marked in a summary, as the answer', () => {
+    const item: Item = { ...allemagne, derivation: [], rules: ['country-gender-e'] }
+    const rules = cards(card('country-gender-e', 'Het geslacht', 'Kijk naar de laatste letter en beslis. Dan kies je *en*.', ['la Norvège']))
+    expect(hintExplanation(item, rules).cards[0]?.summary).toBe('Kijk naar de laatste letter en beslis.')
+  })
+
   it("shows the item's own tip instead of any card", () => {
     const rules = cards(card('country-gender-e', 'Het geslacht van een land', 'Kijk naar de laatste letter.', ['la Norvège']))
     const item: Item = { ...allemagne, derivation: [], rules: ['country-gender-e'], tip: 'Kijk goed naar de zin.' }
@@ -117,6 +123,12 @@ describe('tipGivesAway', () => {
   it('does not read the Dutch words en and de as the answer', () => {
     expect(tipGivesAway('Kijk naar de letter en beslis.', ['en'], [])).toBe(false)
     expect(tipGivesAway('Kijk naar de letter.', ['de'], [])).toBe(false)
+  })
+
+  it('reads the French words en and de, marked in the tip, as the answer', () => {
+    expect(tipGivesAway('Je gebruikt *en*, zoals bij een vrouwelijk land.', ['en'], [])).toBe(true)
+    expect(tipGivesAway('Kies je *de* of *du*?', ['de'], ['du'])).toBe(false)
+    expect(tipGivesAway('Kies je *de* of het andere?', ['de'], ['du'])).toBe(true)
   })
 })
 

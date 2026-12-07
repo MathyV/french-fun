@@ -83,7 +83,7 @@ export async function answerKey(proefwerkId: string, exerciseId: string): Promis
     if (id !== null) answers.set(id, [...(answers.get(id) ?? []), candidate])
     if (item.pair !== undefined) add(pairs, item.pair.left, item.pair.right)
     const sort = item.sort
-    if (sort !== undefined) add(groups, sort.card, sort.groups.find((group) => group.id === sort.group)?.label ?? '')
+    if (sort !== undefined) add(groups, sort.card, plainText(sort.groups.find((group) => group.id === sort.group)?.label ?? ''))
   }
   return { answers, pairs: unambiguous(pairs), groups: unambiguous(groups), items }
 }

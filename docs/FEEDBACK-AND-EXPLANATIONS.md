@@ -127,23 +127,25 @@ The fields behind each part are in [SESSION.md](SESSION.md#feedback-model).
 
 ## 3a. French words in Dutch text
 
-French words inside a Dutch text are shown in italics, so the student sees at once which words are French: in the
+French words inside a Dutch text are shown in italics, so the student sees at once which words are French, also
+those spelt like a Dutch word (*en*, *de*, *le*) and French endings and letters (*-e*, *+es*, een stomme *h*): in the
 applied explanation (*Royaume-Uni* and *au Royaume-Uni* in the sentence above, *tu*, *je* and *amuse* in *Jij
 schreef de vorm van tu. Bij je hoort amuse.*), the gloss of a chosen option, an item's `why`, the titles of the
 "Zo kom je eraan" steps, the rule cards (title, summary, the Dutch notes of the examples), the tips, the prompt of
-a theory or reading question, the sort explanation, the rule titles of the round summary, *Mijn fouten* and the
-rule round. A French prompt or answer is French as a whole and is not marked.
+a theory or reading question, the sort group labels (*un* (mannelijk), *être*) and the sort explanation, the rule
+titles of the round summary, *Mijn fouten* and the rule round. A French prompt or answer is French as a whole and is not marked.
 
 All these texts are plain strings with the French parts between asterisks (`Bij *je* hoort *amuse*.`), one
 representation for content and generated text (`src/core/content/mixed-text.ts`):
 
 - content authors write the markup in the Dutch fields ([CONTENT-PIPELINE.md](CONTENT-PIPELINE.md#dutch-text-with-french-words)),
   and the validator rejects unbalanced markup;
-- code that builds a sentence wraps every French word, form or phrase it inserts with `fr()`, which refuses an
+- code that builds a sentence wraps every French word, form, phrase, ending or letter it inserts with `fr()`, which refuses an
   empty value, a value with surrounding spaces or one containing `*`: the applied explanation, the person-form
   sentence and the gloss (`src/core/feedback/`), the questions, explanations and tips of `theory-auto`, and the
-  meaning of a reply (`phrases`). Tests check that no French word of the derivation is left unmarked in an applied
-  sentence (every place, noun and conjugation of proefwerk 1) or in a `theory-auto` question;
+  meaning of a reply (`phrases`). Tests check that no French word of the derivation, no French ending or letter and no French
+  function word that is no Dutch word is left unmarked in an applied sentence (every place, noun and conjugation of
+  proefwerk 1), in a `theory-auto` question or in the content;
 - `textParts` splits a text into its Dutch and French parts and throws on broken markup; `plainText` drops the
   markup. The tips compare words with the markup ignored and split a summary into sentences only outside a French
   part.
@@ -167,7 +169,8 @@ and otherwise the rule card of every rule the item practises, in the order of `i
 - the word asked about: the infinitive of a conjugation (and its forms, by the stem without its last two letters
   when the infinitive has 5 letters or more, so *lève* for *lever*), the words of a gap sentence (the place), the
   French word of a French to Dutch question;
-- the whole answer as a word sequence, such as *en* or *à + le*.
+- the whole answer as a word sequence, such as *en* or *à + le*; in the card's Dutch text *en* and *de* count only
+  in a French part, as the Dutch words are spelt the same.
 
 A card is left out when a derivation step of its rule yields the whole answer, or works on the same part of the
 answer as such a step (the preposition: *en voor een vrouwelijk land*, and with an elided *d'* also *de uit een

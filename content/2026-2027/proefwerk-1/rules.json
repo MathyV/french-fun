@@ -46,15 +46,15 @@
   {
     "id": "country-gender-e",
     "title": "Is een land mannelijk of vrouwelijk?",
-    "summary": "Eindigt de naam van een land op -e, dan is het land vrouwelijk (*la*). Eindigt het op een andere letter, dan is het mannelijk (*le*).",
+    "summary": "Eindigt de naam van een land op *-e*, dan is het land vrouwelijk (*la*). Eindigt het op een andere letter, dan is het mannelijk (*le*).",
     "examples": [
       {
         "fr": "la Norvège",
-        "nl": "eindigt op -e: vrouwelijk"
+        "nl": "eindigt op *-e*: vrouwelijk"
       },
       {
         "fr": "le Danemark",
-        "nl": "eindigt niet op -e: mannelijk"
+        "nl": "eindigt niet op *-e*: mannelijk"
       }
     ],
     "exceptions": [
@@ -73,8 +73,8 @@
       {
         "id": "er1-geslacht-op-e",
         "kind": "choice",
-        "q": "Een land dat eindigt op -e is meestal ...",
-        "tip": "Denk aan een land dat je goed kent en dat op -e eindigt. Welk lidwoord krijgt het?",
+        "q": "Een land dat eindigt op *-e* is meestal ...",
+        "tip": "Denk aan een land dat je goed kent en dat op *-e* eindigt. Welk lidwoord krijgt het?",
         "a": "vrouwelijk",
         "options": [
           "vrouwelijk",
@@ -88,7 +88,7 @@
         "q": "Is *le Maroc* mannelijk of vrouwelijk?",
         "tip": "Het lidwoord staat al in de vraag. Wat vertelt dat lidwoord je?",
         "a": "mannelijk",
-        "why": "*Maroc* eindigt niet op -e, dus het is mannelijk."
+        "why": "*Maroc* eindigt niet op *-e*, dus het is mannelijk."
       },
       {
         "id": "er1-geslacht-turquie",
@@ -96,19 +96,19 @@
         "q": "*Turquie* is vrouwelijk.",
         "tip": "Kijk naar de laatste letter van *Turquie*. En staat het land op het lijstje uitzonderingen?",
         "a": true,
-        "why": "*Turquie* eindigt op -e: *la Turquie*."
+        "why": "*Turquie* eindigt op *-e*: *la Turquie*."
       }
     ],
     "topic": "d1-er1-voorzetsels"
   },
   {
     "id": "country-gender-exceptions",
-    "title": "Uitzonderingen op de -e-regel",
-    "summary": "Een paar landen eindigen op -e en zijn toch mannelijk. Die moet je vanbuiten kennen: ze krijgen *au* en *du*, zoals andere mannelijke landen.",
+    "title": "Uitzonderingen op de *-e*-regel",
+    "summary": "Een paar landen eindigen op *-e* en zijn toch mannelijk. Die moet je vanbuiten kennen: ze krijgen *au* en *du*, zoals andere mannelijke landen.",
     "examples": [
       {
         "fr": "Mon oncle travaille au Mexique.",
-        "nl": "*Mexique* eindigt op -e, maar is mannelijk: *au*"
+        "nl": "*Mexique* eindigt op *-e*, maar is mannelijk: *au*"
       },
       {
         "fr": "Ce riz vient du Cambodge.",
@@ -131,16 +131,16 @@
       {
         "id": "er1-uitzondering-mexique",
         "kind": "truefalse",
-        "q": "*Le Mexique* is vrouwelijk, want het eindigt op -e.",
-        "tip": "Ga het lijstje uitzonderingen op de -e-regel eens af in je hoofd.",
+        "q": "*Le Mexique* is vrouwelijk, want het eindigt op *-e*.",
+        "tip": "Ga het lijstje uitzonderingen op de *-e*-regel eens af in je hoofd.",
         "a": false,
         "why": "*Mexique* is een uitzondering: het is mannelijk, dus *au Mexique*."
       },
       {
         "id": "er1-uitzondering-welk",
         "kind": "choice",
-        "q": "Welk land is een uitzondering op de -e-regel?",
-        "tip": "Een uitzondering eindigt op -e, maar gedraagt zich anders dan de andere landen op -e. Welk land doet dat?",
+        "q": "Welk land is een uitzondering op de *-e*-regel?",
+        "tip": "Een uitzondering eindigt op *-e*, maar gedraagt zich anders dan de andere landen op *-e*. Welk land doet dat?",
         "a": "le Zimbabwe",
         "options": [
           "le Zimbabwe",
@@ -153,7 +153,7 @@
         "id": "er1-uitzondering-mozambique",
         "kind": "type",
         "q": "Vul het voorzetsel in: *Je vais ... Mozambique.*",
-        "tip": "Eerst de hamvraag: is *Mozambique* mannelijk of vrouwelijk? Pas op, de -e-regel heeft uitzonderingen. Daarna kies je het voorzetsel voor 'naar'.",
+        "tip": "Eerst de hamvraag: is *Mozambique* mannelijk of vrouwelijk? Pas op, de *-e*-regel heeft uitzonderingen. Daarna kies je het voorzetsel voor 'naar'.",
         "a": "au",
         "why": "*Le Mozambique* is mannelijk (uitzondering), dus *au*."
       }
@@ -568,7 +568,7 @@
   {
     "id": "elision-de",
     "title": "*de* wordt *d'* voor een klinker",
-    "summary": "Begint het woord na *de* met een klinker of een stomme h, dan wordt *de* ingekort tot *d'* en schrijf je het zonder spatie vast. Dat geldt bij landen en steden (*je viens d'Italie*) en in de *passé récent* (*je viens d'arriver*).",
+    "summary": "Begint het woord na *de* met een klinker of een stomme *h*, dan wordt *de* ingekort tot *d'* en schrijf je het zonder spatie vast. Dat geldt bij landen en steden (*je viens d'Italie*) en in de *passé récent* (*je viens d'arriver*).",
     "examples": [
       {
         "fr": "Mon prof vient d'Allemagne.",
@@ -869,7 +869,7 @@
   {
     "id": "elision-article",
     "title": "*le* en *la* worden *l'* voor een klinker",
-    "summary": "Begint het woord met een klinker of een stomme h, dan worden *le* en *la* ingekort tot *l'*: *l'écharpe*, *l'accessoire*. *Les*, *un* en *une* worden nooit ingekort.",
+    "summary": "Begint het woord met een klinker of een stomme *h*, dan worden *le* en *la* ingekort tot *l'*: *l'écharpe*, *l'accessoire*. *Les*, *un* en *une* worden nooit ingekort.",
     "examples": [
       {
         "fr": "l'écharpe",
@@ -989,7 +989,7 @@
   {
     "id": "elision-reflexive",
     "title": "*me*, *te*, *se* worden *m'*, *t'*, *s'*",
-    "summary": "Begint het werkwoord met een klinker of een stomme h, dan verliezen *me*, *te* en *se* hun e: *m'*, *t'*, *s'*. *Nous* en *vous* veranderen niet.",
+    "summary": "Begint het werkwoord met een klinker of een stomme *h*, dan verliezen *me*, *te* en *se* hun *e*: *m'*, *t'*, *s'*. *Nous* en *vous* veranderen niet.",
     "examples": [
       {
         "fr": "Je m'informe sur la météo.",
@@ -997,7 +997,7 @@
       },
       {
         "fr": "Il s'habille vite.",
-        "nl": "*habiller* begint met een stomme h"
+        "nl": "*habiller* begint met een stomme *h*"
       },
       {
         "fr": "Vous vous amusez ?",
@@ -1026,7 +1026,7 @@
         "id": "er2-elisie-nous",
         "kind": "truefalse",
         "q": "*Nous* wordt *n'* voor een klinker: *n'amusons*.",
-        "tip": "Welke voornaamwoorden kunnen hun e verliezen? Kijk hoe *nous* eindigt.",
+        "tip": "Welke voornaamwoorden kunnen hun *e* verliezen? Kijk hoe *nous* eindigt.",
         "a": false,
         "why": "Alleen *me*, *te* en *se* worden ingekort. Je zegt *nous nous amusons*."
       },
@@ -1034,7 +1034,7 @@
         "id": "er2-elisie-je",
         "kind": "type",
         "q": "Vul in: *Je … habille.*",
-        "tip": "Welk voornaamwoord hoort bij *je*? En met welke letter begint *habille*: is die h stom?",
+        "tip": "Welk voornaamwoord hoort bij *je*? En met welke letter begint *habille*: is die *h* stom?",
         "a": "m'"
       }
     ],
@@ -1043,11 +1043,11 @@
   {
     "id": "elision-je",
     "title": "*je* wordt *j'* voor een klinker",
-    "summary": "Begint het woord na *je* met een klinker of een stomme h, dan wordt *je* ingekort tot *j'*. Je schrijft het zonder spatie vast aan het volgende woord.",
+    "summary": "Begint het woord na *je* met een klinker of een stomme *h*, dan wordt *je* ingekort tot *j'*. Je schrijft het zonder spatie vast aan het volgende woord.",
     "examples": [
       {
         "fr": "J'habite à Gand.",
-        "nl": "*habiter* begint met een stomme h"
+        "nl": "*habiter* begint met een stomme *h*"
       },
       {
         "fr": "J'ai fait du kayak.",
@@ -1080,7 +1080,7 @@
         "id": "er2-elisie-je-vul-in",
         "kind": "type",
         "q": "Vul *je* of *j'* in: *… habite à Bruxelles.*",
-        "tip": "Kijk naar het woord na het gat: met welke letter begint het, en is die h stom?",
+        "tip": "Kijk naar het woord na het gat: met welke letter begint het, en is die *h* stom?",
         "a": "J'"
       },
       {
@@ -1097,11 +1097,11 @@
   {
     "id": "elision-ne",
     "title": "*ne* wordt *n'* voor een klinker",
-    "summary": "In een ontkenning wordt *ne* ingekort tot *n'* als het woord erna met een klinker of een stomme h begint. Kijk naar het woord direct na *ne*: bij een wederkerend werkwoord is dat het voornaamwoord.",
+    "summary": "In een ontkenning wordt *ne* ingekort tot *n'* als het woord erna met een klinker of een stomme *h* begint. Kijk naar het woord direct na *ne*: bij een wederkerend werkwoord is dat het voornaamwoord.",
     "examples": [
       {
         "fr": "Je n'habite pas à Paris.",
-        "nl": "*habite* begint met een stomme h"
+        "nl": "*habite* begint met een stomme *h*"
       },
       {
         "fr": "Nous n'allons pas nous raser.",
@@ -1141,7 +1141,7 @@
       {
         "id": "er2-elisie-ne-habiller",
         "kind": "truefalse",
-        "q": "In *ils ne s'habillent pas* wordt *ne* *n'*, want *habillent* begint met een h.",
+        "q": "In *ils ne s'habillent pas* wordt *ne* *n'*, want *habillent* begint met een *h*.",
         "tip": "Welk woord staat in deze zin direct na *ne*? Daar moet je naar kijken.",
         "a": false,
         "why": "Na *ne* komt *s'*, niet het werkwoord. *S'* is een medeklinker, dus *ne* blijft *ne*."
@@ -1207,7 +1207,7 @@
         "id": "er2-negatie-volgorde",
         "kind": "choice",
         "q": "Welke zin is juist?",
-        "tip": "Het wederkerend voornaamwoord blijft aan het werkwoord plakken. Waar kan ne dan nog staan?",
+        "tip": "Het wederkerend voornaamwoord blijft aan het werkwoord plakken. Waar kan *ne* dan nog staan?",
         "a": "Je ne me lave pas.",
         "options": [
           "Je ne me lave pas.",
@@ -1448,7 +1448,7 @@
         "id": "er3-ontkenning-pas-plek",
         "kind": "truefalse",
         "q": "In de *passé composé* staat *pas* na het voltooid deelwoord.",
-        "tip": "Welk deel van de passé composé is vervoegd: het hulpwerkwoord of het voltooid deelwoord?",
+        "tip": "Welk deel van de *passé composé* is vervoegd: het hulpwerkwoord of het voltooid deelwoord?",
         "a": false,
         "why": "*Pas* staat na het hulpwerkwoord, voor het voltooid deelwoord: *je n'ai pas fait*."
       },
@@ -1464,16 +1464,16 @@
   },
   {
     "id": "stem-acheter",
-    "title": "Type *acheter*: e wordt è",
-    "summary": "Bij werkwoorden zoals *lever* krijgt de e van de stam een accent grave (è) bij *je*, *tu*, *il/elle/on* en *ils/elles*. Bij *nous* en *vous* blijft de e.",
+    "title": "Type *acheter*: *e* wordt *è*",
+    "summary": "Bij werkwoorden zoals *lever* krijgt de *e* van de stam een *accent grave* (*è*) bij *je*, *tu*, *il/elle/on* en *ils/elles*. Bij *nous* en *vous* blijft de *e*.",
     "examples": [
       {
         "fr": "Tu te lèves tôt.",
-        "nl": "*tu*: è"
+        "nl": "*tu*: *è*"
       },
       {
         "fr": "Nous nous levons tard.",
-        "nl": "*nous*: gewone e"
+        "nl": "*nous*: gewone *e*"
       }
     ],
     "related": [
@@ -1484,7 +1484,7 @@
         "id": "er2-lever-ils",
         "kind": "type",
         "q": "Vervoeg: *ils (se lever)*",
-        "tip": "*lever* hoort bij de familie van *acheter*. Bij welke personen krijgt de e een accent?",
+        "tip": "*lever* hoort bij de familie van *acheter*. Bij welke personen krijgt de *e* een accent?",
         "a": "ils se lèvent",
         "prefix": "ils"
       },
@@ -1494,23 +1494,23 @@
         "q": "*Vous vous lèvez* is juist.",
         "tip": "Bij welke personen verandert de stam van *lever*, en bij welke blijft hij gewoon?",
         "a": false,
-        "why": "Bij *vous* blijft de e: *vous vous levez*."
+        "why": "Bij *vous* blijft de *e*: *vous vous levez*."
       }
     ],
     "topic": "d1-er2-wederkerende-werkwoorden"
   },
   {
     "id": "stem-repeter",
-    "title": "Type *répéter*: é wordt è",
-    "summary": "Bij werkwoorden zoals *sécher* wordt de é van de stam een è bij *je*, *tu*, *il/elle/on* en *ils/elles*. Bij *nous* en *vous* blijft é.",
+    "title": "Type *répéter*: *é* wordt *è*",
+    "summary": "Bij werkwoorden zoals *sécher* wordt de *é* van de stam een *è* bij *je*, *tu*, *il/elle/on* en *ils/elles*. Bij *nous* en *vous* blijft *é*.",
     "examples": [
       {
         "fr": "Je me sèche les cheveux.",
-        "nl": "*je*: è"
+        "nl": "*je*: *è*"
       },
       {
         "fr": "Vous vous séchez les cheveux.",
-        "nl": "*vous*: é blijft"
+        "nl": "*vous*: *é* blijft"
       }
     ],
     "related": [
@@ -1534,16 +1534,16 @@
   },
   {
     "id": "stem-payer",
-    "title": "Type *payer*: y wordt i",
-    "summary": "Bij werkwoorden zoals *ennuyer* wordt de y een i bij *je*, *tu*, *il/elle/on* en *ils/elles*. Bij *nous* en *vous* blijft de y.",
+    "title": "Type *payer*: *y* wordt *i*",
+    "summary": "Bij werkwoorden zoals *ennuyer* wordt de *y* een *i* bij *je*, *tu*, *il/elle/on* en *ils/elles*. Bij *nous* en *vous* blijft de *y*.",
     "examples": [
       {
         "fr": "Elles s'ennuient en classe.",
-        "nl": "*ils/elles*: i"
+        "nl": "*ils/elles*: *i*"
       },
       {
         "fr": "Nous ne nous ennuyons pas.",
-        "nl": "*nous*: y blijft"
+        "nl": "*nous*: *y* blijft"
       }
     ],
     "questions": [
@@ -1551,7 +1551,7 @@
         "id": "er2-ennuyer-je",
         "kind": "type",
         "q": "Vervoeg: *je (s'ennuyer)*",
-        "tip": "*ennuyer* volgt het patroon van *payer*. Wat gebeurt er met de y bij *je*? En vergeet het voornaamwoord niet.",
+        "tip": "*ennuyer* volgt het patroon van *payer*. Wat gebeurt er met de *y* bij *je*? En vergeet het voornaamwoord niet.",
         "a": "je m'ennuie",
         "prefix": "je"
       },
@@ -1559,17 +1559,17 @@
         "id": "er2-ennuyer-vous",
         "kind": "truefalse",
         "q": "Bij *vous* schrijf je *vous vous ennuiez*.",
-        "tip": "Bij welke personen wordt de y een i, en bij welke blijft hij staan?",
+        "tip": "Bij welke personen wordt de *y* een *i*, en bij welke blijft hij staan?",
         "a": false,
-        "why": "Bij *vous* blijft de y: *vous vous ennuyez*."
+        "why": "Bij *vous* blijft de *y*: *vous vous ennuyez*."
       }
     ],
     "topic": "d1-er2-wederkerende-werkwoorden"
   },
   {
     "id": "stem-appeler",
-    "title": "Type *appeler*: l wordt ll",
-    "summary": "Bij *appeler* verdubbelt de l bij *je*, *tu*, *il/elle/on* en *ils/elles*. Bij *nous* en *vous* blijft er één l.",
+    "title": "Type *appeler*: *l* wordt *ll*",
+    "summary": "Bij *appeler* verdubbelt de *l* bij *je*, *tu*, *il/elle/on* en *ils/elles*. Bij *nous* en *vous* blijft er één *l*.",
     "examples": [
       {
         "fr": "Mes sœurs s'appellent Lien et Fien.",
@@ -1577,7 +1577,7 @@
       },
       {
         "fr": "Vous vous appelez Martin ?",
-        "nl": "*vous*: één l"
+        "nl": "*vous*: één *l*"
       }
     ],
     "questions": [
@@ -1585,7 +1585,7 @@
         "id": "er2-appeler-tu",
         "kind": "type",
         "q": "Vervoeg: *tu (s'appeler)*",
-        "tip": "*appeler* verdubbelt soms zijn l. Doet het dat ook bij *tu*? En welk voornaamwoord hoort bij *tu*, voor een klinker?",
+        "tip": "*appeler* verdubbelt soms zijn *l*. Doet het dat ook bij *tu*? En welk voornaamwoord hoort bij *tu*, voor een klinker?",
         "a": "tu t'appelles",
         "prefix": "tu"
       },
@@ -1593,7 +1593,7 @@
         "id": "er2-appeler-nous",
         "kind": "choice",
         "q": "*Nous nous … Dupont.*",
-        "tip": "Bij welke personen krijgt *appeler* een dubbele l? Hoort *nous* daarbij?",
+        "tip": "Bij welke personen krijgt *appeler* een dubbele *l*? Hoort *nous* daarbij?",
         "a": "appelons",
         "options": [
           "appelons",
@@ -1611,11 +1611,11 @@
     "examples": [
       {
         "fr": "Je m'amuse.",
-        "nl": "*je*: -e"
+        "nl": "*je*: *-e*"
       },
       {
         "fr": "Tu t'amuses.",
-        "nl": "*tu*: -es"
+        "nl": "*tu*: *-es*"
       },
       {
         "fr": "Ils vont se coucher.",
@@ -1647,7 +1647,7 @@
         "q": "*Nous nous amusez* is juist.",
         "tip": "Welke uitgang hoort bij *nous*? Kijk naar de laatste letters van *amusez*.",
         "a": false,
-        "why": "*Amusez* is de vorm van *vous*. Bij *nous* hoort -ons: *nous nous amusons*."
+        "why": "*Amusez* is de vorm van *vous*. Bij *nous* hoort *-ons*: *nous nous amusons*."
       },
       {
         "id": "er2-persoon-elles",
@@ -1721,7 +1721,7 @@
   },
   {
     "id": "pc-auxiliary-avoir",
-    "title": "Meestal kies je avoir",
+    "title": "Meestal kies je *avoir*",
     "summary": "De meeste werkwoorden maken hun *passé composé* met *avoir*.",
     "examples": [
       {
@@ -1746,7 +1746,7 @@
         "id": "er3-avoir-meeste",
         "kind": "truefalse",
         "q": "De meeste werkwoorden nemen *être* in de *passé composé*.",
-        "tip": "Tel eens de werkwoorden die je kent met être, en die met avoir. Welke groep is het grootst?",
+        "tip": "Tel eens de werkwoorden die je kent met *être*, en die met *avoir*. Welke groep is het grootst?",
         "a": false,
         "why": "De meeste werkwoorden nemen *avoir*. Maar een klein groepje neemt *être*."
       },
@@ -1889,19 +1889,19 @@
   {
     "id": "pc-participle",
     "title": "Het voltooid deelwoord",
-    "summary": "Bij regelmatige werkwoorden: -er wordt -é, -ir wordt -i, -re wordt -u. Onregelmatige werkwoorden hebben een eigen voltooid deelwoord: dat leer je uit het hoofd.",
+    "summary": "Bij regelmatige werkwoorden: *-er* wordt *-é*, *-ir* wordt *-i*, *-re* wordt *-u*. Onregelmatige werkwoorden hebben een eigen voltooid deelwoord: dat leer je uit het hoofd.",
     "examples": [
       {
         "fr": "visiter → visité",
-        "nl": "-er wordt -é"
+        "nl": "*-er* wordt *-é*"
       },
       {
         "fr": "choisir → choisi",
-        "nl": "-ir wordt -i"
+        "nl": "*-ir* wordt *-i*"
       },
       {
         "fr": "entendre → entendu",
-        "nl": "-re wordt -u"
+        "nl": "*-re* wordt *-u*"
       }
     ],
     "exceptions": [
@@ -1922,7 +1922,7 @@
         "id": "er3-deelwoord-er",
         "kind": "type",
         "q": "Wat is het voltooid deelwoord van *passer*?",
-        "tip": "*passer* eindigt op -er. Wat wordt -er in het voltooid deelwoord?",
+        "tip": "*passer* eindigt op *-er*. Wat wordt *-er* in het voltooid deelwoord?",
         "a": "passé"
       },
       {
@@ -1958,19 +1958,19 @@
   {
     "id": "pc-agreement-etre",
     "title": "Met *être* past het deelwoord zich aan",
-    "summary": "Neemt het werkwoord *être*, dan past het voltooid deelwoord zich aan het onderwerp aan: +e voor vrouwelijk, +s voor meervoud, +es voor vrouwelijk meervoud.",
+    "summary": "Neemt het werkwoord *être*, dan past het voltooid deelwoord zich aan het onderwerp aan: *+e* voor vrouwelijk, *+s* voor meervoud, *+es* voor vrouwelijk meervoud.",
     "examples": [
       {
         "fr": "Elle est partie.",
-        "nl": "vrouwelijk enkelvoud: +e"
+        "nl": "vrouwelijk enkelvoud: *+e*"
       },
       {
         "fr": "Mes cousins se sont lavés.",
-        "nl": "mannelijk meervoud: +s"
+        "nl": "mannelijk meervoud: *+s*"
       },
       {
         "fr": "Les filles sont rentrées.",
-        "nl": "vrouwelijk meervoud: +es"
+        "nl": "vrouwelijk meervoud: *+es*"
       }
     ],
     "related": [
@@ -2002,7 +2002,7 @@
         "id": "er3-akkoord-met-wie",
         "kind": "choice",
         "q": "Met welk woord past het voltooid deelwoord zich aan bij *être*?",
-        "tip": "Kijk naar *Elles sont parties.* Van welk woord komen de -e en de -s?",
+        "tip": "Kijk naar *Elles sont parties.* Van welk woord komen de *-e* en de *-s*?",
         "a": "het onderwerp",
         "options": [
           "het onderwerp",
@@ -2024,7 +2024,7 @@
       },
       {
         "fr": "Ma mère a bu un thé.",
-        "nl": "*avoir*: geen -e achter *bu*"
+        "nl": "*avoir*: geen *-e* achter *bu*"
       }
     ],
     "related": [
@@ -2113,8 +2113,8 @@
   },
   {
     "id": "spelling-ger",
-    "title": "*nous voyageons*: de e blijft staan",
-    "summary": "Bij werkwoorden op -ger schrijf je bij *nous* een e voor -ons: *nous voyageons*, *nous logeons*. Door die e klinkt de g zacht, zoals in *je voyage*.",
+    "title": "*nous voyageons*: de *e* blijft staan",
+    "summary": "Bij werkwoorden op *-ger* schrijf je bij *nous* een *e* voor *-ons*: *nous voyageons*, *nous logeons*. Door die *e* klinkt de *g* zacht, zoals in *je voyage*.",
     "examples": [
       {
         "fr": "Nous voyageons en Espagne.",
@@ -2126,7 +2126,7 @@
       },
       {
         "fr": "Vous voyagez beaucoup ?",
-        "nl": "bij *vous* geen extra e"
+        "nl": "bij *vous* geen extra *e*"
       }
     ],
     "questions": [
@@ -2134,7 +2134,7 @@
         "id": "er3-ger-voyager",
         "kind": "type",
         "q": "Vervoeg: *nous (voyager)*",
-        "tip": "Zeg *nous voyagons* eens hardop: klinkt de g zoals in *je voyage*? Wat heb je nodig om hem zacht te houden?",
+        "tip": "Zeg *nous voyagons* eens hardop: klinkt de *g* zoals in *je voyage*? Wat heb je nodig om hem zacht te houden?",
         "a": "nous voyageons",
         "prefix": "nous"
       },
@@ -2142,15 +2142,15 @@
         "id": "er3-ger-loger",
         "kind": "truefalse",
         "q": "*Nous logons dans un camp* is juist.",
-        "tip": "Klinkt de g in *logons* zacht, zoals in *je loge*?",
+        "tip": "Klinkt de *g* in *logons* zacht, zoals in *je loge*?",
         "a": false,
-        "why": "Bij -ger blijft de e voor -ons staan: *nous logeons*."
+        "why": "Bij *-ger* blijft de *e* voor *-ons* staan: *nous logeons*."
       },
       {
         "id": "er3-ger-waarom",
         "kind": "choice",
-        "q": "Waarom schrijf je *nous voyageons* met een e?",
-        "tip": "Zeg *voyagons* en *voyageons* eens hardop. Wat verandert er aan de g?",
+        "q": "Waarom schrijf je *nous voyageons* met een *e*?",
+        "tip": "Zeg *voyagons* en *voyageons* eens hardop. Wat verandert er aan de *g*?",
         "a": "zo klinkt de g zacht",
         "options": [
           "zo klinkt de g zacht",
@@ -2162,14 +2162,14 @@
         "id": "er3-ger-vous",
         "kind": "choice",
         "q": "Welke vorm is juist?",
-        "tip": "Welke uitgang hoort bij *vous*? Heb je de extra e nodig voor elke uitgang, of alleen voor een bepaalde klinker?",
+        "tip": "Welke uitgang hoort bij *vous*? Heb je de extra *e* nodig voor elke uitgang, of alleen voor een bepaalde klinker?",
         "a": "vous voyagez",
         "options": [
           "vous voyagez",
           "vous voyageez",
           "vous voyageons"
         ],
-        "why": "De extra e komt alleen voor -ons. Bij *vous* schrijf je *voyagez*."
+        "why": "De extra *e* komt alleen voor *-ons*. Bij *vous* schrijf je *voyagez*."
       }
     ],
     "topic": "d1-er3-activiteiten"

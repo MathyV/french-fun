@@ -110,7 +110,7 @@ export interface AnswerOutcome {
   /**
    * What the student answered: the typed text (the whole answer with the item's answer prefix, see typedAnswer),
    * the option's text, the sentence the tiles read as (joinTiles), the chosen right side or the label of the chosen
-   * group.
+   * group (a mixed text with its French words marked).
    */
   given: string
   kind: OutcomeKind

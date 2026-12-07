@@ -1,7 +1,7 @@
 // What the first tip shows: the rule cards of the rules an item practises, worded neutrally so they explain the
 // rule without solving the question. Node-runnable. See docs/FEEDBACK-AND-EXPLANATIONS.md, section "Tips".
 import { normalise, stripAccents } from '../checker/index.ts'
-import { markupIssue } from '../content/mixed-text.ts'
+import { frenchParts, markupIssue } from '../content/mixed-text.ts'
 import type { Rule } from '../content/schema.ts'
 import type { Item } from '../generators/index.ts'
 import { answerRest } from '../session/index.ts'
@@ -37,7 +37,7 @@ const FUNCTION_WORDS = new Set(
 /** The two fixed options of a true/false question: they say nothing about the answer. */
 const TRUE_FALSE = new Set(['waar', 'niet waar'])
 
-/** French answers that are also common Dutch words, so a Dutch sentence containing them does not name them. */
+/** French answers that are also common Dutch words: a Dutch text names them only in its French parts. */
 const DUTCH_WORDS = new Set(['en', 'de'])
 
 /** The first tip of a true/false question without a card: counting the words of waar or niet waar would solve it. */
@@ -108,10 +108,20 @@ function reveals(text: string, away: Giveaway): boolean {
   return words(text).some((word) => away.words.has(word) || away.stems.some((stem) => word.startsWith(stem)))
 }
 
-/** Whether `text` contains a whole accepted answer; in a Dutch text an answer that is also a Dutch word does not count. */
+/**
+ * Whether the words of `text` contain `sequence`. In a Dutch text (`dutch`, French words marked) a one-word sequence
+ * that is also a Dutch word (en, de) counts only in a French part.
+ */
+function namesSequence(text: string, sequence: readonly string[], dutch: boolean): boolean {
+  if (dutch && sequence.length === 1 && DUTCH_WORDS.has(sequence[0])) {
+    return frenchParts(text).some((part) => containsSequence(words(part), sequence))
+  }
+  return containsSequence(words(text), sequence)
+}
+
+/** Whether `text` contains a whole accepted answer (namesSequence). */
 function namesAnswer(text: string, away: Giveaway, dutch = false): boolean {
-  const own = words(text)
-  return away.answers.some((answer) => !(dutch && answer.length === 1 && DUTCH_WORDS.has(answer[0])) && containsSequence(own, answer))
+  return away.answers.some((answer) => namesSequence(text, answer, dutch))
 }
 
 /**
@@ -191,17 +201,12 @@ export function generalHint(item: Item): string[] {
 /**
  * Whether a Dutch tip gives the answer of a question away: it names an accepted answer (as a whole word sequence,
  * without accents and case) and does not also name every other option, as `mannelijk of vrouwelijk?` does. A
- * one-word answer that is also a Dutch word (en, de) does not count. Without other options (a typed answer), naming
- * the answer always gives it away.
+ * one-word answer that is also a Dutch word (en, de) counts only in a French part of the tip. Without other options
+ * (a typed answer), naming the answer always gives it away.
  */
 export function tipGivesAway(tip: string, answers: readonly string[], others: readonly string[]): boolean {
-  const own = words(tip)
-  const named = (text: string): boolean => containsSequence(own, words(text))
-  const namesAnswer = answers.some((answer) => {
-    const sequence = words(answer)
-    return !(sequence.length === 1 && DUTCH_WORDS.has(sequence[0])) && containsSequence(own, sequence)
-  })
-  return namesAnswer && (others.length === 0 || !others.every(named))
+  const named = (text: string): boolean => namesSequence(tip, words(text), true)
+  return answers.some(named) && (others.length === 0 || !others.every(named))
 }
 
 function letters(count: number): string {
