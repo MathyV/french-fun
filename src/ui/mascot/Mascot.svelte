@@ -5,7 +5,7 @@
   import { PALETTES } from './palette.ts'
   import Scene from './Scene.svelte'
 
-  const PLAIN: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null }
+  const PLAIN: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null, title: null }
 
   /**
    * Coco the rooster in its outfit, with an optional speech bubble. The drawing is decorative: the bubble carries
