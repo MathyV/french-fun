@@ -36,6 +36,10 @@
 
   const palette = $derived(PALETTES[outfit.colour])
   const title = $derived(named ? titleOf(outfit) : null)
+  const ink = $derived(palette.ink ?? '#3b2f2f')
+  const outline = $derived(palette.outline ?? '#3b2f2f')
+  // On a light ink the glint of the pupils is drawn in the body colour, so it still shows.
+  const glint = $derived(palette.ink === undefined ? '#ffffff' : palette.body)
 </script>
 
 <div class="mascot {size}">
@@ -99,17 +103,28 @@
         <ellipse cx="27" cy="35" rx="6" ry="14" transform="rotate(-8 27 35)" fill="#e0393e" />
       </g>
       <g class="feet" stroke="#e08a00" stroke-width="3" stroke-linecap="round">
-        <path d="M42 86 v8 M38 95 h8" />
-        <path d="M58 86 v8 M54 95 h8" />
+        <path class="foot foot-left" d="M42 86 v8 M38 95 h8" />
+        <path class="foot foot-right" d="M58 86 v8 M54 95 h8" />
       </g>
       <g class="comb" fill={palette.comb} stroke="#3b2f2f" stroke-width="2">
         <circle cx="43" cy="31" r="5.5" />
         <circle cx="57" cy="31" r="5.5" />
         <circle cx="50" cy="27" r="6.5" />
       </g>
-      <circle class="body" cx="50" cy="60" r="30" fill={palette.body} stroke="#3b2f2f" stroke-width="2.5" />
-      <ellipse class="wing wing-left" cx="23" cy="64" rx="6.5" ry="11" fill={palette.wing} stroke="#3b2f2f" stroke-width="2" />
-      <ellipse class="wing wing-right" cx="77" cy="64" rx="6.5" ry="11" fill={palette.wing} stroke="#3b2f2f" stroke-width="2" />
+      <circle class="body" cx="50" cy="60" r="30" fill={palette.body} stroke={outline} stroke-width="2.5" />
+      {#if palette.stars === true}
+        <g class="stars" fill="#fff4c2">
+          <path d="M31 72 l1.2 3 l3 1.2 l-3 1.2 l-1.2 3 l-1.2 -3 l-3 -1.2 l3 -1.2 z" />
+          <path d="M66 75 l0.9 2.2 l2.2 0.9 l-2.2 0.9 l-0.9 2.2 l-0.9 -2.2 l-2.2 -0.9 l2.2 -0.9 z" />
+          <path d="M70 40 l0.8 2 l2 0.8 l-2 0.8 l-0.8 2 l-0.8 -2 l-2 -0.8 l2 -0.8 z" />
+          <circle cx="29" cy="45" r="1" />
+          <circle cx="44" cy="82" r="0.9" />
+          <circle cx="57" cy="85" r="1.1" />
+          <circle cx="73" cy="56" r="0.8" />
+        </g>
+      {/if}
+      <ellipse class="wing wing-left" cx="23" cy="64" rx="6.5" ry="11" fill={palette.wing} stroke={outline} stroke-width="2" />
+      <ellipse class="wing wing-right" cx="77" cy="64" rx="6.5" ry="11" fill={palette.wing} stroke={outline} stroke-width="2" />
       <g class="anchor" data-anchor="neck" transform="translate(50 72)">
         {#if outfit.neck !== null}<Accessory id={outfit.neck} />{/if}
       </g>
@@ -118,23 +133,23 @@
           <circle cx="33" cy="60" r="4.5" />
           <circle cx="67" cy="60" r="4.5" />
         </g>
-        <g class="brows" fill="none" stroke="#3b2f2f" stroke-width="2" stroke-linecap="round">
+        <g class="brows" fill="none" stroke={ink} stroke-width="2" stroke-linecap="round">
           <path d="M37 43 q4 -3 8 0" />
           <path d="M55 43 q4 -3 8 0" />
         </g>
         <g class="eyes-open">
-          <g class="pupils" fill="#3b2f2f">
+          <g class="pupils" fill={ink}>
             <ellipse cx="41" cy="51" rx="3.4" ry="4.4" />
             <ellipse cx="59" cy="51" rx="3.4" ry="4.4" />
-            <circle cx="42.2" cy="49.3" r="1.2" fill="#ffffff" />
-            <circle cx="60.2" cy="49.3" r="1.2" fill="#ffffff" />
+            <circle cx="42.2" cy="49.3" r="1.2" fill={glint} />
+            <circle cx="60.2" cy="49.3" r="1.2" fill={glint} />
           </g>
         </g>
-        <g class="eyes-happy" fill="none" stroke="#3b2f2f" stroke-width="2.5" stroke-linecap="round">
+        <g class="eyes-happy" fill="none" stroke={ink} stroke-width="2.5" stroke-linecap="round">
           <path d="M37 53 q4 -6 8 0" />
           <path d="M55 53 q4 -6 8 0" />
         </g>
-        <g class="eyes-sleepy" fill="none" stroke="#3b2f2f" stroke-width="2.5" stroke-linecap="round">
+        <g class="eyes-sleepy" fill="none" stroke={ink} stroke-width="2.5" stroke-linecap="round">
           <path d="M37 51 q4 4 8 0" />
           <path d="M55 51 q4 4 8 0" />
         </g>
@@ -313,6 +328,14 @@
     transform-origin: 50px 51px;
   }
 
+  .foot-left {
+    transform-origin: 42px 86px;
+  }
+
+  .foot-right {
+    transform-origin: 58px 86px;
+  }
+
   /* Poses: they hold still when motion is reduced. */
   .mood-happy .wing,
   .mood-celebrating .wing {
@@ -382,6 +405,43 @@
 
   .mood-celebrating.dance-kraaien .notes text:nth-child(2) {
     animation-delay: 0.3s;
+  }
+
+  .mood-celebrating.dance-cancan .whole {
+    animation: cancan 1s ease-in-out 2;
+  }
+
+  .mood-celebrating.dance-cancan .foot-left {
+    animation: kick-left 1s ease-in-out 2;
+  }
+
+  .mood-celebrating.dance-cancan .foot-right {
+    animation: kick-right 1s ease-in-out 2;
+  }
+
+  .mood-celebrating.dance-breakdance .whole {
+    transform-origin: 50px 60px;
+    animation: breakdance 2.4s ease-in-out;
+  }
+
+  .mood-celebrating.dance-breakdance .foot-left {
+    animation: splits-left 2.4s ease-in-out;
+  }
+
+  .mood-celebrating.dance-breakdance .foot-right {
+    animation: splits-right 2.4s ease-in-out;
+  }
+
+  .stars > * {
+    animation: twinkle 2.4s ease-in-out infinite;
+  }
+
+  .stars > :nth-child(odd) {
+    animation-delay: -1.2s;
+  }
+
+  .stars > :nth-child(3n) {
+    animation-delay: -0.6s;
   }
 
   .mood-celebrating .wing {
@@ -572,6 +632,175 @@
     70% {
       rotate: -10deg;
       scale: 1.06;
+    }
+  }
+
+  /* French cancan: high kicks, left then right, hopping onto the other leg and leaning away from the kick. */
+  @keyframes cancan {
+    0%,
+    50%,
+    100% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+    12%,
+    62% {
+      translate: 0 -10px;
+    }
+    25% {
+      translate: 7px -4px;
+      rotate: 12deg;
+    }
+    75% {
+      translate: -7px -4px;
+      rotate: -12deg;
+    }
+  }
+
+  /* A kick swings the leg out and up, stretched to show it off. */
+  @keyframes kick-left {
+    0%,
+    45%,
+    100% {
+      rotate: 0deg;
+      scale: 1 1;
+    }
+    20%,
+    30% {
+      rotate: 75deg;
+      scale: 1.8;
+    }
+  }
+
+  @keyframes kick-right {
+    0%,
+    55%,
+    100% {
+      rotate: 0deg;
+      scale: 1 1;
+    }
+    70%,
+    80% {
+      rotate: -75deg;
+      scale: 1.8;
+    }
+  }
+
+  /* Breakdance: a crouch, a windmill rolling over to a head-spin, then up again into a freeze. */
+  @keyframes breakdance {
+    0% {
+      translate: 0 0;
+      rotate: 0deg;
+      scale: 1 1;
+    }
+    8% {
+      translate: 0 8px;
+      rotate: 0deg;
+      scale: 1.08 0.88;
+    }
+    28% {
+      translate: -12px 4px;
+      rotate: -360deg;
+      scale: 1 1;
+    }
+    42% {
+      translate: 0 -5px;
+      rotate: -540deg;
+      scale: 1 1;
+    }
+    46.5% {
+      scale: 0.1 1;
+    }
+    51% {
+      scale: -1 1;
+    }
+    55.5% {
+      scale: -0.1 1;
+    }
+    60% {
+      scale: 1 1;
+    }
+    64.5% {
+      scale: 0.1 1;
+    }
+    69% {
+      scale: -1 1;
+    }
+    73.5% {
+      scale: -0.1 1;
+    }
+    78% {
+      translate: 0 -5px;
+      rotate: -540deg;
+      scale: 1 1;
+    }
+    88% {
+      translate: 0 -16px;
+      rotate: -720deg;
+      scale: 1 1;
+    }
+    94% {
+      translate: 0 0;
+      rotate: -728deg;
+      scale: 1.06 0.94;
+    }
+    100% {
+      translate: 0 0;
+      rotate: -720deg;
+      scale: 1 1;
+    }
+  }
+
+  /* The legs swing wide in the windmill and stay spread in a V during the head-spin. */
+  @keyframes splits-left {
+    0%,
+    8%,
+    88%,
+    100% {
+      rotate: 0deg;
+      scale: 1 1;
+    }
+    18% {
+      rotate: 90deg;
+      scale: 1.7;
+    }
+    28% {
+      rotate: 20deg;
+      scale: 1.2;
+    }
+    42%,
+    78% {
+      rotate: 45deg;
+      scale: 1.6;
+    }
+  }
+
+  @keyframes splits-right {
+    0%,
+    12%,
+    88%,
+    100% {
+      rotate: 0deg;
+      scale: 1 1;
+    }
+    23% {
+      rotate: -90deg;
+      scale: 1.7;
+    }
+    32% {
+      rotate: -20deg;
+      scale: 1.2;
+    }
+    42%,
+    78% {
+      rotate: -45deg;
+      scale: 1.6;
+    }
+  }
+
+  @keyframes twinkle {
+    50% {
+      opacity: 0.35;
     }
   }
 

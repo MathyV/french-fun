@@ -6,6 +6,12 @@ export interface Palette {
   body: string
   wing: string
   comb: string
+  /** The eyes and brows, light on a dark body so they stay visible; dark brown when absent. */
+  ink?: string
+  /** The outline of the body and the wings, light on a dark body so Coco stands out on a dark background. */
+  outline?: string
+  /** A sprinkle of twinkling stars on the body. */
+  stars?: boolean
 }
 
 export const PALETTES: Readonly<Record<ColourId, Palette>> = {
@@ -14,4 +20,6 @@ export const PALETTES: Readonly<Record<ColourId, Palette>> = {
   munt: { body: '#e3f6ec', wing: '#b9e3cd', comb: '#e0393e' },
   lavendel: { body: '#f0e8fb', wing: '#d6c4f0', comb: '#d63a7a' },
   goud: { body: '#ffe28f', wing: '#eeb33b', comb: '#c81d4e' },
+  flamingo: { body: '#ffc2d6', wing: '#ff8fb5', comb: '#e8336f' },
+  nacht: { body: '#162050', wing: '#2c3d85', comb: '#ffcf3f', ink: '#fff6d6', outline: '#9fb0ff', stars: true },
 }

@@ -82,6 +82,8 @@
     pirouette: '🌀',
     salto: '🤸',
     kraaien: '📣',
+    cancan: '💃',
+    breakdance: '🌪️',
   }
 
   const titleId = $props.id()
