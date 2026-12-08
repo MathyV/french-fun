@@ -1,5 +1,6 @@
 // Coco's wardrobe: the catalogue, the unlock evaluation, the outfit changes, the views of the wardrobe, and the
-// store keeping the highest total XP and the outfit, with the migrations of the global document to versions 6 and 8.
+// store keeping the highest total XP, the outfit and what was bought, with the migrations of the global document to
+// versions 6, 8 and 9.
 import { describe, expect, it } from 'vitest'
 import {
   ACCESSORIES,
@@ -7,7 +8,9 @@ import {
   BADGES,
   badgeKey,
   bestXpFloor,
+  buy,
   changeOutfit,
+  cocoName,
   COLOURS,
   createProgressStore,
   DANCES,
@@ -16,23 +19,29 @@ import {
   isUnlocked,
   loadDoc,
   newUnlocks,
+  SHOP_IDS,
+  TITLES,
+  tryOn,
   unlockText,
   WARDROBE,
   wardrobeSections,
 } from '../src/core/progress/index.ts'
-import type { AnswerRecord, CocoOutfit, QuestContext, UnlockState } from '../src/core/progress/index.ts'
+import type { AnswerRecord, CocoOutfit, QuestContext, Unlock, UnlockState, WardrobeItem } from '../src/core/progress/index.ts'
 import { FakeStorage } from './progress-fake-storage.ts'
 
 const PW = '2026-2027/proefwerk-1'
 const NOW = new Date(2026, 9, 12, 14, 0)
 const QUEST: QuestContext = { exerciseId: 'woordenschat', exercises: [{ id: 'woordenschat', family: null, typed: false }], ruleIds: [] }
-const OUTFIT: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null }
+const OUTFIT: CocoOutfit = { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null, title: null }
 
 /** `earned` gives the level reached by badge key. */
-function state(bestXp: number, earned: Record<string, number> = {}): UnlockState {
+function state(bestXp: number, earned: Record<string, number> = {}, bought: string[] = []): UnlockState {
   const levels = Object.entries(earned).map(([key, level]) => [key, { level, day: '2026-10-12' }])
-  return { bestXp, badges: { earned: Object.fromEntries(levels) } }
+  return { bestXp, bought, badges: { earned: Object.fromEntries(levels) } }
 }
+
+/** An item with this unlock, for the unlock tests. */
+const item = (unlock: Unlock, id = 'proef'): WardrobeItem => ({ id, name: 'Proef', unlock })
 
 function answer(xp: number): AnswerRecord {
   return { itemKey: 'vocab:echarpe:nl-fr', outcome: 'exact', xp, rules: [], brokenRules: [] }
@@ -53,8 +62,9 @@ describe('the catalogue', () => {
 
   it('has at least 8 accessories, 4 colours and 2 dances to earn, besides the free colour and dance', () => {
     expect(ACCESSORIES.length).toBeGreaterThanOrEqual(8)
-    expect(COLOURS.filter((item) => item.unlock.kind !== 'free')).toHaveLength(4)
-    expect(DANCES.filter((item) => item.unlock.kind !== 'free').length).toBeGreaterThanOrEqual(2)
+    const earned = (item: WardrobeItem) => item.unlock.kind === 'xp' || item.unlock.kind === 'badge'
+    expect(COLOURS.filter(earned)).toHaveLength(4)
+    expect(DANCES.filter(earned).length).toBeGreaterThanOrEqual(2)
     expect(COLOURS[0].unlock.kind).toBe('free')
     expect(DANCES[0].unlock.kind).toBe('free')
   })
@@ -66,39 +76,81 @@ describe('the catalogue', () => {
   it('keeps the backgrounds for the higher badge levels, apart from a first one after 10 rounds', () => {
     expect(BACKGROUNDS.length).toBeGreaterThanOrEqual(6)
     expect(BACKGROUNDS.map((item) => item.unlock)).toContainEqual({ kind: 'badge', badge: 'rondes', level: 2 })
-    const later = BACKGROUNDS.slice(1)
+    const later = BACKGROUNDS.slice(1).filter((item) => item.unlock.kind !== 'shop')
     expect(later.every((item) => item.unlock.kind === 'badge' && item.unlock.level >= 3)).toBe(true)
     const early = state(1000, { rondes: 1, 'foutloze-rondes': 2, 'juist-op-rij': 2, 'dagen-op-rij': 2, foutenjager: 2 })
-    expect(BACKGROUNDS.filter((item) => isUnlocked(item.unlock, early))).toEqual([])
+    expect(BACKGROUNDS.filter((item) => isUnlocked(item, early))).toEqual([])
   })
 
   it('keeps items for later: about half of them lie beyond 500 XP or need a badge of days or many rounds', () => {
     const early = state(500, { rondes: 1, 'foutloze-rondes': 1, 'juist-op-rij': 1 })
-    const locked = WARDROBE.filter((item) => !isUnlocked(item.unlock, early))
+    const locked = WARDROBE.filter((item) => !isUnlocked(item, early))
     expect(locked.length).toBeGreaterThanOrEqual(WARDROBE.length / 2)
+  })
+})
+
+describe('the shop', () => {
+  it('sells 12 items and 12 titles that nothing else unlocks, each for at least 600 XP', () => {
+    const items = WARDROBE.filter((item) => item.unlock.kind === 'shop' && !TITLES.includes(item as (typeof TITLES)[number]))
+    expect(items).toHaveLength(12)
+    expect(TITLES).toHaveLength(12)
+    expect(SHOP_IDS).toHaveLength(24)
+    for (const item of WARDROBE.filter((candidate) => candidate.unlock.kind === 'shop')) {
+      expect(item.unlock.kind === 'shop' && item.unlock.price).toBeGreaterThanOrEqual(600)
+    }
+    expect(TITLES.every((title) => title.unlock.kind === 'shop')).toBe(true)
+  })
+
+  it('buys an item for its price from the total, once, and only when the total can pay it', () => {
+    expect(buy({ totalXp: 2000, bought: [] }, 'bonnet')).toEqual({ totalXp: 400, bought: ['bonnet'] })
+    expect(buy({ totalXp: 600, bought: ['bonnet'] }, 'petit-croissant')).toEqual({ totalXp: 0, bought: ['bonnet', 'petit-croissant'] })
+    expect(() => buy({ totalXp: 1599, bought: [] }, 'bonnet')).toThrow(/costs 1600 XP/)
+    expect(() => buy({ totalXp: 5000, bought: ['bonnet'] }, 'bonnet')).toThrow(/already bought/)
+    expect(() => buy({ totalXp: 5000, bought: [] }, 'baret')).toThrow(/not for sale/)
+    expect(() => buy({ totalXp: 5000, bought: [] }, 'maan')).toThrow(/not for sale/)
+  })
+
+  it('names Coco with the title it carries', () => {
+    expect(cocoName(OUTFIT)).toBe('Coco')
+    expect(cocoName({ title: 'petit-genie' })).toBe('Coco, le Petit Génie')
+  })
+
+  it('tries on an item that is not bought, and changeOutfit still refuses it', () => {
+    expect(tryOn(OUTFIT, { kind: 'accessory', anchor: 'head', id: 'bonnet' })).toEqual({ ...OUTFIT, head: 'bonnet' })
+    expect(tryOn(OUTFIT, { kind: 'title', id: 'professeur' })).toEqual({ ...OUTFIT, title: 'professeur' })
+    expect(() => tryOn(OUTFIT, { kind: 'accessory', anchor: 'eyes', id: 'bonnet' })).toThrow(/no eyes item/)
+    expect(() => changeOutfit(OUTFIT, { kind: 'title', id: 'professeur' }, state(100000))).toThrow(/not unlocked/)
+    expect(changeOutfit(OUTFIT, { kind: 'title', id: 'professeur' }, state(0, {}, ['professeur']))).toEqual({ ...OUTFIT, title: 'professeur' })
   })
 })
 
 describe('unlocks', () => {
   it('opens an XP item at its total, by the highest total ever', () => {
-    expect(isUnlocked({ kind: 'xp', xp: 200 }, state(199))).toBe(false)
-    expect(isUnlocked({ kind: 'xp', xp: 200 }, state(200))).toBe(true)
+    expect(isUnlocked(item({ kind: 'xp', xp: 200 }), state(199))).toBe(false)
+    expect(isUnlocked(item({ kind: 'xp', xp: 200 }), state(200))).toBe(true)
   })
 
   it('opens a badge item once the badge reached its level, a proefwerk badge in any proefwerk', () => {
-    const kroon = { kind: 'badge', badge: 'dagen-op-rij', level: 2 } as const
+    const kroon = item({ kind: 'badge', badge: 'dagen-op-rij', level: 2 })
     expect(isUnlocked(kroon, state(0))).toBe(false)
     expect(isUnlocked(kroon, state(0, { 'dagen-op-rij': 1 }))).toBe(false)
     expect(isUnlocked(kroon, state(0, { 'dagen-op-rij': 2 }))).toBe(true)
     expect(isUnlocked(kroon, state(0, { 'dagen-op-rij': 4 }))).toBe(true)
-    expect(isUnlocked({ kind: 'badge', badge: 'proefwerk-pro', level: 1 }, state(0, { [`proefwerk-pro:${PW}`]: 1 }))).toBe(true)
-    expect(isUnlocked({ kind: 'badge', badge: 'proefwerk', level: 1 }, state(0, { [`proefwerk-pro:${PW}`]: 1 }))).toBe(false)
+    expect(isUnlocked(item({ kind: 'badge', badge: 'proefwerk-pro', level: 1 }), state(0, { [`proefwerk-pro:${PW}`]: 1 }))).toBe(true)
+    expect(isUnlocked(item({ kind: 'badge', badge: 'proefwerk', level: 1 }), state(0, { [`proefwerk-pro:${PW}`]: 1 }))).toBe(false)
+  })
+
+  it('opens a shop item only once it is bought, whatever the XP', () => {
+    const bonnet = item({ kind: 'shop', price: 1600 }, 'bonnet')
+    expect(isUnlocked(bonnet, state(100000))).toBe(false)
+    expect(isUnlocked(bonnet, state(0, {}, ['bonnet']))).toBe(true)
   })
 
   it('says the condition in short Dutch', () => {
     expect(unlockText({ kind: 'xp', xp: 500 })).toBe('Bij 500 XP')
     expect(unlockText({ kind: 'badge', badge: 'dagen-op-rij', level: 2 })).toBe('Achievement: Dagen op rij (zilver)')
     expect(unlockText({ kind: 'badge', badge: 'vijf-per-uur', level: 1 })).toBe('Achievement: 5 rondes per uur')
+    expect(unlockText({ kind: 'shop', price: 1600 })).toBe('Te koop: 1600 XP')
     expect(() => unlockText({ kind: 'badge', badge: 'vliegen', level: 1 })).toThrow(/unknown badge/)
   })
 
@@ -106,6 +158,7 @@ describe('unlocks', () => {
     const opened = newUnlocks(state(150, { rondes: 1 }), state(450, { rondes: 1, 'dagen-op-rij': 2 }))
     expect(opened.map((item) => item.id)).toEqual(['kroon', 'zonnebril', 'zonnig', 'pirouette'])
     expect(newUnlocks(state(450), state(450))).toEqual([])
+    expect(newUnlocks(state(450), state(450, {}, ['bonnet']))).toEqual([])
   })
 
   it('takes the XP badges as the floor of the highest total for documents that did not keep it', () => {
@@ -148,8 +201,8 @@ describe('changeOutfit', () => {
 
 describe('wardrobeSections', () => {
   it('shows every item by section, unlocked or with its condition, and what is chosen', () => {
-    const sections = wardrobeSections({ ...state(60, { rondes: 1 }), coco: { ...OUTFIT, head: 'baret' } })
-    expect(sections.map((section) => section.title)).toEqual(['Op het hoofd', 'Voor de ogen', 'Rond de nek', 'Kleur', 'Feestdansje', 'Achtergrond'])
+    const sections = wardrobeSections({ ...state(60, { rondes: 1 }), totalXp: 60, coco: { ...OUTFIT, head: 'baret' } })
+    expect(sections.map((section) => section.title)).toEqual(['Op het hoofd', 'Voor de ogen', 'Rond de nek', 'Kleur', 'Feestdansje', 'Achtergrond', 'Titel'])
     expect(sections.flatMap((section) => section.items)).toHaveLength(WARDROBE.length)
     const head = sections[0].items
     expect(head[0]).toEqual({
@@ -158,6 +211,7 @@ describe('wardrobeSections', () => {
       unlocked: true,
       chosen: true,
       condition: 'Achievement: Rondes (brons)',
+      forSale: null,
       change: { kind: 'accessory', anchor: 'head', id: null },
     })
     expect(head.find((item) => item.thing.id === 'koksmuts')).toMatchObject({ unlocked: false, chosen: false, condition: 'Bij 800 XP' })
@@ -175,10 +229,20 @@ describe('wardrobeSections', () => {
     })
   })
 
+  it('shows a shop item for sale with the XP still missing, and a bought one as unlocked', () => {
+    const sections = wardrobeSections({ ...state(3000, {}, ['petit-croissant']), totalXp: 1000, coco: { ...OUTFIT, title: 'petit-croissant' } })
+    const head = sections[0].items
+    expect(head.find((view) => view.thing.id === 'bonnet')).toMatchObject({ unlocked: false, forSale: { price: 1600, missing: 600 } })
+    const titles = sections[6].items
+    expect(titles[0]).toMatchObject({ unlocked: true, chosen: true, forSale: null, change: { kind: 'title', id: null } })
+    expect(titles[1]).toMatchObject({ name: 'Monsieur Baguette', unlocked: false, forSale: { price: 800, missing: 0 } })
+    expect(titles[1]?.change).toEqual({ kind: 'title', id: 'monsieur-baguette' })
+  })
+
   it('takes the chosen background away with a second tap', () => {
-    const sections = wardrobeSections({ ...state(0, { rondes: 2 }), coco: { ...OUTFIT, background: 'weide' } })
+    const sections = wardrobeSections({ ...state(0, { rondes: 2 }), totalXp: 0, coco: { ...OUTFIT, background: 'weide' } })
     expect(sections[5].items[0]).toMatchObject({ unlocked: true, chosen: true, change: { kind: 'background', id: null } })
-    const plain = wardrobeSections({ ...state(0, { rondes: 2 }), coco: OUTFIT })
+    const plain = wardrobeSections({ ...state(0, { rondes: 2 }), totalXp: 0, coco: OUTFIT })
     expect(plain[5].items[0]).toMatchObject({ chosen: false, change: { kind: 'background', id: 'weide' } })
   })
 })
@@ -205,6 +269,20 @@ describe('the store', () => {
     expect(() => store.changeOutfit({ kind: 'accessory', anchor: 'head', id: 'kroon' })).toThrow(/not unlocked/)
     expect(store.global().coco).toEqual({ ...OUTFIT, neck: 'sjaal' })
   })
+
+  it('buys from the total XP, keeps the highest total and the proefwerk XP, and saves what was bought', () => {
+    const storage = new FakeStorage()
+    const store = createProgressStore(storage, () => NOW, (learning) => learning)
+    store.recordAnswer(PW, answer(700), QUEST)
+    store.buy('petit-croissant')
+    expect(store.global()).toMatchObject({ totalXp: 100, bestXp: 700, bought: ['petit-croissant'] })
+    expect(store.proefwerk(PW).xp).toBe(700)
+    expect(JSON.parse(storage.getItem(GLOBAL_KEY) ?? 'null').data.bought).toEqual(['petit-croissant'])
+    store.changeOutfit({ kind: 'title', id: 'petit-croissant' })
+    expect(store.global().coco.title).toBe('petit-croissant')
+    expect(() => store.buy('monsieur-baguette')).toThrow(/costs 800 XP/)
+    expect(store.global()).toMatchObject({ totalXp: 100, bought: ['petit-croissant'] })
+  })
 })
 
 describe('migration of the global document to version 6', () => {
@@ -221,7 +299,7 @@ describe('migration of the global document to version 6', () => {
     const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 5, data: v5 }) }), GLOBAL_DOC, NOW)
     expect(result.notices).toEqual([])
     const badges = { earned: { xp: { level: 2, day: '2026-10-01' } }, run: v5.badges.run, corrected: 0, rounds: 0, perfectRounds: 0, roundEnds: [] }
-    expect(result.value).toEqual({ ...v5, bestXp: 500, badges, coco: OUTFIT })
+    expect(result.value).toEqual({ ...v5, bestXp: 500, badges, coco: OUTFIT, bought: [] })
     const plain = { ...v5, badges: { ...v5.badges, earned: {} } }
     const fresh = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 5, data: plain }) }), GLOBAL_DOC, NOW)
     expect(fresh.value.bestXp).toBe(420)
@@ -240,23 +318,49 @@ describe('migration of the global document to version 6', () => {
       { ...empty, coco: { ...OUTFIT, head: 'zonnebril' } },
       { ...empty, coco: { ...OUTFIT, colour: 'paars' } },
       { ...empty, coco: { ...OUTFIT, background: 'maan' } },
+      { ...empty, coco: { ...OUTFIT, title: 'keizer' } },
+      { ...empty, bought: ['baret'] },
+      { ...empty, bought: ['bonnet', 'bonnet'] },
     ]) {
       expect(loadDoc(doc(data), GLOBAL_DOC, NOW).notices).toMatchObject([{ kind: 'reset', reason: 'invalid' }])
     }
   })
 })
 
+/** The empty document of version 8: no title and nothing bought. */
+function emptyV8() {
+  const { bought: _bought, coco, ...rest } = GLOBAL_DOC.empty()
+  const { title: _title, ...outfit } = coco
+  return { ...rest, coco: outfit }
+}
+
 describe('migration of the global document to version 8', () => {
   it('puts no background behind Coco and keeps the rest of the outfit', () => {
-    const v7 = { ...GLOBAL_DOC.empty(), coco: { head: 'baret', eyes: null, neck: null, colour: 'munt', dance: 'salto' } }
+    const v7 = { ...emptyV8(), coco: { head: 'baret', eyes: null, neck: null, colour: 'munt', dance: 'salto' } }
     const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 7, data: v7 }) }), GLOBAL_DOC, NOW)
     expect(result.notices).toEqual([])
-    expect(result.value).toEqual({ ...v7, coco: { ...v7.coco, background: null } })
+    expect(result.value).toEqual({ ...v7, coco: { ...v7.coco, background: null, title: null }, bought: [] })
   })
 
   it('resets a version 7 document that already has a background', () => {
-    const data = { ...GLOBAL_DOC.empty(), coco: { ...OUTFIT, background: 'weide' } }
+    const { title: _title, ...outfit } = OUTFIT
+    const data = { ...emptyV8(), coco: { ...outfit, background: 'weide' } }
     const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 7, data }) }), GLOBAL_DOC, NOW)
+    expect(result.notices).toMatchObject([{ kind: 'reset', reason: 'migration-failed' }])
+  })
+})
+
+describe('migration of the global document to version 9', () => {
+  it('gives Coco no title and starts with nothing bought', () => {
+    const v8 = { ...emptyV8(), totalXp: 5000, bestXp: 5000 }
+    const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 8, data: v8 }) }), GLOBAL_DOC, NOW)
+    expect(result.notices).toEqual([])
+    expect(result.value).toEqual({ ...v8, coco: { ...v8.coco, title: null }, bought: [] })
+  })
+
+  it('resets a version 8 document that already bought something', () => {
+    const data = { ...emptyV8(), bought: ['bonnet'] }
+    const result = loadDoc(new FakeStorage({ [GLOBAL_KEY]: JSON.stringify({ version: 8, data }) }), GLOBAL_DOC, NOW)
     expect(result.notices).toMatchObject([{ kind: 'reset', reason: 'migration-failed' }])
   })
 })

@@ -68,7 +68,8 @@ describe('createProgressStore', () => {
       streak: { current: 0, best: 0, last: null },
       badges: NO_BADGES,
       quest: null,
-      coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null },
+      coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null, title: null },
+      bought: [],
     })
     expect(store.proefwerk(PW)).toEqual({ xp: 0, items: {}, rules: {}, exercises: {} })
     expect(store.notices()).toEqual([])
@@ -93,7 +94,8 @@ describe('createProgressStore', () => {
       streak: { current: 0, best: 0, last: null },
       badges: NO_BADGES,
       quest: null,
-      coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null },
+      coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null, title: null },
+      bought: [],
     })
     expect(store.proefwerk(PW).exercises).toEqual({ woordenschat: { plays: 2, last: '2026-10-01', typed: [] } })
     expect(store.notices()).toEqual([])

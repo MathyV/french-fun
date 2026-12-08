@@ -5,7 +5,7 @@
 import * as v from 'valibot'
 import { IdSchema } from '../content/schema.ts'
 import { badgeOfKey, levelsFromLegacy, ROUNDS_IN_HOUR } from './badges.ts'
-import { BACKGROUND_IDS, bestXpFloor, COLOUR_IDS, DANCE_IDS, EYES_IDS, HEAD_IDS, NECK_IDS } from './coco.ts'
+import { BACKGROUND_IDS, bestXpFloor, COLOUR_IDS, DANCE_IDS, EYES_IDS, HEAD_IDS, NECK_IDS, SHOP_IDS, TITLE_IDS } from './coco.ts'
 import { isDay } from './day.ts'
 import { QUEST_IDS } from './quest.ts'
 import type { VersionedDoc } from './storage.ts'
@@ -33,7 +33,7 @@ const XpSchema = v.pipe(v.number(), v.finite(), v.minValue(0))
 const BoxSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(5))
 const ItemKeySchema = v.pipe(v.string(), v.nonEmpty())
 
-// Global progress, shared by all proefwerken: version 8.
+// Global progress, shared by all proefwerken: version 9.
 
 export const SettingsSchema = v.strictObject({
   muted: v.boolean(),
@@ -130,15 +130,29 @@ const CocoOutfitV6Schema = v.strictObject({
   dance: v.picklist(DANCE_IDS),
 })
 
-/** What Coco wears (coco.ts): one accessory per anchor or none, a colour, a celebration dance and a background or none. */
-export const CocoOutfitSchema = v.strictObject({
+const CocoOutfitV8Schema = v.strictObject({
   ...CocoOutfitV6Schema.entries,
   background: v.nullable(v.picklist(BACKGROUND_IDS)),
 })
 
-const GlobalProgressEntries = {
+/**
+ * What Coco wears (coco.ts): one accessory per anchor or none, a colour, a celebration dance, a background or none,
+ * and a title or none.
+ */
+export const CocoOutfitSchema = v.strictObject({
+  ...CocoOutfitV8Schema.entries,
+  title: v.nullable(v.picklist(TITLE_IDS)),
+})
+
+/** The shop items bought (coco.ts, SHOP_IDS), each once, in the order they were bought. */
+const BoughtSchema = v.pipe(
+  v.array(v.picklist(SHOP_IDS)),
+  v.check((bought) => new Set(bought).size === bought.length, 'an item is bought at most once'),
+)
+
+const GlobalProgressV8Entries = {
   totalXp: XpSchema,
-  /** The highest total XP ever reached: tips lower `totalXp`, never this. */
+  /** The highest total XP ever reached: tips and buying lower `totalXp`, never this. */
   bestXp: XpSchema,
   settings: SettingsSchema,
   /** Null before the first answer. */
@@ -147,7 +161,13 @@ const GlobalProgressEntries = {
   badges: BadgeProgressSchema,
   /** Null before the first answer or finished round. */
   quest: v.nullable(QuestProgressSchema),
+  coco: CocoOutfitV8Schema,
+}
+
+const GlobalProgressEntries = {
+  ...GlobalProgressV8Entries,
   coco: CocoOutfitSchema,
+  bought: BoughtSchema,
 }
 
 export const GlobalProgressSchema = v.pipe(
@@ -213,18 +233,23 @@ const GlobalProgressV6Schema = v.pipe(
 )
 
 const GlobalProgressV7Schema = v.pipe(
-  v.strictObject({ ...GlobalProgressEntries, coco: CocoOutfitV6Schema }),
+  v.strictObject({ ...GlobalProgressV8Entries, coco: CocoOutfitV6Schema }),
   v.check((global) => global.bestXp >= global.totalXp, 'bestXp must be at least totalXp'),
 )
 
-export const GLOBAL_DOC_VERSION = 8
+const GlobalProgressV8Schema = v.pipe(
+  v.strictObject(GlobalProgressV8Entries),
+  v.check((global) => global.bestXp >= global.totalXp, 'bestXp must be at least totalXp'),
+)
+
+export const GLOBAL_DOC_VERSION = 9
 
 function defaultOutfitV6(): v.InferOutput<typeof CocoOutfitV6Schema> {
   return { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' }
 }
 
 function defaultOutfit(): CocoOutfit {
-  return { ...defaultOutfitV6(), background: null }
+  return { ...defaultOutfitV6(), background: null, title: null }
 }
 
 const NO_STREAK: Streak = { current: 0, best: 0, last: null }
@@ -262,6 +287,10 @@ export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
       const data = v.parse(GlobalProgressV7Schema, old)
       return { ...data, coco: { ...data.coco, background: null } }
     },
+    8: (old) => {
+      const data = v.parse(GlobalProgressV8Schema, old)
+      return { ...data, coco: { ...data.coco, title: null }, bought: [] }
+    },
   },
   empty: () => ({
     totalXp: 0,
@@ -272,6 +301,7 @@ export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
     badges: noBadges(),
     quest: null,
     coco: defaultOutfit(),
+    bought: [],
   }),
 }
 
