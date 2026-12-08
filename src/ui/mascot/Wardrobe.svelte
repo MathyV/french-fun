@@ -75,6 +75,12 @@
     sjaal: '-24 -6 48 28',
     strikje: '-12 -4 24 16',
     medaille: '-12 -7 24 28',
+    bonnet: '-17 -30 34 33',
+    kepie: '-17 -27 34 34',
+    piratenhoed: '-25 -29 50 36',
+    hartjesbril: '-24 -9 48 17',
+    monocle: '0 -9 22 38',
+    ketting: '-26 -9 52 27',
   }
 
   const DANCE_ICONS: Readonly<Record<DanceId, string>> = {
