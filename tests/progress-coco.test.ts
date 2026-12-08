@@ -10,7 +10,6 @@ import {
   bestXpFloor,
   buy,
   changeOutfit,
-  cocoName,
   COLOURS,
   createProgressStore,
   DANCES,
@@ -21,6 +20,7 @@ import {
   newUnlocks,
   SHOP_IDS,
   TITLES,
+  titleOf,
   tryOn,
   unlockText,
   WARDROBE,
@@ -110,9 +110,9 @@ describe('the shop', () => {
     expect(() => buy({ totalXp: 5000, bought: [] }, 'maan')).toThrow(/not for sale/)
   })
 
-  it('names Coco with the title it carries', () => {
-    expect(cocoName(OUTFIT)).toBe('Coco')
-    expect(cocoName({ title: 'petit-genie' })).toBe('Coco, le Petit Génie')
+  it('finds the title Coco carries', () => {
+    expect(titleOf(OUTFIT)).toBeNull()
+    expect(titleOf({ title: 'petit-genie' })).toMatchObject({ name: 'le Petit Génie', dutch: 'het kleine genie' })
   })
 
   it('tries on an item that is not bought, and changeOutfit still refuses it', () => {

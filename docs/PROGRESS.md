@@ -12,7 +12,7 @@ tests.
 | `day.ts` | Local calendar days (`localDay`, `addDays`, `daysBetween`) |
 | `daily.ts` | Daily XP goal and streak: `DAILY_GOAL_XP`, `addDailyXp`, `dailyStatus`, `roundDaily` |
 | `badges.ts` | Badges: `BADGES`, `badgeAnswer`, `badgeRoundEnd`, `badgeViews`, `newBadges` |
-| `coco.ts` | Coco's wardrobe: `ACCESSORIES`, `COLOURS`, `DANCES`, `isUnlocked`, `newUnlocks`, `changeOutfit`, `wardrobeSections` |
+| `coco.ts` | Coco's wardrobe and shop: `ACCESSORIES`, `COLOURS`, `DANCES`, `BACKGROUNDS`, `TITLES`, `isUnlocked`, `newUnlocks`, `buy`, `changeOutfit`, `tryOn`, `wardrobeSections` |
 | `quest.ts` | Daily quest: `QUESTS`, `chooseQuest`, `todayQuest`, `questAnswer`, `questRoundEnd`, `questView`, `roundQuest` |
 | `leitner.ts` | Spaced repetition: `leitnerUpdate`, `LEITNER_INTERVALS`, `dueDay`, `isDue`, `progressOf`, `masteryOf` |
 
@@ -28,7 +28,7 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 
 A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round awards whole numbers (see [SESSION.md](SESSION.md#answering)).
 
-### Global, version 8
+### Global, version 9
 
 ```ts
 {
@@ -61,14 +61,17 @@ A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round
     colour: ColourId                                                      // empty: "klassiek"
     dance: DanceId                                                        // empty: "dansje"
     background: BackgroundId | null                                       // empty: null
+    title: TitleId | null                                                 // empty: null
   }
+  bought: ShopId[]                                                        // empty: [], each id once
 }
 ```
 
-`bestXp` is the highest `totalXp` ever reached: tips lower `totalXp` (see [Recording answers](#recording-answers)),
-never `bestXp`, so the XP unlocks of Coco's wardrobe stay unlocked. The schema requires `bestXp >= totalXp`.
-`coco` is what Coco wears (see [Coco's wardrobe](#cocos-wardrobe)); the ids are those of `coco.ts`, so an unknown
-id fails the schema.
+`bestXp` is the highest `totalXp` ever reached: tips and buying in the shop lower `totalXp` (see
+[Recording answers](#recording-answers) and [Coco's wardrobe](#cocos-wardrobe)), never `bestXp`, so the XP unlocks
+of Coco's wardrobe stay unlocked. The schema requires `bestXp >= totalXp`. `coco` is what Coco wears and the title it
+carries, `bought` the shop items bought, in the order they were bought (see [Coco's wardrobe](#cocos-wardrobe)); the
+ids are those of `coco.ts`, so an unknown id, or an id in `bought` that the shop does not sell, fails the schema.
 
 `onlyTyping` is the switch *Alleen typen* (see [SESSION.md](SESSION.md#alleen-typen)), `muted` the mute button and
 `autoSpeak` the switch *Antwoord automatisch voorlezen* (see [PLAN.md](PLAN.md#motivation-first-avatar--audio)). `daily` is the XP earned
@@ -322,12 +325,12 @@ goal and a Dutch task; `QUESTS` lists the eleven of them in the order the days g
 
 ## Coco's wardrobe
 
-`coco.ts` holds the catalogue of what Coco can wear and do and the scenes it can stand in, global over all
-proefwerken. Each item has an id, a Dutch
-name and an unlock condition: the highest total XP (`bestXp`) reaching a number, a level of a badge reached (a
-proefwerk badge in any proefwerk), or free for the colour and dance Coco starts with. What is unlocked is derived from the global
-progress whenever it is needed and never stored; as `bestXp` never falls and badge levels are kept, nothing is ever locked
-again.
+`coco.ts` holds the catalogue of what Coco can wear and do, the scenes it can stand in and the titles it can carry,
+global over all proefwerken. Each item has an id, a name (Dutch; French for a title) and an unlock condition: the
+highest total XP (`bestXp`) reaching a number, a level of a badge reached (a proefwerk badge in any proefwerk), free
+for the colour and dance Coco starts with, or a price in the shop. What is unlocked by XP and badges is derived from
+the global progress whenever it is needed and never stored; as `bestXp` never falls and badge levels are kept,
+nothing is ever locked again. What was bought is stored in `bought` and stays bought.
 
 | Item | Kind | Unlocked by |
 |---|---|---|
@@ -359,6 +362,35 @@ again.
 | Sterrenhemel | background | Achievement *Dagen op rij (goud)* |
 | Regenboog | background | Achievement *Foutloze rondes (platina)* |
 | Vuurwerk | background | Achievement *Rondes (diamant)* |
+| Bonnet | head | shop, 1600 XP |
+| Hartjesbril | eyes | shop, 1600 XP |
+| Flamingo | colour | shop, 2000 XP |
+| Kepie | head | shop, 3000 XP |
+| Monocle | eyes | shop, 3000 XP |
+| Bakkerij | background | shop, 4000 XP |
+| Cancan | dance | shop, 4000 XP |
+| Piratenhoed | head | shop, 5000 XP |
+| Nacht | colour | shop, 6000 XP |
+| Breakdance | dance | shop, 7000 XP |
+| Gouden ketting | neck | shop, 8000 XP |
+| Mont-Saint-Michel | background | shop, 10000 XP |
+
+The titles are all sold in the shop. Coco carries at most one, shown as *Coco, le Petit Génie*:
+
+| Title | Meaning | Price |
+|---|---|---|
+| *le Petit Croissant* | de kleine croissant | 600 XP |
+| *Monsieur Baguette* | meneer Stokbrood | 800 XP |
+| *le Chef Fromage* | de kaaschef | 1000 XP |
+| *le Capitaine Accent* | kapitein Accent | 1500 XP |
+| *le Petit Génie* | het kleine genie | 2000 XP |
+| *le Maître des Articles* | de meester van de lidwoorden | 2500 XP |
+| *le Champion du Vocabulaire* | de kampioen woordenschat | 3000 XP |
+| *le Roi des Verbes* | de koning van de werkwoorden | 4000 XP |
+| *le Prince de Paris* | de prins van Parijs | 5000 XP |
+| *le Professeur* | de leraar | 6000 XP |
+| *la Star de la Classe* | de ster van de klas | 8000 XP |
+| *l'Empereur du Français* | de keizer van het Frans | 12000 XP |
 
 A round earns some 60 to 160 XP, so the first round unlocks the beret and the scarf, the first session usually the
 sunglasses, the bow tie or the headphones too, and the XP items follow over the weeks up to 2500 XP; the crown
@@ -367,15 +399,27 @@ levels: *Weide* comes after 10 rounds, the others with the gold level of a badge
 right in a row, 100 corrected mistakes, a 14-day streak) and later the platinum and diamond levels (25 perfect
 rounds, 100 rounds). Coco starts without a background.
 
-- **Conditions.** `isUnlocked(unlock, state)` evaluates one condition; `unlockText(unlock)` is its short Dutch form
-  for the wardrobe (*Bij 800 XP*, *Achievement: Dagen op rij (zilver)*).
-- **Announcing.** `newUnlocks(before, after)` lists what opened between two states, in the order of the catalogue:
-  the round summary compares the start of the round with its end, as for the badges.
+The shop items can only be bought: nothing else unlocks them. Together they cost some 110000 XP, so a student who
+earns a few thousand XP a week saves for days for the cheapest and for weeks for the most expensive.
+
+- **Conditions.** `isUnlocked(item, state)` evaluates an item's condition (a shop item: whether it is in
+  `bought`); `unlockText(unlock)` is its short Dutch form for the wardrobe (*Bij 800 XP*, *Achievement: Dagen op rij
+  (zilver)*, *Te koop: 1600 XP*).
+- **Announcing.** `newUnlocks(before, after)` lists what a round opened between two states, in the order of the
+  catalogue, without the shop items: the round summary compares the start of the round with its end, as for the
+  badges.
+- **Buying.** `buy(purse, id)` subtracts the item's price from `totalXp` and adds the id to `bought`; it throws for
+  an item the shop does not sell, one already bought, or one `totalXp` cannot pay. The store's `buy(id)` applies it
+  to the global document, saves it and emits `changed`. Buying never lowers `bestXp` or a proefwerk's `xp`: the shop
+  is global.
 - **Wearing.** `changeOutfit(outfit, change, state)` puts an accessory on its anchor (replacing the one there) or
-  takes it off, chooses the colour or the dance, or puts a background behind Coco or takes it away; it throws for a locked item or an accessory of another anchor.
-  The store's `changeOutfit(change)` applies it to the global document, saves it and emits `changed`.
+  takes it off, chooses the colour or the dance, puts a background behind Coco or takes it away, or gives Coco a
+  title or takes it away; it throws for a locked item or an accessory of another anchor. The store's
+  `changeOutfit(change)` applies it to the global document, saves it and emits `changed`. `tryOn(outfit, change)`
+  makes the same change without the unlock check: the outfit Coco shows while the student tries on a shop item.
 - **Showing.** `wardrobeSections(global)` is what the panel *Coco aankleden* shows: the sections with every item,
-  whether it is unlocked and chosen, its condition, and the change a tap makes.
+  whether it is unlocked and chosen, its condition, for a shop item not bought yet its price and the XP `totalXp`
+  still lacks (`forSale`), and the change a tap makes. `titleOf(outfit)` is the title Coco carries.
 
 ## Spaced repetition
 

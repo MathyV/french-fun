@@ -778,3 +778,65 @@ async function fillWidth(page: Page): Promise<number> {
 function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
+
+/** A global document of version 9 with `totalXp` to spend in the shop. */
+function shopper(totalXp: number, extra: Record<string, unknown> = {}): string {
+  return stored(
+    {
+      totalXp,
+      bestXp: totalXp,
+      settings: { muted: true, autoSpeak: false, onlyTyping: false },
+      daily: null,
+      streak: { current: 0, best: 0, last: null },
+      badges: { earned: {}, run: { current: 0, best: 0 }, corrected: 0, rounds: 0, perfectRounds: 0, roundEnds: [] },
+      quest: null,
+      coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null, title: null },
+      bought: [],
+      ...extra,
+    },
+    9,
+  )
+}
+
+test('the shop: try an item on, put it back, buy it, and it is worn', async ({ page }) => {
+  await seedStorage(page, { [GLOBAL_KEY]: shopper(2000) })
+  await open(page, homeHash)
+  await page.getByRole('button', { name: 'Aankleden' }).click()
+  const wardrobe = page.getByRole('region', { name: 'Coco aankleden' })
+  const bonnet = wardrobe.getByRole('button', { name: /^Bonnet, te koop voor/ })
+  await bonnet.click()
+  const bar = page.getByRole('group', { name: 'Passen: Bonnet' })
+  await expect(bar).toContainText('Bonnet voor 1600 XP?')
+  await expect(bar.getByRole('button', { name: 'Kopen' })).toBeFocused()
+  await bar.getByRole('button', { name: 'Terug' }).click()
+  await expect(bar).toBeHidden()
+  await expect(bonnet).toBeFocused()
+
+  await bonnet.click()
+  await bar.getByRole('button', { name: 'Kopen' }).click()
+  await expect(bar).toBeHidden()
+  const bought = wardrobe.getByRole('button', { name: 'Bonnet', exact: true })
+  await expect(bought).toHaveAttribute('aria-pressed', 'true')
+  await expect(bought).toBeFocused()
+  const global = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), GLOBAL_KEY)
+  expect(global.data).toMatchObject({ totalXp: 400, bestXp: 2000, bought: ['bonnet'], coco: { head: 'bonnet' } })
+})
+
+test('the shop: an item the total XP cannot pay yet says how much is missing', async ({ page }) => {
+  await seedStorage(page, { [GLOBAL_KEY]: shopper(1000) })
+  await open(page, homeHash)
+  await page.getByRole('button', { name: 'Aankleden' }).click()
+  await page.getByRole('button', { name: /^Kepie, te koop voor/ }).click()
+  const bar = page.getByRole('group', { name: 'Passen: Kepie' })
+  await expect(bar).toContainText('Nog 2000 XP sparen!')
+  await expect(bar.getByRole('button', { name: 'Kopen' })).toHaveCount(0)
+})
+
+test('the shop: a bought title stands above what Coco says', async ({ page }) => {
+  await seedStorage(page, { [GLOBAL_KEY]: shopper(100, { bought: ['petit-genie'] }) })
+  await open(page, homeHash)
+  await expect(page.getByText('Coco, le Petit Génie')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Aankleden' }).click()
+  await page.getByRole('region', { name: 'Coco aankleden' }).getByRole('button', { name: 'le Petit Génie het kleine genie' }).click()
+  await expect(page.getByText('Coco, le Petit Génie')).toBeVisible()
+})

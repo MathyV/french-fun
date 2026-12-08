@@ -308,7 +308,11 @@ The app is meant **first of all as a motivational tool**. Feedback should always
   the round summary it sits above the summary card.
 - **Unlockables** (*Coco aankleden*): the highest total XP ever reached and badges unlock 11 accessories, 4
   colours, 3 celebration dances and 8 backgrounds for Coco. Everything is earned, with no real money and no ads; tips lower the
-  total XP but never take an unlock away. The avatar and its unlocks are **global** and carry over to every
+  total XP but never take an unlock away.
+- **Shop**: XP buys what nothing else unlocks: 6 accessories, 2 colours, 2 dances, 2 backgrounds and 12 French
+  titles for Coco (*Coco, le Petit Génie*), from 600 to 12000 XP, some 110000 XP in all (see
+  [PROGRESS.md](PROGRESS.md#cocos-wardrobe)). Buying lowers the total XP, as a tip does, never the highest total, so
+  the earned unlocks stay. The shop lives in *Coco aankleden* (below). The avatar and its unlocks are **global** and carry over to every
   proefwerk, so the collection grows through the school year. The catalogue and its conditions are in
   `src/core/progress/coco.ts` and [PROGRESS.md](PROGRESS.md#cocos-wardrobe); a first round unlocks the beret and
   the scarf, and the last items take weeks (a 7-day streak, 2500 XP, *Proefwerk-pro*).
@@ -327,12 +331,18 @@ The app is meant **first of all as a motivational tool**. Feedback should always
     the speech bubble stays on the page, so its text keeps its contrast. Coco starts without one.
   - **Coco aankleden.** On the proefwerk home Coco is a button labelled *Aankleden* (`aria-expanded`). It opens a
     panel under it with every item by section (*Op het hoofd*, *Voor de ogen*, *Rond de nek*, *Kleur*,
-    *Feestdansje*, *Achtergrond*). An unlocked item is a button with a thumbnail and its name (`aria-pressed`, a
-    thicker border and a check mark for what Coco wears): a tap puts an accessory or a background on, or takes it
-    off again, or chooses the colour or the dance. A locked item is dimmed with a lock and its condition in short Dutch (*Bij 800 XP*,
-    *Achievement: 7 dagen op rij*). Coco itself is the live preview: it grows, reacts to every change and plays a
-    chosen dance at once. *Klaar* closes the panel and puts the focus back on Coco.
-  - Coco wears its outfit everywhere: the proefwerk home, the round and the round summary. The background shows
+    *Feestdansje*, *Achtergrond*, *Titel*). An unlocked item is a button with a thumbnail and its name (`aria-pressed`, a
+    thicker border and a check mark for what Coco wears): a tap puts an accessory, a background or a title on, or
+    takes it off again, or chooses the colour or the dance. A locked item is dimmed with a lock and its condition in short Dutch (*Bij 800 XP*,
+    *Achievement: 7 dagen op rij*). A shop item not bought yet is a button with a dashed border and its price
+    (*🛒 1600 XP*, muted while the total XP cannot pay it); a title shows its Dutch meaning under it. A tap tries it
+    on: Coco shows it and a bar at the bottom of the screen offers *Kopen* and *Terug*, or says how much XP is still
+    missing (*Nog 600 XP sparen!*), and takes the focus. *Kopen* buys it, puts it on, and Coco celebrates with the
+    applause of a perfect round; *Terug*, a second tap or closing the panel puts it back. Coco itself is the live
+    preview: it grows, reacts to every change and plays a chosen or tried dance at once. *Klaar* closes the panel
+    and puts the focus back on Coco.
+  - Coco wears its outfit everywhere: the proefwerk home, the round and the round summary. Its title stands above
+    its speech bubble on the proefwerk home and the round summary (*Coco, le Petit Génie*). The background shows
     on the proefwerk home (with the wardrobe's live preview) and the round summary, not during the round, where
     Coco stays small next to the question. The summary of a round that unlocked something says so in one line
     (*Nieuw voor Coco: de sjaal en de kleur Zonnig! Kleed Coco aan op het overzicht.*, a background as *de

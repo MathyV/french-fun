@@ -381,8 +381,7 @@ export function wardrobeSections(global: UnlockState & Pick<GlobalProgress, 'coc
   ]
 }
 
-/** What Coco is called with its title: "Coco, le Petit Génie", or just "Coco". */
-export function cocoName(outfit: Pick<CocoOutfit, 'title'>): string {
-  const title = TITLES.find((item) => item.id === outfit.title)
-  return title === undefined ? 'Coco' : `Coco, ${title.name}`
+/** The title Coco carries, or null. */
+export function titleOf(outfit: Pick<CocoOutfit, 'title'>): Title | null {
+  return TITLES.find((item) => item.id === outfit.title) ?? null
 }

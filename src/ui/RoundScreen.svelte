@@ -267,7 +267,7 @@
       <button type="button" class="button" onclick={onBack}>Terug</button>
     </div>
   {:else if round.phase === 'done'}
-    <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} outfit={progress.global.coco} scene /></div>
+    <div class="mascot-row"><Mascot mood={mascot.mood} phrase={mascot.phrase} outfit={progress.global.coco} scene named /></div>
     <RoundSummary
       summary={summary(round)}
       {daily}

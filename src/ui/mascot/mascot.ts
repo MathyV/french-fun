@@ -26,6 +26,9 @@ export type Cue =
   | 'unlock'
   | 'wardrobe'
   | 'dressed'
+  | 'tryOn'
+  | 'saving'
+  | 'bought'
 
 export const CUE_MOOD: Readonly<Record<Cue, Mood>> = {
   welcome: 'idle',
@@ -42,6 +45,9 @@ export const CUE_MOOD: Readonly<Record<Cue, Mood>> = {
   unlock: 'celebrating',
   wardrobe: 'idle',
   dressed: 'happy',
+  tryOn: 'happy',
+  saving: 'encouraging',
+  bought: 'celebrating',
 }
 
 /** Short Dutch phrases per cue: playful, never mocking. French words are a wink to what the student learns. */
@@ -128,6 +134,30 @@ export const PHRASES: Readonly<Record<Cue, readonly string[]>> = {
     'Ik voel me een echte Parijzenaar.',
     'Magnifique, merci!',
     'Wat ben ik mooi vandaag!',
+  ],
+  tryOn: [
+    'Oh là là, wat mooi!',
+    'Mag ik dit houden?',
+    'Dit past perfect bij mij.',
+    'Kijk eens hoe chic!',
+    'Dit wil ik zo graag!',
+    'Hmm, dit staat me wel heel goed.',
+  ],
+  saving: [
+    'Nog even sparen, dan is het van ons!',
+    'Nog wat XP verdienen en het is van mij.',
+    'Dat wordt sparen. Ik wacht wel!',
+    'Elke goede oefening brengt het dichterbij.',
+    'Nog een paar rondes, en dan...!',
+    'Sparen is ook leuk. Allez!',
+  ],
+  bought: [
+    'Merci! Wat een cadeau!',
+    'Youpi, helemaal van mij!',
+    'Merci beaucoup! Ik ben zo blij!',
+    'Al dat sparen was het waard!',
+    'Wauw, dit draag ik met trots!',
+    'Hoera! Bedankt voor het harde werken!',
   ],
 }
 

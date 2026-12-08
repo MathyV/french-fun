@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { titleOf } from '../../core/progress/index.ts'
   import type { CocoOutfit } from '../../core/progress/index.ts'
   import Accessory from './Accessory.svelte'
   import type { Mood } from './mascot.ts'
@@ -12,7 +13,8 @@
    * what Coco says. The accessories are drawn into the anchor groups `head`, `eyes` and `neck`: each anchor's origin
    * sits on that spot of the drawing, in viewBox units (100 is Coco's full height). The outfit's dance is how Coco
    * celebrates. With `scene`, the outfit's background (if any) is drawn behind Coco, never behind the bubble, so the
-   * bubble's text keeps its contrast. With `action`, the drawing is a button with a visible label under it.
+   * bubble's text keeps its contrast. With `action`, the drawing is a button with a visible label under it. With
+   * `named`, the title Coco carries (if any) stands above the bubble, as the speaker's name.
    */
   let {
     mood,
@@ -21,6 +23,7 @@
     outfit = PLAIN,
     scene = false,
     action = null,
+    named = false,
   }: {
     mood: Mood
     phrase?: string | null
@@ -28,9 +31,11 @@
     outfit?: CocoOutfit
     scene?: boolean
     action?: { label: string; expanded: boolean; controls: string; onclick: () => void } | null
+    named?: boolean
   } = $props()
 
   const palette = $derived(PALETTES[outfit.colour])
+  const title = $derived(named ? titleOf(outfit) : null)
 </script>
 
 <div class="mascot {size}">
@@ -42,12 +47,23 @@
       <span class="dress-label">{action.label}</span>
     </button>
   {/if}
+  {#if title !== null}
+    <div class="speech">
+      <p class="nameplate">Coco, <i lang="fr">{title.name}</i></p>
+      {@render bubble()}
+    </div>
+  {:else}
+    {@render bubble()}
+  {/if}
+</div>
+
+{#snippet bubble()}
   {#if phrase !== null}
     {#key phrase}
       <p class="bubble">{phrase}</p>
     {/key}
   {/if}
-</div>
+{/snippet}
 
 {#snippet drawing()}
   <span class="stage">
@@ -207,6 +223,21 @@
     font-size: 0.8125rem;
     font-weight: 700;
     line-height: 1.2;
+  }
+
+  .speech {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: start;
+    min-width: 0;
+  }
+
+  .nameplate {
+    margin: 0 0 0 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-primary);
   }
 
   .bubble {

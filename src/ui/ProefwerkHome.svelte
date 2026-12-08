@@ -1,8 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { LoadedEntry } from '../core/content/loader.ts'
-  import { dailyStatus, localDay, questOptions, questView, wardrobeSections } from '../core/progress/index.ts'
-  import type { OutfitChange } from '../core/progress/index.ts'
+  import { mulberry32 } from '../core/generators/index.ts'
+  import { dailyStatus, localDay, questOptions, questView, tryOn, wardrobeSections } from '../core/progress/index.ts'
+  import type { OutfitChange, WardrobeView } from '../core/progress/index.ts'
+  import { playApplause } from './audio/player.ts'
+  import { applausePlan } from './audio/sounds.ts'
   import { MIX_ROUND_SIZE } from '../core/session/index.ts'
   import { speaker } from './audio/speaker.svelte.ts'
   import BadgeGrid from './BadgeGrid.svelte'
@@ -60,23 +63,55 @@
   let greetingRow: HTMLDivElement | undefined = $state()
   const wardrobeId = $props.id()
   const wardrobe = $derived(wardrobeSections(progress.global))
+  /** The shop item Coco tries on in the wardrobe, not bought yet. */
+  let trying = $state.raw<WardrobeView | null>(null)
+  /** What Coco shows: its outfit, with the item it tries on. */
+  const outfit = $derived(trying === null ? progress.global.coco : tryOn(progress.global.coco, trying.change))
 
   function toggleWardrobe(): void {
     dressing = !dressing
+    trying = null
     dressed = dressing ? react('wardrobe', pickPhrase) : null
   }
 
   function closeWardrobe(): void {
     dressing = false
+    trying = null
     dressed = null
     greetingRow?.querySelector('button')?.focus()
   }
 
-  function dress(change: OutfitChange): void {
-    progress.store.changeOutfit(change)
-    // A chosen dance is shown at once; any other change makes Coco happy.
-    dressed = change.kind === 'dance' ? { mood: 'celebrating', phrase: pickPhrase('dressed') } : react('dressed', pickPhrase)
+  /** Coco's reaction to a change of what it shows: a dance is danced at once. */
+  function show(change: OutfitChange, cue: 'dressed' | 'tryOn' | 'saving'): void {
+    dressed = change.kind === 'dance' ? { mood: 'celebrating', phrase: pickPhrase(cue) } : react(cue, pickPhrase)
     dressedCount++
+  }
+
+  function dress(change: OutfitChange): void {
+    trying = null
+    progress.store.changeOutfit(change)
+    show(change, 'dressed')
+  }
+
+  function tryItem(item: WardrobeView): void {
+    trying = item
+    show(item.change, item.forSale !== null && item.forSale.missing > 0 ? 'saving' : 'tryOn')
+  }
+
+  function cancelTry(): void {
+    trying = null
+    dressed = react('wardrobe', pickPhrase)
+    dressedCount++
+  }
+
+  /** Buys the item Coco tries on, puts it on, and celebrates with the applause of a perfect round. */
+  function buyItem(item: WardrobeView): void {
+    progress.store.buy(item.thing.id)
+    progress.store.changeOutfit(item.change)
+    trying = null
+    dressed = react('bought', pickPhrase)
+    dressedCount++
+    if (!progress.global.settings.muted) playApplause(applausePlan({ correct: 1, total: 1 }, 1, mulberry32(Date.now())))
   }
 
   function setOnlyTyping(event: Event & { currentTarget: HTMLInputElement }): void {
@@ -113,14 +148,24 @@
       mood={(dressed ?? greeting).mood}
       phrase={(dressed ?? greeting).phrase}
       size={dressing ? 'huge' : 'large'}
-      outfit={progress.global.coco}
+      {outfit}
       scene
+      named
       action={{ label: 'Aankleden', expanded: dressing, controls: wardrobeId, onclick: toggleWardrobe }}
     />
   {/key}
 </div>
 {#if dressing}
-  <Wardrobe id={wardrobeId} sections={wardrobe} onchange={dress} onclose={closeWardrobe} />
+  <Wardrobe
+    id={wardrobeId}
+    sections={wardrobe}
+    {trying}
+    onchange={dress}
+    ontry={tryItem}
+    onbuy={buyItem}
+    oncancel={cancelTry}
+    onclose={closeWardrobe}
+  />
 {/if}
 
 {#if loaded.exercises.length === 0}
