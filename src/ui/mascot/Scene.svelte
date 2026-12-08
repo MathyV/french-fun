@@ -9,6 +9,10 @@
 
   const uid = $props.id()
   const sky = `${uid}-sky`
+  const glow = `${uid}-glow`
+  const water = `${uid}-water`
+  const bay = `${uid}-bay`
+  const mount = `${uid}-mount`
 </script>
 
 <svg class="scene" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
@@ -123,6 +127,166 @@
       </g>
     {/each}
     <path d="M0 88 h100 v12 h-100 z" fill="#1a1f47" />
+  {:else if id === 'bakkerij'}
+    <rect width="100" height="100" fill="#f6e4c3" />
+    <rect width="100" height="10" fill="#2f5d62" />
+    <text x="50" y="7.4" text-anchor="middle" font-family="Georgia, serif" font-size="6" font-weight="700" letter-spacing="0.6" fill="#f5c96a">BOULANGERIE</text>
+    <rect y="10" width="100" height="10" fill="#fff6e8" />
+    <g fill="#d9484a">
+      {#each [0, 20, 40, 60, 80] as x (x)}
+        <rect {x} y="10" width="10" height="10" />
+        <path d="M{x} 20 a5 5 0 0 0 10 0 z" />
+      {/each}
+    </g>
+    <g fill="#fff6e8">
+      {#each [10, 30, 50, 70, 90] as x (x)}
+        <path d="M{x} 20 a5 5 0 0 0 10 0 z" />
+      {/each}
+    </g>
+    <g fill="#2f5d62">
+      <rect x="0" y="32" width="23" height="48" rx="1" />
+      <rect x="77" y="32" width="23" height="48" rx="1" />
+    </g>
+    <g fill="#fff3d9">
+      <rect x="2.5" y="34.5" width="18" height="43" />
+      <rect x="79.5" y="34.5" width="18" height="43" />
+    </g>
+    <g fill="#c9a26b">
+      <rect x="2.5" y="51" width="18" height="1.6" />
+      <rect x="79.5" y="51" width="18" height="1.6" />
+      <rect x="2.5" y="67.4" width="18" height="1.6" />
+    </g>
+    {#each [{ x: 7, y: 49 }, { x: 16, y: 49 }, { x: 84, y: 49 }, { x: 93, y: 49 }, { x: 11.5, y: 44 }, { x: 88.5, y: 44 }] as croissant (`${croissant.x}-${croissant.y}`)}
+      <g transform="translate({croissant.x} {croissant.y})">
+        <path d="M-4.6 1.4 q1 -5.4 4.6 -5.4 q3.6 0 4.6 5.4 q-1.4 0.6 -2.4 -0.6 q-0.8 -2 -2.2 -2 q-1.4 0 -2.2 2 q-1 1.2 -2.4 0.6 z" fill="#e39a43" />
+        <path d="M-2 -2.6 l0.8 2 M0 -3.4 v2 M2 -2.6 l-0.8 2" stroke="#b5672a" stroke-width="0.6" stroke-linecap="round" />
+      </g>
+    {/each}
+    <g fill="#c98443">
+      <ellipse cx="7.5" cy="64" rx="4.5" ry="3.4" />
+      <ellipse cx="15.5" cy="64" rx="4.5" ry="3.4" />
+    </g>
+    <path d="M0 86 h100 v14 h-100 z" fill="#c8b293" />
+    <path d="M0 86 h100" stroke="#a89072" stroke-width="1" />
+    <path d="M0 93 h100 M14 86 l-3 7 M38 86 l-1 7 M62 86 l1 7 M86 86 l3 7 M24 93 l-2 7 M76 93 l2 7" stroke="#b79f80" stroke-width="0.6" />
+    <path d="M3 92 l3 -18 h8 l3 18" fill="none" stroke="#8a5a2c" stroke-width="1.2" />
+    <rect x="4" y="73" width="12" height="12" rx="0.8" fill="#8a5a2c" />
+    <rect x="5" y="74" width="10" height="10" fill="#34433f" />
+    <path d="M6.5 76.5 q1.5 -1 3 0 t3 0 M6.5 79.5 h6 M6.5 82 h4" fill="none" stroke="#f4efe4" stroke-width="0.6" stroke-linecap="round" />
+    <g stroke="#e2a656" stroke-width="3" stroke-linecap="round">
+      <path d="M86 84 l-4 -18" />
+      <path d="M89 84 v-20" />
+      <path d="M92 84 l4 -17" />
+    </g>
+    <g stroke="#f6d59c" stroke-width="0.7" stroke-linecap="round">
+      <path d="M83.6 72.6 l1.4 -0.8 M82.4 68 l1.4 -0.8 M88.3 70 h1.4 M88.3 66 h1.4 M94.4 72 l1.4 0.6 M95.6 67.6 l1.4 0.6" />
+    </g>
+    <path d="M80 80 h18 l-2 12 h-14 z" fill="#a8743e" />
+    <path d="M80.6 84 h16.8 M81.2 88 h15.6" stroke="#8a5a2c" stroke-width="0.7" />
+  {:else if id === 'mont-saint-michel'}
+    <defs>
+      <linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#6f9ad6" />
+        <stop offset="0.6" stop-color="#f4c3a6" />
+        <stop offset="1" stop-color="#ffe2b3" />
+      </linearGradient>
+      <radialGradient id={glow}>
+        <stop offset="0" stop-color="#fff4cf" stop-opacity="0.9" />
+        <stop offset="1" stop-color="#fff4cf" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id={water} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffdcb8" />
+        <stop offset="1" stop-color="#b9cde6" />
+      </linearGradient>
+      <clipPath id={bay}>
+        <rect y="66" width="100" height="9" />
+      </clipPath>
+      <g id={mount}>
+        <path d="M54 66 C58 64 62 61 65 57 L69 51 L73 46 L79 42 L85 44 L91 49 L96 54 L100 57 V66 Z" fill="#8d84a0" />
+        <path d="M84 44 L85 44 L91 49 L96 54 L100 57 V66 H86 Z" fill="#776e8e" />
+        <g fill="#f0dcc0">
+          <rect x="62" y="56" width="4" height="6" />
+          <rect x="66" y="52" width="4" height="6" />
+          <rect x="70" y="48" width="3.5" height="5" />
+          <rect x="89" y="50" width="4" height="6" />
+          <rect x="94" y="54" width="5" height="6" />
+        </g>
+        <g fill="#5b6283">
+          <path d="M61.5 56 l2.5 -2.5 l2.5 2.5 z" />
+          <path d="M65.5 52 l2.5 -2.5 l2.5 2.5 z" />
+          <path d="M69.5 48 l2.25 -2.2 l2.25 2.2 z" />
+          <path d="M88.5 50 l2.5 -2.5 l2.5 2.5 z" />
+          <path d="M93.5 54 l3 -2.5 l3 2.5 z" />
+        </g>
+        <rect x="57" y="61" width="43" height="5" fill="#d6c3a4" />
+        <g fill="#d6c3a4">
+          {#each [58, 62, 66, 70, 74, 78, 82, 86, 90, 94, 98] as x (x)}
+            <rect {x} y="60" width="2" height="1.2" />
+          {/each}
+        </g>
+        <g fill="#e4d3b5">
+          <rect x="60" y="58" width="4" height="8" />
+          <rect x="75" y="59" width="4" height="7" />
+          <rect x="92" y="58" width="4.5" height="8" />
+        </g>
+        <g fill="#5b6283">
+          <path d="M59.6 58 l2.4 -2 l2.4 2 z" />
+          <path d="M74.6 59 l2.4 -2 l2.4 2 z" />
+          <path d="M91.6 58 l2.65 -2 l2.65 2 z" />
+        </g>
+        <rect x="68" y="34" width="26" height="16" fill="#e2cfae" />
+        <rect x="84" y="34" width="10" height="16" fill="#c4ae8e" />
+        <path d="M71 37 v9 M74 37 v9 M77 37 v9 M80 37 v9" stroke="#a08c74" stroke-width="0.8" />
+        <path d="M87 37 v9 M90.5 37 v9" stroke="#9c876c" stroke-width="0.8" />
+        <g fill="#ffd27a">
+          <rect x="63.4" y="58.5" width="1.2" height="1.6" />
+          <rect x="67.4" y="54.5" width="1.2" height="1.6" />
+          <rect x="90.4" y="52.5" width="1.2" height="1.6" />
+          <rect x="96" y="56.5" width="1.2" height="1.6" />
+        </g>
+        <rect x="72" y="27" width="18" height="7" fill="#e9d8ba" />
+        <path d="M71 27 L76 23 H88 L91 27 Z" fill="#5b6283" />
+        <rect x="78" y="15" width="5" height="14" fill="#ecdcc0" />
+        <rect x="80.5" y="15" width="2.5" height="14" fill="#cdb898" />
+        <path d="M79.2 18 v3 M81.8 18 v3" stroke="#8d7c69" stroke-width="0.7" />
+        <path d="M78 15 L80.5 2.5 L83 15 Z" fill="#5b6283" />
+        <path d="M77.4 15.4 l0.6 -3 l0.6 3 z M82.4 15.4 l0.6 -3 l0.6 3 z" fill="#5b6283" />
+        <circle cx="80.5" cy="1.8" r="0.9" fill="#ffcf4d" />
+      </g>
+    </defs>
+    <rect width="100" height="66" fill="url(#{sky})" />
+    <circle cx="10" cy="58" r="26" fill="url(#{glow})" />
+    <circle cx="10" cy="59" r="6" fill="#fff2c4" />
+    <g fill="#f7b9a8">
+      <ellipse cx="17" cy="21" rx="14" ry="2.2" />
+      <ellipse cx="31" cy="26" rx="10" ry="1.6" />
+      <ellipse cx="59" cy="11" rx="11" ry="1.8" />
+    </g>
+    <g fill="#fff0e2">
+      <ellipse cx="16" cy="20" rx="13" ry="1.8" />
+      <ellipse cx="30" cy="25" rx="9" ry="1.2" />
+      <ellipse cx="58" cy="10" rx="10" ry="1.4" />
+    </g>
+    <path d="M4 8 q2 -2 4 0 q2 -2 4 0 M15 4 q1.5 -1.5 3 0 q1.5 -1.5 3 0" fill="none" stroke="#5b5470" stroke-width="0.8" stroke-linecap="round" />
+    <path d="M0 66 V62 Q10 60 22 62 Q34 64 46 63 L52 66 Z" fill="#b5a9c4" />
+    <rect y="66" width="100" height="9" fill="url(#{water})" />
+    <g clip-path="url(#{bay})" opacity="0.35">
+      <use href="#{mount}" transform="translate(0 132) scale(1 -1)" />
+    </g>
+    <path d="M3 68 h14 M5 70.5 h10 M7.5 73 h5" stroke="#fff2c4" stroke-width="0.9" stroke-linecap="round" />
+    <use href="#{mount}" />
+    <path d="M0 75 Q50 72 100 75 V100 H0 Z" fill="#e9d2a6" />
+    <path d="M2 79 h10 M18 81 h8 M76 79 h12" stroke="#f6e6c6" stroke-width="0.8" stroke-linecap="round" />
+    <path d="M100 78 C86 80 80 83 66 84 S40 85 30 88" fill="none" stroke="#bcd2e6" stroke-width="1.6" stroke-linecap="round" />
+    <path d="M0 88 Q30 84 60 87 T100 86 V100 H0 Z" fill="#9cbb7a" />
+    <path d="M0 95 Q50 91 100 95 V100 H0 Z" fill="#86a865" />
+    {#each [{ x: 9, y: 89, flip: 1 }, { x: 91, y: 92, flip: -1 }] as sheep (sheep.x)}
+      <g transform="translate({sheep.x} {sheep.y}) scale({sheep.flip} 1)">
+        <path d="M-2.5 1.5 v2.6 M2 1.5 v2.6" stroke="#3d3a45" stroke-width="0.9" />
+        <ellipse rx="4.4" ry="2.9" fill="#fbf7ef" />
+        <ellipse cx="4.4" cy="-0.8" rx="1.7" ry="1.3" fill="#3d3a45" />
+      </g>
+    {/each}
   {/if}
 </svg>
 
