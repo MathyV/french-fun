@@ -317,16 +317,21 @@ The app is meant **first of all as a motivational tool**. Feedback should always
   `src/core/progress/coco.ts` and [PROGRESS.md](PROGRESS.md#cocos-wardrobe); a first round unlocks the beret and
   the scarf, and the last items take weeks (a 7-day streak, 2500 XP, *Proefwerk-pro*).
   - *Accessories* are small SVG drawings (`src/ui/mascot/Accessory.svelte`) in the anchor groups of the drawing,
-    each with its origin on that spot: `head` (beret, headphones, flower, chef's hat, party hat, crown), `eyes`
-    (sunglasses, glasses) and `neck` (blue-white-red scarf, bow tie, medal). Coco wears at most one per anchor.
+    each with its origin on that spot: `head` (beret, headphones, flower, chef's hat, party hat, crown; in the
+    shop a bonnet with a pompom, a kepi and a pirate hat), `eyes` (sunglasses, glasses; in the shop heart glasses
+    and a monocle) and `neck` (blue-white-red scarf, bow tie, medal; in the shop a gold chain). Coco wears at most one per anchor.
   - *Colours* are subtle palettes of the body, the wings and the comb and wattle (`src/ui/mascot/palette.ts`):
-    *Klassiek* (the start), *Zonnig*, *Munt*, *Lavendel*, *Goud*. The tail stays blue-white-red.
+    *Klassiek* (the start), *Zonnig*, *Munt*, *Lavendel*, *Goud*, and in the shop *Flamingo* (pink) and *Nacht*
+    (night blue with twinkling stars, a light outline and light eyes so Coco stays visible on dark scenes). The
+    tail stays blue-white-red.
   - *Dances* replace the celebrating mood's dance: *Dansje* (the start), *Pirouette* (a turn on the spot),
-    *Salto* (a somersault) and *Kraaien* (head back and chest out, with music notes). With
+    *Salto* (a somersault), *Kraaien* (head back and chest out, with music notes), and in the shop *Cancan* (high
+    kicks left and right while hopping) and *Breakdance* (a windmill, a head-spin and a freeze). With
     `prefers-reduced-motion` they all keep the same still pose.
   - *Backgrounds* are still scenes behind Coco (`src/ui/mascot/Scene.svelte`, inline SVG): *Weide*, *Strand*,
     *Parijs*, *Bergen*, *Lavendelveld*, *Sterrenhemel*, *Regenboog* and *Vuurwerk*. Apart from *Weide* (10 rounds)
     they need the gold, platinum or diamond level of a badge, so the higher badge levels have something to earn.
+    The shop sells *Bakkerij* (a boulangerie front) and *Mont-Saint-Michel* (the abbey across the bay at sunset).
     The scene fills Coco's own box with rounded corners, the ground under Coco's feet and the details at the edges;
     the speech bubble stays on the page, so its text keeps its contrast. Coco starts without one.
   - **Coco aankleden.** On the proefwerk home Coco is a button labelled *Aankleden* (`aria-expanded`). It opens a

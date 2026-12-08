@@ -207,9 +207,9 @@ test('screenshots: a background behind Coco', async ({ page }, testInfo) => {
   await open(page, homeHash)
   await page.getByRole('button', { name: 'Aankleden' }).click()
   const wardrobe = page.getByRole('region', { name: 'Coco aankleden' })
-  await wardrobe.getByRole('button', { name: 'Parijs' }).click()
-  await expect(wardrobe.getByRole('button', { name: 'Parijs' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(wardrobe.getByRole('button', { name: 'Weide' })).toHaveAttribute('aria-pressed', 'false')
+  await wardrobe.getByRole('button', { name: 'Parijs', exact: true }).click()
+  await expect(wardrobe.getByRole('button', { name: 'Parijs', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(wardrobe.getByRole('button', { name: 'Weide', exact: true })).toHaveAttribute('aria-pressed', 'false')
   await shoot(page, testInfo, '22-coco-achtergrond')
   // Coco in front of its background, down to the end of the wardrobe with the section Achtergrond.
   const top = await page.getByRole('button', { name: 'Aankleden' }).boundingBox()
@@ -280,4 +280,26 @@ test('screenshots: a wrong preposition with the rule applied, steps closed and o
   await expect(card).toBeVisible()
   await expect(card.locator('p i[lang="fr"]').first()).toBeVisible()
   await shoot(page, testInfo, '22-applied-explanation-card')
+})
+
+test('screenshots: the shop in Coco aankleden, trying on and with a title', async ({ page }, testInfo) => {
+  const global = {
+    totalXp: 5200,
+    bestXp: 5200,
+    settings: { muted: true, autoSpeak: false, onlyTyping: false },
+    daily: null,
+    streak: { current: 0, best: 0, last: null },
+    badges: { earned: {}, run: { current: 0, best: 0 }, corrected: 0, rounds: 0, perfectRounds: 0, roundEnds: [] },
+    quest: null,
+    coco: { head: 'kepie', eyes: null, neck: 'ketting', colour: 'nacht', dance: 'breakdance', background: 'mont-saint-michel', title: 'roi-des-verbes' },
+    bought: ['kepie', 'ketting', 'nacht', 'breakdance', 'mont-saint-michel', 'roi-des-verbes'],
+  }
+  await seedStorage(page, { [GLOBAL_KEY]: stored(global, 9) })
+  await open(page, homeHash)
+  await shoot(page, testInfo, '23-coco-titel')
+  await page.getByRole('button', { name: 'Aankleden' }).click()
+  await page.getByRole('button', { name: /^Bonnet\W+te koop voor 1600 XP$/ }).click()
+  await expect(page.getByRole('group', { name: 'Passen: Bonnet' })).toBeVisible()
+  await page.screenshot({ path: `${SCREENSHOTS}${testInfo.project.name}/24-winkel-passen.png`, animations: 'disabled' })
+  await shoot(page, testInfo, '25-winkel')
 })

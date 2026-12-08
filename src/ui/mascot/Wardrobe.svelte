@@ -133,6 +133,8 @@
       <ul class="items">
         {#each section.items as item (item.thing.id)}
           {@const tried = trying?.thing.id === item.thing.id}
+          <!-- While Coco tries an item on, it replaces what Coco wears in that section. -->
+          {@const pressed = tried || (item.chosen && !section.items.some((other) => other.thing.id === trying?.thing.id))}
           <li>
             {#if item.unlocked || item.forSale !== null}
               <button
@@ -140,24 +142,19 @@
                 class="item"
                 class:for-sale={item.forSale !== null}
                 data-item={item.thing.id}
-                aria-pressed={item.chosen || tried}
+                aria-pressed={pressed}
                 onclick={() => tap(item)}
               >
                 {@render thumbnail(item.thing)}
-                {#if item.thing.kind === 'title'}
-                  <span class="name"><i lang="fr">{item.name}</i></span>
-                  <span class="condition">{dutchTitle(item.thing)}</span>
-                {:else}
-                  <span class="name">{item.name}</span>
-                {/if}
+                <span class="name">
+                  {#if item.thing.kind === 'title'}<i lang="fr">{item.name}</i>{:else}{item.name}{/if}
+                  {#if item.forSale !== null}<span class="visually-hidden">, te koop voor {item.forSale.price} XP</span>{/if}
+                </span>
+                {#if item.thing.kind === 'title'}<span class="condition">{dutchTitle(item.thing)}</span>{/if}
                 {#if item.forSale !== null}
-                  <span class="price" class:short={item.forSale.missing > 0}>
-                    <span class="visually-hidden">, te koop voor</span>
-                    <span aria-hidden="true">🛒</span>
-                    {item.forSale.price} XP
-                  </span>
+                  <span class="price" class:short={item.forSale.missing > 0} aria-hidden="true">🛒 {item.forSale.price} XP</span>
                 {/if}
-                {#if item.chosen || tried}<span class="check" aria-hidden="true">✓</span>{/if}
+                {#if pressed}<span class="check" aria-hidden="true">✓</span>{/if}
               </button>
             {:else}
               <div class="item locked">

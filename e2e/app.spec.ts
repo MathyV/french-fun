@@ -799,18 +799,25 @@ function shopper(totalXp: number, extra: Record<string, unknown> = {}): string {
 }
 
 test('the shop: try an item on, put it back, buy it, and it is worn', async ({ page }) => {
-  await seedStorage(page, { [GLOBAL_KEY]: shopper(2000) })
+  const coco = { head: 'kepie', eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null, title: null }
+  await seedStorage(page, { [GLOBAL_KEY]: shopper(2000, { bought: ['kepie'], coco }) })
   await open(page, homeHash)
   await page.getByRole('button', { name: 'Aankleden' }).click()
   const wardrobe = page.getByRole('region', { name: 'Coco aankleden' })
-  const bonnet = wardrobe.getByRole('button', { name: /^Bonnet, te koop voor/ })
+  const kepie = wardrobe.getByRole('button', { name: 'Kepie', exact: true })
+  await expect(kepie).toHaveAttribute('aria-pressed', 'true')
+  const bonnet = wardrobe.getByRole('button', { name: /^Bonnet\W+te koop voor 1600 XP$/ })
   await bonnet.click()
+  // Trying the bonnet on replaces the kepie Coco wears.
+  await expect(bonnet).toHaveAttribute('aria-pressed', 'true')
+  await expect(kepie).toHaveAttribute('aria-pressed', 'false')
   const bar = page.getByRole('group', { name: 'Passen: Bonnet' })
   await expect(bar).toContainText('Bonnet voor 1600 XP?')
   await expect(bar.getByRole('button', { name: 'Kopen' })).toBeFocused()
   await bar.getByRole('button', { name: 'Terug' }).click()
   await expect(bar).toBeHidden()
   await expect(bonnet).toBeFocused()
+  await expect(kepie).toHaveAttribute('aria-pressed', 'true')
 
   await bonnet.click()
   await bar.getByRole('button', { name: 'Kopen' }).click()
@@ -819,14 +826,14 @@ test('the shop: try an item on, put it back, buy it, and it is worn', async ({ p
   await expect(bought).toHaveAttribute('aria-pressed', 'true')
   await expect(bought).toBeFocused()
   const global = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), GLOBAL_KEY)
-  expect(global.data).toMatchObject({ totalXp: 400, bestXp: 2000, bought: ['bonnet'], coco: { head: 'bonnet' } })
+  expect(global.data).toMatchObject({ totalXp: 400, bestXp: 2000, bought: ['kepie', 'bonnet'], coco: { head: 'bonnet' } })
 })
 
 test('the shop: an item the total XP cannot pay yet says how much is missing', async ({ page }) => {
   await seedStorage(page, { [GLOBAL_KEY]: shopper(1000) })
   await open(page, homeHash)
   await page.getByRole('button', { name: 'Aankleden' }).click()
-  await page.getByRole('button', { name: /^Kepie, te koop voor/ }).click()
+  await page.getByRole('button', { name: /^Kepie\W+te koop voor 3000 XP$/ }).click()
   const bar = page.getByRole('group', { name: 'Passen: Kepie' })
   await expect(bar).toContainText('Nog 2000 XP sparen!')
   await expect(bar.getByRole('button', { name: 'Kopen' })).toHaveCount(0)
