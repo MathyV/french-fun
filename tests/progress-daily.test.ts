@@ -169,7 +169,8 @@ describe('migration of the global document to version 3', () => {
       streak: { current: 0, best: 0, last: null },
       badges: { earned: {}, run: { current: 0, best: 0 }, corrected: 0, rounds: 0, perfectRounds: 0, roundEnds: [] },
       quest: null,
-      coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null },
+      coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null, title: null },
+      bought: [],
     })
   })
 
