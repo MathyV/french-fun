@@ -5,6 +5,7 @@ import type { Verdict } from '../../core/feedback/index.ts'
 import type { Rng } from '../../core/generators/index.ts'
 import { COMBO_START } from '../../core/session/index.ts'
 import type { AnswerOutcome, RoundSummary } from '../../core/session/index.ts'
+import { COMBO_STEP } from '../mascot/mascot.ts'
 
 /** Consecutive correct steps from which a correct answer plays the combo instead of the plain ding: where the XP combo starts. */
 export { COMBO_START }
@@ -48,6 +49,11 @@ export function answerCue(result: Verdict, streak: number): AnswerCue {
   }
 }
 
+/** True when a step with `result` brings the streak to a multiple of COMBO_STEP: the moment Coco dances. */
+export function comboMilestone(result: Verdict, streak: number): boolean {
+  return result === 'goed' && streak > 0 && streak % COMBO_STEP === 0
+}
+
 /** One clap of the applause: when, how loud relative to the applause's gain, and its brightness. */
 export interface Clap {
   /** Seconds after the applause starts. */
@@ -61,11 +67,11 @@ export interface Clap {
 export interface ApplausePlan {
   /** Seconds. */
   duration: number
-  /** Overall gain, kept low. */
+  /** Overall gain. */
   gain: number
   /** Claps in time order. */
   claps: Clap[]
-  /** "Hoera" swells on top of the claps: none for a weak round, up to two for a great one. */
+  /** "Hoera" swells on top of the claps, spread over the applause: up to MAX_CHEERS. */
   cheers: number
 }
 
@@ -74,32 +80,59 @@ export function roundScore(summary: Pick<RoundSummary, 'correct' | 'total'>): nu
   return summary.total === 0 ? 0 : summary.correct / summary.total
 }
 
-const MIN_DURATION = 0.8
-const MAX_DURATION = 3
-const MIN_CLAPS_PER_SECOND = 8
-const MAX_CLAPS_PER_SECOND = 30
-const MIN_GAIN = 0.05
-const MAX_GAIN = 0.12
+const MIN_DURATION = 1.5
+const MAX_DURATION = 4.5
+const MIN_CLAPS_PER_SECOND = 10
+const MAX_CLAPS_PER_SECOND = 32
+/**
+ * The applause's gain sits far above the answer cues' (about 0.1) because band-passed noise bursts carry little
+ * energy: a weak round's claps come out about as loud as the "ding", a perfect round's with cheers about 8 dB louder,
+ * with peaks below 0.8.
+ */
+const MIN_GAIN = 0.8
+const MAX_GAIN = 1
 /** Score from which the crowd cheers once, and from which it cheers twice. */
 export const CHEER_SCORE = 0.7
 export const BIG_CHEER_SCORE = 1
+/** Seconds each highlight of the round (a badge, an unlock, the daily goal, the quest) adds to the applause. */
+export const HIGHLIGHT_SECONDS = 1
+export const MAX_CHEERS = 4
+const COMBO_DURATION = 1.2
+const COMBO_CLAPS_PER_SECOND = 24
+const COMBO_GAIN = 0.9
 
 /**
  * End-of-round applause scaled to the score: every round gets some, short and light for a weak round, longer,
- * denser and louder with cheers for a great one. `rng` places and colours the claps.
+ * denser and louder with cheers for a great one. Each of the round's `highlights` (a new badge level, something new
+ * for Coco, the daily goal reached, the daily quest completed) adds HIGHLIGHT_SECONDS and a cheer. `rng` places and
+ * colours the claps.
  */
-export function applausePlan(summary: Pick<RoundSummary, 'correct' | 'total'>, rng: Rng): ApplausePlan {
+export function applausePlan(summary: Pick<RoundSummary, 'correct' | 'total'>, highlights: number, rng: Rng): ApplausePlan {
   const score = roundScore(summary)
-  const duration = MIN_DURATION + (MAX_DURATION - MIN_DURATION) * score
-  const count = Math.round(duration * (MIN_CLAPS_PER_SECOND + (MAX_CLAPS_PER_SECOND - MIN_CLAPS_PER_SECOND) * score))
+  const duration = MIN_DURATION + (MAX_DURATION - MIN_DURATION) * score + HIGHLIGHT_SECONDS * highlights
+  const perSecond = MIN_CLAPS_PER_SECOND + (MAX_CLAPS_PER_SECOND - MIN_CLAPS_PER_SECOND) * score
+  const scoreCheers = score >= BIG_CHEER_SCORE ? 2 : score >= CHEER_SCORE ? 1 : 0
+  return {
+    duration,
+    gain: MIN_GAIN + (MAX_GAIN - MIN_GAIN) * score,
+    claps: clapping(duration, perSecond, rng),
+    cheers: Math.min(scoreCheers + highlights, MAX_CHEERS),
+  }
+}
+
+/** A short burst of applause for a combo milestone (comboMilestone), on top of the combo arpeggio. */
+export function comboApplausePlan(rng: Rng): ApplausePlan {
+  return { duration: COMBO_DURATION, gain: COMBO_GAIN, claps: clapping(COMBO_DURATION, COMBO_CLAPS_PER_SECOND, rng), cheers: 0 }
+}
+
+/** Claps in time order over `duration`, shaped by the applause envelope. */
+function clapping(duration: number, perSecond: number, rng: Rng): Clap[] {
   const claps: Clap[] = []
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < Math.round(duration * perSecond); i++) {
     const at = rng() * duration
     claps.push({ at, level: envelope(at / duration) * (0.6 + 0.4 * rng()), frequency: 900 + 1600 * rng() })
   }
-  claps.sort((a, b) => a.at - b.at)
-  const cheers = score >= BIG_CHEER_SCORE ? 2 : score >= CHEER_SCORE ? 1 : 0
-  return { duration, gain: MIN_GAIN + (MAX_GAIN - MIN_GAIN) * score, claps, cheers }
+  return claps.sort((a, b) => a.at - b.at)
 }
 
 /** Loudness of the applause over its course (0 to 1): a quick swell, then a long fade. */

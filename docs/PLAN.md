@@ -349,10 +349,15 @@ and quiet:
   is the round's own (`Round.streak`), the one the XP combo uses.
 - *Bijna goed*: one softer note.
 - *Mistake*: a low, soft "boop" gliding slightly down, never a buzzer.
+- *Combo milestone*: every 5 correct steps in a row (`COMBO_STEP`, when Coco dances) a 1.2 s burst of applause
+  plays on top of the arpeggio.
 - *End of round*: applause from band-passed noise bursts (claps), scaled to the share of right first answers. Every
-  round gets some: 0.8 s of sparse, light clapping for a weak round, up to 3 s of dense, louder clapping for a
-  perfect one, with one "hoera" swell (noise through a band-pass filter that sweeps up and down) from 70 % and two
-  at 100 %.
+  round gets some: 1.5 s of sparse clapping for a weak round, up to 4.5 s of dense, louder clapping for a perfect
+  one, with one "hoera" swell (noise through a band-pass filter that sweeps up and down) from 70 % and two at 100 %.
+  Each highlight of the round (a new badge level, something new for Coco, the daily goal reached, the daily quest
+  completed) adds 1 s and a cheer, up to four cheers.
+- The applause is the loudest sound: a weak round's claps are about as loud as the "ding", a perfect round's with
+  cheers about 8 dB louder.
 
 A match or sort step counts as one step: correct when every pair or card is right, *bijna goed* when some are, a
 mistake when none is.

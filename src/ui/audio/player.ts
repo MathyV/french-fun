@@ -107,7 +107,7 @@ export function playApplause(plan: ApplausePlan): void {
     source.start(start, Math.random() * 0.9, 0.06)
   }
   for (let i = 0; i < plan.cheers; i++) {
-    const start = t + plan.duration * (0.1 + 0.25 * i)
+    const start = t + plan.duration * (0.1 + (0.6 * i) / plan.cheers)
     const length = Math.min(1.2, plan.duration * 0.6)
     const source = new AudioBufferSourceNode(ctx, { buffer, loop: true })
     const band = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 500, Q: 4 })
@@ -116,7 +116,7 @@ export function playApplause(plan: ApplausePlan): void {
     band.frequency.exponentialRampToValueAtTime(700, start + length)
     const env = new GainNode(ctx, { gain: 0 })
     env.gain.setValueAtTime(0, start)
-    env.gain.linearRampToValueAtTime(0.6, start + length * 0.3)
+    env.gain.linearRampToValueAtTime(1, start + length * 0.3)
     env.gain.linearRampToValueAtTime(0, start + length)
     source.connect(band).connect(env).connect(master)
     source.start(start)

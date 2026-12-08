@@ -56,6 +56,7 @@
   import type { SortPlacement } from './interactions/sort.ts'
   import Mascot from './mascot/Mascot.svelte'
   import { IDLE, onAnswer, onRoundEnd } from './mascot/mascot.ts'
+  import type { RoundExtras } from './mascot/mascot.ts'
   import { pickPhrase } from './state/mascot.ts'
   import type { LoadedProefwerk } from './state/content.ts'
   import { progress } from './state/progress.svelte.ts'
@@ -199,21 +200,17 @@
           playedExerciseId(source),
           roundEnd(play.round, source.kind, loaded.exercises, loaded.content.rules),
         )
-        sounds.ended(summary(play.round))
+        const extras: RoundExtras = {
+          newUnlock: newUnlocks(startGlobal, progress.global).length > 0,
+          newBadge: newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey).length > 0,
+          goalReached: roundDaily(startGlobal, progress.global, localDay(new Date())).goalReachedThisRound,
+          questDone: roundQuest(startGlobal.quest, progress.global.quest, localDay(new Date())),
+        }
+        sounds.ended(summary(play.round), extras)
+        mascot = onRoundEnd(summary(play.round), pickPhrase, extras)
+      } else {
+        mascot = IDLE
       }
-      mascot =
-        play.round.phase === 'done'
-          ? onRoundEnd(
-              summary(play.round),
-              pickPhrase,
-              {
-                newUnlock: newUnlocks(startGlobal, progress.global).length > 0,
-                newBadge: newBadges(startGlobal.badges.earned, progress.global.badges.earned, loaded.pwKey).length > 0,
-                goalReached: roundDaily(startGlobal, progress.global, localDay(new Date())).goalReachedThisRound,
-                questDone: roundQuest(startGlobal.quest, progress.global.quest, localDay(new Date())),
-              },
-            )
-          : IDLE
     })
   }
 

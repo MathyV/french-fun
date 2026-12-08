@@ -5,6 +5,10 @@ import type { AnswerOutcome } from '../src/core/session/index.ts'
 import {
   answerCue,
   applausePlan,
+  comboApplausePlan,
+  comboMilestone,
+  HIGHLIGHT_SECONDS,
+  MAX_CHEERS,
   BIG_CHEER_SCORE,
   CHEER_SCORE,
   COMBO_START,
@@ -63,7 +67,7 @@ describe('answerCue', () => {
 })
 
 describe('applausePlan', () => {
-  const plan = (correct: number, total: number) => applausePlan({ correct, total }, mulberry32(7))
+  const plan = (correct: number, total: number, highlights = 0) => applausePlan({ correct, total }, highlights, mulberry32(7))
 
   it('scores the share of right first answers, 0 without answers', () => {
     expect(roundScore({ correct: 3, total: 4 })).toBe(0.75)
@@ -80,7 +84,13 @@ describe('applausePlan', () => {
     expect(weak.claps.length).toBeLessThan(middle.claps.length)
     expect(middle.claps.length).toBeLessThan(great.claps.length)
     expect(weak.gain).toBeLessThan(great.gain)
-    expect(great.gain).toBeLessThanOrEqual(0.12)
+    expect(great.gain).toBeLessThanOrEqual(1)
+  })
+
+  it('applauds longer with a cheer more for every highlight of the round, up to MAX_CHEERS', () => {
+    expect(plan(5, 10, 2).duration).toBeCloseTo(plan(5, 10).duration + 2 * HIGHLIGHT_SECONDS)
+    expect(plan(5, 10, 1).cheers).toBe(1)
+    expect(plan(10, 10, 4).cheers).toBe(MAX_CHEERS)
   })
 
   it('cheers only for a good round, twice for a perfect one', () => {
@@ -102,5 +112,22 @@ describe('applausePlan', () => {
 
   it('is the same for the same rng', () => {
     expect(plan(7, 10)).toEqual(plan(7, 10))
+  })
+})
+
+describe('combo applause', () => {
+  it('comes at every fifth correct step in a row, the moment Coco dances', () => {
+    expect(comboMilestone('goed', 5)).toBe(true)
+    expect(comboMilestone('goed', 10)).toBe(true)
+    expect(comboMilestone('goed', 4)).toBe(false)
+    expect(comboMilestone('goed', 0)).toBe(false)
+    expect(comboMilestone('bijna', 0)).toBe(false)
+  })
+
+  it('is a short burst without cheers', () => {
+    const burst = comboApplausePlan(mulberry32(7))
+    expect(burst.duration).toBeLessThan(applausePlan({ correct: 0, total: 10 }, 0, mulberry32(7)).duration)
+    expect(burst.claps.length).toBeGreaterThan(0)
+    expect(burst.cheers).toBe(0)
   })
 })
