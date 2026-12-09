@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test'
 import { expect, GLOBAL_KEY, open, PROGRESS_KEY, seedStorage, stored, test, TODAY, YESTERDAY } from './fixtures.ts'
 import { controls, expectedAnswer, homeHash, roundHash, typeWithAccentBar } from './round.ts'
-import { accentStep, accentedTypedItems, keyOf, playCorrectly, playUntil } from './scenarios.ts'
+import { accentStep, accentedTypedItems, keyOf, othersSeen, playCorrectly, playUntil } from './scenarios.ts'
 
 interface FakeVoice {
   name: string
@@ -152,7 +152,10 @@ test('a listen step reads the French by itself, again and slower, and shows it w
     [GLOBAL_KEY]: stored({ totalXp: 0, settings: { muted: false, autoSpeak: false, onlyTyping: true } }),
     [PROGRESS_KEY]: stored({
       xp: 0,
-      items: Object.fromEntries(listening.map((k) => [k, { box: 5, due: TODAY, last: YESTERDAY, seen: 6, wrong: 0 }])),
+      items: {
+        ...othersSeen(key, listening),
+        ...Object.fromEntries(listening.map((k) => [k, { box: 5, due: TODAY, last: YESTERDAY, seen: 6, wrong: 0 }])),
+      },
       rules: {},
       exercises: {},
     }),
@@ -188,7 +191,10 @@ test('muted, a round has no listen step', async ({ page }) => {
     [GLOBAL_KEY]: stored({ totalXp: 0, settings: { muted: true, autoSpeak: false, onlyTyping: true } }),
     [PROGRESS_KEY]: stored({
       xp: 0,
-      items: Object.fromEntries(listening.map((k) => [k, { box: 5, due: TODAY, last: YESTERDAY, seen: 6, wrong: 0 }])),
+      items: {
+        ...othersSeen(key, listening),
+        ...Object.fromEntries(listening.map((k) => [k, { box: 5, due: TODAY, last: YESTERDAY, seen: 6, wrong: 0 }])),
+      },
       rules: {},
       exercises: {},
     }),

@@ -16,10 +16,26 @@ function dueItems(keys: readonly string[]): Record<string, unknown> {
   return Object.fromEntries(keys.map((key) => [key, { box: 1, due: TODAY, last: YESTERDAY, seen: 1, wrong: 0 }]))
 }
 
+/** A week after TODAY: an item due then is not due in the tests. */
+const NEXT_WEEK = '2026-10-12'
+
+/**
+ * Progress of the exercise's items other than `due`: seen and not due, so no unseen item claims the slots a round
+ * keeps for new items (docs/PROGRESS.md) and the `due` items fill the round.
+ */
+export function othersSeen(key: AnswerKey, due: readonly string[]): Record<string, unknown> {
+  const asked = new Set(due)
+  return Object.fromEntries(
+    key.items
+      .filter((item) => !asked.has(item.key))
+      .map((item) => [item.key, { box: 2, due: NEXT_WEEK, last: YESTERDAY, seen: 1, wrong: 0 }]),
+  )
+}
+
 /**
  * Progress in which the exercise's recent first typed answers all went wrong, so every step that can be a choice
  * and cannot be built from tiles is one (docs/SESSION.md, "Typing, tiles or choosing"), with `due` items asked
- * first. `global` adds the global document.
+ * first and, when there are any, the exercise's other items seen. `global` adds the global document.
  */
 export async function seedChoiceOnly(
   page: Page,
@@ -31,7 +47,7 @@ export async function seedChoiceOnly(
     ...global,
     [PROGRESS_KEY]: stored({
       xp: 0,
-      items: dueItems(due),
+      items: due.length === 0 ? {} : { ...othersSeen(await keyOf(exerciseId), due), ...dueItems(due) },
       rules: {},
       exercises: { [exerciseId]: { plays: 0, last: YESTERDAY, typed: POOR_TYPING } },
     }),

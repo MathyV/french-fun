@@ -92,6 +92,36 @@ describe('selectSeeds', () => {
     expect(six).toEqual(expect.arrayContaining(['n5', 'old', 'older', 'box3']))
   })
 
+  it('keeps round(n * 0.3) slots for unseen seeds when due seeds would fill the round', () => {
+    const due = Array.from({ length: 12 }, (_, i) => seed(`due${i}`))
+    const fresh = ['n1', 'n2', 'n3', 'n4'].map((key) => seed(key))
+    const progress: LearningState = {
+      items: Object.fromEntries(due.map((s) => [s.key, item(1, TODAY)])),
+      rules: {},
+    }
+    const keys = select([...due, ...fresh], progress, 10)
+    expect(keys.filter((key) => key.startsWith('n'))).toHaveLength(3)
+    expect(keys.filter((key) => key.startsWith('due'))).toHaveLength(7)
+    const request = { seeds: [...due, ...fresh], progress, today: TODAY, rng: mulberry32(7), n: 10 }
+    const all = selectSeeds({ ...request, reserveUnseen: false })
+    expect(all.every((s) => s.key.startsWith('due'))).toBe(true)
+    // Fewer unseen seeds than the share free fewer slots.
+    expect(select([...due, fresh[0]], progress, 10).filter((key) => key.startsWith('n'))).toEqual(['n1'])
+  })
+
+  it('takes at most round(n * 0.3) seen seeds of a weak rule', () => {
+    const weak = Array.from({ length: 8 }, (_, i) => seed(`weak${i}`, 'kleding', ['noun-gender']))
+    const fresh = Array.from({ length: 8 }, (_, i) => seed(`n${i}`))
+    const progress: LearningState = {
+      items: Object.fromEntries(weak.map((s) => [s.key, item(2, '2026-10-13')])),
+      rules: { 'noun-gender': rule(1, 1) },
+    }
+    // Three weak, five unseen (ceil(10 / 2)), then the other seen seeds: here the remaining weak ones.
+    const keys = select([...weak, ...fresh], progress, 10)
+    expect(keys.filter((key) => key.startsWith('n'))).toHaveLength(5)
+    expect(keys.filter((key) => key.startsWith('weak'))).toHaveLength(5)
+  })
+
   it('fills a round with unseen seeds once nothing else is left', () => {
     const seeds = ['a', 'b', 'c', 'd', 'e', 'f'].map((key) => seed(key))
     expect(select(seeds, { items: {}, rules: {} }, 5)).toHaveLength(5)

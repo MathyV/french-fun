@@ -13,6 +13,11 @@ export interface SelectRequest {
   /** Number of seeds wanted; fewer come back when the pool runs short. */
   n: number
   filter?: { topic?: string; rule?: string }
+  /**
+   * Whether due and weak-rule seeds leave slots free for unseen seeds (the default). Off when the caller puts due seeds
+   * first over several pools itself, as the mix round does.
+   */
+  reserveUnseen?: boolean
 }
 
 /** A rule is weak while it sits in box 1 or 2 after at least one diagnosed mistake. */
@@ -21,14 +26,19 @@ function isWeakRule(progress: LearningState, ruleId: string): boolean {
   return rule !== undefined && rule.box <= 2 && rule.wrong > 0
 }
 
+/** Share of a round, rounded, kept for unseen seeds while any are left, and the most that weak-rule seeds may take. */
+const NEW_SHARE = 0.3
+
 /**
  * Fills up to `n` slots in order: due seeds (lowest box, then most overdue); seen seeds training a weak rule
- * (lowest box, then oldest answer); unseen seeds, those training a weak rule first, at most ceil(n / 2) of them;
- * then the remaining seen seeds (lowest box, then oldest answer), so free practice never runs dry; then more unseen
- * seeds, so a round on a mostly new pool is still full. Ties are broken at random and the result is shuffled.
+ * (lowest box, then oldest answer), at most round(n * NEW_SHARE) of them; unseen seeds, those training a weak rule
+ * first, at most ceil(n / 2) of them; then the remaining seen seeds (lowest box, then oldest answer), so free practice
+ * never runs dry; then more unseen seeds, so a round on a mostly new pool is still full. While unseen seeds are left,
+ * due and weak-rule seeds leave round(n * NEW_SHARE) slots free for them, so mistakes never stop a student from
+ * reaching new items (unless `reserveUnseen` is false). Ties are broken at random and the result is shuffled.
  */
 export function selectSeeds(request: SelectRequest): Seed[] {
-  const { progress, today, rng, n, filter } = request
+  const { progress, today, rng, n, filter, reserveUnseen = true } = request
   if (!Number.isInteger(n) || n < 0) throw new Error(`selectSeeds: n must be a non-negative integer, got ${n}`)
 
   const byKey = new Map<string, Seed>()
@@ -58,18 +68,20 @@ export function selectSeeds(request: SelectRequest): Seed[] {
   const weak = notDue.filter(({ seed }) => trainsWeakRule(seed))
   const fresh = [...unseen.filter(trainsWeakRule), ...unseen.filter((seed) => !trainsWeakRule(seed))]
 
+  const share = Math.round(n * NEW_SHARE)
+  const forReview = reserveUnseen ? n - Math.min(share, unseen.length) : n
   const chosen = new Map<string, Seed>()
-  const take = (seeds: readonly Seed[], limit: number) => {
+  const take = (seeds: readonly Seed[], limit: number, slots = n) => {
     let taken = 0
     for (const seed of seeds) {
-      if (chosen.size >= n || taken >= limit) return
+      if (chosen.size >= slots || taken >= limit) return
       if (chosen.has(seed.key)) continue
       chosen.set(seed.key, seed)
       taken++
     }
   }
-  take(due.map(({ seed }) => seed), Infinity)
-  take(weak.map(({ seed }) => seed), Infinity)
+  take(due.map(({ seed }) => seed), Infinity, forReview)
+  take(weak.map(({ seed }) => seed), share, forReview)
   take(fresh, Math.ceil(n / 2))
   take(notDue.map(({ seed }) => seed), Infinity)
   take(fresh, Infinity)

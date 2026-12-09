@@ -175,7 +175,7 @@ pool is an exercise with the seeds it offers; it chooses the seeds with `chooseM
 
 - **Seeds.** Every pool ranks its seeds with `selectSeeds` (its best `n`). The pools then take turns in a random
   order, one seed each: first only their due seeds, until none is left or `n` are chosen, then their other seeds in
-  the order `selectSeeds` ranked them (seen seeds training a weak rule, a share of new seeds, the other seen seeds).
+  the order `selectSeeds` ranked them (a few seen seeds training a weak rule, a share of new seeds, the other seen seeds).
   So due items come first over the whole round, and the round mixes the exercises instead of following the largest
   pool. A key that two pools share is asked once, from the pool whose turn it was. Pools with fewer seeds in total
   give a shorter round; no seeds give a round without steps.

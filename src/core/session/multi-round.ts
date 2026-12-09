@@ -60,7 +60,7 @@ export function chooseMultiSeeds(
   if (!Number.isInteger(n) || n < 0) throw new Error(`chooseMultiSeeds: n must be a non-negative integer, got ${n}`)
 
   const ranked = shuffle([...pools], rng).map(({ prepared, seeds }) => {
-    const best = selectSeeds({ seeds, progress, today, rng, n })
+    const best = selectSeeds({ seeds, progress, today, rng, n, reserveUnseen: false })
     const due = (seed: Seed) => {
       const item = progress.items[seed.key]
       return item !== undefined && isDue(item, today)

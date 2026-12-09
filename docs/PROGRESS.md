@@ -492,10 +492,16 @@ the proefwerk; an item that two exercises share counts once.
 
 1. due seeds, lowest box first, then most overdue;
 2. seen, not yet due seeds that train a weak rule (a rule in box 1 or 2 with `wrong > 0`), lowest box first, then
-   answered longest ago;
+   answered longest ago, at most `round(n * 0.3)` of them;
 3. unseen seeds, those training a weak rule first, at most `ceil(n / 2)` of them;
 4. the other seen seeds, lowest box first, then answered longest ago, so free practice never runs dry;
 5. the remaining unseen seeds, so a round on a mostly new pool is still full.
+
+While unseen seeds are left, steps 1 and 2 leave `round(n * 0.3)` slots free for them (3 in a round of 10, fewer
+when fewer unseen seeds are left). A rule stays weak until it has been answered right on two days, and one rule can
+cover a large part of a pool, so without this share a student who makes mistakes would be asked the same few items
+round after round and never reach the rest of the exercise. The mix round turns this share off
+(`reserveUnseen: false`), as it puts due items first over all its exercises itself.
 
 The cap in step 3 keeps new items to at most half a round while there is material to review; it never leaves a
 round short. Ties within a tier are broken at random and the chosen seeds are shuffled, both with the injected
