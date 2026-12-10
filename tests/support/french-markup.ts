@@ -11,13 +11,12 @@ const FRENCH_ONLY_WORDS = new Set([
 
 /**
  * `text` with every French part replaced by a placeholder word, so a Dutch part joined to one (`*-e*-regel`) stays a
- * word, and without the gender mark of a French word (`(m.)`, `(f.)`).
+ * word.
  */
 function dutchOnly(text: string): string {
   return textParts(text)
     .map((part) => (part.fr ? 'FR' : part.text))
     .join('')
-    .replace(/\((m|f)\.\)/g, '')
 }
 
 /**

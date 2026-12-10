@@ -329,12 +329,6 @@ const NOUN_GENDER_GROUPS: readonly SortGroup[] = [
   { id: 'f', label: 'vrouwelijk' },
 ]
 
-/**
- * The mark after a noun whose two forms are written alike (un or une élève), so the card names one of them. It
- * follows the French word, so it uses the French abbreviations: masculin, féminin.
- */
-const FORM_MARK: Readonly<Record<NounForm, string>> = { m: 'm.', f: 'f.' }
-
 /** One noun-gender question's word: the noun, and with `feminine` the form asked. */
 interface GenderWord {
   noun: Noun
@@ -343,10 +337,11 @@ interface GenderWord {
 
 /**
  * The id parts of a noun's questions: one for a noun with one form, one per form for a noun with `feminine`. A
- * plural noun has no gender to choose, and a language (always masculine, written like its inhabitant) is left out.
+ * plural noun has no gender to choose, a noun whose two forms are written alike (*Belge*, *styliste*) has no gender
+ * to tell from the word, and a language (always masculine, written like its inhabitant) is left out.
  */
 function genderIds(noun: Noun): string[][] {
-  if (noun.number === 'pl' || noun.kind === 'language') return []
+  if (noun.number === 'pl' || noun.kind === 'language' || noun.feminine === noun.fr) return []
   return noun.feminine === undefined ? [[noun.id]] : NOUN_FORMS.map((form) => [noun.id, form])
 }
 
@@ -358,14 +353,9 @@ function genderWordOf(content: ProefwerkContent, ids: readonly string[]): Gender
   return { noun: item, form: NOUN_FORMS.find((f) => f === ids[1]) ?? null }
 }
 
-/**
- * The noun as the question and the card show it: the form asked, marked when both forms are written alike. `french`
- * wraps the French word, so a Dutch sentence can mark it without its Dutch form mark.
- */
+/** The noun as the question and the card show it: the form asked. `french` wraps the French word. */
 function genderLabel({ noun, form }: GenderWord, french: (word: string) => string = (word) => word): string {
-  if (form === null || noun.feminine === undefined) return french(noun.fr)
-  if (noun.feminine === noun.fr) return `${french(noun.fr)} (${FORM_MARK[form]})`
-  return french(form === 'f' ? noun.feminine : noun.fr)
+  return french(form === 'f' && noun.feminine !== undefined ? noun.feminine : noun.fr)
 }
 
 const nounGender: Family = {

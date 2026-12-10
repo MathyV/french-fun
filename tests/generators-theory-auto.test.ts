@@ -377,13 +377,13 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
     })
     expect(item.distractors.map((d) => [d.text, d.rules])).toEqual([['un', ['noun-gender']]])
     expect(build('theory-auto:noun-gender:pantalon').check.expected).toBe('un')
-    // Plural-only, and a noun with a feminine form asked without its form.
-    for (const id of ['vacances', 'acteur', 'acteur:x', 'echarpe:f']) {
+    // Plural-only, a noun with a feminine form asked without its form, and one whose forms are written alike.
+    for (const id of ['vacances', 'acteur', 'acteur:x', 'echarpe:f', 'styliste:m', 'styliste:f']) {
       expect(() => build(`theory-auto:noun-gender:${id}`)).toThrow('unknown item key')
     }
   })
 
-  it('asks both forms of a noun with a feminine form, marked when they are written alike', () => {
+  it('asks both forms of a noun with a feminine form', () => {
     expect(build('theory-auto:noun-gender:acteur:m')).toMatchObject({
       prompt: { text: 'Vul *un* of *une* in: … *acteur*' },
       check: { expected: 'un' },
@@ -395,13 +395,6 @@ describe('theory-auto generator on the real proefwerk-1 content', () => {
       why: '*actrice* is vrouwelijk: *une actrice*.',
       sort: { card: 'actrice', group: 'f', wrong: { m: ['noun-gender'] } },
     })
-    expect(build('theory-auto:noun-gender:styliste:f')).toMatchObject({
-      prompt: { text: 'Vul *un* of *une* in: … *styliste* (f.)' },
-      check: { expected: 'une' },
-      why: '*styliste* (f.) is vrouwelijk: *une styliste*.',
-      sort: { card: 'styliste (f.)', group: 'f' },
-    })
-    expect(build('theory-auto:noun-gender:styliste:m').sort?.card).toBe('styliste (m.)')
   })
 
   it('keeps the French word in its own case at the start of the explanation', () => {

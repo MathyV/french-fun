@@ -631,7 +631,7 @@ there (`wrong`, at least one rule each). A sort step joins only items with equal
 |---|---|---|---|---|
 | `theory-auto`, `auxiliary` | every item | the verb (*se lever*) | *avoir*, *être* | the rule the question asks (`pc-auxiliary-pronominal`) |
 | `theory-auto`, `country-gender` | every item | the country (*Mexique*) | *le (mannelijk)*, *la (vrouwelijk)*, *les (meervoud)* | the rule of the wrong option with that answer (`country-gender-exceptions`, `country-plural`) |
-| `theory-auto`, `noun-gender` | every item | the noun without article as the question shows it (*écharpe*, *élève (f.)*) | *mannelijk*, *vrouwelijk* | `noun-gender` |
+| `theory-auto`, `noun-gender` | every item | the noun without article as the question shows it (*écharpe*, *actrice*) | *mannelijk*, *vrouwelijk* | `noun-gender` |
 | `vocab` | Dutch to French items of a singular noun with one form and its article | the noun without article (*écharpe*) | *un (mannelijk)*, *une (vrouwelijk)* | `noun-gender` |
 | `mapping` | items of a situation in a `contrasts` pair whose item clashes with the other situation | the item with its article (*une écharpe*) | the two situations (*Il fait chaud. Il y a du soleil.*, *Il fait froid.*) | the table's `rule` |
 
@@ -840,8 +840,8 @@ Asks theory questions derived by the engines from `verbs.json` and `vocab.json` 
   asks `noun-gender`, apart from a noun learnt with *l'* (*l'été*), whose gender the article hides: that one asks
   `elision-article`, whether the noun starts with a vowel, a mute h or an aspirated h by the article engine.
 - **Noun forms** (`noun-gender`): a noun with `feminine` is asked in both forms, the masculine with *un*, the
-  feminine with *une* (*acteur*, *actrice*). When both forms are written alike (*élève*, *Belge*), the question and
-  the card mark the form: *élève (m.)*, *élève (f.)*. The sort groups name the gender, not the article, so nouns
+  feminine with *une* (*acteur*, *actrice*). A noun whose two forms are written alike (*Belge*, *styliste*) is not
+  asked: the word alone does not tell its gender. The sort groups name the gender, not the article, so nouns
   learnt with *un* or *une* and with *le*, *la* or *l'* mix in one sort.
 - **Interactions**: `choice` and `type`, both on every item, and `sort` on the items of `auxiliary`,
   `country-gender` and `noun-gender` ([sort cards](#sort-cards)).
