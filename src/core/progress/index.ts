@@ -32,9 +32,11 @@ export {
   COLOURS,
   DANCE_IDS,
   DANCES,
+  earnedUnlocks,
   EYES_IDS,
   HEAD_IDS,
   isUnlocked,
+  markSeen,
   NECK_IDS,
   newUnlocks,
   SHOP_IDS,
@@ -44,6 +46,7 @@ export {
   tryOn,
   unlockText,
   WARDROBE,
+  WARDROBE_IDS,
   wardrobeSections,
 } from './coco.ts'
 export type {

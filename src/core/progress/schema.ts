@@ -5,7 +5,19 @@
 import * as v from 'valibot'
 import { IdSchema } from '../content/schema.ts'
 import { badgeOfKey, levelsFromLegacy, ROUNDS_IN_HOUR } from './badges.ts'
-import { BACKGROUND_IDS, bestXpFloor, COLOUR_IDS, DANCE_IDS, EYES_IDS, HEAD_IDS, NECK_IDS, SHOP_IDS, TITLE_IDS } from './coco.ts'
+import {
+  BACKGROUND_IDS,
+  bestXpFloor,
+  COLOUR_IDS,
+  DANCE_IDS,
+  earnedUnlocks,
+  EYES_IDS,
+  HEAD_IDS,
+  NECK_IDS,
+  SHOP_IDS,
+  TITLE_IDS,
+  WARDROBE_IDS,
+} from './coco.ts'
 import { isDay } from './day.ts'
 import { QUEST_IDS } from './quest.ts'
 import type { VersionedDoc } from './storage.ts'
@@ -33,7 +45,7 @@ const XpSchema = v.pipe(v.number(), v.finite(), v.minValue(0))
 const BoxSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(5))
 const ItemKeySchema = v.pipe(v.string(), v.nonEmpty())
 
-// Global progress, shared by all proefwerken: version 9.
+// Global progress, shared by all proefwerken: version 10.
 
 export const SettingsSchema = v.strictObject({
   muted: v.boolean(),
@@ -164,10 +176,21 @@ const GlobalProgressV8Entries = {
   coco: CocoOutfitV8Schema,
 }
 
-const GlobalProgressEntries = {
+/** The unlocked wardrobe items earned with XP or a badge that the student tapped since (coco.ts), each once. */
+const SeenUnlocksSchema = v.pipe(
+  v.array(v.picklist(WARDROBE_IDS)),
+  v.check((seen) => new Set(seen).size === seen.length, 'an item is seen at most once'),
+)
+
+const GlobalProgressV9Entries = {
   ...GlobalProgressV8Entries,
   coco: CocoOutfitSchema,
   bought: BoughtSchema,
+}
+
+const GlobalProgressEntries = {
+  ...GlobalProgressV9Entries,
+  seenUnlocks: SeenUnlocksSchema,
 }
 
 export const GlobalProgressSchema = v.pipe(
@@ -242,7 +265,12 @@ const GlobalProgressV8Schema = v.pipe(
   v.check((global) => global.bestXp >= global.totalXp, 'bestXp must be at least totalXp'),
 )
 
-export const GLOBAL_DOC_VERSION = 9
+const GlobalProgressV9Schema = v.pipe(
+  v.strictObject(GlobalProgressV9Entries),
+  v.check((global) => global.bestXp >= global.totalXp, 'bestXp must be at least totalXp'),
+)
+
+export const GLOBAL_DOC_VERSION = 10
 
 function defaultOutfitV6(): v.InferOutput<typeof CocoOutfitV6Schema> {
   return { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje' }
@@ -291,6 +319,11 @@ export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
       const data = v.parse(GlobalProgressV8Schema, old)
       return { ...data, coco: { ...data.coco, title: null }, bought: [] }
     },
+    // What a student had unlocked before the wardrobe marked new items counts as seen, so nothing old shows as new.
+    9: (old) => {
+      const data = v.parse(GlobalProgressV9Schema, old)
+      return { ...data, seenUnlocks: earnedUnlocks(data) }
+    },
   },
   empty: () => ({
     totalXp: 0,
@@ -302,6 +335,7 @@ export const GLOBAL_DOC: VersionedDoc<GlobalProgress> = {
     quest: null,
     coco: defaultOutfit(),
     bought: [],
+    seenUnlocks: [],
   }),
 }
 

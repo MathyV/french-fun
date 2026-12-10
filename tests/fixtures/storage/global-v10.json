@@ -1,0 +1,92 @@
+{
+  "version": 10,
+  "data": {
+    "totalXp": 1180.5,
+    "bestXp": 1234.5,
+    "settings": {
+      "muted": true,
+      "autoSpeak": false,
+      "onlyTyping": true
+    },
+    "daily": {
+      "day": "2026-10-11",
+      "xp": 72
+    },
+    "streak": {
+      "current": 3,
+      "best": 5,
+      "last": "2026-10-11"
+    },
+    "badges": {
+      "earned": {
+        "rondes": {
+          "level": 2,
+          "day": "2026-10-09"
+        },
+        "foutloze-rondes": {
+          "level": 1,
+          "day": "2026-10-03"
+        },
+        "juist-op-rij": {
+          "level": 1,
+          "day": "2026-10-04"
+        },
+        "dagen-op-rij": {
+          "level": 1,
+          "day": "2026-10-11"
+        },
+        "xp": {
+          "level": 3,
+          "day": "2026-10-11"
+        },
+        "proefwerk-pro:2026-2027/proefwerk-1": {
+          "level": 2,
+          "day": "2026-10-11"
+        }
+      },
+      "run": {
+        "current": 4,
+        "best": 12
+      },
+      "corrected": 7,
+      "rounds": 14,
+      "perfectRounds": 3,
+      "roundEnds": [
+        1791500000000,
+        1791501000000,
+        1791502000000
+      ]
+    },
+    "quest": {
+      "day": "2026-10-11",
+      "id": "oefeningen",
+      "target": null,
+      "count": 2,
+      "run": 0,
+      "played": [
+        "2026-2027/proefwerk-1#landen-talen",
+        "2026-2027/proefwerk-1#theorie"
+      ],
+      "done": false
+    },
+    "coco": {
+      "head": "bonnet",
+      "eyes": null,
+      "neck": "sjaal",
+      "colour": "goud",
+      "dance": "pirouette",
+      "background": "weide",
+      "title": "petit-genie"
+    },
+    "bought": [
+      "bonnet",
+      "petit-genie"
+    ],
+    "seenUnlocks": [
+      "baret",
+      "zonnebril",
+      "sjaal",
+      "goud"
+    ]
+  }
+}

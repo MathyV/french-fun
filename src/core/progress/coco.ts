@@ -158,6 +158,9 @@ export const WARDROBE: readonly WardrobeItem[] = [...ACCESSORIES, ...COLOURS, ..
 /** The ids of every item the shop sells, in the order of WARDROBE: what `bought` may hold. */
 export const SHOP_IDS: readonly string[] = WARDROBE.filter((item) => item.unlock.kind === 'shop').map((item) => item.id)
 
+/** The ids of every item of the wardrobe, in its order: what `seenUnlocks` may hold. */
+export const WARDROBE_IDS: readonly string[] = WARDROBE.map((item) => item.id)
+
 /** What the unlock conditions look at. */
 export type UnlockState = Pick<GlobalProgress, 'bestXp' | 'bought'> & { badges: Pick<BadgeProgress, 'earned'> }
 
@@ -179,6 +182,27 @@ export function isUnlocked(item: WardrobeItem, state: UnlockState): boolean {
     case 'shop':
       return state.bought.includes(item.id)
   }
+}
+
+/** True for an item the student earns with XP or a badge: the ones the wardrobe marks as new until tapped. */
+function isEarned(item: WardrobeItem): boolean {
+  return item.unlock.kind === 'xp' || item.unlock.kind === 'badge'
+}
+
+/** The ids of every item earned with XP or a badge that is unlocked in `state`, in the order of WARDROBE. */
+export function earnedUnlocks(state: UnlockState): string[] {
+  return WARDROBE.filter((item) => isEarned(item) && isUnlocked(item, state)).map((item) => item.id)
+}
+
+/**
+ * `seen` with the item `id` added, as the student tapped it in the wardrobe; unchanged when it is there already.
+ * Throws for an item that is not earned with XP or a badge or not unlocked in `state`, as only those show as new.
+ */
+export function markSeen(seen: readonly string[], id: string, state: UnlockState): string[] {
+  const item = WARDROBE.find((candidate) => candidate.id === id)
+  if (item === undefined || !isEarned(item)) throw new Error(`"${id}" is not earned with XP or a badge`)
+  if (!isUnlocked(item, state)) throw new Error(`"${id}" is not unlocked`)
+  return seen.includes(id) ? [...seen] : [...seen, id]
 }
 
 /** The condition of an unlock in short Dutch, as the wardrobe shows it under a locked item. */
@@ -303,6 +327,8 @@ export interface WardrobeView {
   condition: string
   /** Set for a shop item not bought yet. */
   forSale: ForSale | null
+  /** Earned with XP or a badge and unlocked, and not tapped in the wardrobe since: it shows as new. */
+  isNew: boolean
   /**
    * What tapping it does: an accessory or background goes on, or off when it is chosen; a colour or dance is chosen.
    */
@@ -328,7 +354,7 @@ const SECTION_TITLES: Readonly<Record<WardrobeSection['kind'], string>> = {
 }
 
 /** The wardrobe in sections: the accessories per anchor, the colours, the dances and the backgrounds. */
-export function wardrobeSections(global: UnlockState & Pick<GlobalProgress, 'coco' | 'totalXp'>): WardrobeSection[] {
+export function wardrobeSections(global: UnlockState & Pick<GlobalProgress, 'coco' | 'totalXp' | 'seenUnlocks'>): WardrobeSection[] {
   const view = (item: WardrobeItem, thing: WardrobeThing, chosen: boolean, change: OutfitChange): WardrobeView => {
     const unlocked = isUnlocked(item, global)
     const price = item.unlock.kind === 'shop' && !unlocked ? item.unlock.price : null
@@ -339,6 +365,7 @@ export function wardrobeSections(global: UnlockState & Pick<GlobalProgress, 'coc
       chosen,
       condition: unlockText(item.unlock),
       forSale: price === null ? null : { price, missing: Math.max(0, price - global.totalXp) },
+      isNew: unlocked && isEarned(item) && !global.seenUnlocks.includes(item.id),
       change,
     }
   }

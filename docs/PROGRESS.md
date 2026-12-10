@@ -12,7 +12,7 @@ tests.
 | `day.ts` | Local calendar days (`localDay`, `addDays`, `daysBetween`) |
 | `daily.ts` | Daily XP goal and streak: `DAILY_GOAL_XP`, `addDailyXp`, `dailyStatus`, `roundDaily` |
 | `badges.ts` | Badges: `BADGES`, `badgeAnswer`, `badgeRoundEnd`, `badgeViews`, `newBadges` |
-| `coco.ts` | Coco's wardrobe and shop: `ACCESSORIES`, `COLOURS`, `DANCES`, `BACKGROUNDS`, `TITLES`, `isUnlocked`, `newUnlocks`, `buy`, `changeOutfit`, `tryOn`, `wardrobeSections` |
+| `coco.ts` | Coco's wardrobe and shop: `ACCESSORIES`, `COLOURS`, `DANCES`, `BACKGROUNDS`, `TITLES`, `isUnlocked`, `newUnlocks`, `earnedUnlocks`, `markSeen`, `buy`, `changeOutfit`, `tryOn`, `wardrobeSections` |
 | `quest.ts` | Daily quest: `QUESTS`, `chooseQuest`, `todayQuest`, `questAnswer`, `questRoundEnd`, `questView`, `roundQuest` |
 | `leitner.ts` | Spaced repetition: `leitnerUpdate`, `LEITNER_INTERVALS`, `dueDay`, `isDue`, `progressOf`, `masteryOf` |
 
@@ -28,7 +28,7 @@ Every value is stored as JSON `{ "version": n, "data": ... }`.
 
 A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round awards whole numbers (see [SESSION.md](SESSION.md#answering)).
 
-### Global, version 9
+### Global, version 10
 
 ```ts
 {
@@ -64,6 +64,7 @@ A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round
     title: TitleId | null                                                 // empty: null
   }
   bought: ShopId[]                                                        // empty: [], each id once
+  seenUnlocks: WardrobeId[]                                               // empty: [], each id once
 }
 ```
 
@@ -72,6 +73,9 @@ A day is a local calendar day `YYYY-MM-DD`. XP is a non-negative number; a round
 of Coco's wardrobe stay unlocked. The schema requires `bestXp >= totalXp`. `coco` is what Coco wears and the title it
 carries, `bought` the shop items bought, in the order they were bought (see [Coco's wardrobe](#cocos-wardrobe)); the
 ids are those of `coco.ts`, so an unknown id, or an id in `bought` that the shop does not sell, fails the schema.
+`seenUnlocks` holds the items earned with XP or a badge that the student has tapped in the wardrobe since they were
+unlocked, so they no longer show as new; any wardrobe id is valid, each once. The migration from version 9 fills it
+with every item already earned with XP or a badge (`earnedUnlocks`), so nothing unlocked before shows as new.
 
 `onlyTyping` is the switch *Alleen typen* (see [SESSION.md](SESSION.md#alleen-typen)), `muted` the mute button and
 `autoSpeak` the switch *Antwoord automatisch voorlezen* (see [PLAN.md](PLAN.md#motivation-first-avatar--audio)). `daily` is the XP earned
@@ -417,9 +421,15 @@ earns a few thousand XP a week saves for days for the cheapest and for weeks for
   title or takes it away; it throws for a locked item or an accessory of another anchor. The store's
   `changeOutfit(change)` applies it to the global document, saves it and emits `changed`. `tryOn(outfit, change)`
   makes the same change without the unlock check: the outfit Coco shows while the student tries on a shop item.
+- **Marking as seen.** An item earned with XP or a badge is new from its unlock until the student taps it in the
+  wardrobe; a free item and a bought one never are. `markSeen(seen, id, state)` adds the id to `seenUnlocks`; it
+  throws for an item not earned with XP or a badge or not unlocked. The store's `markSeen(id)` applies it to the
+  global document, saves it and emits `changed`; an id already seen changes nothing. `earnedUnlocks(state)` lists the
+  unlocked items earned with XP or a badge, for the migration to version 10.
 - **Showing.** `wardrobeSections(global)` is what the panel *Coco aankleden* shows: the sections with every item,
   whether it is unlocked and chosen, its condition, for a shop item not bought yet its price and the XP `totalXp`
-  still lacks (`forSale`), and the change a tap makes. `titleOf(outfit)` is the title Coco carries.
+  still lacks (`forSale`), whether it is new (`isNew`: unlocked, earned with XP or a badge, not in `seenUnlocks`),
+  and the change a tap makes. `titleOf(outfit)` is the title Coco carries.
 
 ## Spaced repetition
 

@@ -5,7 +5,7 @@ import * as v from 'valibot'
 import type { OutcomeKind } from '../checker/policy.ts'
 import { badgeAnswer, badgeRoundEnd } from './badges.ts'
 import type { RoundEnd } from './badges.ts'
-import { buy, changeOutfit } from './coco.ts'
+import { buy, changeOutfit, markSeen } from './coco.ts'
 import type { OutfitChange } from './coco.ts'
 import { addDailyXp } from './daily.ts'
 import { localDay } from './day.ts'
@@ -85,6 +85,11 @@ export interface ProgressStore {
    * expensive (coco.ts, `buy`). The XP of the proefwerken stays: the shop is global.
    */
   buy(id: string): void
+  /**
+   * Records that the student tapped the wardrobe item `id`, so it no longer shows as new; throws for an item not
+   * earned with XP or a badge or not unlocked (coco.ts, `markSeen`).
+   */
+  markSeen(id: string): void
   /** Every notice of this session so far, oldest first, including those raised before anyone subscribed. */
   notices(): readonly StorageNotice[]
   /**
@@ -284,6 +289,14 @@ export function createProgressStore(
 
     buy(id) {
       commit(globalEntry, { ...globalEntry.value, ...buy(globalEntry.value, id) })
+      save(globalEntry)
+      emit({ type: 'changed' })
+    },
+
+    markSeen(id) {
+      const global = globalEntry.value
+      if (global.seenUnlocks.includes(id)) return
+      commit(globalEntry, { ...global, seenUnlocks: markSeen(global.seenUnlocks, id, global) })
       save(globalEntry)
       emit({ type: 'changed' })
     },

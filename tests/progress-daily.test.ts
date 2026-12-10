@@ -171,6 +171,7 @@ describe('migration of the global document to version 3', () => {
       quest: null,
       coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null, title: null },
       bought: [],
+      seenUnlocks: ['sjaal'],
     })
   })
 

@@ -161,6 +161,7 @@
     sections={wardrobe}
     {trying}
     onchange={dress}
+    onseen={(id) => progress.store.markSeen(id)}
     ontry={tryItem}
     onbuy={buyItem}
     oncancel={cancelTry}

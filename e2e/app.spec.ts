@@ -779,7 +779,7 @@ function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** A global document of version 9 with `totalXp` to spend in the shop. */
+/** A global document of version 10 with `totalXp` to spend in the shop, and nothing seen in the wardrobe yet. */
 function shopper(totalXp: number, extra: Record<string, unknown> = {}): string {
   return stored(
     {
@@ -792,11 +792,39 @@ function shopper(totalXp: number, extra: Record<string, unknown> = {}): string {
       quest: null,
       coco: { head: null, eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null, title: null },
       bought: [],
+      seenUnlocks: [],
       ...extra,
     },
-    9,
+    10,
   )
 }
+
+test('a newly earned item has a golden dot until it is tapped, also after a reload', async ({ page }) => {
+  await seedStorage(page, { [GLOBAL_KEY]: shopper(60, { seenUnlocks: [] }) })
+  await open(page, homeHash)
+  await page.getByRole('button', { name: 'Aankleden' }).click()
+  const wardrobe = page.getByRole('region', { name: 'Coco aankleden' })
+  const scarf = wardrobe.locator('[data-item="sjaal"]')
+  await expect(scarf).toHaveAccessibleName(/^Sjaal\W+nieuw$/)
+  await expect(scarf.locator('.new-dot')).toBeVisible()
+  // A free item is never new.
+  await expect(wardrobe.locator('[data-item="klassiek"] .new-dot')).toHaveCount(0)
+  await scarf.click()
+  await expect(scarf).toHaveAttribute('aria-pressed', 'true')
+  await expect(scarf.locator('.new-dot')).toHaveCount(0)
+  await expect(scarf).toHaveAccessibleName('Sjaal')
+  const global = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), GLOBAL_KEY)
+  expect(global.data).toMatchObject({ seenUnlocks: ['sjaal'], coco: { neck: 'sjaal' } })
+
+  await scarf.click()
+  await expect(scarf).toHaveAttribute('aria-pressed', 'false')
+  await expect(scarf.locator('.new-dot')).toHaveCount(0)
+  await page.reload()
+  await page.getByRole('button', { name: 'Aankleden' }).click()
+  await expect(scarf).toHaveAttribute('aria-pressed', 'false')
+  await expect(scarf.locator('.new-dot')).toHaveCount(0)
+  await expect(scarf).toHaveAccessibleName('Sjaal')
+})
 
 test('the shop: try an item on, put it back, buy it, and it is worn', async ({ page }) => {
   const coco = { head: 'kepie', eyes: null, neck: null, colour: 'klassiek', dance: 'dansje', background: null, title: null }

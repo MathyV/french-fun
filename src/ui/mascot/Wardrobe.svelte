@@ -11,13 +11,15 @@
    * accessory, background or title, or choose the colour or the dance (`aria-pressed` is what is chosen); items earned
    * with XP or badges that are still locked are dimmed, with a lock and their condition. Shop items not bought yet are
    * buttons with their price: a tap tries one on (`trying`), and the bar at the bottom of the screen buys it or puts
-   * it back. Coco itself, above the panel, is the live preview.
+   * it back. An item newly earned with XP or a badge has a golden dot until it is tapped (`onseen`). Coco itself, above
+   * the panel, is the live preview.
    */
   let {
     id,
     sections,
     trying,
     onchange,
+    onseen,
     ontry,
     onbuy,
     oncancel,
@@ -28,6 +30,8 @@
     /** The shop item Coco tries on, or null. */
     trying: WardrobeView | null
     onchange: (change: OutfitChange) => void
+    /** The student tapped an item marked as new. */
+    onseen: (id: string) => void
     ontry: (item: WardrobeView) => void
     onbuy: (item: WardrobeView) => void
     oncancel: () => void
@@ -40,6 +44,7 @@
   /** A tap on an item: wear or choose it when it is Coco's, try it on (or put it back) when it is for sale. */
   async function tap(item: WardrobeView): Promise<void> {
     if (item.forSale === null) {
+      if (item.isNew) onseen(item.thing.id)
       onchange(item.change)
       return
     }
@@ -149,12 +154,14 @@
                 <span class="name">
                   {#if item.thing.kind === 'title'}<i lang="fr">{item.name}</i>{:else}{item.name}{/if}
                   {#if item.forSale !== null}<span class="visually-hidden">, te koop voor {item.forSale.price} XP</span>{/if}
+                  {#if item.isNew}<span class="visually-hidden">, nieuw</span>{/if}
                 </span>
                 {#if item.thing.kind === 'title'}<span class="condition">{dutchTitle(item.thing)}</span>{/if}
                 {#if item.forSale !== null}
                   <span class="price" class:short={item.forSale.missing > 0} aria-hidden="true">🛒 {item.forSale.price} XP</span>
                 {/if}
-                {#if pressed}<span class="check" aria-hidden="true">✓</span>{/if}
+                {#if pressed}<span class="check" aria-hidden="true">✓</span>
+                {:else if item.isNew}<span class="new-dot" aria-hidden="true"></span>{/if}
               </button>
             {:else}
               <div class="item locked">
@@ -257,6 +264,18 @@
     right: 0.375rem;
     color: var(--color-primary);
     font-weight: 800;
+  }
+
+  /* Newly earned and not tapped yet: a golden dot with a dark ring, so it stands out on the light card. */
+  .new-dot {
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid var(--color-accent-text);
+    border-radius: 50%;
+    background: var(--color-gold);
   }
 
   .locked {

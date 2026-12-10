@@ -14,6 +14,8 @@
   --color-on-primary: #ffffff;
   --color-accent-bg: #fff0c4;
   --color-accent-text: #634700;
+  /* Coco's gold (beak, crown, medal): a fill, always with a darker edge for contrast. */
+  --color-gold: #f5b82e;
   --color-danger-bg: #fdecec;
   --color-danger-text: #8a1c1c;
   --color-success-bg: #e3f5e8;

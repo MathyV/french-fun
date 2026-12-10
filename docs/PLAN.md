@@ -338,7 +338,9 @@ The app is meant **first of all as a motivational tool**. Feedback should always
     panel under it with every item by section (*Op het hoofd*, *Voor de ogen*, *Rond de nek*, *Kleur*,
     *Feestdansje*, *Achtergrond*, *Titel*). An unlocked item is a button with a thumbnail and its name (`aria-pressed`, a
     thicker border and a check mark for what Coco wears): a tap puts an accessory, a background or a title on, or
-    takes it off again, or chooses the colour or the dance. A locked item is dimmed with a lock and its condition in short Dutch (*Bij 800 XP*,
+    takes it off again, or chooses the colour or the dance. An item newly earned with XP or a badge has a small golden
+    dot in its upper right corner (and *, nieuw* in its name for screen readers) until it is tapped once; what was
+    unlocked before the dot existed, a free item and a bought one have none. A locked item is dimmed with a lock and its condition in short Dutch (*Bij 800 XP*,
     *Achievement: 7 dagen op rij*). A shop item not bought yet is a button with a dashed border and its price
     (*🛒 1600 XP*, muted while the total XP cannot pay it); a title shows its Dutch meaning under it. A tap tries it
     on: Coco shows it and a bar at the bottom of the screen offers *Kopen* and *Terug*, or says how much XP is still
