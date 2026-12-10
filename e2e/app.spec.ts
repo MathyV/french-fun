@@ -3,7 +3,7 @@ import { expect, GLOBAL_KEY, open, PROEFWERK, PROGRESS_KEY, seedStorage, stored,
 import { mergeKeys, replyAnswers } from './answer-key.ts'
 import { auditScreen } from './audit.ts'
 import { VERDICT_PHRASES } from '../src/ui/feedback/messages.ts'
-import { tokenise } from '../src/core/generators/tiles.ts'
+import { joinTiles, tokenise } from '../src/core/generators/tiles.ts'
 import { PHRASES } from '../src/ui/mascot/mascot.ts'
 import {
   answerAnything,
@@ -595,30 +595,93 @@ test('a sort step takes cards by drag and drop, by tapping and by keyboard, and 
   await page.getByRole('button', { name: 'Verder' }).click()
 })
 
-test('a tiles step builds the sentence from word tiles, with a tile taken back, and checks it', async ({ page }) => {
+/**
+ * Opens a round that builds sentences from tiles and answers every step with anything until a tiles step (outside a
+ * chat) whose single sentence the key knows shows; returns that sentence.
+ */
+async function openKnownTilesStep(page: Page): Promise<string> {
   const exercise = 'spreken-vakantie-verleden'
   const key = await keyOf(exercise)
   await seedTilesFirst(page, exercise, tileItems(key))
   await open(page, roundHash(exercise))
   const c = controls(page)
   const question = page.locator('.question')
-
-  // Steps before a tiles step whose sentence the key knows are answered with anything: only the tiles step counts.
-  let expected: string | undefined
-  for (let step = 0; expected === undefined; step++) {
-    if (step > 30) throw new Error('no tiles step with a known sentence')
+  for (let step = 0; step <= 30; step++) {
     const state = await roundState(page)
     if (state === 'feedback') await c.feedback.click()
     else if (state === 'choice' || (state === 'tiles' && (await isChatStep(page)))) await answerAnything(page, state)
     else if (state === 'tiles') {
       const known = key.answers.get(await shownPromptId(page))
-      if (known?.length === 1) expected = known[0].expected
-      else {
-        await question.locator('.bank button').first().click()
-        await question.getByRole('button', { name: 'Controleer' }).click()
-      }
+      if (known?.length === 1) return known[0].expected
+      await question.locator('.bank button').first().click()
+      await question.getByRole('button', { name: 'Controleer' }).click()
     } else throw new Error(`unexpected round state ${state}`)
   }
+  throw new Error('no tiles step with a known sentence')
+}
+
+/** Presses on `source` and drags it to the point (x, y) in small moves, so the drag threshold is passed. */
+async function dragToPoint(page: Page, source: Locator, x: number, y: number): Promise<void> {
+  await source.scrollIntoViewIfNeeded()
+  const from = await source.boundingBox()
+  if (from === null) throw new Error('drag source is not visible')
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(x, y, { steps: 12 })
+  await page.mouse.up()
+}
+
+async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox()
+  if (box === null) throw new Error('element is not visible')
+  return box
+}
+
+test('a tiles step places, moves and takes back words by drag and drop, and a tap still appends', async ({ page }) => {
+  const expected = await openKnownTilesStep(page)
+  const question = page.locator('.question')
+  const bank = question.getByRole('list', { name: 'Woorden' })
+  const line = question.getByRole('list', { name: 'Jouw zin' })
+  const placed = line.getByRole('button')
+  const fromBank = (word: string): Locator => bank.getByRole('button', { name: word, exact: true }).first()
+  const words = tokenise(expected)
+  if (words.length < 3) throw new Error(`the sentence ${expected} has fewer than three words`)
+  const [first, second, third] = words
+  const texts = async (): Promise<string[]> => (await placed.allInnerTexts()).map((text) => text.trim())
+
+  // A tap appends: the first and the third word.
+  await fromBank(first).click()
+  await fromBank(third).click()
+  await expect.poll(texts).toEqual([first, third])
+
+  // The second word dragged from the bank into the gap between them.
+  const left = await boxOf(placed.nth(0))
+  const right = await boxOf(placed.nth(1))
+  const sameLine = Math.abs(left.y - right.y) < left.height / 2
+  const gapX = sameLine ? (left.x + left.width + right.x) / 2 : right.x + 2
+  await dragToPoint(page, fromBank(second), gapX, right.y + right.height / 2)
+  await expect.poll(texts).toEqual([first, second, third])
+
+  // The last placed word dragged to the front.
+  const front = await boxOf(placed.nth(0))
+  await dragToPoint(page, placed.nth(2), front.x + 2, front.y + front.height / 2)
+  await expect.poll(texts).toEqual([third, first, second])
+
+  // The front word dragged out of the row, onto the bank, lies in the bank again.
+  const bankBox = await boxOf(bank)
+  await dragToPoint(page, placed.nth(0), bankBox.x + bankBox.width / 2, bankBox.y + bankBox.height - 4)
+  await expect.poll(texts).toEqual([first, second])
+  await expect(fromBank(third)).toBeVisible()
+  await expect(question.locator('.tiles [aria-live="polite"]')).toContainText(joinTiles([first, second]))
+
+  // A tap after the drags still appends.
+  await fromBank(third).click()
+  await expect.poll(texts).toEqual([first, second, third])
+})
+
+test('a tiles step builds the sentence from word tiles, with a tile taken back, and checks it', async ({ page }) => {
+  const expected = await openKnownTilesStep(page)
+  const question = page.locator('.question')
 
   const bank = question.getByRole('list', { name: 'Woorden' })
   const line = question.getByRole('list', { name: 'Jouw zin' })

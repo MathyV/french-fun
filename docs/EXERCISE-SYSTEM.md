@@ -56,7 +56,7 @@ These are generic and know nothing about French:
 | `choice` | select 1 of 3–4 options, then *Controleer* | recognition, theory |
 | `truefalse` | waar / niet waar | theory |
 | `match` | put every French card next to its Dutch word (drag, tap-to-place or keyboard), then check all pairs at once | vocab, verb ↔ translation |
-| `tiles` | build a sentence from word tiles (tap into a row, tap to take back), then *Controleer* | word order, negation, elision |
+| `tiles` | build a sentence from word tiles (tap into a row or drag to any place in it, tap or drag out to take back), then *Controleer* | word order, negation, elision |
 | `type` | type the answer (with accent bar) | recall, conjugation |
 | `sort` | put every card (4 to 6) into one of 2 to 4 labelled groups (drag, tap-to-place or keyboard), then check all cards at once | gender, categories, avoir/être |
 | `chat` | answer Coco's French question in a chat: pick an answer bubble or build the answer from tiles, then *Controleer* | actes de parole |
@@ -115,7 +115,11 @@ last.
 
 A tiles step shows the words of the answer and one to three wrong tiles, shuffled (`TilesInteraction`, row logic in
 `src/ui/interactions/tiles.ts`). A tap puts a tile at the end of the row; a tap on a placed tile puts it back; a used
-tile leaves an empty place in the bank, so the other tiles stay where they are. With the keyboard every tile is a
+tile leaves an empty place in the bank, so the other tiles stay where they are. With a finger, pen or mouse a tile is
+dragged to any place in the row (between two words, at the start or the end; a caret shows where it lands, also
+across wrapped lines), a placed tile is dragged to another place, or out of the row to put it back. A press that
+moves less than 8 px stays a tap, and a drag aborted by the system changes nothing. The tiles do not scroll the page
+under a finger; a swipe that starts beside them does. With the keyboard every tile is a
 button (Tab, Enter or Space), and on a placed tile the arrow keys move it one place and Delete or Backspace puts it
 back. The row is announced (`aria-live`). Nothing is judged until *Controleer*; then the feedback compares the built
 sentence with the right one, as for a typed answer. The tiles wrap, so a long sentence fits a phone.

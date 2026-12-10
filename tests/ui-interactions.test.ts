@@ -27,7 +27,7 @@ import {
   tapSortCard,
 } from '../src/ui/interactions/sort.ts'
 import { ACCENT_LETTERS, accentLetters, canSubmit, insertAt } from '../src/ui/interactions/text-input.ts'
-import { moveTile, placedKeyAction, placeTile, removeAt } from '../src/ui/interactions/tiles.ts'
+import { insertionPoint, insertTile, isNear, moveTile, placedKeyAction, placeTile, removeAt } from '../src/ui/interactions/tiles.ts'
 
 describe('insertAt', () => {
   it('inserts at the caret and puts the caret after the character', () => {
@@ -310,6 +310,63 @@ describe('tile row', () => {
     expect(moveTile([1, 2, 3], 2, 0)).toEqual([3, 1, 2])
     expect(moveTile([1, 2, 3], 2, 5)).toEqual([1, 2, 3])
     expect(moveTile([1, 2, 3], 4, 0)).toEqual([1, 2, 3])
+  })
+
+  it('inserts a tile at a position, moving it when it is placed already', () => {
+    expect(insertTile([], 4, 0)).toEqual([4])
+    expect(insertTile([1, 2], 4, 1)).toEqual([1, 4, 2])
+    expect(insertTile([1, 2], 4, 9)).toEqual([1, 2, 4])
+    expect(insertTile([1, 2], 4, -1)).toEqual([4, 1, 2])
+    // Counted in the row without the moved tile.
+    expect(insertTile([1, 2, 3], 3, 0)).toEqual([3, 1, 2])
+    expect(insertTile([1, 2, 3], 1, 2)).toEqual([2, 3, 1])
+  })
+
+  it('tells a point near the row by a margin', () => {
+    const rect = { left: 10, top: 10, right: 110, bottom: 60 }
+    expect(isNear(rect, 50, 30)).toBe(true)
+    expect(isNear(rect, 5, 30)).toBe(false)
+    expect(isNear(rect, 5, 30, 8)).toBe(true)
+    expect(isNear(rect, 50, 75, 8)).toBe(false)
+  })
+
+  describe('insertion point', () => {
+    const tile = (left: number, top: number, width = 40): { left: number; top: number; right: number; bottom: number } => ({
+      left,
+      top,
+      right: left + width,
+      bottom: top + 44,
+    })
+    // Two lines: tiles 0 to 2 at the top, tiles 3 and 4 wrapped below, with 8 px gaps.
+    const wrapped = [tile(0, 0), tile(48, 0), tile(96, 0), tile(0, 52), tile(48, 52)]
+
+    it('puts a tile into an empty row at the start, without a caret', () => {
+      expect(insertionPoint([], 100, 100)).toEqual({ index: 0, caret: null })
+    })
+
+    it('puts a tile before the first one or after the last one', () => {
+      expect(insertionPoint(wrapped, -10, 20)).toEqual({ index: 0, caret: { x: -4, top: 0, bottom: 44 } })
+      expect(insertionPoint(wrapped, 10, 20).index).toBe(0)
+      expect(insertionPoint(wrapped, 200, 70)).toEqual({ index: 5, caret: { x: 92, top: 52, bottom: 96 } })
+    })
+
+    it('puts a tile between two by the middle of the tile under the pointer', () => {
+      expect(insertionPoint(wrapped, 30, 20)).toEqual({ index: 1, caret: { x: 44, top: 0, bottom: 44 } })
+      expect(insertionPoint(wrapped, 70, 20).index).toBe(2)
+    })
+
+    it('finds the line the pointer is on, also in the gap and outside the lines', () => {
+      // After the last tile of the first line, not at the start of the second.
+      expect(insertionPoint(wrapped, 200, 20)).toEqual({ index: 3, caret: { x: 140, top: 0, bottom: 44 } })
+      // Before the first tile of the second line.
+      expect(insertionPoint(wrapped, 5, 70)).toEqual({ index: 3, caret: { x: -4, top: 52, bottom: 96 } })
+      expect(insertionPoint(wrapped, 30, 70).index).toBe(4)
+      // Above the row to the first line, below it to the last line, in the gap to the nearer line.
+      expect(insertionPoint(wrapped, 70, -30).index).toBe(2)
+      expect(insertionPoint(wrapped, 70, 200).index).toBe(5)
+      expect(insertionPoint(wrapped, 60, 50).index).toBe(4)
+      expect(insertionPoint(wrapped, 70, 45).index).toBe(2)
+    })
   })
 
   it('moves a placed tile with the arrows and puts it back with Delete or Backspace', () => {
